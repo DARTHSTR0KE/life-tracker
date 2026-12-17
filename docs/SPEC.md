@@ -32,21 +32,23 @@ Reference mockups are in `design/` — file names in brackets.
 
 ### 2. Jobs board / Desk  [TasksA.dc.html, DeskD.dc.html]
 - Work | Personal | All switch.
-- 2×2 grid of the four boxes (urgent on the left, not urgent on the right; important on top). Each box lists up to 5 tasks with estimate and due label; shows "Max 5".
+- 2×2 grid of the four boxes in the **box layout** from `DESIGN.md`: important on top, urgent on the right — top-left Plan it / Strategy, top-right Do first / Priority, bottom-left Park it / Cold storage, bottom-right Quick hit / Delegate. Axis labels: "← Not urgent" (left), "Urgent →" (right). Each box lists up to 5 tasks with estimate and due label; shows "Max 5". The All view uses the same grid.
 - Tap a task → detail sheet: steps, start focus timer, move to another box, mark done, park.
 - Brain dump bar: "N unsorted notes · Sort". Sorting turns a note into a task (goes through New job) or deletes it.
 - Floating + → New job.
+
+> **Box layout overrides the mockups.** `design/TasksA`, `DeskD`, `AddTaskA`, `AddTaskD` (and any panel/widget board) show urgent on the left. The app uses the box layout in `DESIGN.md` (urgent on the right) on every surface, including the desktop panel and Android widgets.
 
 ### 3. New job / New operation  [AddTaskA.dc.html, AddTaskD.dc.html]
 Order of fields (keep it fast):
 1. Title (keyboard opens immediately).
 2. Work / Personal.
-3. **Which box?** 2×2 picker (required). Helper text: "Does it matter in a week? Does it need doing today?"
+3. **Which box?** 2×2 picker (required), same box layout as the board. Helper text: "Does it matter in a week? Does it need doing today?"
 4. Rough time: 5 / 15 / 30 / 45 / 60+ min.
 5. Break it up: optional steps; first step is enough.
 6. When: Today / Tomorrow / Pick a day.
 7. Save button text reflects the box ("Add to Do first").
-If the chosen box already has 5 open tasks, show the cap prompt (finish / move / park one) before saving.
+If the chosen box already has 5 open tasks, show the cap prompt (finish / move / park one, or put it in another box) before saving. Any list of boxes in the prompt follows the box layout order.
 
 ### 4. Library / Intel (books)  [Books.dc.html, Intel.dc.html]
 - Current book card with cover, page progress, projected finish date at 10 pages/day.

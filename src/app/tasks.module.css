@@ -112,20 +112,32 @@
 .q4 { border: 1px dashed var(--q4); }
 .q4 .quadName { color: var(--q4-title); }
 
-.dumpBar {
-  width: calc(100% - 2 * var(--side-pad));
-  min-height: 52px;
+.actionRow {
+  position: sticky;
+  bottom: calc(78px + env(safe-area-inset-bottom) + var(--focus-offset, 0px));
+  z-index: 15;
+  display: flex;
+  align-items: center;
+  gap: 10px;
   margin: 0 var(--side-pad) 14px;
+}
+
+.dumpBar {
+  flex: 1;
+  min-width: 0;
+  min-height: 56px;
   padding: 0 8px 0 16px;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
   background: var(--surface);
   border: 1px dashed var(--border);
   border-radius: var(--radius-card);
   color: var(--text-muted);
   cursor: pointer;
   text-align: left;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
 }
 
 .dumpSort {
@@ -148,9 +160,7 @@
 }
 
 .fab {
-  position: fixed;
-  right: max(16px, calc(50% - 240px + 16px));
-  bottom: calc(86px + env(safe-area-inset-bottom));
+  flex-shrink: 0;
   width: 56px;
   height: 56px;
   display: grid;
@@ -159,7 +169,6 @@
   background: var(--accent);
   color: var(--ink);
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
-  z-index: 15;
 }
 
 :global([data-theme='firstlight']) .fab {

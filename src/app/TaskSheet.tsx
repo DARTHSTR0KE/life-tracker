@@ -4,14 +4,13 @@ import { Sheet } from '../components/Sheet';
 import ui from '../components/ui.module.css';
 import { useSettings, useSteps, useTask, useTodayKey } from '../data/hooks';
 import { addStep, BoxFullError, completeTask, deleteStep, deleteTask, moveTask, parkTask, startFocus, toggleStep, unparkTask } from '../data/tasksRepo';
-import type { Quadrant } from '../rules/config';
+import { BOX_DISPLAY_ORDER } from '../rules/tasks';
 import { useVocab } from '../theme/themeStore';
 import { fill } from '../theme/vocabulary';
 import { useFeedback } from './feedback';
 import { dueLabel, estimateLabel } from './taskLabels';
 import s from './tasks.module.css';
 
-const QUADS: Quadrant[] = [1, 2, 3, 4];
 
 /** Task detail: steps, focus timer, move, done, park. */
 export function TaskSheet({ taskId, onClose }: { taskId: string | null; onClose: () => void }) {
@@ -113,7 +112,7 @@ export function TaskSheet({ taskId, onClose }: { taskId: string | null; onClose:
 
       <span className={ui.label}>Move to</span>
       <div className={ui.chips}>
-        {QUADS.map((q) => (
+        {BOX_DISPLAY_ORDER.map((q) => (
           <button
             key={q}
             type="button"

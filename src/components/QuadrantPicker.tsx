@@ -1,15 +1,15 @@
 import type { Quadrant } from '../rules/config';
+import { BOX_DISPLAY_ORDER } from '../rules/tasks';
 import { useVocab } from '../theme/themeStore';
 import styles from './QuadrantPicker.module.css';
 
 const HINTS = ['Important and urgent', 'Important, not urgent', 'Urgent, not important', 'Neither'];
-const QUADS: Quadrant[] = [1, 2, 3, 4];
 
 export function QuadrantPicker({ value, onChange }: { value: Quadrant | null; onChange: (q: Quadrant) => void }) {
   const v = useVocab();
   return (
     <div className={styles.grid} role="radiogroup" aria-label="Which box?">
-      {QUADS.map((q) => (
+      {BOX_DISPLAY_ORDER.map((q) => (
         <button
           key={q}
           type="button"

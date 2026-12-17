@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Check, Plus, Square } from 'lucide-react';
 import { useActiveFocus, useNow } from '../data/hooks';
 import { extendFocus, finishFocus } from '../data/tasksRepo';
@@ -12,6 +13,15 @@ function mmss(ms: number): string {
 export function FocusBar() {
   const focus = useActiveFocus();
   const now = useNow(1000);
+  const active = !!focus;
+  // Lets pinned rows (e.g. the Tasks action row) sit above the bar.
+  useEffect(() => {
+    if (!active) return;
+    document.documentElement.style.setProperty('--focus-offset', '52px');
+    return () => {
+      document.documentElement.style.removeProperty('--focus-offset');
+    };
+  }, [active]);
   if (!focus) return null;
   const end = Date.parse(focus.started_at) + focus.planned_min * 60_000;
   const left = end - now.getTime();

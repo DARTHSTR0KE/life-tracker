@@ -11,7 +11,7 @@ import { useTasks, useTodayKey } from '../data/hooks';
 import { addTask, BoxFullError, boxHasRoom, completeTask, parkTask } from '../data/tasksRepo';
 import { addDays } from '../rules/day';
 import { RULES, type Quadrant } from '../rules/config';
-import { openInBox, sortBoxTasks, type TaskList } from '../rules/tasks';
+import { BOX_DISPLAY_ORDER, openInBox, sortBoxTasks, type TaskList } from '../rules/tasks';
 import { useVocab } from '../theme/themeStore';
 import { fill } from '../theme/vocabulary';
 import { useFeedback } from './feedback';
@@ -50,13 +50,13 @@ export function NewTaskScreen() {
   const boxName = quadrant ? v.boxes[quadrant - 1] : '';
   const fullTasks = quadrant ? sortBoxTasks(openInBox(tasks, list, quadrant).map((t) => ({ ...t, completed_day: null }))) : [];
 
-  const save = async () => {
+  const save = async (box: Quadrant | null = quadrant) => {
     setError(null);
     if (!title.trim()) return setError('Give it a short title first.');
-    if (!quadrant) return setError('Pick a box — it decides the points and where it sits.');
-    if (!(await boxHasRoom(list, quadrant))) return setCapOpen(true);
+    if (!box) return setError('Pick a box — it decides the points and where it sits.');
+    if (!(await boxHasRoom(list, box))) return setCapOpen(true);
     try {
-      await addTask({ title, list, quadrant, estimate_min: estimate, due_date: due, steps, fromNoteId: noteId ?? undefined });
+      await addTask({ title, list, quadrant: box, estimate_min: estimate, due_date: due, steps, fromNoteId: noteId ?? undefined });
       navigate('/tasks');
     } catch (e) {
       if (e instanceof BoxFullError) setCapOpen(true);
@@ -199,16 +199,30 @@ export function NewTaskScreen() {
           >
             {fill(v.saveTask, { box: boxName })}
           </button>
-          <button
-            type="button"
-            className={`${ui.btn} ${ui.ghost}`}
-            onClick={() => {
-              setCapOpen(false);
-              setQuadrant(null);
-            }}
-          >
-            Pick another box
-          </button>
+          <span className={ui.label}>Or put it in another box</span>
+          <div className={s.otherBoxes}>
+            {BOX_DISPLAY_ORDER.map((q) =>
+              q === quadrant ? (
+                <span key={q} className={s.otherBoxSelf} aria-hidden>
+                  {v.boxes[q - 1]}
+                </span>
+              ) : (
+                <button
+                  key={q}
+                  type="button"
+                  className={ui.chip}
+                  disabled={openInBox(tasks, list, q).length >= RULES.tasks.capPerBox}
+                  onClick={() => {
+                    setCapOpen(false);
+                    setQuadrant(q);
+                    void save(q);
+                  }}
+                >
+                  {v.boxes[q - 1]}
+                </button>
+              ),
+            )}
+          </div>
         </div>
       </Sheet>
     </div>

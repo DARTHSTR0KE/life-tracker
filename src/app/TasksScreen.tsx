@@ -7,7 +7,7 @@ import ui from '../components/ui.module.css';
 import { useAllSteps, useNotes, useTasks, useTodayKey } from '../data/hooks';
 import type { Task } from '../data/db';
 import { RULES, type Quadrant } from '../rules/config';
-import { sortBoxTasks } from '../rules/tasks';
+import { BOX_DISPLAY_ORDER, sortBoxTasks } from '../rules/tasks';
 import { useVocab } from '../theme/themeStore';
 import { BrainDumpSheet } from './BrainDumpSheet';
 import { dueLabel, estimateLabel } from './taskLabels';
@@ -87,11 +87,11 @@ export function TasksScreen() {
         />
       </div>
       <div className={s.axis} aria-hidden>
-        <span>← Urgent</span>
-        <span>Not urgent →</span>
+        <span>← Not urgent</span>
+        <span>Urgent →</span>
       </div>
       <div className={s.board}>
-        {([1, 2, 3, 4] as Quadrant[]).map((q) => {
+        {BOX_DISPLAY_ORDER.map((q) => {
           const inBox = sortBoxTasks(open.filter((t) => t.quadrant === q));
           const cap = filter === 'all' ? '' : ` · max ${RULES.tasks.capPerBox}`;
           return (
@@ -116,13 +116,6 @@ export function TasksScreen() {
         })}
       </div>
 
-      <button type="button" className={s.dumpBar} onClick={() => setParams({ capture: '1' })}>
-        <span>
-          {v.brainDump} · {notes.length} unsorted {notes.length === 1 ? 'note' : 'notes'}
-        </span>
-        <span className={s.dumpSort}>{notes.length ? 'Sort' : 'Add'}</span>
-      </button>
-
       {parked.length > 0 && (
         <div className={s.parked}>
           <button type="button" className={`${ui.btn} ${ui.ghost}`} onClick={() => setShowParked(!showParked)} aria-expanded={showParked}>
@@ -143,9 +136,18 @@ export function TasksScreen() {
         </div>
       )}
 
-      <Link to={`/tasks/new${filter === 'personal' ? '?list=personal' : ''}`} className={s.fab} aria-label={v.newTask}>
-        <Plus size={28} strokeWidth={2} aria-hidden />
-      </Link>
+      {/* Brain dump bar and + share one row pinned above the nav, so the + never covers the bar. */}
+      <div className={s.actionRow}>
+        <button type="button" className={s.dumpBar} onClick={() => setParams({ capture: '1' })}>
+          <span>
+            {v.brainDump} · {notes.length} unsorted {notes.length === 1 ? 'note' : 'notes'}
+          </span>
+          <span className={s.dumpSort}>{notes.length ? 'Sort' : 'Add'}</span>
+        </button>
+        <Link to={`/tasks/new${filter === 'personal' ? '?list=personal' : ''}`} className={s.fab} aria-label={v.newTask}>
+          <Plus size={28} strokeWidth={2} aria-hidden />
+        </Link>
+      </div>
 
       <TaskSheet taskId={openId} onClose={() => setOpenId(null)} />
       <BrainDumpSheet open={dumpOpen} onClose={() => (params.get('capture') ? navigate('/tasks', { replace: true }) : undefined)} />

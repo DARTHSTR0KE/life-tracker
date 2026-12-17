@@ -87,3 +87,10 @@ describe('clean desk / clear home', () => {
     expect([a.kind, a.pts, a.xp]).toEqual(['clear_home', 50, 25]);
   });
 });
+
+describe('box layout', () => {
+  it('reads Plan it, Do first, Park it, Quick hit (important on top, urgent on the right)', async () => {
+    const { BOX_DISPLAY_ORDER } = await import('./tasks');
+    expect(BOX_DISPLAY_ORDER).toEqual([2, 1, 4, 3]);
+  });
+});

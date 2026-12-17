@@ -16,6 +16,13 @@ export interface TaskLike {
   deleted_at?: string | null;
 }
 
+/**
+ * Where the boxes sit on every 2×2 surface (board, picker, panel, widgets), reading order:
+ * top-left Plan it (Q2), top-right Do first (Q1), bottom-left Park it (Q4), bottom-right Quick hit (Q3).
+ * Important on top; urgent on the right. This overrides the mockups in design/.
+ */
+export const BOX_DISPLAY_ORDER: readonly Quadrant[] = [2, 1, 4, 3];
+
 export function taskAward(task: Pick<TaskLike, 'id' | 'quadrant'>, day: string): AwardSlot {
   return { kind: 'task', refType: 'task', refId: task.id, day, ...RULES.tasks.byQuadrant[task.quadrant] };
 }
