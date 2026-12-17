@@ -1,0 +1,26 @@
+.card {
+  margin: 0 var(--side-pad) 14px;
+  padding: 16px;
+  background: var(--surface);
+  border: var(--card-border-width) solid var(--border);
+  border-radius: var(--radius-card);
+}
+
+.highlight {
+  border-left: 2px solid var(--accent);
+}
+
+:global([data-theme='vice']) .highlight {
+  border-left-width: 1px;
+  border-color: var(--accent);
+}
+
+.label {
+  margin: 0 0 8px;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  color: var(--text-muted);
+}

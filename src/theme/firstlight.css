@@ -1,0 +1,36 @@
+:root[data-theme='firstlight'] {
+  --font-display: 'Rajdhani', 'Arial Narrow', sans-serif;
+  --font-body: 'Inter', system-ui, sans-serif;
+  --font-ui: 'Rajdhani', 'Arial Narrow', sans-serif;
+  --display-transform: uppercase;
+  --display-tracking: 0.16em;
+  --label-tracking: 0.24em;
+
+  --light-streak: linear-gradient(118deg, transparent 30%, rgba(237, 231, 220, 0.08) 48%, rgba(201, 164, 92, 0.12) 52%, transparent 70%);
+  --bg: #0b0b0c;
+  --bg-solid: #0b0b0c;
+  --surface: #141415;
+  --surface-2: #1a1a1b;
+  --border: #2a2a2c;
+  --track: #2a2a2c;
+  --text: #ede7dc;
+  --text-muted: #9a948a;
+  --text-faint: #858077;
+  --accent: #c9a45c;
+  --accent-2: #c9a45c;
+  --accent-3: #c9a45c;
+  --ink: #0b0b0c;
+
+  --q1: #c9a45c;
+  --q2: #8fb3c9;
+  --q2-title: #8fb3c9;
+  --q3: #d98c5f;
+  --q4: #3a3a3c;
+  --q4-title: #858077;
+
+  --radius-card: 0;
+  --radius-button: 2px;
+  --card-border-width: 1px;
+  --side-pad: 24px;
+  --nav-bg: rgba(11, 11, 12, 0.96);
+}
