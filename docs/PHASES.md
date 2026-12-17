@@ -29,7 +29,8 @@ Done when: in the browser you can tick habits, see points/XP/streak change corre
 
 ## Phase 2 — Cloud sync
 Goal: same data on any device.
-- Supabase project tables + RLS (SQL migration in `supabase/migrations/`, applied with the Supabase CLI using `SUPABASE_ACCESS_TOKEN` and the project ref from env), email-code sign-in screen, sync engine (outbox push, realtime pull, last-write-wins, ledger insert-ignore).
+- Supabase project tables + RLS: write the SQL migration as a file in `supabase/migrations/`, then apply it with the **Supabase connector** (MCP `apply_migration`) to the project in `SUPABASE_PROJECT_REF`. No Supabase CLI and no `SUPABASE_ACCESS_TOKEN` needed. Check the result with the connector (`list_tables`, `get_advisors` for RLS/security).
+- Email-code sign-in screen, sync engine (outbox push, realtime pull, last-write-wins, ledger insert-ignore).
 - Export/import JSON in Settings.
 Done when: sign in on two browsers; a change in one appears in the other within seconds; offline changes sync when back online; no duplicate points.
 
@@ -60,7 +61,7 @@ Done when: all four widgets can be added from the home screen; they follow the t
 ## Phase 6 — Books and games data
 Goal: real covers and data.
 - Open Library search + cover; ISBN barcode scan (camera) on Android.
-- Supabase Edge Functions `igdb-search` and `hltb-lookup` (secrets via `supabase secrets set`); game search and add; finish reward uses hours-to-beat.
+- Supabase Edge Functions `igdb-search` and `hltb-lookup`: source in `supabase/functions/`, deployed with the Supabase connector (`deploy_edge_function`); `TWITCH_CLIENT_ID` / `TWITCH_CLIENT_SECRET` set as Edge Function secrets via the connector. Game search and add; finish reward uses hours-to-beat.
 - Game session timer + bedtime nudge.
 Done when: you can add a real book by search or barcode and a real PS5 game by search, see covers, finish one of each and receive the right points.
 
