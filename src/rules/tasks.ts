@@ -24,9 +24,9 @@ export function stepAward(stepId: string, day: string): AwardSlot {
   return { kind: 'step', refType: 'task_step', refId: stepId, day, xp: RULES.tasks.stepXp, pts: 0 };
 }
 
-const live = (t: TaskLike) => !t.deleted_at;
+const live = (t: { deleted_at?: string | null }) => !t.deleted_at;
 
-export function openInBox(tasks: readonly TaskLike[], list: TaskList, quadrant: Quadrant): TaskLike[] {
+export function openInBox<T extends Omit<TaskLike, 'completed_day'>>(tasks: readonly T[], list: TaskList, quadrant: Quadrant): T[] {
   return tasks.filter((t) => live(t) && t.list === list && t.quadrant === quadrant && t.status === 'open');
 }
 

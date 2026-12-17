@@ -43,3 +43,22 @@ a {
     transition-duration: 0.01ms !important;
   }
 }
+
+:root[data-reduce-motion='true'] *,
+:root[data-reduce-motion='true'] *::before,
+:root[data-reduce-motion='true'] *::after {
+  animation: none !important;
+  transition: none !important;
+}
+
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+input[type='date'],
+input[type='time'] {
+  color-scheme: dark;
+}

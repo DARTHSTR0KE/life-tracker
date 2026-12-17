@@ -153,3 +153,14 @@ describe('achievements', () => {
     expect((await checkAchievements()).unlocked).toEqual([]);
   });
 });
+
+describe('testing aid', () => {
+  it('sample history goes through the rules and leads to a 7-day streak', async () => {
+    const { addSampleHistory } = await import('./habitsRepo');
+    expect(await addSampleHistory()).toBe(true);
+    expect(await pointsBalance()).toBe(6 * 190);
+    const out = await updateToday({ steps: 10_000, pushups_done: true, plank_done: true });
+    expect(out.unlocked).toContain('streak_7');
+    expect(await addSampleHistory()).toBe(false);
+  });
+});

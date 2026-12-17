@@ -69,13 +69,14 @@ export async function pointsBalance(): Promise<number> {
 
 /** First run on this device: profile, inventory and the two default rewards. */
 export async function ensureSeeded(): Promise<void> {
-  await db.transaction('rw', [db.profiles, db.inventory, db.rewards], async () => {
-    if (await db.profiles.get(ME)) return;
-    await db.profiles.put({ ...newRow(), id: ME, settings: { ...DEFAULT_SETTINGS } });
+  await db.transaction('rw', [db.profiles, db.inventory, db.rewards, db.meta], async () => {
+    if (await db.meta.get('seeded')) return;
+    if (!(await db.profiles.get(ME))) await db.profiles.put({ ...newRow(), id: ME, settings: { ...DEFAULT_SETTINGS } });
     await getInventory();
     await db.rewards.bulkAdd(
       RULES.defaultRewards.map((r, i) => ({ ...newRow(), name: r.name, cost: r.cost, active: true, sort_order: i })),
     );
+    await db.meta.put({ key: 'seeded', value: now().toISOString() });
   });
 }
 

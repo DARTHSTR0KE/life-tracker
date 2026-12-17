@@ -1,0 +1,151 @@
+import type { ReactNode } from 'react';
+import { Card } from '../components/Card';
+import { Segmented } from '../components/Segmented';
+import { ThemePicker } from '../components/ThemeToggle';
+import ui from '../components/ui.module.css';
+import { updateSettings } from '../data/base';
+import { addSampleHistory, resetLocalData } from '../data/habitsRepo';
+import { useSettings } from '../data/hooks';
+import type { NudgeStyle } from '../data/settings';
+import { useVocab } from '../theme/themeStore';
+import { PlaceholderScreen } from './PlaceholderScreen';
+import s from './screens.module.css';
+
+function Row({ label, hint, wide, children }: { label: string; hint?: string; wide?: boolean; children: ReactNode }) {
+  return (
+    <div className={wide ? `${s.settingRow} ${s.settingWide}` : s.settingRow}>
+      <div className={s.grow}>
+        <div>{label}</div>
+        {hint && <div className={ui.faint}>{hint}</div>}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+function Toggle({ on, label, onChange }: { on: boolean; label: string; onChange: (v: boolean) => void }) {
+  return (
+    <button type="button" role="switch" aria-checked={on} aria-label={label} className={on ? `${s.switch} ${s.switchOn}` : s.switch} onClick={() => onChange(!on)}>
+      <span className={s.knob} />
+    </button>
+  );
+}
+
+function NumberField({ value, label, onChange, min = 1 }: { value: number; label: string; onChange: (n: number) => void; min?: number }) {
+  return (
+    <input
+      className={`${ui.input} ${s.numInput}`}
+      inputMode="numeric"
+      aria-label={label}
+      defaultValue={value}
+      key={value}
+      onBlur={(e) => {
+        const n = Number(e.target.value.replace(/[^\d]/g, ''));
+        if (n >= min && n !== value) onChange(n);
+      }}
+    />
+  );
+}
+
+const ROLLOVER_OPTIONS = [0, 1, 2, 3, 4, 5, 6].map((h) => ({ value: String(h * 60), label: `${String(h).padStart(2, '0')}:00` }));
+
+export function SettingsScreen() {
+  const v = useVocab();
+  const st = useSettings();
+
+  return (
+    <PlaceholderScreen titleKey="settings" backTo="/shop">
+      <Card label="Theme" highlight>
+        <ThemePicker />
+      </Card>
+
+      <Card label="Focus & nudges">
+        <span className={ui.label}>Nudge style</span>
+        <Segmented<NudgeStyle>
+          label="Nudge style"
+          value={st.nudgeStyle}
+          onChange={(nudgeStyle) => updateSettings({ nudgeStyle })}
+          options={[
+            { value: 'gentle', label: 'Gentle' },
+            { value: 'normal', label: 'Normal' },
+            { value: 'persistent', label: 'Persistent' },
+          ]}
+        />
+        <p className={ui.faint}>Nudges start with the phone and laptop apps. Gentle = up to 3 a day.</p>
+        <Row label="Quiet hours" wide>
+          <span className={s.timePair}>
+            <input type="time" className={`${ui.input} ${s.timeInput}`} aria-label="Quiet hours start" value={st.quietHours.start} onChange={(e) => updateSettings({ quietHours: { ...st.quietHours, start: e.target.value } })} />
+            <input type="time" className={`${ui.input} ${s.timeInput}`} aria-label="Quiet hours end" value={st.quietHours.end} onChange={(e) => updateSettings({ quietHours: { ...st.quietHours, end: e.target.value } })} />
+          </span>
+        </Row>
+        <Row label="Work hours" hint="For the work-day bar" wide>
+          <span className={s.timePair}>
+            <input type="time" className={`${ui.input} ${s.timeInput}`} aria-label="Work hours start" value={st.workHours.start} onChange={(e) => updateSettings({ workHours: { ...st.workHours, start: e.target.value } })} />
+            <input type="time" className={`${ui.input} ${s.timeInput}`} aria-label="Work hours end" value={st.workHours.end} onChange={(e) => updateSettings({ workHours: { ...st.workHours, end: e.target.value } })} />
+          </span>
+        </Row>
+        <Row label="Focus timer" hint="Minutes">
+          <NumberField value={st.focusMin} label="Focus timer minutes" onChange={(focusMin) => updateSettings({ focusMin })} />
+        </Row>
+        <Row label="Break reminder" hint="After this many minutes of focus">
+          <NumberField value={st.breakMin} label="Break reminder minutes" onChange={(breakMin) => updateSettings({ breakMin })} />
+        </Row>
+        <Row label="Reduce motion & sparkle">
+          <Toggle on={st.reduceMotion} label="Reduce motion" onChange={(reduceMotion) => updateSettings({ reduceMotion })} />
+        </Row>
+        <Row label="Sounds">
+          <Toggle on={st.sounds} label="Sounds" onChange={(sounds) => updateSettings({ sounds })} />
+        </Row>
+      </Card>
+
+      <Card label={`Daily ${v.habits.toLowerCase()}`}>
+        <Row label="Steps target" hint="Entered by hand for now; Samsung Health arrives with the phone app">
+          <NumberField value={st.targets.steps} label="Steps target" onChange={(steps) => updateSettings({ targets: { ...st.targets, steps } })} />
+        </Row>
+        <Row label="Reading" hint="Pages minimum; extra pages still earn">
+          <NumberField value={st.targets.pages} label="Pages target" onChange={(pages) => updateSettings({ targets: { ...st.targets, pages } })} />
+        </Row>
+        <Row label="Push-ups · Plank" hint="Daily set · 1 min">
+          <span />
+        </Row>
+        <Row label={`${v.stat.streak} rule`} hint={v.ruleLine}>
+          <span />
+        </Row>
+        <span className={ui.label}>Day rolls over at</span>
+        <Segmented label="Day rollover" value={String(st.rolloverMin)} onChange={(x) => updateSettings({ rolloverMin: Number(x) })} options={ROLLOVER_OPTIONS} />
+        <p className={ui.faint}>Late nights before this time count as the previous day.</p>
+      </Card>
+
+      <Card label="Testing">
+        <p className={ui.faint}>For trying the app out. Sample days go through the same rules as real ones.</p>
+        <div className={ui.stack}>
+          <button
+            type="button"
+            className={ui.btn}
+            onClick={async () => {
+              const ok = await addSampleHistory();
+              alert(ok ? 'Added 6 sample full days. Tick 3 today to reach a 7-day streak.' : 'Only works before you have any past days.');
+            }}
+          >
+            Add 6 sample days
+          </button>
+          <button
+            type="button"
+            className={`${ui.btn} ${ui.ghost}`}
+            onClick={async () => {
+              if (!confirm('Delete all data on this device?')) return;
+              await resetLocalData();
+              location.reload();
+            }}
+          >
+            Reset local data
+          </button>
+        </div>
+      </Card>
+
+      <p className={s.footer}>
+        Personal, non-commercial project. Not affiliated with or endorsed by any game publisher. Theme styles are inspired by, not taken from, the games they reference.
+      </p>
+    </PlaceholderScreen>
+  );
+}

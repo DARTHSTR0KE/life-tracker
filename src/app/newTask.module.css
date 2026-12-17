@@ -1,0 +1,45 @@
+.page {
+  padding: calc(16px + env(safe-area-inset-top)) var(--side-pad) 24px;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 30px;
+  text-transform: var(--display-transform);
+  letter-spacing: var(--display-tracking);
+}
+
+:global([data-theme='firstlight']) .title {
+  font-weight: 600;
+  font-size: 24px;
+}
+
+.stepNo {
+  width: 24px;
+  font-family: var(--font-display);
+  color: var(--text-faint);
+}
+
+.save {
+  margin-top: 24px;
+}
+
+.capList {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0;
+}
+
+.capTitle {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

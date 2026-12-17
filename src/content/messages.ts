@@ -1,0 +1,26 @@
+import raw from '../../docs/messages.json';
+import type { Moment } from '../data/outcome';
+import type { ThemeId } from '../theme/vocabulary';
+
+type Lines = Record<Moment, string[]>;
+const messages = raw as unknown as Record<ThemeId, Lines>;
+
+export function linesFor(theme: ThemeId, moment: Moment): string[] {
+  return messages[theme]?.[moment] ?? [];
+}
+
+/** Random line for a moment, avoiding the last 5 shown. Placeholders: {n}, {task}, {streak}. */
+export function pickLine(
+  lines: readonly string[],
+  recent: readonly string[],
+  vars: Record<string, string | number> = {},
+  rand: () => number = Math.random,
+): { line: string; template: string } | null {
+  if (!lines.length) return null;
+  const avoid = new Set(recent.slice(-5));
+  const pool = lines.filter((l) => !avoid.has(l));
+  const choices = pool.length ? pool : lines;
+  const template = choices[Math.floor(rand() * choices.length)];
+  const line = template.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m));
+  return { line, template };
+}

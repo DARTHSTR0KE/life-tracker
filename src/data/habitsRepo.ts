@@ -1,4 +1,4 @@
-import { addDays } from '../rules/day';
+import { addDays, dayStart } from '../rules/day';
 import { desiredHabitAwards, HABIT_KINDS, habitsDoneCount } from '../rules/habits';
 import { reconcileAwards } from '../rules/ledger';
 import { xpMultiplier } from '../rules/levels';
@@ -121,4 +121,35 @@ export async function settleDays(): Promise<Outcome> {
     const ach = await checkAchievements();
     return { xp: 0, pts: ach.pts, unlocked: ach.unlocked, moment: softDay ? 'miss' : null };
   });
+}
+
+/**
+ * Testing aid: fills the 6 days before today as full days, awarded through the same rules,
+ * so a streak milestone can be seen unlocking on a fresh device. Only works on an empty history.
+ */
+export async function addSampleHistory(): Promise<boolean> {
+  return db.transaction('rw', HABIT_TABLES, async () => {
+    const settings = await getSettings();
+    const day = await today();
+    if ((await db.habit_days.filter((d) => d.day < day).count()) > 0) return false;
+    for (let i = 6; i >= 1; i--) {
+      const d = addDays(day, -i);
+      const row: HabitDay = { ...emptyDay(d), steps: settings.targets.steps, pushups_done: true, plank_done: true, pages_read: settings.targets.pages, status: 'full' };
+      await db.habit_days.add(row);
+      const ts = new Date(dayStart(d, settings.rolloverMin).getTime() + 14 * 3_600_000).toISOString();
+      await appendLedger(reconcileAwards({ desired: desiredHabitAwards(row, settings.targets, d), existing: [], managedKinds: HABIT_KINDS, day: d, ts }));
+    }
+    await getOrCreateDay(day);
+    return true;
+  });
+}
+
+/** Testing aid: wipe everything on this device. */
+export async function resetLocalData(): Promise<void> {
+  await db.delete();
+  try {
+    localStorage.clear();
+  } catch {
+    /* ignore */
+  }
 }
