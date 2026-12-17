@@ -1,0 +1,55 @@
+.picker {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.option {
+  min-height: 48px;
+  padding: 8px 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-button);
+  color: var(--text-muted);
+  font-family: var(--font-ui);
+  font-weight: 600;
+  letter-spacing: var(--label-tracking);
+  cursor: pointer;
+}
+
+.selected {
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+:global([data-theme='vice']) .selected {
+  background: var(--accent);
+  color: var(--ink);
+}
+
+:global([data-theme='firstlight']) .option {
+  text-transform: uppercase;
+  background: transparent;
+}
+
+.iconButton {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-button);
+  border: 1px solid currentColor;
+  background: transparent;
+  cursor: pointer;
+}
+
+:global([data-theme='vice']) .iconButton {
+  background: rgba(29, 0, 46, 0.12);
+  border-color: rgba(29, 0, 46, 0.35);
+  color: var(--ink);
+}
+
+:global([data-theme='firstlight']) .iconButton {
+  color: var(--accent);
+  border-color: var(--border);
+}

@@ -55,7 +55,9 @@ supabase/         migrations/, functions/
 ## Cloud sessions (how this project is usually worked on)
 - Sessions run in Claude Code's cloud VM against the GitHub repo; the user reviews from a phone. There is no phone or Windows machine attached.
 - Test UI with `npm run dev` / `npm run build` + the Vercel preview, and with Vitest. Android and Windows builds happen in GitHub Actions (`.github/workflows/`), not in the session.
-- Keys come from environment variables (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `SUPABASE_ACCESS_TOKEN`, `SUPABASE_PROJECT_REF`, `TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET`). If one is missing, say which and stop; never ask the user to paste secrets into chat.
+- Keys come from environment variables. Required: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `SUPABASE_PROJECT_REF`, `TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET`. If a required one is missing, say which and stop; never ask the user to paste secrets into chat.
+- Optional: `SUPABASE_ACCESS_TOKEN` (only for the Supabase CLI). It is not needed: the **Supabase connector** (MCP) covers migrations, SQL, Edge Function deploys and Edge Function secrets for the project in `SUPABASE_PROJECT_REF`. Still keep every migration as a file in `supabase/migrations/` and every function in `supabase/functions/`, then apply/deploy that file with the connector. This replaces the "Supabase CLI" / `supabase secrets set` steps in `docs/PHASES.md`.
+- Vercel is connected to the repo (project `life-tracker`) and already has `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`; every pull request gets a preview link.
 - Finish every task by pushing a branch and opening a pull request with a short "What to test on the phone" checklist in its description.
 
 ## Working style for this project

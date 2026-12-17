@@ -1,0 +1,11 @@
+.shell {
+  position: relative;
+  max-width: 480px;
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0 auto;
+}
+
+.main {
+  padding-bottom: calc(70px + 24px + env(safe-area-inset-bottom));
+}
