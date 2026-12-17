@@ -1,0 +1,124 @@
+import { addDays } from '../rules/day';
+import { desiredHabitAwards, HABIT_KINDS, habitsDoneCount } from '../rules/habits';
+import { reconcileAwards } from '../rules/ledger';
+import { xpMultiplier } from '../rules/levels';
+import { isComeback, settleStatus } from '../rules/streak';
+import { checkAchievements, closedDayRecords } from './achievementsRepo';
+import { appendLedger, getInventory, getSettings, newRow, now, today, touched } from './base';
+import { db, ME, type HabitDay } from './db';
+import { NOTHING, type Moment, type Outcome } from './outcome';
+
+const HABIT_TABLES = [db.habit_days, db.ledger, db.inventory, db.achievements, db.profiles, db.tasks, db.books, db.games, db.game_sessions, db.reading_logs];
+
+function emptyDay(day: string): HabitDay {
+  return {
+    ...newRow(),
+    day,
+    steps: 0,
+    steps_source: 'manual',
+    steps_synced_at: null,
+    pushups_done: false,
+    plank_done: false,
+    pages_read: 0,
+    status: 'open',
+  };
+}
+
+export async function getOrCreateDay(day: string): Promise<HabitDay> {
+  const found = await db.habit_days.where('day').equals(day).first();
+  if (found) return found;
+  const row = emptyDay(day);
+  await db.habit_days.add(row);
+  return row;
+}
+
+export type HabitPatch = Partial<Pick<HabitDay, 'steps' | 'pushups_done' | 'plank_done' | 'pages_read'>>;
+
+/**
+ * Change today's habits (tick, untick, steps, pages) and bring the ledger in line:
+ * new awards are granted, ones that no longer apply are reversed. Only today can change.
+ */
+export async function updateToday(patch: HabitPatch): Promise<Outcome> {
+  return db.transaction('rw', HABIT_TABLES, async () => {
+    const settings = await getSettings();
+    const day = await today();
+    const row = await getOrCreateDay(day);
+    const before = habitsDoneCount(row, settings.targets);
+    const clean: HabitPatch = { ...patch };
+    if (clean.steps !== undefined) clean.steps = Math.max(0, Math.round(clean.steps));
+    if (clean.pages_read !== undefined) clean.pages_read = Math.max(0, Math.round(clean.pages_read));
+    const next = { ...row, ...clean };
+    await db.habit_days.update(row.id, touched({ ...clean, ...(clean.steps !== undefined ? { steps_source: 'manual' as const } : {}) }));
+    if (clean.pages_read !== undefined) await logPages(day, clean.pages_read);
+
+    const existing = await db.ledger.where('day').equals(day).toArray();
+    const inv = await getInventory();
+    const drafts = reconcileAwards({
+      desired: desiredHabitAwards(next, settings.targets, day),
+      existing,
+      managedKinds: HABIT_KINDS,
+      day,
+      ts: now().toISOString(),
+      xpMultiplier: xpMultiplier(now(), inv.double_xp_until),
+    });
+    const delta = await appendLedger(drafts);
+    const after = habitsDoneCount(next, settings.targets);
+    const ach = await checkAchievements();
+
+    let moment: Moment | null = null;
+    if (after > before) {
+      const records = await closedDayRecords();
+      moment = after === 4 ? 'full_day' : isComeback(records, day, after) && before < 3 ? 'comeback' : 'win';
+    }
+    return { xp: delta.xp, pts: delta.pts + ach.pts, unlocked: ach.unlocked, moment };
+  });
+}
+
+async function logPages(day: string, pages: number): Promise<void> {
+  const log = await db.reading_logs.where('day').equals(day).filter((l) => l.book_id === null).first();
+  if (log) await db.reading_logs.update(log.id, touched({ pages }));
+  else await db.reading_logs.add({ ...newRow(), book_id: null, day, pages });
+}
+
+/**
+ * Close every day that has ended: done / full / frozen (freeze used automatically) / missed.
+ * Days the app was never opened count as 0 of 4. Safe to call often.
+ */
+export async function settleDays(): Promise<Outcome> {
+  return db.transaction('rw', HABIT_TABLES, async () => {
+    const settings = await getSettings();
+    const day = await today();
+    const open = await db.habit_days.where('status').equals('open').toArray();
+    const all = await db.habit_days.orderBy('day').keys();
+    const lastKnown = (all as string[]).filter((d) => d < day).pop();
+
+    const toClose = new Map<string, HabitDay>();
+    for (const r of open) if (r.day < day) toClose.set(r.day, r);
+    if (lastKnown) {
+      for (let d = addDays(lastKnown, 1); d < day; d = addDays(d, 1)) {
+        if (!toClose.has(d)) toClose.set(d, emptyDay(d));
+      }
+    }
+    if (toClose.size === 0) {
+      await getOrCreateDay(day);
+      return NOTHING;
+    }
+
+    const inv = await getInventory();
+    let freezes = inv.freezes_held;
+    let softDay = false;
+    for (const d of [...toClose.keys()].sort()) {
+      const row = toClose.get(d)!;
+      const { status, freezeUsed } = settleStatus(habitsDoneCount(row, settings.targets), freezes);
+      if (freezeUsed) freezes -= 1;
+      if (status === 'missed' || status === 'frozen') softDay = true;
+      const exists = await db.habit_days.get(row.id);
+      if (exists) await db.habit_days.update(row.id, touched({ status }));
+      else await db.habit_days.add({ ...row, status });
+    }
+    if (freezes !== inv.freezes_held) await db.inventory.update(ME, touched({ freezes_held: freezes }));
+    await getOrCreateDay(day);
+    const ach = await checkAchievements();
+    return { xp: 0, pts: ach.pts, unlocked: ach.unlocked, moment: softDay ? 'miss' : null };
+  });
+}
