@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Vice Nights – Jobs board</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#FEC497}a:hover{color:#FFF1DC}
+</style>
+</helmet>
+<div style="width: 390px; height: 930px; box-sizing: border-box; background: linear-gradient(172deg, #1F1F38 0%, #18182D 40%, #111222 75%, #0C0D1B 100%); color: #FFF1DC; font-family: Inter, sans-serif; display: flex; flex-direction: column; overflow: hidden; position: relative">
+  <div style="padding: 20px 20px 0; display: flex; justify-content: space-between; align-items: flex-end">
+    <div style="display: flex; flex-direction: column; gap: 4px">
+      <span style="font-size: 12px; font-weight: 700; letter-spacing: 0.16em; color: #E9639B">THURSDAY · 6 JOBS OPEN</span>
+      <h1 style="margin: 0; font-family: Anton, sans-serif; font-size: 40px; line-height: 0.95; letter-spacing: 0.02em">JOBS BOARD</h1>
+    </div>
+  </div>
+
+  <div role="tablist" style="margin: 14px 20px 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); background: #18182D; border: 1px solid #38365D; border-radius: 22px; padding: 3px">
+    <button type="button" role="tab" aria-selected="true" style="height: 38px; border: 0; border-radius: 19px; background: #E9639B; color: #1D002E; font-weight: 700; font-size: 13px">Work</button>
+    <button type="button" role="tab" aria-selected="false" style="height: 38px; border: 0; border-radius: 19px; background: transparent; color: #F1B7BB; font-weight: 600; font-size: 13px">Personal</button>
+    <button type="button" role="tab" aria-selected="false" style="height: 38px; border: 0; border-radius: 19px; background: transparent; color: #F1B7BB; font-weight: 600; font-size: 13px">All</button>
+  </div>
+
+  <div style="display: flex; justify-content: space-between; padding: 12px 20px 6px; font-size: 10px; font-weight: 700; letter-spacing: 0.14em; color: #B586C3"><span>← URGENT</span><span>NOT URGENT →</span></div>
+
+  <div style="padding: 0 20px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+    <div style="min-height: 236px; border-radius: 14px; background: linear-gradient(160deg, #CC46A0, #F76685); color: #1D002E; padding: 12px; display: flex; flex-direction: column; gap: 8px">
+      <div style="display: flex; flex-direction: column"><span style="font-family: Anton, sans-serif; font-size: 18px; line-height: 1">DO FIRST</span><span style="font-size: 10px; font-weight: 800; letter-spacing: 0.08em">IMPORTANT · URGENT</span></div>
+      <div style="background: rgba(255,241,220,0.9); border-radius: 10px; padding: 8px; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 13px; font-weight: 700">Send proposal draft</span><span style="font-size: 11px; font-weight: 600">~45 min · step 1 of 3</span></div>
+      <div style="background: rgba(255,241,220,0.9); border-radius: 10px; padding: 8px; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 13px; font-weight: 700">Call back about invoice</span><span style="font-size: 11px; font-weight: 600">~15 min</span></div>
+      <span style="margin-top: auto; font-size: 11px; font-weight: 700">2 of 5 · clear them all: +100</span>
+    </div>
+    <div style="min-height: 236px; border-radius: 14px; background: #252644; border: 1px solid #4C5FCA; padding: 12px; display: flex; flex-direction: column; gap: 8px">
+      <div style="display: flex; flex-direction: column"><span style="font-family: Anton, sans-serif; font-size: 18px; line-height: 1; color: #9FAEF5">PLAN IT</span><span style="font-size: 10px; font-weight: 800; letter-spacing: 0.08em; color: #B586C3">IMPORTANT · NOT URGENT</span></div>
+      <div style="background: #18182D; border-radius: 10px; padding: 8px; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 13px; font-weight: 600">Plan next quarter's outreach</span><span style="font-size: 11px; color: #F1B7BB">Mon · ~1 h</span></div>
+      <div style="background: #18182D; border-radius: 10px; padding: 8px; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 13px; font-weight: 600">Review site copy</span><span style="font-size: 11px; color: #F1B7BB">Fri · ~40 min</span></div>
+      <span style="margin-top: auto; font-size: 11px; font-weight: 600; color: #B586C3">2 of 5</span>
+    </div>
+    <div style="min-height: 196px; border-radius: 14px; background: #252644; border: 1px solid #FFA948; padding: 12px; display: flex; flex-direction: column; gap: 8px">
+      <div style="display: flex; flex-direction: column"><span style="font-family: Anton, sans-serif; font-size: 18px; line-height: 1; color: #FFA948">QUICK HIT</span><span style="font-size: 10px; font-weight: 800; letter-spacing: 0.08em; color: #B586C3">URGENT · NOT IMPORTANT</span></div>
+      <div style="background: #18182D; border-radius: 10px; padding: 8px; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 13px; font-weight: 600">Reply to vendor email</span><span style="font-size: 11px; color: #F1B7BB">~5 min · or hand off</span></div>
+      <span style="margin-top: auto; font-size: 11px; font-weight: 600; color: #B586C3">1 of 5</span>
+    </div>
+    <div style="min-height: 196px; border-radius: 14px; background: #18182D; border: 1px dashed #38365D; padding: 12px; display: flex; flex-direction: column; gap: 8px">
+      <div style="display: flex; flex-direction: column"><span style="font-family: Anton, sans-serif; font-size: 18px; line-height: 1; color: #B586C3">PARK IT</span><span style="font-size: 10px; font-weight: 800; letter-spacing: 0.08em; color: #B586C3">NOT URGENT · NOT IMPORTANT</span></div>
+      <div style="background: #111222; border-radius: 10px; padding: 8px; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 13px; font-weight: 600; color: #F1B7BB">Tidy shared drive folders</span><span style="font-size: 11px; color: #B586C3">Someday</span></div>
+      <span style="margin-top: auto; font-size: 11px; font-weight: 600; color: #B586C3">1 of 5</span>
+    </div>
+  </div>
+
+  <div style="margin: 12px 20px 0; display: flex; align-items: center; gap: 10px; height: 44px; border-radius: 22px; background: #18182D; border: 1px solid #38365D; padding: 0 6px 0 16px">
+    <span style="flex: 1; font-size: 12px; color: #F1B7BB">Brain dump · 3 unsorted notes</span>
+    <a href="#" style="font-size: 12px; font-weight: 700; color: #FFA948; text-decoration: none; padding: 0 10px">SORT</a>
+  </div>
+
+  <a href="AddTaskA.dc.html" aria-label="Add a job" style="position: absolute; right: 20px; bottom: 90px; width: 60px; height: 60px; border-radius: 30px; background: #E9639B; color: #1D002E; display: flex; align-items: center; justify-content: center; text-decoration: none; box-shadow: 0 6px 18px rgba(233,99,155,0.45)"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></a>
+
+  <nav style="margin-top: auto; height: 70px; border-top: 1px solid #38365D; background: #0C0D1B; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: center">
+    <a href="Main.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 3px; color: #B586C3; text-decoration: none; font-size: 11px; font-weight: 600"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Today</a>
+    <a href="Books.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 3px; color: #B586C3; text-decoration: none; font-size: 11px; font-weight: 600"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2V5z"/><path d="M4 19a2 2 0 0 1 2-2h13"/></svg>Books</a>
+    <a href="GamesA.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 3px; color: #B586C3; text-decoration: none; font-size: 11px; font-weight: 600"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 11v3M5.5 12.5h3"/></svg>Games</a>
+    <a href="#" style="display: flex; flex-direction: column; align-items: center; gap: 3px; color: #E9639B; text-decoration: none; font-size: 11px; font-weight: 700"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/></svg>Tasks</a>
+    <a href="ShopA.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 3px; color: #B586C3; text-decoration: none; font-size: 11px; font-weight: 600"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1 12H6L5 8zM9 8V6a3 3 0 0 1 6 0v2"/></svg>Shop</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":930}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

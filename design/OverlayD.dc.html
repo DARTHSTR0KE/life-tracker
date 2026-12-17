@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>First Light – Desktop floating panel</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#EDE7DC}a:hover{color:#C9A45C}
+</style>
+</helmet>
+<div style="width: 900px; height: 640px; box-sizing: border-box; background: #D9D9DE; font-family: Inter, sans-serif; position: relative; overflow: hidden">
+  <div style="position: absolute; left: 24px; top: 24px; width: 560px; height: 592px; background: #FFFFFF; border-radius: 10px; box-shadow: 0 4px 20px rgba(0,0,0,0.12); padding: 20px; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px">
+    <span style="font-size: 12px; color: #6B6B75">Your work window (browser, docs, mail…)</span>
+    <div style="height: 14px; width: 70%; background: #ECECF0; border-radius: 4px"></div>
+    <div style="height: 14px; width: 85%; background: #ECECF0; border-radius: 4px"></div>
+    <div style="height: 14px; width: 60%; background: #ECECF0; border-radius: 4px"></div>
+    <div style="height: 180px; background: #F4F4F7; border-radius: 8px; margin-top: 10px"></div>
+  </div>
+
+  <div style="position: absolute; right: 24px; top: 24px; width: 320px; background: #0B0B0C; color: #EDE7DC; border: 1px solid #2A2A2C; box-shadow: 0 12px 40px rgba(0,0,0,0.4); overflow: hidden; display: flex; flex-direction: column; font-family: Rajdhani, sans-serif">
+    <div style="position: absolute; left: -80px; top: -60px; width: 400px; height: 220px; background: linear-gradient(118deg, rgba(237,231,220,0) 35%, rgba(201,164,92,0.14) 50%, rgba(237,231,220,0) 65%); pointer-events: none"></div>
+    <div style="position: relative; display: flex; justify-content: space-between; align-items: center; padding: 10px 12px 0 16px">
+      <span style="font-size: 11px; font-weight: 700; letter-spacing: 0.24em; color: #9A948A">FIELD COMMS · LIVE</span>
+      <div style="display: flex">
+        <button type="button" aria-label="Shrink to bar" style="width: 32px; height: 32px; border: 0; background: transparent; color: #9A948A; font-size: 18px">–</button>
+        <button type="button" aria-label="Hide for 30 minutes" style="width: 32px; height: 32px; border: 0; background: transparent; color: #9A948A; font-size: 14px">×</button>
+      </div>
+    </div>
+    <div style="position: relative; display: flex; gap: 12px; padding: 6px 16px 0; align-items: flex-end">
+      <div data-picture-slot style="width: 80px; height: 104px; flex-shrink: 0; background: #1E1E20; color: #9A948A; font-family: Inter, sans-serif; font-size: 10px; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 6px; box-sizing: border-box">Handler art</div>
+      <div style="flex: 1; border-left: 2px solid #C9A45C; padding: 2px 0 2px 10px; margin-bottom: 8px; font-size: 15px; font-weight: 500; line-height: 1.25">"First move only: open the document. I'll handle the rest of the briefing."</div>
+    </div>
+
+    <div style="position: relative; margin: 14px 16px 0; padding: 14px; background: #141415; border-left: 2px solid #C9A45C; display: flex; align-items: center; gap: 12px">
+      <svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="27" fill="none" stroke="#2A2A2C" stroke-width="3"/><circle cx="32" cy="32" r="27" fill="none" stroke="#EDE7DC" stroke-width="3" stroke-dasharray="126 170" transform="rotate(-90 32 32)"/><path d="M32 1v6M32 57v6M1 32h6M57 32h6" stroke="#C9A45C" stroke-width="1.5"/><text x="32" y="37" text-anchor="middle" font-family="Rajdhani" font-weight="600" font-size="15" fill="#EDE7DC">18:42</text></svg>
+      <div style="flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0">
+        <span style="font-size: 11px; font-weight: 700; letter-spacing: 0.24em; color: #C9A45C">ACTIVE OPERATION</span>
+        <span style="font-size: 19px; font-weight: 600; letter-spacing: 0.08em; line-height: 1.05">SEND PROPOSAL DRAFT</span>
+        <span style="font-size: 13px; font-weight: 500; color: #9A948A">Phase 1 of 3 · open the doc</span>
+      </div>
+    </div>
+    <div style="position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 10px 16px 0">
+      <button type="button" style="height: 44px; border: 1px solid #EDE7DC; background: #EDE7DC; color: #0B0B0C; font-family: Rajdhani, sans-serif; font-weight: 700; font-size: 13px; letter-spacing: 0.18em">CLEARED</button>
+      <button type="button" style="height: 44px; border: 1px solid #3A3A3C; background: transparent; color: #EDE7DC; font-family: Rajdhani, sans-serif; font-weight: 600; font-size: 13px; letter-spacing: 0.12em">+10 MIN</button>
+      <button type="button" style="height: 44px; border: 1px solid #3A3A3C; background: transparent; color: #EDE7DC; font-family: Rajdhani, sans-serif; font-weight: 600; font-size: 13px; letter-spacing: 0.12em">SPLIT IT</button>
+    </div>
+
+    <div style="position: relative; padding: 14px 16px 0; display: flex; flex-direction: column">
+      <span style="font-size: 11px; font-weight: 700; letter-spacing: 0.24em; color: #9A948A; padding-bottom: 4px">QUEUED · 2</span>
+      <div style="display: flex; justify-content: space-between; padding: 7px 0; border-top: 1px solid #222224; font-size: 15px; font-weight: 500"><span>Call back about invoice</span><span style="color: #9A948A">~15 MIN</span></div>
+      <div style="display: flex; justify-content: space-between; padding: 7px 0; border-top: 1px solid #222224; font-size: 15px; font-weight: 500"><span>Review site copy</span><span style="color: #9A948A">~40 MIN</span></div>
+    </div>
+
+    <div style="position: relative; margin: 10px 16px 0; display: flex; align-items: center; gap: 8px; height: 40px; background: #141415; border: 1px solid #2A2A2C; padding: 0 12px">
+      <label for="dumpD" style="position: absolute; left: -9999px">Field note</label>
+      <input id="dumpD" placeholder="Field note… (Ctrl+Shift+Space)" style="flex: 1; min-width: 0; border: 0; background: transparent; color: #EDE7DC; font-family: Rajdhani, sans-serif; font-size: 14px; outline: none">
+      <span style="font-size: 18px; color: #C9A45C">+</span>
+    </div>
+
+    <div style="position: relative; padding: 12px 16px 14px; display: flex; flex-direction: column; gap: 6px">
+      <div style="display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; letter-spacing: 0.14em; color: #9A948A"><span>SHIFT ENDS IN 3 H 20 M</span><span>BREAK IN 18 M</span></div>
+      <div style="height: 3px; background: #2A2A2C"><div style="width: 58%; height: 3px; background: #C9A45C"></div></div>
+    </div>
+  </div>
+
+  <div style="position: absolute; right: 24px; bottom: 24px; width: 320px; height: 52px; background: #0B0B0C; border: 1px solid #2A2A2C; color: #EDE7DC; box-shadow: 0 8px 24px rgba(0,0,0,0.3); display: flex; align-items: center; gap: 10px; padding: 0 6px; box-sizing: border-box; font-family: Rajdhani, sans-serif">
+    <div style="width: 2px; height: 32px; background: #C9A45C"></div>
+    <span style="flex: 1; font-size: 15px; font-weight: 600; letter-spacing: 0.1em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">SEND PROPOSAL DRAFT</span>
+    <span style="font-size: 18px; font-weight: 600; letter-spacing: 0.1em; color: #C9A45C">18:42</span>
+    <button type="button" aria-label="Mark cleared" style="width: 40px; height: 40px; border: 1px solid #EDE7DC; background: transparent; color: #EDE7DC; font-weight: 700">✓</button>
+  </div>
+  <span style="position: absolute; right: 360px; bottom: 40px; font-size: 12px; color: #4A4A55">Shrunk to a bar →</span>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":900,"height":640}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

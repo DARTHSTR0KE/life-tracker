@@ -1,0 +1,65 @@
+# Life Tracker — project memory for Claude Code
+
+A personal, gamified life tracker for one user (Rohit). ADHD-friendly by design.
+Personal, non-commercial project. Not affiliated with any game publisher.
+
+## Read these before any work
+- `docs/SPEC.md` — features and every screen (source of truth for behaviour)
+- `docs/RULES.md` — points, XP, streaks, achievements (source of truth for numbers)
+- `docs/DATA-MODEL.md` — tables, sync, Supabase schema
+- `docs/DESIGN.md` — both themes' tokens, typography, components, ADHD UI rules
+- `docs/PHASES.md` — build order; only build the phase you are asked to build
+- `design/` — final screen mockups (HTML with inline styles). Use them as the visual reference for layout, copy and colours. Do not copy their markup or `<x-dc>` tags into the app.
+- `docs/messages.json` — character lines per theme and moment
+
+## Stack (decided — don't change without asking)
+- One Vite + React 19 + TypeScript app at the repo root. All UI lives in `src/`.
+- Windows app: Tauri v2 (`src-tauri/`). Two windows: `main` and `panel` (the always-on-top floating panel, route `/panel`).
+- Android app: Capacitor 8 (`android/`). Health Connect via `@capgo/capacitor-health`. Home-screen widgets in Kotlin with Jetpack Glance inside `android/`.
+- Local-first data: Dexie (IndexedDB) in the app; sync to Supabase (Postgres + Auth + Realtime). Supabase Edge Functions in `supabase/functions/` for IGDB and HowLongToBeat lookups.
+- State: Zustand. Routing: React Router (hash router, works in Tauri and Capacitor).
+- Styling: CSS variables per theme (`src/theme/`), plain CSS modules. Fonts bundled locally via `@fontsource` (Anton, Inter, Rajdhani) so the app works offline.
+- Tests: Vitest. The rules engine (`src/rules/`) must have unit tests for every rule in `docs/RULES.md`.
+- Package manager: npm. Node 22+.
+
+## Folder layout
+```
+src/
+  app/            routes and screens (today, tasks, books, games, shop, achievements, settings, panel)
+  components/     shared UI (Card, ProgressBar, Ring, QuadrantPicker, ...)
+  theme/          vice.css, firstlight.css, theme store, theme vocabulary (labels per theme)
+  rules/          pure functions: streaks, points, achievements, day boundary (+ tests)
+  data/           Dexie db, repositories, sync engine, Supabase client
+  platform/       adapters: health (Capacitor), notifications, widgets bridge, desktop (Tauri)
+  content/        messages loader (docs/messages.json copied at build)
+src-tauri/        Tauri app (Rust): windows, tray, global shortcut, autostart
+android/          Capacitor Android project + Glance widgets + WidgetBridge plugin
+supabase/         migrations/, functions/
+```
+
+## Conventions
+- Indian English in all user-facing copy (colour, organise, programme). Currency ₹. Time zone Asia/Kolkata.
+- Theme words come from `src/theme/vocabulary.ts`, never hard-coded in screens (e.g. "Jobs board" vs "Desk", "pts" vs "CR").
+- All points/XP changes go through `rules/` and are written to the append-only `ledger` table. Never mutate a balance directly.
+- No guilt copy: never red "failed" states, no countdowns-to-doom. Missed days are neutral; returning is rewarded.
+- Every tap target ≥ 44 px. Respect "Reduce motion".
+- Secrets only in `.env` (never committed). `.env.example` lists the keys.
+- Keep functions small; prefer pure functions for logic. Write tests before wiring UI for any rule.
+
+## Commands
+- `npm run dev` — web app in the browser (fastest way to test UI)
+- `npm test` — Vitest
+- `npm run tauri dev` — Windows app (only on the laptop; in the cloud the Windows build runs in GitHub Actions)
+- `npx cap sync android` — update the Android project (the APK itself is built by GitHub Actions)
+
+## Cloud sessions (how this project is usually worked on)
+- Sessions run in Claude Code's cloud VM against the GitHub repo; the user reviews from a phone. There is no phone or Windows machine attached.
+- Test UI with `npm run dev` / `npm run build` + the Vercel preview, and with Vitest. Android and Windows builds happen in GitHub Actions (`.github/workflows/`), not in the session.
+- Keys come from environment variables (`SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_ACCESS_TOKEN`, `SUPABASE_PROJECT_REF`, `TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET`). If one is missing, say which and stop; never ask the user to paste secrets into chat.
+- Finish every task by pushing a branch and opening a pull request with a short "What to test on the phone" checklist in its description.
+
+## Working style for this project
+- Start every task by restating which phase and which "Done when" items you are working on.
+- Show a short plan and wait for "go" before large changes.
+- After finishing, list what to test manually on the phone/laptop, and commit with a clear message.
+- If a dependency or API is uncertain (versions change), check its current docs before using it.

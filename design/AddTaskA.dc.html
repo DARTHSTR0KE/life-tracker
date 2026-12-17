@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Vice Nights – New job</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#FEC497}a:hover{color:#FFF1DC}
+</style>
+</helmet>
+<div style="width: 390px; height: 930px; box-sizing: border-box; background: #070712; color: #FFF1DC; font-family: Inter, sans-serif; display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden">
+  <div style="border-radius: 24px 24px 0 0; background: #18182D; border-top: 2px solid #E9639B; padding: 10px 20px 24px; display: flex; flex-direction: column; gap: 16px">
+    <div style="align-self: center; width: 40px; height: 4px; border-radius: 2px; background: #38365D"></div>
+    <div style="display: flex; justify-content: space-between; align-items: center">
+      <h1 style="margin: 0; font-family: Anton, sans-serif; font-size: 30px; letter-spacing: 0.02em">NEW JOB</h1>
+      <a href="TasksA.dc.html" style="font-size: 13px; color: #F1B7BB; text-decoration: none; padding: 12px 0 12px 12px">Cancel</a>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 6px">
+      <label for="jobA" style="font-size: 11px; font-weight: 700; letter-spacing: 0.12em; color: #F1B7BB">WHAT IS IT?</label>
+      <input id="jobA" value="Send proposal draft" style="height: 48px; border-radius: 12px; border: 1px solid #4C5FCA; background: #111222; color: #FFF1DC; padding: 0 14px; font-family: Inter, sans-serif; font-size: 16px; outline: none">
+    </div>
+
+    <div role="radiogroup" aria-label="Work or personal" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+      <button type="button" role="radio" aria-checked="true" style="height: 44px; border-radius: 22px; border: 0; background: #E9639B; color: #1D002E; font-weight: 700; font-size: 14px">Work</button>
+      <button type="button" role="radio" aria-checked="false" style="height: 44px; border-radius: 22px; border: 1px solid #38365D; background: transparent; color: #FFF1DC; font-weight: 600; font-size: 14px">Personal</button>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <span style="font-size: 11px; font-weight: 700; letter-spacing: 0.12em; color: #F1B7BB">WHICH BOX DOES IT GO IN?</span>
+      <div role="radiogroup" aria-label="Priority box" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+        <button type="button" role="radio" aria-checked="true" style="min-height: 76px; border-radius: 14px; border: 2px solid #FFF1DC; background: linear-gradient(160deg, #CC46A0, #F76685); color: #1D002E; padding: 10px; text-align: left; display: flex; flex-direction: column; gap: 2px; font-family: Inter, sans-serif"><span style="font-family: Anton, sans-serif; font-size: 17px">DO FIRST</span><span style="font-size: 11px; font-weight: 700">Important and urgent</span></button>
+        <button type="button" role="radio" aria-checked="false" style="min-height: 76px; border-radius: 14px; border: 1px solid #4C5FCA; background: #252644; color: #FFF1DC; padding: 10px; text-align: left; display: flex; flex-direction: column; gap: 2px; font-family: Inter, sans-serif"><span style="font-family: Anton, sans-serif; font-size: 17px; color: #9FAEF5">PLAN IT</span><span style="font-size: 11px; font-weight: 600; color: #F1B7BB">Important, not urgent</span></button>
+        <button type="button" role="radio" aria-checked="false" style="min-height: 76px; border-radius: 14px; border: 1px solid #FFA948; background: #252644; color: #FFF1DC; padding: 10px; text-align: left; display: flex; flex-direction: column; gap: 2px; font-family: Inter, sans-serif"><span style="font-family: Anton, sans-serif; font-size: 17px; color: #FFA948">QUICK HIT</span><span style="font-size: 11px; font-weight: 600; color: #F1B7BB">Urgent, not important</span></button>
+        <button type="button" role="radio" aria-checked="false" style="min-height: 76px; border-radius: 14px; border: 1px dashed #38365D; background: #111222; color: #FFF1DC; padding: 10px; text-align: left; display: flex; flex-direction: column; gap: 2px; font-family: Inter, sans-serif"><span style="font-family: Anton, sans-serif; font-size: 17px; color: #B586C3">PARK IT</span><span style="font-size: 11px; font-weight: 600; color: #B586C3">Neither</span></button>
+      </div>
+      <span style="font-size: 12px; color: #F1B7BB">Not sure? Ask yourself: does it matter in a week? Does it need doing today?</span>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <span style="font-size: 11px; font-weight: 700; letter-spacing: 0.12em; color: #F1B7BB">HOW LONG, ROUGHLY?</span>
+      <div style="display: flex; gap: 8px">
+        <button type="button" style="flex: 1; height: 40px; border-radius: 20px; border: 1px solid #38365D; background: transparent; color: #FFF1DC; font-size: 13px">5 m</button>
+        <button type="button" style="flex: 1; height: 40px; border-radius: 20px; border: 1px solid #38365D; background: transparent; color: #FFF1DC; font-size: 13px">15 m</button>
+        <button type="button" style="flex: 1; height: 40px; border-radius: 20px; border: 1px solid #38365D; background: transparent; color: #FFF1DC; font-size: 13px">30 m</button>
+        <button type="button" style="flex: 1; height: 40px; border-radius: 20px; border: 0; background: #FFA948; color: #1D002E; font-weight: 700; font-size: 13px">45 m</button>
+        <button type="button" style="flex: 1; height: 40px; border-radius: 20px; border: 1px solid #38365D; background: transparent; color: #FFF1DC; font-size: 13px">1 h+</button>
+      </div>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <span style="font-size: 11px; font-weight: 700; letter-spacing: 0.12em; color: #F1B7BB">BREAK IT UP · FIRST STEP ONLY IS FINE</span>
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <div style="height: 42px; border-radius: 10px; background: #111222; border: 1px solid #38365D; display: flex; align-items: center; padding: 0 12px; font-size: 14px">1 · Open the doc</div>
+        <div style="height: 42px; border-radius: 10px; background: #111222; border: 1px solid #38365D; display: flex; align-items: center; padding: 0 12px; font-size: 14px">2 · Fill pricing section</div>
+        <div style="height: 42px; border-radius: 10px; border: 1px dashed #38365D; display: flex; align-items: center; padding: 0 12px; font-size: 14px; color: #B586C3">+ Add step</div>
+      </div>
+    </div>
+
+    <div style="display: flex; gap: 8px">
+      <button type="button" style="height: 40px; padding: 0 16px; border-radius: 20px; border: 0; background: #FFF1DC; color: #1D002E; font-weight: 700; font-size: 13px">Today</button>
+      <button type="button" style="height: 40px; padding: 0 16px; border-radius: 20px; border: 1px solid #38365D; background: transparent; color: #FFF1DC; font-size: 13px">Tomorrow</button>
+      <button type="button" style="height: 40px; padding: 0 16px; border-radius: 20px; border: 1px solid #38365D; background: transparent; color: #FFF1DC; font-size: 13px">Pick a day</button>
+    </div>
+
+    <button type="button" style="height: 54px; border-radius: 27px; border: 0; background: #E9639B; color: #1D002E; font-family: Anton, sans-serif; font-size: 20px; letter-spacing: 0.04em">ADD TO DO FIRST</button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":930}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

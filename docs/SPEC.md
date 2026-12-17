@@ -1,0 +1,110 @@
+# Product spec
+
+## Who and why
+One user with ADHD who wants daily habits, work tasks, books and games in one place, with game-style rewards that make finishing things feel good. Used on a Samsung Android phone (with a Galaxy Watch via Samsung Health) and a Samsung Windows laptop used mostly for work. Data syncs between both.
+
+## Principles (ADHD design — apply everywhere)
+1. **One thing at a time.** Surfaces show a single NOW item first; the rest is smaller or one tap away.
+2. **Make time visible.** Countdown rings, a work-day bar, "time left" instead of clock times.
+3. **Shrink the first step.** "Break it up" turns a task into steps and shows only the first.
+4. **Reward immediately.** Points/XP land the instant something is ticked, with a short animation and sound (both optional).
+5. **No shame.** Missed days are neutral; freezes, repairs and a Comeback badge exist. Snooze (+10 min) is a normal option.
+6. **Capture instantly.** Brain dump is one tap on phone, one shortcut (Ctrl+Shift+Space) on laptop. Sorting happens later.
+7. **Low friction.** Tick from widgets and the panel without opening the app. Few decisions: the app picks the next task.
+8. **Calm controls.** Quiet hours, nudge style (Gentle / Normal / Persistent), Reduce motion & sparkle.
+
+## Themes
+Two switchable themes with their own vocabulary (see `DESIGN.md` and `src/theme/vocabulary.ts`):
+- **Vice Nights** — GTA VI-inspired sunset palette, neon, bold condensed type.
+- **First Light** — 007 First Light-inspired black/cream/gold, wide-tracked type, light-streak motif.
+Theme switch is instant and global (app, widgets, panel).
+
+## Screens (both themes; names shown as Vice / First Light)
+Reference mockups are in `design/` — file names in brackets.
+
+### 1. Today / Briefing  [Main.dc.html, FirstLight.dc.html]
+- Header: date, level badge (tap → Achievements), streak, points, freezes held, XP bar.
+- Missions / Objectives: the 4 habits with progress. Steps show "synced from watch N min ago". Push-ups and plank have a one-tap Done. Reading shows pages today/10.
+- Rule line: "3 keep streak · 4 = bonus".
+- Current read + Now playing cards (tap → Books / Games).
+- Shop teaser (A) / requisition-ready card (D).
+- Character strip at top of screen on first open of the day (morning line), dismissible.
+
+### 2. Jobs board / Desk  [TasksA.dc.html, DeskD.dc.html]
+- Work | Personal | All switch.
+- 2×2 grid of the four boxes (urgent on the left, not urgent on the right; important on top). Each box lists up to 5 tasks with estimate and due label; shows "Max 5".
+- Tap a task → detail sheet: steps, start focus timer, move to another box, mark done, park.
+- Brain dump bar: "N unsorted notes · Sort". Sorting turns a note into a task (goes through New job) or deletes it.
+- Floating + → New job.
+
+### 3. New job / New operation  [AddTaskA.dc.html, AddTaskD.dc.html]
+Order of fields (keep it fast):
+1. Title (keyboard opens immediately).
+2. Work / Personal.
+3. **Which box?** 2×2 picker (required). Helper text: "Does it matter in a week? Does it need doing today?"
+4. Rough time: 5 / 15 / 30 / 45 / 60+ min.
+5. Break it up: optional steps; first step is enough.
+6. When: Today / Tomorrow / Pick a day.
+7. Save button text reflects the box ("Add to Do first").
+If the chosen box already has 5 open tasks, show the cap prompt (finish / move / park one) before saving.
+
+### 4. Library / Intel (books)  [Books.dc.html, Intel.dc.html]
+- Current book card with cover, page progress, projected finish date at 10 pages/day.
+- Today's pages: 10 segments; +1, +5, Set page.
+- Stats: books finished this year / year goal (default 12), pages this month.
+- Up next list, Finished list (+500 earned).
+- Add book: search Open Library by title/author, or scan the ISBN barcode with the phone camera; manual entry fallback.
+
+### 5. Garage / Ops (games)  [GamesA.dc.html, OpsD.dc.html]
+- Now playing: cover (IGDB), hours logged vs hours-to-beat (HowLongToBeat), +30 min / +1 h / Finished.
+- Optional session timer (start/stop) — feeds the bedtime nudge.
+- Up next, Finished lists with points earned.
+- Add game: search IGDB (via Supabase Edge Function), platform default PS5. No PlayStation account linking.
+
+### 6. Shop / Q-Lab  [ShopA.dc.html, QLab.dc.html]
+- Balance and "≈ ₹ treat budget".
+- Real rewards (claim → confirmation → ledger entry), progress bar toward the next one, "+ Add your own reward".
+- Power-ups: freeze, repair, double-XP hour.
+- Links to Achievements and Settings.
+
+### 7. Hall of Fame / Commendations  [AchievementsA.dc.html, AchievementsD.dc.html]
+- Next milestone card with progress; grid of 8 streak milestones; badge list with progress bars; hidden badges.
+
+### 8. Settings / Configuration  [SettingsA.dc.html, SettingsD.dc.html]
+- Theme picker. Character images: 3 slots per theme (Main, Win pose, Nudge pose) — images picked from device, stored locally only (app data dir), synced as files to Supabase Storage only if the user turns that on.
+- Focus & nudges: nudge style, quiet hours (default 22:30–07:30), focus timer (default 25 min), break reminder (default 50 min), work hours (default 10:00–19:00, for the work-day bar), day rollover time (default 04:00), Reduce motion & sparkle, sounds on/off.
+- Daily habits: targets, Health Connect status + "Open Health Connect settings".
+- Estimate accuracy (estimate vs actual over last 30 tasks).
+- Account: sign in/out (Supabase email code), export all data as JSON, import.
+- Footer disclaimer: "Personal, non-commercial project. Not affiliated with or endorsed by any game publisher. Theme styles are inspired by, not taken from, the games they reference."
+
+### 9. Android home-screen widgets  [WidgetsA.dc.html, WidgetsD.dc.html]
+- **Large 4×2:** character image (Main or Nudge pose by state), speech line, NOW item, Done button, footer (streak · points · habits n/4).
+- **Steps 2×2:** ring with steps / 10k and "N to go".
+- **Brain dump 2×2:** tap + opens the app straight into capture (deep link `lifetracker://capture`).
+- **Timer 4×1:** current focus countdown with pause; shows "Start focus" when idle.
+- Themed by the current theme. Updated whenever data changes in the app, plus every 15 minutes (WorkManager) to rotate lines.
+- NOW item = first unfinished habit in order (steps excluded if auto-synced) during morning/evening; during work hours = top Q1 work task.
+
+### 10. Desktop floating panel (Windows)  [OverlayA.dc.html, OverlayD.dc.html]
+- Separate Tauri window: always on top, frameless, transparent corners, not in the taskbar, draggable, remembers position, starts with Windows (autostart, can be turned off).
+- **Expanded (≈320×520):** character + line; NOW task with countdown ring and step label; Done / +10 min / Break it up; Up next (2); brain dump input; work-day bar ("3 h 20 m left · break in 18 min").
+- **Pill (≈320×56):** task name, timer, tick. Toggle with the – button or double-click.
+- × hides for 30 minutes, then the pill returns.
+- Global shortcut **Ctrl+Shift+Space**: show panel and focus the brain dump input.
+- Tray icon menu: Show panel, Open app, Pause nudges 1 h, Quit.
+- Break reminder after 50 min of continuous focus; hyperfocus check is a suggestion, never blocks.
+- Windows toast notifications for nudges (respect quiet hours).
+
+## Notifications
+- Phone: local notifications (morning line at user's first unlock time is not detectable → use a fixed 08:30 default), nudges (max every 90 min, only within work hours or for habits in evening), bedtime nudge 23:30 (see RULES).
+- Laptop: toasts from the panel app.
+- Nudge style: Gentle = max 3/day; Normal = max 6/day; Persistent = max 10/day.
+
+## Data sources
+- Steps: Health Connect (Samsung Health writes the Galaxy Watch steps there). Read today's aggregated steps on app open, on resume, and every 15 min in background on Android. Manual override allowed.
+- Books: Open Library search and covers APIs (no key).
+- Games: IGDB via Twitch credentials (server side only, Edge Function `igdb-search`); HowLongToBeat via community library in Edge Function `hltb-lookup` (unofficial — wrap in try/catch, fall back to manual hours).
+
+## Out of scope (for now)
+iPhone, PlayStation account linking, social features, real payments or ordering food from apps.

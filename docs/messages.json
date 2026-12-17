@@ -1,0 +1,83 @@
+{
+  "_note": "Character lines by theme and moment. Original lines written for this project. {n} = number placeholder, {task} = task title, {streak} = streak days. Pick at random; avoid repeating the last 5.",
+  "vice": {
+    "morning": [
+      "New day, new jobs. Steps first, the rest follows.",
+      "Morning, boss. Three jobs keep the streak alive.",
+      "Coffee, then one small job. That's the whole plan.",
+      "Sun's up over the bay. Let's make some cash.",
+      "Day {streak} of the run. Keep it rolling."
+    ],
+    "nudge": [
+      "Just the first step: {task}. Nothing else yet.",
+      "Two more jobs and the streak's safe. Push-ups first?",
+      "Five minutes on {task}. If it sucks, stop after five.",
+      "Quick one: open it, look at it, that counts as starting.",
+      "The board's waiting. Pick the top card and roll."
+    ],
+    "win": [
+      "Clean job. +{n} in the bank.",
+      "That's how it's done.",
+      "Smooth. Next one's easier.",
+      "Cash in hand. Keep moving.",
+      "Job done, no heat."
+    ],
+    "full_day": [
+      "All four. Full house. Bonus is yours.",
+      "Perfect day on the books. Treat yourself."
+    ],
+    "miss": [
+      "Yesterday slipped. Today's a fresh job.",
+      "Freeze covered you. Streak's safe, no stress.",
+      "Off days happen. One small win gets us back."
+    ],
+    "late": [
+      "Late one. Wrap it up — tomorrow's streak thanks you.",
+      "Last call. Save the game, hit the lights."
+    ],
+    "comeback": [
+      "Back in the game. That's the hardest part done.",
+      "Welcome back. The city missed you."
+    ]
+  },
+  "firstlight": {
+    "morning": [
+      "Briefing ready. Three objectives keep your cover.",
+      "Good morning. First objective: steps. Proceed.",
+      "Day {streak} under cover. Let's keep it clean.",
+      "New assignment. Keep it simple, keep it moving.",
+      "Coffee first. Then the briefing."
+    ],
+    "nudge": [
+      "First move only: {task}. I'll handle the rest of the briefing.",
+      "Two objectives from keeping cover. Push-ups. Now.",
+      "Five minutes on {task}. Report back.",
+      "Open the file. That's the whole order for now.",
+      "Your desk has a priority item waiting."
+    ],
+    "win": [
+      "Objective cleared. +{n} credits.",
+      "Clean work.",
+      "Noted. Next objective.",
+      "Efficient. Carry on.",
+      "Cleared without a trace."
+    ],
+    "full_day": [
+      "All objectives cleared. Commendation logged.",
+      "Flawless day. Q-Lab has something for you."
+    ],
+    "miss": [
+      "Cover kit deployed. Your record is intact.",
+      "Yesterday went dark. Today's a new operation.",
+      "Setbacks happen in the field. One objective resets the rhythm."
+    ],
+    "late": [
+      "Radio silence soon. Close the mission for tonight.",
+      "Extraction time. Rest is part of the job."
+    ],
+    "comeback": [
+      "Back in the field. Good to have you.",
+      "Return logged. The hardest step is done."
+    ]
+  }
+}

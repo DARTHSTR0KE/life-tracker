@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Vice Nights – Settings</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#FEC497}a:hover{color:#FFF1DC}
+</style>
+</helmet>
+<div style="width: 390px; height: 930px; box-sizing: border-box; background: #111222; color: #FFF1DC; font-family: Inter, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+  <div style="padding: 20px 20px 0; display: flex; align-items: center; gap: 8px">
+    <a href="ShopA.dc.html" aria-label="Back" style="width: 44px; height: 44px; margin-left: -12px; display: flex; align-items: center; justify-content: center; color: #F1B7BB"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></a>
+    <h1 style="margin: 0; font-family: Anton, sans-serif; font-size: 34px; letter-spacing: 0.02em">SETTINGS</h1>
+  </div>
+
+  <div style="padding: 10px 20px 0; display: flex; flex-direction: column; gap: 8px">
+    <span style="font-size: 11px; font-weight: 700; letter-spacing: 0.14em; color: #E9639B">THEME</span>
+    <div role="radiogroup" aria-label="Theme" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+      <button type="button" role="radio" aria-checked="true" style="height: 64px; border-radius: 12px; border: 2px solid #FFF1DC; background: linear-gradient(160deg, #4C5FCA, #CC46A0 60%, #FFA948); color: #FFF1DC; font-family: Anton, sans-serif; font-size: 16px">VICE NIGHTS</button>
+      <button type="button" role="radio" aria-checked="false" style="height: 64px; border-radius: 12px; border: 1px solid #38365D; background: #0B0B0C; color: #EDE7DC; font-weight: 600; font-size: 14px; letter-spacing: 0.2em">FIRST LIGHT</button>
+    </div>
+  </div>
+
+  <div style="padding: 18px 20px 0; display: flex; flex-direction: column; gap: 8px">
+    <span style="font-size: 11px; font-weight: 700; letter-spacing: 0.14em; color: #E9639B">CHARACTERS · YOUR IMAGES</span>
+    <div style="display: flex; gap: 8px">
+      <div data-picture-slot style="flex: 1; height: 92px; border-radius: 12px; background: #252644; color: #F1B7BB; font-size: 11px; display: flex; align-items: center; justify-content: center">Main</div>
+      <div data-picture-slot style="flex: 1; height: 92px; border-radius: 12px; background: #252644; color: #F1B7BB; font-size: 11px; display: flex; align-items: center; justify-content: center">Win pose</div>
+      <div data-picture-slot style="flex: 1; height: 92px; border-radius: 12px; background: #252644; color: #F1B7BB; font-size: 11px; display: flex; align-items: center; justify-content: center">Nudge pose</div>
+    </div>
+    <span style="font-size: 12px; color: #F1B7BB">Stored on your devices only. Used by the app, widgets and desktop panel.</span>
+  </div>
+
+  <div style="padding: 18px 20px 0; display: flex; flex-direction: column">
+    <span style="font-size: 11px; font-weight: 700; letter-spacing: 0.14em; color: #E9639B; padding-bottom: 4px">FOCUS &amp; NUDGES</span>
+    <div style="display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid #252644"><span style="font-size: 15px">Nudge style</span><span style="font-size: 14px; color: #FEC497">Gentle ›</span></div>
+    <div style="display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid #252644"><span style="font-size: 15px">Quiet hours</span><span style="font-size: 14px; color: #FEC497">10:30 pm – 7:30 am ›</span></div>
+    <div style="display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid #252644"><span style="font-size: 15px">Focus timer</span><span style="font-size: 14px; color: #FEC497">25 min ›</span></div>
+    <div style="display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid #252644"><span style="font-size: 15px">Break reminder after</span><span style="font-size: 14px; color: #FEC497">50 min ›</span></div>
+    <div style="display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #252644"><label for="motionA" style="font-size: 15px">Reduce motion &amp; sparkle</label><div id="motionA" role="switch" aria-checked="false" tabindex="0" style="width: 50px; height: 30px; border-radius: 15px; background: #38365D; position: relative"><div style="position: absolute; left: 3px; top: 3px; width: 24px; height: 24px; border-radius: 12px; background: #FFF1DC"></div></div></div>
+  </div>
+
+  <div style="padding: 18px 20px 0; display: flex; flex-direction: column">
+    <span style="font-size: 11px; font-weight: 700; letter-spacing: 0.14em; color: #E9639B; padding-bottom: 4px">DAILY HABITS</span>
+    <div style="display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid #252644"><span style="font-size: 15px">Steps</span><span style="font-size: 14px; color: #F1B7BB">10,000 · Samsung Health ✓</span></div>
+    <div style="display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid #252644"><span style="font-size: 15px">Reading</span><span style="font-size: 14px; color: #F1B7BB">10 pages minimum</span></div>
+    <div style="display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid #252644"><span style="font-size: 15px">Push-ups · Plank</span><span style="font-size: 14px; color: #F1B7BB">Daily set · 1 min</span></div>
+    <div style="display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid #252644"><span style="font-size: 15px">Streak rule</span><span style="font-size: 14px; color: #F1B7BB">3 of 4 · all 4 = bonus</span></div>
+  </div>
+
+  <p style="margin: auto 20px 20px; padding: 12px; border-radius: 10px; background: #18182D; font-size: 11px; line-height: 1.5; color: #B586C3">Personal, non-commercial project. Not affiliated with or endorsed by any game publisher. Theme styles are inspired by, not taken from, the games they reference.</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":930}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

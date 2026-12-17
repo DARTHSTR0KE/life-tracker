@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>First Light – Desk</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#EDE7DC}a:hover{color:#C9A45C}
+</style>
+</helmet>
+<div style="width: 390px; height: 930px; box-sizing: border-box; background: #0B0B0C; color: #EDE7DC; font-family: Rajdhani, sans-serif; position: relative; overflow: hidden; display: flex; flex-direction: column">
+  <div style="position: absolute; left: -120px; top: -140px; width: 520px; height: 360px; background: linear-gradient(118deg, rgba(237,231,220,0) 30%, rgba(237,231,220,0.08) 48%, rgba(201,164,92,0.12) 52%, rgba(237,231,220,0) 70%); pointer-events: none"></div>
+  <div style="position: relative; padding: 30px 24px 0; display: flex; flex-direction: column; gap: 10px">
+    <div style="display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; letter-spacing: 0.28em; color: #9A948A"><span>OPERATIONS DESK</span><span>6 OPEN</span></div>
+    <h1 style="margin: 0; font-weight: 600; font-size: 40px; line-height: 1; letter-spacing: 0.22em">DESK</h1>
+    <div style="width: 64px; height: 2px; background: #C9A45C"></div>
+  </div>
+
+  <div role="tablist" style="position: relative; margin: 18px 24px 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid #2A2A2C">
+    <button type="button" role="tab" aria-selected="true" style="height: 40px; border: 0; background: #EDE7DC; color: #0B0B0C; font-family: Rajdhani, sans-serif; font-weight: 700; font-size: 13px; letter-spacing: 0.2em">WORK</button>
+    <button type="button" role="tab" aria-selected="false" style="height: 40px; border: 0; background: transparent; color: #9A948A; font-family: Rajdhani, sans-serif; font-weight: 600; font-size: 13px; letter-spacing: 0.2em">PERSONAL</button>
+    <button type="button" role="tab" aria-selected="false" style="height: 40px; border: 0; background: transparent; color: #9A948A; font-family: Rajdhani, sans-serif; font-weight: 600; font-size: 13px; letter-spacing: 0.2em">ALL</button>
+  </div>
+
+  <div style="position: relative; display: flex; justify-content: space-between; padding: 14px 24px 6px; font-size: 11px; font-weight: 700; letter-spacing: 0.22em; color: #858077"><span>URGENT</span><span>NOT URGENT</span></div>
+
+  <div style="position: relative; padding: 0 24px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; background: #2A2A2C; margin: 0 24px; padding: 0">
+    <div style="min-height: 240px; background: #141415; padding: 12px; display: flex; flex-direction: column; gap: 8px; border-top: 2px solid #C9A45C">
+      <div style="display: flex; flex-direction: column"><span style="font-size: 17px; font-weight: 700; letter-spacing: 0.16em; color: #C9A45C">PRIORITY</span><span style="font-size: 10px; font-weight: 700; letter-spacing: 0.16em; color: #9A948A">IMPORTANT · URGENT</span></div>
+      <div style="display: flex; flex-direction: column; gap: 1px; padding: 6px 0; border-bottom: 1px solid #2A2A2C"><span style="font-size: 15px; font-weight: 600">Send proposal draft</span><span style="font-size: 12px; color: #9A948A">~45 MIN · PHASE 1/3</span></div>
+      <div style="display: flex; flex-direction: column; gap: 1px; padding: 6px 0; border-bottom: 1px solid #2A2A2C"><span style="font-size: 15px; font-weight: 600">Call back about invoice</span><span style="font-size: 12px; color: #9A948A">~15 MIN</span></div>
+      <span style="margin-top: auto; font-size: 12px; font-weight: 600; letter-spacing: 0.08em; color: #C9A45C">2 / 5 · ALL CLEAR +100</span>
+    </div>
+    <div style="min-height: 240px; background: #141415; padding: 12px; display: flex; flex-direction: column; gap: 8px; border-top: 2px solid #8FB3C9">
+      <div style="display: flex; flex-direction: column"><span style="font-size: 17px; font-weight: 700; letter-spacing: 0.16em; color: #8FB3C9">STRATEGY</span><span style="font-size: 10px; font-weight: 700; letter-spacing: 0.16em; color: #9A948A">IMPORTANT · NOT URGENT</span></div>
+      <div style="display: flex; flex-direction: column; gap: 1px; padding: 6px 0; border-bottom: 1px solid #2A2A2C"><span style="font-size: 15px; font-weight: 600">Plan next quarter's outreach</span><span style="font-size: 12px; color: #9A948A">MON · ~1 H</span></div>
+      <div style="display: flex; flex-direction: column; gap: 1px; padding: 6px 0; border-bottom: 1px solid #2A2A2C"><span style="font-size: 15px; font-weight: 600">Review site copy</span><span style="font-size: 12px; color: #9A948A">FRI · ~40 MIN</span></div>
+      <span style="margin-top: auto; font-size: 12px; font-weight: 600; letter-spacing: 0.08em; color: #858077">2 / 5</span>
+    </div>
+    <div style="min-height: 190px; background: #141415; padding: 12px; display: flex; flex-direction: column; gap: 8px; border-top: 2px solid #D98C5F">
+      <div style="display: flex; flex-direction: column"><span style="font-size: 17px; font-weight: 700; letter-spacing: 0.16em; color: #D98C5F">DELEGATE</span><span style="font-size: 10px; font-weight: 700; letter-spacing: 0.16em; color: #9A948A">URGENT · NOT IMPORTANT</span></div>
+      <div style="display: flex; flex-direction: column; gap: 1px; padding: 6px 0; border-bottom: 1px solid #2A2A2C"><span style="font-size: 15px; font-weight: 600">Reply to vendor email</span><span style="font-size: 12px; color: #9A948A">~5 MIN · OR HAND OFF</span></div>
+      <span style="margin-top: auto; font-size: 12px; font-weight: 600; letter-spacing: 0.08em; color: #858077">1 / 5</span>
+    </div>
+    <div style="min-height: 190px; background: #0F0F10; padding: 12px; display: flex; flex-direction: column; gap: 8px; border-top: 2px solid #3A3A3C">
+      <div style="display: flex; flex-direction: column"><span style="font-size: 17px; font-weight: 700; letter-spacing: 0.16em; color: #858077">COLD STORAGE</span><span style="font-size: 10px; font-weight: 700; letter-spacing: 0.16em; color: #858077">NEITHER</span></div>
+      <div style="display: flex; flex-direction: column; gap: 1px; padding: 6px 0; border-bottom: 1px solid #2A2A2C"><span style="font-size: 15px; font-weight: 600; color: #9A948A">Tidy shared drive folders</span><span style="font-size: 12px; color: #858077">SOMEDAY</span></div>
+      <span style="margin-top: auto; font-size: 12px; font-weight: 600; letter-spacing: 0.08em; color: #858077">1 / 5</span>
+    </div>
+  </div>
+
+  <div style="position: relative; margin: 14px 24px 0; display: flex; align-items: center; height: 44px; border: 1px solid #2A2A2C; padding: 0 6px 0 14px">
+    <span style="flex: 1; font-size: 14px; color: #9A948A">FIELD NOTES · 3 UNSORTED</span>
+    <a href="#" style="font-size: 13px; font-weight: 700; letter-spacing: 0.2em; color: #C9A45C; text-decoration: none; padding: 0 10px">SORT</a>
+  </div>
+
+  <a href="AddTaskD.dc.html" aria-label="New operation" style="position: absolute; right: 24px; bottom: 90px; width: 58px; height: 58px; border: 1px solid #C9A45C; background: #0B0B0C; color: #C9A45C; display: flex; align-items: center; justify-content: center; text-decoration: none"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></a>
+
+  <nav aria-label="Main" style="margin-top: auto; height: 68px; border-top: 1px solid #222224; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: center; position: relative">
+    <a href="FirstLight.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 3px; color: #9A948A; text-decoration: none; font-size: 11px; font-weight: 600; letter-spacing: 0.16em"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>BRIEF</a>
+    <a href="Intel.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 3px; color: #9A948A; text-decoration: none; font-size: 11px; font-weight: 600; letter-spacing: 0.16em"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2V5z"/><path d="M4 19a2 2 0 0 1 2-2h13"/></svg>INTEL</a>
+    <a href="OpsD.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 3px; color: #9A948A; text-decoration: none; font-size: 11px; font-weight: 600; letter-spacing: 0.16em"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 11v3M5.5 12.5h3"/></svg>OPS</a>
+    <a href="#" style="display: flex; flex-direction: column; align-items: center; gap: 3px; color: #C9A45C; text-decoration: none; font-size: 11px; font-weight: 600; letter-spacing: 0.16em"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="1"/><path d="M3 10h18M9 5V3h6v2"/></svg>DESK</a>
+    <a href="QLab.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 3px; color: #9A948A; text-decoration: none; font-size: 11px; font-weight: 600; letter-spacing: 0.16em"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M14 4l6 6-9 9H5v-6z"/><path d="M12 6l6 6"/></svg>Q-LAB</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":930}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

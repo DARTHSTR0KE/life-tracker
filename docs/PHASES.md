@@ -1,0 +1,72 @@
+# Build phases
+
+This project is built mostly in **Claude Code cloud sessions** (claude.ai/code or the Claude app's Code tab) against the GitHub repo. The user reviews from a phone. So:
+- The web app must always build and deploy a preview (Vercel, connected to the repo) so it can be tested in the phone browser.
+- Android APKs and the Windows installer are built by **GitHub Actions**, not on the user's machine. Each phase that touches them adds or updates the workflow.
+- Never commit secrets. Cloud sessions read keys from the cloud environment's variables; GitHub Actions read them from repository secrets.
+
+Build one phase at a time. At the start of a phase, restate its goal and "Done when" list, propose a plan, wait for "go". At the end, give a manual test list and commit.
+
+## Phase 0 — Project skeleton
+Goal: empty but running app with both themes switchable.
+- Vite + React + TS app at repo root, React Router (hash), Zustand, Vitest, @fontsource fonts.
+- `src/theme/` with both token sets + vocabulary; a theme toggle.
+- Bottom navigation with the 5 tabs and placeholder screens.
+- `.gitignore`, `.env.example`, npm scripts from CLAUDE.md.
+- `vercel.json` (SPA build output `dist`) so the user can connect the repo to Vercel for preview links.
+- GitHub Actions workflow `ci.yml`: install, typecheck, test, build on every push and PR.
+Done when: CI is green; the Vercel preview link opens on the phone; tabs switch; theme toggle swaps look and words.
+
+## Phase 1 — Core app (local only)
+Goal: the full daily loop works in the browser with local data.
+- Dexie tables from DATA-MODEL.md (local only for now).
+- `src/rules/` implementing all of RULES.md with Vitest tests (day rollover at 04:00, 3-of-4 streak, full-day bonus, freezes, repair window, extra pages, task points by box, 5-per-box cap, clean desk, game finish formula, levels, achievements).
+- Screens: Today, Tasks (board + New task + task detail with steps and focus timer), Shop (rewards, power-ups, custom rewards), Achievements, Settings (theme, habit targets, nudge settings, day rollover, reduce motion).
+- Brain dump capture + sort.
+- Steps: manual entry for now.
+- Reward animations and character line strip (placeholder silhouette).
+Done when: in the browser you can tick habits, see points/XP/streak change correctly, add tasks into each of the 4 boxes (6th is blocked with the prompt), complete them, buy a freeze, claim a reward, see an achievement unlock, switch themes; all rule tests pass.
+
+## Phase 2 — Cloud sync
+Goal: same data on any device.
+- Supabase project tables + RLS (SQL migration in `supabase/migrations/`, applied with the Supabase CLI using `SUPABASE_ACCESS_TOKEN` and the project ref from env), email-code sign-in screen, sync engine (outbox push, realtime pull, last-write-wins, ledger insert-ignore).
+- Export/import JSON in Settings.
+Done when: sign in on two browsers; a change in one appears in the other within seconds; offline changes sync when back online; no duplicate points.
+
+## Phase 3 — Windows app + floating panel
+Goal: installable Windows app with the always-on-top panel.
+- Tauri v2 in `src-tauri/`, main window + `panel` window (always on top, frameless, transparent, skip taskbar, draggable, remembers position).
+- Panel UI: expanded + pill states, NOW task, countdown ring, Done / +10 min / Break it up, Up next, brain dump input, work-day bar, break reminder.
+- Global shortcut Ctrl+Shift+Space, tray menu, autostart, Windows notifications, quiet hours.
+- GitHub Actions workflow `windows.yml` (windows-latest runner, tauri-action) that builds the installer and attaches it to a GitHub Release named `windows-latest` on every push to `main`.
+Done when: the installer from the `windows-latest` release installs on the laptop; after a restart the panel appears by itself above all windows; the shortcut opens brain dump; ticking a task on the panel shows up on the phone browser/app via sync.
+
+## Phase 4 — Android app + Samsung Health steps
+Goal: the app on the phone with real steps.
+- Capacitor 8 Android project; app icon/splash per theme; deep links `lifetracker://`.
+- `@capgo/capacitor-health`: request Steps read permission, read today's steps (aggregate), on open/resume and every 15 min (background where allowed). Trim manifest to Steps only.
+- Local notifications (morning, nudges, bedtime 23:30) respecting quiet hours and nudge style.
+- GitHub Actions workflow `android.yml` (ubuntu runner, JDK 21, Android SDK): build web, `npx cap sync android`, `./gradlew assembleRelease`, sign with a **fixed keystore stored in repository secrets** (so each new APK installs over the old one), attach `life-tracker.apk` to a GitHub Release named `android-latest` on every push to `main`. Give the user exact steps to create the keystore once (can be done in a cloud session) and the 4 secrets to add.
+- ISBN barcode scanning for books can wait for Phase 6.
+Done when: the APK from the `android-latest` release installs on the Samsung phone straight from the phone browser; steps match Samsung Health within ~15 min; notifications arrive; data syncs with the laptop.
+
+## Phase 5 — Android home-screen widgets
+Goal: the four widgets from DESIGN.md.
+- `WidgetBridge` Capacitor plugin (snapshot + pending actions), Glance widgets: Large 4×2, Steps 2×2, Brain dump 2×2, Timer 4×1, themed.
+- WorkManager refresh every 15 min to rotate lines; immediate update when the app changes data.
+- Done buttons on widgets apply through the rules engine on next app open/resume.
+Done when: all four widgets can be added from the home screen; they follow the theme; ticking Done on the widget updates points after opening the app; brain dump + opens capture.
+
+## Phase 6 — Books and games data
+Goal: real covers and data.
+- Open Library search + cover; ISBN barcode scan (camera) on Android.
+- Supabase Edge Functions `igdb-search` and `hltb-lookup` (secrets via `supabase secrets set`); game search and add; finish reward uses hours-to-beat.
+- Game session timer + bedtime nudge.
+Done when: you can add a real book by search or barcode and a real PS5 game by search, see covers, finish one of each and receive the right points.
+
+## Phase 7 — Characters, polish and ADHD tuning
+Goal: the finished feel.
+- Character image slots (pick from device, store locally; optional Supabase Storage sync), messages.json lines by moment, widget/panel use the right pose.
+- Estimate-vs-actual stats, sounds toggle, reduce motion everywhere, empty states, error states, onboarding (3 screens: theme, habits, permissions).
+- Performance pass, accessibility pass (contrast, 44 px targets, screen reader labels).
+Done when: a full day of real use feels smooth on both devices; all "Done when" items from earlier phases still pass.

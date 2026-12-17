@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Vice Nights – Android home screen widgets</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#FEC497}a:hover{color:#FFF1DC}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: linear-gradient(180deg, #4C5FCA 0%, #813DBB 30%, #CC46A0 55%, #F76685 72%, #FF885F 86%, #FFA948 100%); font-family: Inter, sans-serif; color: #FFF1DC; padding: 56px 16px 24px; display: flex; flex-direction: column; gap: 16px; position: relative; overflow: hidden">
+  <span style="font-size: 11px; font-weight: 700; letter-spacing: 0.16em; color: #FFF1DC; opacity: 0.9">YOUR HOME SCREEN · 3 WIDGET SIZES</span>
+
+  <div style="height: 176px; border-radius: 22px; background: rgba(17,18,34,0.92); display: flex; overflow: hidden; position: relative">
+    <div data-picture-slot style="width: 120px; height: 176px; flex-shrink: 0; background: linear-gradient(180deg, #300355, #1D002E); color: #F1B7BB; font-size: 11px; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 10px; box-sizing: border-box">Character art</div>
+    <div style="flex: 1; padding: 14px 14px 12px; display: flex; flex-direction: column; gap: 8px; min-width: 0">
+      <div style="background: #FFF1DC; color: #1D002E; border-radius: 12px 12px 12px 2px; padding: 8px 10px; font-size: 13px; font-weight: 600; line-height: 1.3">Two more jobs and the streak's safe. Push-ups first?</div>
+      <div style="display: flex; align-items: center; gap: 8px; margin-top: auto">
+        <div style="flex: 1; display: flex; flex-direction: column; min-width: 0">
+          <span style="font-size: 10px; font-weight: 700; letter-spacing: 0.12em; color: #E9639B">NOW</span>
+          <span style="font-family: Anton, sans-serif; font-size: 20px; letter-spacing: 0.02em">PUSH-UPS</span>
+        </div>
+        <button type="button" style="height: 44px; padding: 0 16px; border-radius: 22px; border: 0; background: #E9639B; color: #1D002E; font-family: Anton, sans-serif; font-size: 16px">DONE</button>
+      </div>
+      <span style="font-size: 11px; color: #F1B7BB">Streak 23 · 1,840 pts · 1 of 4</span>
+    </div>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px">
+    <div style="height: 163px; border-radius: 22px; background: rgba(17,18,34,0.92); padding: 14px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px">
+      <svg width="92" height="92" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="42" fill="none" stroke="#2F2E52" stroke-width="10"/><circle cx="50" cy="50" r="42" fill="none" stroke="#E9639B" stroke-width="10" stroke-linecap="round" stroke-dasharray="169 264" transform="rotate(-90 50 50)"/><text x="50" y="50" text-anchor="middle" font-family="Anton" font-size="20" fill="#FFF1DC">6,412</text><text x="50" y="66" text-anchor="middle" font-family="Inter" font-size="10" fill="#F1B7BB">of 10k</text></svg>
+      <span style="font-size: 12px; font-weight: 600">3,588 steps to go</span>
+    </div>
+    <div style="height: 163px; border-radius: 22px; background: rgba(17,18,34,0.92); padding: 14px; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; position: relative; overflow: hidden">
+      <div data-picture-slot style="position: absolute; right: 12px; top: 12px; width: 40px; height: 40px; border-radius: 20px; background: #300355; color: #F1B7BB; font-size: 8px; display: flex; align-items: center; justify-content: center">Art</div>
+      <span style="font-size: 10px; font-weight: 700; letter-spacing: 0.12em; color: #FFA948; height: 40px; display: flex; align-items: center">BRAIN DUMP</span>
+      <span style="font-size: 14px; font-weight: 600; line-height: 1.25">Got a thought? Drop it, sort it later.</span>
+      <button type="button" aria-label="Add a quick note" style="margin-top: auto; width: 48px; height: 48px; border-radius: 24px; border: 0; background: #FFA948; color: #1D002E; font-size: 26px; font-weight: 700; position: relative">+</button>
+    </div>
+  </div>
+
+  <div style="height: 76px; border-radius: 22px; background: rgba(17,18,34,0.92); padding: 0 16px; display: flex; align-items: center; gap: 14px">
+    <svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="18" fill="none" stroke="#2F2E52" stroke-width="5"/><circle cx="22" cy="22" r="18" fill="none" stroke="#FFA948" stroke-width="5" stroke-dasharray="80 113" transform="rotate(-90 22 22)"/></svg>
+    <div style="flex: 1; display: flex; flex-direction: column">
+      <span style="font-family: Anton, sans-serif; font-size: 22px; line-height: 1">18:42 LEFT</span>
+      <span style="font-size: 12px; color: #F1B7BB">Focus run · Send proposal draft</span>
+    </div>
+    <button type="button" aria-label="Pause timer" style="width: 44px; height: 44px; border-radius: 22px; border: 1px solid #FFA948; background: transparent; color: #FFA948; display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14"/><rect x="14" y="5" width="4" height="14"/></svg></button>
+  </div>
+
+  <div style="display: flex; gap: 6px; align-items: center; justify-content: center; margin-top: 6px">
+    <span style="font-size: 11px; color: #FFF1DC; opacity: 0.85">Large 4×2 · small 2×2 · timer strip 4×1. Message and character rotate through the day.</span>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
