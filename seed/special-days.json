@@ -1,5 +1,5 @@
 {
- "note": "Rohit's special days, imported once on first run (Phase 7). Private repo only. Replace [Partner name] in the app. Anniversary titles show the year count, e.g. '1 year since we made it official' on 17 May 2027.",
+ "note": "Rohit's special days, imported once on first run (Phase 7). Private repo only. The partner's name comes from partner.name (default Coony) and can be changed in Settings; titles use {partner}. Anniversary titles show the year count, e.g. '1 year since we made it official' on 17 May 2027.",
  "defaults_by_kind": {
   "date_day": {
    "all_day": true,
@@ -33,12 +33,12 @@
    "day": 30,
    "since_year": null,
    "repeat_yearly": true,
-   "title": "[Partner name]'s birthday",
+   "title": "{partner}'s birthday",
    "reminders": {
     "days_before": [
-     7,
-     1
+     7
     ],
+    "evening_before": "23:30",
     "on_day": "08:00"
    }
   },
@@ -50,12 +50,12 @@
    "day": 19,
    "since_year": null,
    "repeat_yearly": true,
-   "title": "[Partner name]'s mum's birthday",
+   "title": "{partner}'s mum's birthday",
    "reminders": {
     "days_before": [
      3
     ],
-    "on_day": "09:00"
+    "evening_before": "23:30"
    }
   },
   {
@@ -66,12 +66,12 @@
    "day": 14,
    "since_year": null,
    "repeat_yearly": true,
-   "title": "[Partner name]'s dad's birthday",
+   "title": "{partner}'s dad's birthday",
    "reminders": {
     "days_before": [
      3
     ],
-    "on_day": "09:00"
+    "evening_before": "23:30"
    }
   },
   {
@@ -116,7 +116,7 @@
    "repeat_yearly": true,
    "title": "Pritika's birthday",
    "reminders": {
-    "day_before": "21:00",
+    "evening_before": "23:30",
     "on_day": "09:00"
    }
   },
@@ -130,7 +130,7 @@
    "repeat_yearly": true,
    "title": "Ciea's birthday",
    "reminders": {
-    "day_before": "21:00",
+    "evening_before": "23:30",
     "on_day": "09:00"
    }
   },
@@ -144,7 +144,7 @@
    "repeat_yearly": true,
    "title": "Gokul's birthday",
    "reminders": {
-    "day_before": "21:00",
+    "evening_before": "23:30",
     "on_day": "09:00"
    }
   },
@@ -158,7 +158,7 @@
    "repeat_yearly": true,
    "title": "Advetya's birthday",
    "reminders": {
-    "day_before": "21:00",
+    "evening_before": "23:30",
     "on_day": "09:00"
    }
   },
@@ -172,7 +172,7 @@
    "repeat_yearly": true,
    "title": "Devika's birthday",
    "reminders": {
-    "day_before": "21:00",
+    "evening_before": "23:30",
     "on_day": "09:00"
    }
   },
@@ -186,7 +186,7 @@
    "repeat_yearly": true,
    "title": "Deeda's birthday",
    "reminders": {
-    "day_before": "21:00",
+    "evening_before": "23:30",
     "on_day": "09:00"
    }
   },
@@ -200,7 +200,7 @@
    "repeat_yearly": true,
    "title": "Renuka's birthday",
    "reminders": {
-    "day_before": "21:00",
+    "evening_before": "23:30",
     "on_day": "09:00"
    }
   },
@@ -214,7 +214,7 @@
    "repeat_yearly": true,
    "title": "Rohit's birthday",
    "reminders": {
-    "day_before": "21:00",
+    "evening_before": "23:30",
     "on_day": "09:00"
    }
   },
@@ -228,7 +228,7 @@
    "repeat_yearly": true,
    "title": "Vicky's birthday",
    "reminders": {
-    "day_before": "21:00",
+    "evening_before": "23:30",
     "on_day": "09:00"
    }
   },
@@ -242,7 +242,7 @@
    "repeat_yearly": true,
    "title": "Disha's birthday",
    "reminders": {
-    "day_before": "21:00",
+    "evening_before": "23:30",
     "on_day": "09:00"
    }
   },
@@ -256,7 +256,7 @@
    "repeat_yearly": true,
    "title": "Mehna Ram's birthday",
    "reminders": {
-    "day_before": "21:00",
+    "evening_before": "23:30",
     "on_day": "09:00"
    }
   },
@@ -270,7 +270,7 @@
    "repeat_yearly": true,
    "title": "Kavya's birthday",
    "reminders": {
-    "day_before": "21:00",
+    "evening_before": "23:30",
     "on_day": "09:00"
    }
   },
@@ -284,7 +284,7 @@
    "repeat_yearly": true,
    "title": "Nidhi's birthday",
    "reminders": {
-    "day_before": "21:00",
+    "evening_before": "23:30",
     "on_day": "09:00"
    }
   },
@@ -298,7 +298,7 @@
    "repeat_yearly": true,
    "title": "Sudapi's birthday",
    "reminders": {
-    "day_before": "21:00",
+    "evening_before": "23:30",
     "on_day": "09:00"
    }
   },
@@ -312,9 +312,14 @@
    "repeat_yearly": true,
    "title": "Sattu's birthday",
    "reminders": {
-    "day_before": "21:00",
+    "evening_before": "23:30",
     "on_day": "09:00"
    }
   }
- ]
+ ],
+ "partner": {
+  "name": "Coony",
+  "editable_in": "Settings > Special days > Partner's name"
+ },
+ "quiet_hours_exception": "Birthday reminders at 23:30 the evening before are allowed through quiet hours (22:30-07:30) so Rohit can wish at midnight. Nothing else is."
 }

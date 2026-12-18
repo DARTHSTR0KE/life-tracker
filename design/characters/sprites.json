@@ -434,7 +434,7 @@
   "mia": {
    "theme": "vice",
    "role": "date-day companion",
-   "name": "Mia (placeholder)",
+   "name": "Coony (from Settings > Special days > Partner's name)",
    "palette": {
     "K": "#1D002E",
     "h": "#4A2340",
@@ -799,7 +799,7 @@
   "noor": {
    "theme": "firstlight",
    "role": "date-day companion",
-   "name": "Noor (placeholder)",
+   "name": "Coony (from Settings > Special days > Partner's name)",
    "palette": {
     "K": "#141416",
     "h": "#3A2A22",

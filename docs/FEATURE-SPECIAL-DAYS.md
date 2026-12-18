@@ -9,12 +9,16 @@ sprites in `design/characters/sprites.json`; Rohit's dates in `seed/special-days
 | --- | --- | --- |
 | Date day | All day, usually a Sunday (movies, brunch, out) | Day before 18:00: finalise the plan and clear the day. Day before 21:00: once more, only if the plan isn't final. On the day 09:00. |
 | Movie night | Evening, virtual (on a call) | Day before 20:00: pick a film together. On the day 17:00: share the link. |
-| Partner's birthday | Yearly | 7 days before, 1 day before, on the day |
-| Partner's family birthdays | Yearly | 3 days before, on the day |
+| Partner's birthday | Yearly | 7 days before, evening before at 23:30, on the day |
+| Partner's family birthdays | Yearly | 3 days before, evening before at 23:30 |
 | Anniversary / day we met | Yearly, with year count ("1 year since we made it official") | 7 days before, on the day |
-| Friend's birthday | Yearly | Day before 21:00, on the day 09:00 |
+| Friend's birthday | Yearly | Evening before at 23:30, on the day 09:00 |
 
-Every reminder can be changed per day. Quiet hours (22:30–07:30) still apply.
+Every reminder can be changed per day. Quiet hours (22:30–07:30) still apply, with one exception: birthday reminders at 23:30 the evening before, so Rohit can wish at midnight.
+
+## Partner's name
+
+The partner is called **Coony** by default. Settings > Special days has a "Partner's name" row with Edit; the name is used everywhere (titles such as "Coony's birthday", "Date day with Coony", the character's name, notifications). Store it in settings, not in each special day; titles in the seed use `{partner}`.
 
 ## Date day flow
 
