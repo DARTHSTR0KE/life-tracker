@@ -1,0 +1,46 @@
+/** Every tunable number from docs/RULES.md. Change numbers here only. */
+export const RULES = {
+  istOffsetMin: 330,
+  defaultRolloverMin: 4 * 60,
+  xpPerLevel: 1000,
+
+  habits: {
+    walk: { xp: 50, pts: 50 },
+    pushups: { xp: 30, pts: 30 },
+    plank: { xp: 30, pts: 30 },
+    read: { xp: 30, pts: 30 },
+  },
+  defaultTargets: { steps: 10_000, pages: 10 },
+  extraPage: { xp: 3, pts: 2, maxPerDay: 50 },
+  fullDay: { xp: 50, pts: 50 },
+
+  streak: { doneThreshold: 3, fullThreshold: 4, freezeSlots: 2, freezeSlotsAfter50: 3 },
+
+  tasks: {
+    byQuadrant: {
+      1: { xp: 40, pts: 40 },
+      2: { xp: 30, pts: 30 },
+      3: { xp: 15, pts: 15 },
+      4: { xp: 5, pts: 5 },
+    } as Record<1 | 2 | 3 | 4, { xp: number; pts: number }>,
+    capPerBox: 5,
+    stepXp: 5,
+    cleanDesk: { xp: 50, pts: 100 },
+    clearHome: { xp: 25, pts: 50 },
+    estimates: [5, 15, 30, 45, 60] as const,
+  },
+
+  book: { xp: 500, pts: 500 },
+  game: { ptsPerHour: 40, roundTo: 50, min: 300, max: 2500 },
+
+  shop: { freeze: 300, repair: 800, doubleXp: 250, doubleXpMinutes: 60 },
+  defaultRewards: [
+    { name: 'Good food order', cost: 600 },
+    { name: 'New game', cost: 4000 },
+  ],
+  treatFactor: 0.5,
+
+  earlyBirdBeforeMin: 12 * 60,
+} as const;
+
+export type Quadrant = 1 | 2 | 3 | 4;

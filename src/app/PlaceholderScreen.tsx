@@ -9,16 +9,18 @@ import s from './screens.module.css';
 
 interface Props {
   titleKey: keyof Vocabulary['titles'];
-  message: string;
+  message?: string;
+  eyebrow?: string;
   backTo?: string;
   children?: ReactNode;
 }
 
-export function PlaceholderScreen({ titleKey, message, backTo, children }: Props) {
+export function PlaceholderScreen({ titleKey, message, eyebrow, backTo, children }: Props) {
   const v = useVocab();
   return (
     <>
       <ScreenHeader
+        eyebrow={eyebrow}
         title={v.titles[titleKey]}
         aside={
           backTo && (
@@ -28,9 +30,11 @@ export function PlaceholderScreen({ titleKey, message, backTo, children }: Props
           )
         }
       />
-      <Card>
-        <p className={s.muted}>{message}</p>
-      </Card>
+      {message && (
+        <Card>
+          <p className={s.muted}>{message}</p>
+        </Card>
+      )}
       {children}
     </>
   );

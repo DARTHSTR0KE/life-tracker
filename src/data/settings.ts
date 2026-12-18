@@ -1,0 +1,44 @@
+import { RULES } from '../rules/config';
+import type { ThemeId } from '../theme/vocabulary';
+
+export type NudgeStyle = 'gentle' | 'normal' | 'persistent';
+
+export interface Settings {
+  theme: ThemeId;
+  targets: { steps: number; pages: number };
+  nudgeStyle: NudgeStyle;
+  quietHours: { start: string; end: string };
+  focusMin: number;
+  breakMin: number;
+  workHours: { start: string; end: string };
+  rolloverMin: number;
+  reduceMotion: boolean;
+  sounds: boolean;
+  treatFactor: number;
+  yearBookGoal: number;
+}
+
+export const DEFAULT_SETTINGS: Settings = {
+  theme: 'vice',
+  targets: { ...RULES.defaultTargets },
+  nudgeStyle: 'gentle',
+  quietHours: { start: '22:30', end: '07:30' },
+  focusMin: 25,
+  breakMin: 50,
+  workHours: { start: '10:00', end: '19:00' },
+  rolloverMin: RULES.defaultRolloverMin,
+  reduceMotion: false,
+  sounds: true,
+  treatFactor: RULES.treatFactor,
+  yearBookGoal: 12,
+};
+
+export function withDefaults(s: Partial<Settings> | undefined): Settings {
+  return {
+    ...DEFAULT_SETTINGS,
+    ...s,
+    targets: { ...DEFAULT_SETTINGS.targets, ...s?.targets },
+    quietHours: { ...DEFAULT_SETTINGS.quietHours, ...s?.quietHours },
+    workHours: { ...DEFAULT_SETTINGS.workHours, ...s?.workHours },
+  };
+}

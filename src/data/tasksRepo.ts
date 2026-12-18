@@ -1,0 +1,181 @@
+import type { Quadrant } from '../rules/config';
+import { dayKey } from '../rules/day';
+import { baseRefId, grantOnce, reconcileAwards } from '../rules/ledger';
+import { xpMultiplier } from '../rules/levels';
+import { canAddToBox, deskClearAward, stepAward, taskAward, type TaskLike, type TaskList } from '../rules/tasks';
+import { checkAchievements } from './achievementsRepo';
+import { appendLedger, getInventory, getSettings, newRow, now, today, touched } from './base';
+import { db, type Task } from './db';
+import { NOTHING, type Outcome } from './outcome';
+
+const TABLES = [db.tasks, db.task_steps, db.ledger, db.inventory, db.achievements, db.habit_days, db.profiles, db.books, db.games, db.game_sessions, db.focus_sessions, db.brain_dump];
+
+export class BoxFullError extends Error {
+  constructor(
+    public list: TaskList,
+    public quadrant: Quadrant,
+  ) {
+    super('box full');
+  }
+}
+
+async function asLike(): Promise<TaskLike[]> {
+  const { rolloverMin } = await getSettings();
+  const tasks = await db.tasks.toArray();
+  return tasks.map((t) => ({ ...t, completed_day: t.completed_at ? dayKey(t.completed_at, rolloverMin) : null }));
+}
+
+export async function boxHasRoom(list: TaskList, quadrant: Quadrant, ignoreId?: string): Promise<boolean> {
+  return canAddToBox(await asLike(), list, quadrant, ignoreId);
+}
+
+export interface NewTask {
+  title: string;
+  list: TaskList;
+  quadrant: Quadrant;
+  estimate_min: number | null;
+  due_date: string | null;
+  steps: string[];
+  fromNoteId?: string;
+}
+
+export async function addTask(input: NewTask): Promise<Task> {
+  return db.transaction('rw', TABLES, async () => {
+    if (!(await boxHasRoom(input.list, input.quadrant))) throw new BoxFullError(input.list, input.quadrant);
+    const task: Task = {
+      ...newRow(),
+      list: input.list,
+      quadrant: input.quadrant,
+      title: input.title.trim(),
+      estimate_min: input.estimate_min,
+      due_date: input.due_date,
+      status: 'open',
+      sort_order: Date.now(),
+      completed_at: null,
+      actual_min: null,
+    };
+    await db.tasks.add(task);
+    const steps = input.steps.map((s) => s.trim()).filter(Boolean);
+    await db.task_steps.bulkAdd(steps.map((title, i) => ({ ...newRow(), task_id: task.id, title, done: false, sort_order: i })));
+    if (input.fromNoteId) await db.brain_dump.update(input.fromNoteId, touched({ sorted_at: now().toISOString() }));
+    return task;
+  });
+}
+
+export async function updateTask(id: string, patch: Partial<Pick<Task, 'title' | 'estimate_min' | 'due_date' | 'list'>>): Promise<void> {
+  await db.tasks.update(id, touched(patch));
+}
+
+export async function moveTask(id: string, quadrant: Quadrant): Promise<void> {
+  await db.transaction('rw', TABLES, async () => {
+    const t = await db.tasks.get(id);
+    if (!t) return;
+    if (t.status === 'open' && !(await boxHasRoom(t.list, quadrant, id))) throw new BoxFullError(t.list, quadrant);
+    await db.tasks.update(id, touched({ quadrant }));
+  });
+}
+
+export async function parkTask(id: string): Promise<void> {
+  await db.tasks.update(id, touched({ status: 'parked' as const }));
+}
+
+export async function unparkTask(id: string): Promise<void> {
+  await db.transaction('rw', TABLES, async () => {
+    const t = await db.tasks.get(id);
+    if (!t) return;
+    if (!(await boxHasRoom(t.list, t.quadrant))) throw new BoxFullError(t.list, t.quadrant);
+    await db.tasks.update(id, touched({ status: 'open' as const }));
+  });
+}
+
+export async function deleteTask(id: string): Promise<void> {
+  await db.tasks.update(id, touched({ deleted_at: now().toISOString() }));
+}
+
+/** Mark done: box points, then clean desk / clear home if the list is now clear for today. */
+export async function completeTask(id: string): Promise<Outcome> {
+  return db.transaction('rw', TABLES, async () => {
+    const t = await db.tasks.get(id);
+    if (!t || t.status === 'done') return NOTHING;
+    const day = await today();
+    const ts = now().toISOString();
+    await db.tasks.update(id, touched({ status: 'done' as const, completed_at: ts }));
+    const inv = await getInventory();
+    const mult = xpMultiplier(now(), inv.double_xp_until);
+    const existing = await db.ledger.where('day').equals(day).toArray();
+    const drafts = [grantOnce(taskAward(t, day), existing, ts, mult)];
+    const clear = deskClearAward(await asLike(), t.list, day);
+    if (clear) drafts.push(grantOnce(clear, existing, ts, mult));
+    const delta = await appendLedger(drafts);
+    const ach = await checkAchievements();
+    return { xp: delta.xp, pts: delta.pts + ach.pts, unlocked: ach.unlocked, moment: 'win' };
+  });
+}
+
+export async function addStep(taskId: string, title: string): Promise<void> {
+  const count = await db.task_steps.where('task_id').equals(taskId).count();
+  await db.task_steps.add({ ...newRow(), task_id: taskId, title: title.trim(), done: false, sort_order: count });
+}
+
+export async function deleteStep(stepId: string): Promise<void> {
+  await db.task_steps.update(stepId, touched({ deleted_at: now().toISOString() }));
+}
+
+/** Ticking a step gives +5 XP; unticking reverses it. */
+export async function toggleStep(stepId: string): Promise<Outcome> {
+  return db.transaction('rw', TABLES, async () => {
+    const step = await db.task_steps.get(stepId);
+    if (!step) return NOTHING;
+    const done = !step.done;
+    await db.task_steps.update(stepId, touched({ done }));
+    const ts = now().toISOString();
+    const rows = (await db.ledger.where('kind').anyOf('step', 'step:undo').toArray()).filter((r) => baseRefId(r.ref_id) === stepId);
+    let drafts;
+    if (done) {
+      const inv = await getInventory();
+      drafts = [grantOnce(stepAward(stepId, await today()), rows, ts, xpMultiplier(now(), inv.double_xp_until))];
+    } else {
+      const lastDay = rows.map((r) => r.day).sort().pop();
+      drafts = lastDay ? reconcileAwards({ desired: [], existing: rows, managedKinds: ['step'], day: lastDay, ts }) : [];
+    }
+    const delta = await appendLedger(drafts);
+    return { ...NOTHING, xp: delta.xp, moment: done ? 'win' : null };
+  });
+}
+
+/** Focus timer sessions; actual minutes feed the estimate-vs-actual stats later. */
+export async function startFocus(taskId: string | null, plannedMin: number): Promise<string> {
+  const open = await db.focus_sessions.filter((f) => f.actual_min === null && !f.deleted_at).toArray();
+  for (const f of open) await finishFocus(f.id, false);
+  const row = { ...newRow(), task_id: taskId, started_at: now().toISOString(), planned_min: plannedMin, actual_min: null, completed: false };
+  await db.focus_sessions.add(row);
+  return row.id;
+}
+
+export async function finishFocus(sessionId: string, completed: boolean): Promise<void> {
+  await db.transaction('rw', [db.focus_sessions, db.tasks], async () => {
+    const f = await db.focus_sessions.get(sessionId);
+    if (!f || f.actual_min !== null) return;
+    const actual = Math.max(0, Math.round((now().getTime() - Date.parse(f.started_at)) / 60_000));
+    await db.focus_sessions.update(sessionId, touched({ actual_min: actual, completed }));
+    if (f.task_id) {
+      const t = await db.tasks.get(f.task_id);
+      if (t) await db.tasks.update(t.id, touched({ actual_min: (t.actual_min ?? 0) + actual }));
+    }
+  });
+}
+
+/** Snooze: +10 minutes on the running session. */
+export async function extendFocus(sessionId: string, minutes = 10): Promise<void> {
+  const f = await db.focus_sessions.get(sessionId);
+  if (f) await db.focus_sessions.update(sessionId, touched({ planned_min: f.planned_min + minutes }));
+}
+
+export async function addNote(text: string): Promise<void> {
+  const t = text.trim();
+  if (t) await db.brain_dump.add({ ...newRow(), text: t, sorted_at: null });
+}
+
+export async function deleteNote(id: string): Promise<void> {
+  await db.brain_dump.update(id, touched({ deleted_at: now().toISOString() }));
+}

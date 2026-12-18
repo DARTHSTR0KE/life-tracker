@@ -3,7 +3,7 @@
 All numbers here are the single source of truth. Implement them as pure functions in `src/rules/` with Vitest tests. Every number should live in one config object (`src/rules/config.ts`) so it can be tuned later.
 
 ## Currencies
-- **XP** — never spent. Drives level. Level `n` is reached at `n × 1,000` total XP (flat curve).
+- **XP** — never spent. Drives level: `level = floor(XP / 1,000) + 1`. You start at Level 1; Level 2 at 1,000 XP, Level 3 at 2,000, then +1,000 per level (flat curve).
 - **Points** (theme names: "pts" / "cash" in Vice Nights, "credits / CR" in First Light) — spendable in the Shop.
 - Every award writes one `ledger` row: `{ id (uuid, client-generated), ts, kind, xp_delta, pts_delta, ref_type, ref_id, note }`. Balances are sums of the ledger. Awards are idempotent: the same `(kind, ref_type, ref_id, day)` is never awarded twice.
 - Double-XP hour (Shop power-up): XP from any award during the 60 minutes after activation is ×2. Points unchanged.
@@ -21,6 +21,7 @@ All numbers here are the single source of truth. Implement them as pure function
 
 - **Extra reading:** each page above 10 in a day gives +3 XP and +2 points. Cap the extra at 50 pages/day (typo guard).
 - Targets are editable in Settings; rewards stay the same.
+- **Undo:** a habit tick can be undone any time before that day's rollover. Undo never deletes ledger rows; it writes a reversing row (same amounts, negated). Right after each tick an Undo button shows for a few seconds. Lowering steps or pages reverses the awards that no longer apply (including the full-day bonus) the same way. Streak milestones and badges already unlocked are never taken back.
 
 ## Streak
 - **Done day:** at least **3 of 4** habits complete → streak +1.

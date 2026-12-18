@@ -10,6 +10,18 @@ Visual reference: `design/` (final mockups, 390 px wide phone screens; widget an
 - Motion: reward pop (scale 0.9→1.05→1, 250 ms) and +XP float; disabled by Reduce motion.
 - Icons: thin stroke line icons (Lucide is fine), never emoji.
 
+## Box layout (all surfaces) — overrides the mockups
+Every 2×2 of the four boxes (Tasks board incl. the All view, New task picker, cap prompt, desktop panel, Android widgets) uses this layout. Important on top, urgent on the right:
+
+|  | ← Not urgent | Urgent → |
+|---|---|---|
+| **Important** | Q2 · Plan it / Strategy | Q1 · Do first / Priority |
+| **Not important** | Q4 · Park it / Cold storage | Q3 · Quick hit / Delegate |
+
+- Reading order (for lists and chips that show boxes in a row): Q2, Q1, Q4, Q3. In code: `BOX_DISPLAY_ORDER` in `src/rules/tasks.ts`; never hard-code another order.
+- Axis labels: "← Not urgent" on the left, "Urgent →" on the right.
+- The mockups in `design/` show urgent on the left; this section wins over them.
+
 ## Theme A — Vice Nights (`data-theme="vice"`)
 Fonts: **Anton** (display, uppercase), **Inter** (body/UI).
 
@@ -81,7 +93,7 @@ Shapes: square corners (0–2 px), outlined buttons, 2 px gold left-border on hi
 - Lines come from `docs/messages.json` by theme and moment; pick at random, avoid repeating the last 5.
 
 ## Desktop panel
-- 320 px wide. Expanded and pill states as in `design/OverlayA.dc.html` / `OverlayD.dc.html`. Rounded 18 px (Vice) or square (First Light). Drop shadow so it reads above any window.
+- 320 px wide. Expanded and pill states as in `design/OverlayA.dc.html` / `OverlayD.dc.html` (any box grid or box list uses the box layout above). Rounded 18 px (Vice) or square (First Light). Drop shadow so it reads above any window.
 
 ## Android widgets
-- Built with Jetpack Glance; mirror `design/WidgetsA.dc.html` / `WidgetsD.dc.html`. Use the theme's background (Vice: `#111222` at 92% over wallpaper; First Light: `#0B0B0C` at 94% with `#2A2A2C` border), accent and fonts as close as Glance allows (system font fallback is acceptable).
+- Built with Jetpack Glance; mirror `design/WidgetsA.dc.html` / `WidgetsD.dc.html` (any box grid uses the box layout above). Use the theme's background (Vice: `#111222` at 92% over wallpaper; First Light: `#0B0B0C` at 94% with `#2A2A2C` border), accent and fonts as close as Glance allows (system font fallback is acceptable).

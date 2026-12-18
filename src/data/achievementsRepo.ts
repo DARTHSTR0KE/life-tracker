@@ -1,0 +1,75 @@
+import { achievementAward, isEarlyBird, newlyEarned, nightOwlRun, type AchievementStats } from '../rules/achievements';
+import { dayKey, istClock } from '../rules/day';
+import { habitsDoneCount } from '../rules/habits';
+import { baseRefId, grantOnce, UNDO_SUFFIX } from '../rules/ledger';
+import { currentStreak, freezeSlots, fullDayRun, isComeback, type DayRecord } from '../rules/streak';
+import { appendLedger, getInventory, getSettings, newRow, now, today, touched } from './base';
+import { db, ME } from './db';
+
+export async function closedDayRecords(): Promise<DayRecord[]> {
+  const days = await db.habit_days.filter((d) => d.status !== 'open' && !d.deleted_at).toArray();
+  return days.map((d) => ({ day: d.day, status: d.status }));
+}
+
+export async function computeStats(): Promise<AchievementStats> {
+  const settings = await getSettings();
+  const day = await today();
+  const records = await closedDayRecords();
+  const todayRow = await db.habit_days.where('day').equals(day).first();
+  const count = todayRow ? habitsDoneCount(todayRow, settings.targets) : 0;
+  const allDays = await db.habit_days.toArray();
+  const tasks = await db.tasks.filter((t) => !t.deleted_at).toArray();
+  const books = await db.books.where('status').equals('finished').filter((b) => !b.deleted_at).count();
+  const games = await db.games.where('status').equals('finished').filter((g) => !g.deleted_at).count();
+
+  const cleanDays = new Set((await db.ledger.where('kind').equals('clean_desk').toArray()).map((r) => r.day));
+
+  // Early bird: days whose (still active) full-day bonus landed before 12:00.
+  const full = await db.ledger.where('kind').anyOf('full_day', 'full_day' + UNDO_SUFFIX).sortBy('ts');
+  const lastGrant = new Map<string, { ts: string; active: number }>();
+  for (const r of full) {
+    const cur = lastGrant.get(r.day) ?? { ts: '', active: 0 };
+    if (r.kind === 'full_day') lastGrant.set(r.day, { ts: r.ts, active: cur.active + 1 });
+    else lastGrant.set(r.day, { ...cur, active: cur.active - 1 });
+  }
+  let earlyBirdDays = 0;
+  for (const [d, g] of lastGrant) if (g.active > 0 && isEarlyBird(g.ts, d, settings.rolloverMin)) earlyBirdDays += 1;
+
+  const sessions = await db.game_sessions.filter((s) => !s.deleted_at).toArray();
+  const lateDays = new Set(
+    sessions.filter((s) => istClock(s.started_at).hour * 60 < settings.rolloverMin).map((s) => dayKey(s.started_at, settings.rolloverMin)),
+  );
+  const tracked = records.map((r) => r.day).sort();
+
+  return {
+    streak: currentStreak(records, day, count),
+    comeback: isComeback(records, day, count),
+    booksFinished: books,
+    lifetimeSteps: allDays.reduce((sum, d) => sum + (d.steps || 0), 0),
+    gamesFinished: games,
+    cleanDeskDays: cleanDays.size,
+    q1Done: tasks.filter((t) => t.quadrant === 1 && t.status === 'done').length,
+    earlyBirdDays,
+    nightOwlRun: nightOwlRun(lateDays, tracked, sessions.length > 0),
+    fullDayRun: fullDayRun(records, day, count),
+  };
+}
+
+/** Unlock anything newly earned. Each achievement is awarded once and never taken back. */
+export async function checkAchievements(): Promise<{ unlocked: string[]; pts: number }> {
+  const stats = await computeStats();
+  const have = new Set((await db.achievements.toArray()).map((a) => a.code));
+  const codes = newlyEarned(stats, have);
+  if (!codes.length) return { unlocked: [], pts: 0 };
+  const day = await today();
+  const ts = now().toISOString();
+  const existing = await db.ledger.where('kind').equals('achievement').toArray();
+  const drafts = codes.map((c) => grantOnce(achievementAward(c, day), existing.filter((e) => baseRefId(e.ref_id) === c && e.day === day), ts));
+  await db.achievements.bulkAdd(codes.map((code) => ({ ...newRow(), code, unlocked_at: ts })));
+  const { pts } = await appendLedger(drafts);
+  for (const c of codes) have.add(c);
+  const inv = await getInventory();
+  const slots = freezeSlots(have);
+  if (slots !== inv.freeze_slots) await db.inventory.update(ME, touched({ freeze_slots: slots }));
+  return { unlocked: codes, pts };
+}

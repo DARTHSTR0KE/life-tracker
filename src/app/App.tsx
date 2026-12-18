@@ -2,9 +2,14 @@ import { useEffect } from 'react';
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AppShell } from '../components/AppShell';
 import { applyTheme, useThemeStore } from '../theme/themeStore';
-import { TodayScreen } from './TodayScreen';
+import { AchievementsScreen } from './AchievementsScreen';
+import { NewTaskScreen } from './NewTaskScreen';
+import { SettingsScreen } from './SettingsScreen';
+import { ShopScreen } from './ShopScreen';
 import { TasksScreen } from './TasksScreen';
-import { AchievementsScreen, BooksScreen, GamesScreen, SettingsScreen, ShopScreen } from './screens';
+import { TodayScreen } from './TodayScreen';
+import { BooksScreen, GamesScreen } from './screens';
+import { useBoot } from './useBoot';
 
 export function AppRoutes() {
   return (
@@ -14,6 +19,8 @@ export function AppRoutes() {
         <Route path="books" element={<BooksScreen />} />
         <Route path="games" element={<GamesScreen />} />
         <Route path="tasks" element={<TasksScreen />} />
+        <Route path="tasks/new" element={<NewTaskScreen />} />
+        <Route path="capture" element={<Navigate to="/tasks?capture=1" replace />} />
         <Route path="shop" element={<ShopScreen />} />
         <Route path="achievements" element={<AchievementsScreen />} />
         <Route path="settings" element={<SettingsScreen />} />
@@ -23,11 +30,17 @@ export function AppRoutes() {
   );
 }
 
+function Boot() {
+  useBoot();
+  return null;
+}
+
 export function App() {
   const theme = useThemeStore((s) => s.theme);
   useEffect(() => applyTheme(theme), [theme]);
   return (
     <HashRouter>
+      <Boot />
       <AppRoutes />
     </HashRouter>
   );
