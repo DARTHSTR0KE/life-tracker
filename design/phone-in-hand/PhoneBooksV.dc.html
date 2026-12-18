@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Phone in hand – Now reading (Vice Nights)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#FEC497}a:hover{color:#FFF1DC}
+</style>
+</helmet>
+<div style="width: 390px; height: 930px; box-sizing: border-box; background: linear-gradient(180deg, #3A1F5C 0%, #1C1838 38%, #111222 62%); color: #FFF1DC; font-family: Inter, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+  <div style="padding: 24px 20px 0; display: flex; justify-content: space-between; align-items: center">
+    <span style="font-size: 13px; font-weight: 600; color: #F1B7BB">Now reading</span>
+    <span style="font-size: 13px; color: #F1B7BB">7 of 12 this year</span>
+  </div>
+
+  <div style="padding-top: 20px; display: flex; justify-content: center">
+    <div data-picture-slot style="width: 210px; height: 300px; border-radius: 8px; background: #2B2150; box-shadow: 0 24px 50px rgba(204,70,160,0.35); display: flex; align-items: center; justify-content: center; color: #B586C3; font-size: 13px">Book cover</div>
+  </div>
+
+  <div style="padding: 20px 24px 0; display: flex; flex-direction: column; gap: 2px">
+    <h1 style="margin: 0; font-family: Anton, sans-serif; font-weight: 400; font-size: 30px; line-height: 1.05">[CURRENT BOOK]</h1>
+    <span style="font-size: 14px; color: #F1B7BB">[Author]</span>
+  </div>
+
+  <div style="padding: 18px 24px 0; display: flex; flex-direction: column; gap: 6px">
+    <div style="position: relative; height: 4px; border-radius: 2px; background: #2F2E52">
+      <div style="width: 44%; height: 4px; border-radius: 2px; background: #E9639B"></div>
+      <div style="position: absolute; left: 44%; top: -5px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: #FFF1DC"></div>
+    </div>
+    <div style="display: flex; justify-content: space-between; font-size: 12px; color: #F1B7BB"><span>p. 142</span><span>320 pages, done by 4 Jan</span></div>
+  </div>
+
+  <div style="padding: 22px 24px 0; display: flex; justify-content: space-between; align-items: center">
+    <button type="button" style="width: 64px; height: 64px; border-radius: 50%; border: 1.5px solid #FFF1DC; background: transparent; color: #FFF1DC; font-family: Anton, sans-serif; font-size: 20px">+1</button>
+    <button type="button" style="width: 84px; height: 84px; border-radius: 50%; border: 0; background: #E9639B; color: #1D002E; font-family: Anton, sans-serif; font-size: 28px">+5</button>
+    <button type="button" style="width: 64px; height: 64px; border-radius: 50%; border: 1.5px solid #FFF1DC; background: transparent; color: #FFF1DC; font-family: Inter, sans-serif; font-size: 13px; font-weight: 700; line-height: 1.1">Set<br>page</button>
+  </div>
+  <span style="padding: 14px 24px 0; text-align: center; font-size: 14px; color: #F1B7BB">Today: 4 of 10 pages. 6 more ticks the habit.</span>
+
+  <div style="padding: 24px 24px 0; display: flex; flex-direction: column; gap: 12px">
+    <h2 style="margin: 0; font-family: Anton, sans-serif; font-weight: 400; font-size: 20px">UP NEXT</h2>
+    <a href="#" style="display: flex; gap: 12px; align-items: center; text-decoration: none; color: #FFF1DC">
+      <span data-picture-slot style="width: 40px; height: 56px; flex: none; border-radius: 4px; background: #2B2150; display: block"></span>
+      <span style="display: flex; flex-direction: column; flex: 1"><span style="font-size: 15px; font-weight: 600">[Book title]</span><span style="font-size: 12px; color: #F1B7BB">[Author], 280 pages</span></span>
+      <span style="font-size: 13px; font-weight: 700; color: #FEC497">+500</span>
+    </a>
+    <a href="#" style="display: flex; gap: 12px; align-items: center; text-decoration: none; color: #FFF1DC">
+      <span data-picture-slot style="width: 40px; height: 56px; flex: none; border-radius: 4px; background: #2B2150; display: block"></span>
+      <span style="display: flex; flex-direction: column; flex: 1"><span style="font-size: 15px; font-weight: 600">[Book title]</span><span style="font-size: 12px; color: #F1B7BB">[Author], 410 pages</span></span>
+      <span style="font-size: 13px; font-weight: 700; color: #FEC497">+500</span>
+    </a>
+  </div>
+
+  <div style="flex: 1"></div>
+  <nav style="height: 70px; background: #0C0D1B; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: center">
+    <a href="PhoneTodayV.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 3px; color: #B586C3; text-decoration: none; font-size: 11px; font-weight: 600"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Today</a>
+    <a href="#" style="display: flex; flex-direction: column; align-items: center; gap: 3px; color: #E9639B; text-decoration: none; font-size: 11px; font-weight: 700"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2V5z"/><path d="M4 19a2 2 0 0 1 2-2h13"/></svg>Books</a>
+    <a href="GamesA.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 3px; color: #B586C3; text-decoration: none; font-size: 11px; font-weight: 600"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 11v3M5.5 12.5h3"/></svg>Games</a>
+    <a href="PhoneTasksV.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 3px; color: #B586C3; text-decoration: none; font-size: 11px; font-weight: 600"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 3v18M3 12h18"/></svg>Tasks</a>
+    <a href="ShopA.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 3px; color: #B586C3; text-decoration: none; font-size: 11px; font-weight: 600"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1 12H6L5 8zM9 8V6a3 3 0 0 1 6 0v2"/></svg>Shop</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":930}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>
