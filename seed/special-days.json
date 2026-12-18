@@ -1,0 +1,320 @@
+{
+ "note": "Rohit's special days, imported once on first run (Phase 7). Private repo only. Replace [Partner name] in the app. Anniversary titles show the year count, e.g. '1 year since we made it official' on 17 May 2027.",
+ "defaults_by_kind": {
+  "date_day": {
+   "all_day": true,
+   "usual_weekday": "Sunday",
+   "reminders": {
+    "day_before": [
+     "18:00 finalise the plan and clear the day",
+     "21:00 only if the plan isn't final"
+    ],
+    "on_day": "09:00"
+   },
+   "quiet_nudges": true
+  },
+  "movie_night": {
+   "virtual": true,
+   "time": "21:00",
+   "reminders": {
+    "day_before": [
+     "20:00 pick a film together"
+    ],
+    "on_day": "17:00 share the link"
+   }
+  }
+ },
+ "days": [
+  {
+   "id": "partner_birthday",
+   "kind": "birthday",
+   "group": "partner",
+   "month": 9,
+   "day": 30,
+   "since_year": null,
+   "repeat_yearly": true,
+   "title": "[Partner name]'s birthday",
+   "reminders": {
+    "days_before": [
+     7,
+     1
+    ],
+    "on_day": "08:00"
+   }
+  },
+  {
+   "id": "partner_mum",
+   "kind": "birthday",
+   "group": "family",
+   "month": 9,
+   "day": 19,
+   "since_year": null,
+   "repeat_yearly": true,
+   "title": "[Partner name]'s mum's birthday",
+   "reminders": {
+    "days_before": [
+     3
+    ],
+    "on_day": "09:00"
+   }
+  },
+  {
+   "id": "partner_dad",
+   "kind": "birthday",
+   "group": "family",
+   "month": 6,
+   "day": 14,
+   "since_year": null,
+   "repeat_yearly": true,
+   "title": "[Partner name]'s dad's birthday",
+   "reminders": {
+    "days_before": [
+     3
+    ],
+    "on_day": "09:00"
+   }
+  },
+  {
+   "id": "official",
+   "kind": "anniversary",
+   "group": "anniversary",
+   "month": 5,
+   "day": 17,
+   "since_year": 2026,
+   "repeat_yearly": true,
+   "title": "Anniversary: made it official",
+   "reminders": {
+    "days_before": [
+     7
+    ],
+    "on_day": "08:00"
+   }
+  },
+  {
+   "id": "met",
+   "kind": "anniversary",
+   "group": "anniversary",
+   "month": 10,
+   "day": 18,
+   "since_year": 2025,
+   "repeat_yearly": true,
+   "title": "The day we first met",
+   "reminders": {
+    "days_before": [
+     7
+    ],
+    "on_day": "08:00"
+   }
+  },
+  {
+   "id": "bday_pritika",
+   "kind": "birthday",
+   "group": "friend",
+   "month": 1,
+   "day": 10,
+   "since_year": null,
+   "repeat_yearly": true,
+   "title": "Pritika's birthday",
+   "reminders": {
+    "day_before": "21:00",
+    "on_day": "09:00"
+   }
+  },
+  {
+   "id": "bday_ciea",
+   "kind": "birthday",
+   "group": "friend",
+   "month": 1,
+   "day": 24,
+   "since_year": null,
+   "repeat_yearly": true,
+   "title": "Ciea's birthday",
+   "reminders": {
+    "day_before": "21:00",
+    "on_day": "09:00"
+   }
+  },
+  {
+   "id": "bday_gokul",
+   "kind": "birthday",
+   "group": "friend",
+   "month": 1,
+   "day": 27,
+   "since_year": null,
+   "repeat_yearly": true,
+   "title": "Gokul's birthday",
+   "reminders": {
+    "day_before": "21:00",
+    "on_day": "09:00"
+   }
+  },
+  {
+   "id": "bday_advetya",
+   "kind": "birthday",
+   "group": "friend",
+   "month": 2,
+   "day": 2,
+   "since_year": null,
+   "repeat_yearly": true,
+   "title": "Advetya's birthday",
+   "reminders": {
+    "day_before": "21:00",
+    "on_day": "09:00"
+   }
+  },
+  {
+   "id": "bday_devika",
+   "kind": "birthday",
+   "group": "friend",
+   "month": 3,
+   "day": 1,
+   "since_year": null,
+   "repeat_yearly": true,
+   "title": "Devika's birthday",
+   "reminders": {
+    "day_before": "21:00",
+    "on_day": "09:00"
+   }
+  },
+  {
+   "id": "bday_deeda",
+   "kind": "birthday",
+   "group": "friend",
+   "month": 3,
+   "day": 4,
+   "since_year": null,
+   "repeat_yearly": true,
+   "title": "Deeda's birthday",
+   "reminders": {
+    "day_before": "21:00",
+    "on_day": "09:00"
+   }
+  },
+  {
+   "id": "bday_renuka",
+   "kind": "birthday",
+   "group": "friend",
+   "month": 5,
+   "day": 3,
+   "since_year": null,
+   "repeat_yearly": true,
+   "title": "Renuka's birthday",
+   "reminders": {
+    "day_before": "21:00",
+    "on_day": "09:00"
+   }
+  },
+  {
+   "id": "bday_rohit",
+   "kind": "birthday",
+   "group": "friend",
+   "month": 5,
+   "day": 26,
+   "since_year": null,
+   "repeat_yearly": true,
+   "title": "Rohit's birthday",
+   "reminders": {
+    "day_before": "21:00",
+    "on_day": "09:00"
+   }
+  },
+  {
+   "id": "bday_vicky",
+   "kind": "birthday",
+   "group": "friend",
+   "month": 5,
+   "day": 27,
+   "since_year": null,
+   "repeat_yearly": true,
+   "title": "Vicky's birthday",
+   "reminders": {
+    "day_before": "21:00",
+    "on_day": "09:00"
+   }
+  },
+  {
+   "id": "bday_disha",
+   "kind": "birthday",
+   "group": "friend",
+   "month": 9,
+   "day": 7,
+   "since_year": null,
+   "repeat_yearly": true,
+   "title": "Disha's birthday",
+   "reminders": {
+    "day_before": "21:00",
+    "on_day": "09:00"
+   }
+  },
+  {
+   "id": "bday_mehna_ram",
+   "kind": "birthday",
+   "group": "friend",
+   "month": 9,
+   "day": 22,
+   "since_year": null,
+   "repeat_yearly": true,
+   "title": "Mehna Ram's birthday",
+   "reminders": {
+    "day_before": "21:00",
+    "on_day": "09:00"
+   }
+  },
+  {
+   "id": "bday_kavya",
+   "kind": "birthday",
+   "group": "friend",
+   "month": 10,
+   "day": 6,
+   "since_year": null,
+   "repeat_yearly": true,
+   "title": "Kavya's birthday",
+   "reminders": {
+    "day_before": "21:00",
+    "on_day": "09:00"
+   }
+  },
+  {
+   "id": "bday_nidhi",
+   "kind": "birthday",
+   "group": "friend",
+   "month": 10,
+   "day": 11,
+   "since_year": null,
+   "repeat_yearly": true,
+   "title": "Nidhi's birthday",
+   "reminders": {
+    "day_before": "21:00",
+    "on_day": "09:00"
+   }
+  },
+  {
+   "id": "bday_sudapi",
+   "kind": "birthday",
+   "group": "friend",
+   "month": 12,
+   "day": 1,
+   "since_year": null,
+   "repeat_yearly": true,
+   "title": "Sudapi's birthday",
+   "reminders": {
+    "day_before": "21:00",
+    "on_day": "09:00"
+   }
+  },
+  {
+   "id": "bday_sattu",
+   "kind": "birthday",
+   "group": "friend",
+   "month": 12,
+   "day": 6,
+   "since_year": null,
+   "repeat_yearly": true,
+   "title": "Sattu's birthday",
+   "reminders": {
+    "day_before": "21:00",
+    "on_day": "09:00"
+   }
+  }
+ ]
+}
