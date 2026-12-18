@@ -8,7 +8,9 @@ Two phases were added after the plan in `docs/PHASES.md` was written. Run them i
 4. **Phase 2b — Break it up** (below).
 5. Phases 3 to 7 as planned. Phase 7 builds the pixel characters Rio and Ash from
    `docs/FEATURE-PIXEL-CHARACTERS.md` (sprites in `design/characters/sprites.json`); Phases 3 and 5
-   may show their still frames early. Phase 3's desktop panel and Phase 5's widgets use the Phone in
+   may show their still frames early.
+   Phase 5 builds the widget set in `design/widgets/` as well as the original four. Special days
+   (`docs/FEATURE-SPECIAL-DAYS.md`) come with Phase 7, after sync exists. Phase 3's desktop panel and Phase 5's widgets use the Phone in
    hand rules, and the panel's "Break it up" button calls the Phase 2b function.
 
 When you build one of these phases, also fold it into `docs/PHASES.md` (insert it in order),

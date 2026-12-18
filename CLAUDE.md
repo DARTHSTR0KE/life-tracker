@@ -13,6 +13,8 @@ Personal, non-commercial project. Not affiliated with any game publisher.
 - `docs/messages.json` — character lines per theme and moment
 - `docs/DESIGN-PHONE-IN-HAND.md` + `design/phone-in-hand/` — the chosen look (Dec 2026). Overrides the layout of `docs/DESIGN.md` and the older mockups; tokens, vocabulary and rules stay.
 - `docs/FEATURE-PIXEL-CHARACTERS.md` + `design/characters/` — the pixel characters Rio (Vice Nights) and Ash (First Light): sprites, modes, where they appear
+- `docs/FEATURE-SPECIAL-DAYS.md` — date nights and other special days with the companion character (Mia / Noor)
+- `design/widgets/` — more widget designs (4×4 day at a glance, 4×3 list, 4×2 next-up and week strip, 2×2s, 1×1s)
 - `docs/NEXT-PHASES.md` — added Phase 1b (Phone in hand restyle) and Phase 2b (Break it up, spec in `docs/FEATURE-BREAK-IT-UP.md`)
 
 ## Stack (decided — don't change without asking)
