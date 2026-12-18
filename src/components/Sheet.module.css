@@ -2,7 +2,7 @@
   position: fixed;
   inset: 0;
   z-index: 40;
-  background: rgba(0, 0, 0, 0.55);
+  background: rgba(7, 7, 15, 0.7);
   display: flex;
   align-items: flex-end;
   justify-content: center;
@@ -14,20 +14,40 @@
   max-width: 480px;
   max-height: 88dvh;
   overflow-y: auto;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-bottom: none;
-  border-radius: 18px 18px 0 0;
-  padding: 8px var(--side-pad) calc(24px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-solid);
+  border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+  padding: 10px var(--side-pad) calc(24px + env(safe-area-inset-bottom));
   animation: rise 200ms ease;
 }
 
+.tall {
+  height: calc(100dvh - 30px);
+  max-height: none;
+}
+
 :global([data-theme='firstlight']) .sheet {
+  border-top: 1px solid var(--border);
+}
+
+.handle {
+  align-self: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--border);
+}
+
+:global([data-theme='firstlight']) .handle {
+  height: 3px;
   border-radius: 0;
-  border-top: 2px solid var(--accent);
+  background: #3a3a3c;
 }
 
 .head {
+  margin-top: 8px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -36,21 +56,35 @@
 
 .title {
   margin: 0;
+  min-width: 0;
   font-family: var(--font-display);
   font-weight: 400;
   font-size: 22px;
+  line-height: 1.1;
   text-transform: var(--display-transform);
   letter-spacing: var(--display-tracking);
+  overflow-wrap: anywhere;
 }
 
 :global([data-theme='firstlight']) .title {
   font-weight: 600;
-  font-size: 18px;
+  font-size: 20px;
+}
+
+.bigTitle {
+  font-size: 30px;
+  line-height: 1;
+}
+
+:global([data-theme='firstlight']) .bigTitle {
+  font-size: 26px;
+  letter-spacing: 0.16em;
 }
 
 .close {
   width: 44px;
   height: 44px;
+  flex-shrink: 0;
   display: grid;
   place-items: center;
   background: none;
@@ -59,7 +93,22 @@
   cursor: pointer;
 }
 
+.textClose {
+  min-height: 44px;
+  padding: 0 4px;
+  flex-shrink: 0;
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
 .body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
   padding-top: 4px;
 }
 

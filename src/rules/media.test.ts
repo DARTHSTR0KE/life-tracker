@@ -1,10 +1,21 @@
 import { describe, expect, it } from 'vitest';
-import { bookFinishAward, gameFinishPoints, hoursToBeat } from './media';
+import { bookFinishAward, bookFinishDay, gameFinishPoints, hoursToBeat, pagesGained } from './media';
 
 describe('books', () => {
   it('finishing a book gives +500 points and +500 XP', () => {
     const a = bookFinishAward('b1', '2026-12-17');
     expect([a.pts, a.xp]).toEqual([500, 500]);
+  });
+  it('projects the finish day at 10 pages a day', () => {
+    // 178 pages left → 18 reading days, the 18th is 17 days after today
+    expect(bookFinishDay(142, 320, '2026-12-18')).toBe('2027-01-04');
+    expect(bookFinishDay(310, 320, '2026-12-18')).toBe('2026-12-18');
+    expect(bookFinishDay(320, 320, '2026-12-18')).toBe('2026-12-18');
+    expect(bookFinishDay(0, null, '2026-12-18')).toBeNull();
+  });
+  it('counts only pages moved forward', () => {
+    expect(pagesGained(142, 147)).toBe(5);
+    expect(pagesGained(147, 120)).toBe(0);
   });
 });
 

@@ -32,8 +32,8 @@ themes, with no change to behaviour or rules.
   themes at 390×844, so later phases can't quietly break the look.
 
 Done when:
-- [ ] Today, Tasks, New task and Books match the mockups closely in both themes.
-- [ ] Every item in the "Done when" list of `docs/FEATURE-BREAK-IT-UP.md` is ticked.
-- [ ] Shop, Achievements and Settings follow the rules in `docs/DESIGN-PHONE-IN-HAND.md`.
-- [ ] No uniform bordered card grids remain anywhere.
-- [ ] All tests pass; the preview works on the phone.
+- [x] Today, Tasks, New task and Books match the mockups closely in both themes.
+- [x] Every item in the "Done when" list of `docs/FEATURE-BREAK-IT-UP.md` is ticked.
+- [x] Shop, Achievements and Settings follow the rules in `docs/DESIGN-PHONE-IN-HAND.md`.
+- [x] No uniform bordered card grids remain anywhere.
+- [ ] All tests pass; the preview works on the phone. *(tests pass; phone check pending)*

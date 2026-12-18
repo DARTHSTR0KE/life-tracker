@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Card } from '../components/Card';
+import { ScreenHeader } from '../components/ScreenHeader';
 import { Segmented } from '../components/Segmented';
 import { ThemePicker } from '../components/ThemeToggle';
 import ui from '../components/ui.module.css';
@@ -8,7 +8,6 @@ import { addSampleHistory, resetLocalData } from '../data/habitsRepo';
 import { useSettings } from '../data/hooks';
 import type { NudgeStyle } from '../data/settings';
 import { useVocab } from '../theme/themeStore';
-import { PlaceholderScreen } from './PlaceholderScreen';
 import s from './screens.module.css';
 
 function Row({ label, hint, wide, children }: { label: string; hint?: string; wide?: boolean; children: ReactNode }) {
@@ -20,6 +19,15 @@ function Row({ label, hint, wide, children }: { label: string; hint?: string; wi
       </div>
       {children}
     </div>
+  );
+}
+
+function Group({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <section className={s.group} aria-label={label}>
+      <h2 className={s.groupLabel}>{label}</h2>
+      <div className={s.groupBody}>{children}</div>
+    </section>
   );
 }
 
@@ -47,22 +55,24 @@ function NumberField({ value, label, onChange, min = 1 }: { value: number; label
   );
 }
 
-const ROLLOVER_OPTIONS = [0, 1, 2, 3, 4, 5, 6].map((h) => ({ value: String(h * 60), label: `${String(h).padStart(2, '0')}:00` }));
+const ROLLOVER_OPTIONS = [0, 1, 2, 3, 4, 5, 6].map((h) => ({ value: String(h * 60), label: h === 0 ? 'Midnight' : `${h} am` }));
 
 export function SettingsScreen() {
   const v = useVocab();
   const st = useSettings();
 
   return (
-    <PlaceholderScreen titleKey="settings" backTo="/shop">
-      <Card label="Theme" highlight>
+    <>
+      <ScreenHeader title={v.titles.settings} backTo="/shop" />
+      <Group label={"Theme"}>
         <ThemePicker />
-      </Card>
+      </Group>
 
-      <Card label="Focus & nudges">
+      <Group label={"Focus & nudges"}>
         <span className={ui.label}>Nudge style</span>
         <Segmented<NudgeStyle>
           label="Nudge style"
+          small
           value={st.nudgeStyle}
           onChange={(nudgeStyle) => updateSettings({ nudgeStyle })}
           options={[
@@ -96,9 +106,9 @@ export function SettingsScreen() {
         <Row label="Sounds">
           <Toggle on={st.sounds} label="Sounds" onChange={(sounds) => updateSettings({ sounds })} />
         </Row>
-      </Card>
+      </Group>
 
-      <Card label={`Daily ${v.habits.toLowerCase()}`}>
+      <Group label={`Daily ${v.habits.toLowerCase()}`}>
         <Row label="Steps target" hint="Entered by hand for now; Samsung Health arrives with the phone app">
           <NumberField value={st.targets.steps} label="Steps target" onChange={(steps) => updateSettings({ targets: { ...st.targets, steps } })} />
         </Row>
@@ -112,11 +122,11 @@ export function SettingsScreen() {
           <span />
         </Row>
         <span className={ui.label}>Day rolls over at</span>
-        <Segmented label="Day rollover" value={String(st.rolloverMin)} onChange={(x) => updateSettings({ rolloverMin: Number(x) })} options={ROLLOVER_OPTIONS} />
+        <Segmented label="Day rollover" fill={false} small value={String(st.rolloverMin)} onChange={(x) => updateSettings({ rolloverMin: Number(x) })} options={ROLLOVER_OPTIONS} />
         <p className={ui.faint}>Late nights before this time count as the previous day.</p>
-      </Card>
+      </Group>
 
-      <Card label="Testing">
+      <Group label={"Testing"}>
         <p className={ui.faint}>For trying the app out. Sample days go through the same rules as real ones.</p>
         <div className={ui.stack}>
           <button
@@ -141,11 +151,11 @@ export function SettingsScreen() {
             Reset local data
           </button>
         </div>
-      </Card>
+      </Group>
 
       <p className={s.footer}>
         Personal, non-commercial project. Not affiliated with or endorsed by any game publisher. Theme styles are inspired by, not taken from, the games they reference.
       </p>
-    </PlaceholderScreen>
+    </>
   );
 }

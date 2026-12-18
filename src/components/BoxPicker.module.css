@@ -1,0 +1,127 @@
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+:global([data-theme='firstlight']) .grid {
+  gap: 6px;
+}
+
+.tile {
+  height: 62px;
+  min-width: 0;
+  padding: 0 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  border: 1.5px solid transparent;
+  border-radius: var(--radius-tile);
+  font-family: var(--font-ui);
+  text-align: left;
+  cursor: pointer;
+  opacity: 0.72;
+  transition: opacity 150ms ease;
+}
+
+.sheet .tile {
+  height: 46px;
+  border-radius: calc(var(--radius-tile) - 2px);
+}
+
+.on {
+  opacity: 1;
+}
+
+.tick {
+  flex: none;
+}
+
+/* Nothing picked yet: keep all four equally quiet so no box looks chosen. */
+.grid:not(:has(.on)) .tile {
+  opacity: 0.6;
+}
+
+.name {
+  font-size: 15px;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sheet .name {
+  font-size: 14px;
+}
+
+.count {
+  font-family: var(--font-display);
+  font-size: 24px;
+  line-height: 1;
+}
+
+:global([data-theme='firstlight']) .tile {
+  border-width: 1px;
+  border-color: var(--border);
+  padding: 0 12px;
+}
+
+:global([data-theme='firstlight']) .name {
+  font-size: 18px;
+  letter-spacing: 0.06em;
+}
+
+:global([data-theme='firstlight']) .sheet .name {
+  font-size: 17px;
+}
+
+:global([data-theme='firstlight']) .count {
+  font-weight: 600;
+}
+
+.q1 {
+  background: var(--tile-q1-bg);
+  color: var(--tile-q1-ink);
+}
+
+:global([data-theme='firstlight']) .q1 {
+  border-color: var(--q1);
+}
+
+.q1 .name {
+  font-weight: 800;
+}
+
+.q2 {
+  background: var(--tile-q2-bg);
+  color: var(--q2-title);
+}
+
+.q3 {
+  background: var(--tile-q3-bg);
+  color: var(--q3);
+}
+
+.q4 {
+  background: transparent;
+  border: 1.5px dashed var(--q4);
+  color: var(--q4-title);
+}
+
+:global([data-theme='firstlight']) .q4 {
+  border: 1px dashed var(--q4);
+}
+
+.on:not(.q1) {
+  border-color: currentColor;
+}
+
+:global([data-theme='firstlight']) .on.q1 {
+  outline: 1px solid var(--q1);
+  outline-offset: 2px;
+}
+
+:global([data-theme='vice']) .on.q1 {
+  box-shadow: 0 0 0 2px var(--bg-solid), 0 0 0 3.5px #f76685;
+}

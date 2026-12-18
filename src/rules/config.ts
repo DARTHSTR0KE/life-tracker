@@ -28,9 +28,13 @@ export const RULES = {
     cleanDesk: { xp: 50, pts: 100 },
     clearHome: { xp: 25, pts: 50 },
     estimates: [5, 15, 30, 45, 60] as const,
+    /** Optional time chips on a step (Break it up). */
+    stepTimes: [2, 5, 10, 15, 25] as const,
   },
 
   book: { xp: 500, pts: 500 },
+  /** Pace used for a book's projected finish date (the reading habit target). */
+  booksPagesPerDay: 10,
   game: { ptsPerHour: 40, roundTo: 50, min: 300, max: 2500 },
 
   shop: { freeze: 300, repair: 800, doubleXp: 250, doubleXpMinutes: 60 },

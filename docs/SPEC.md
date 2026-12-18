@@ -20,7 +20,7 @@ Two switchable themes with their own vocabulary (see `DESIGN.md` and `src/theme/
 Theme switch is instant and global (app, widgets, panel).
 
 ## Screens (both themes; names shown as Vice / First Light)
-Reference mockups are in `design/` — file names in brackets.
+Reference mockups are in `design/` — file names in brackets. Since Phase 1b the layout follows `design/phone-in-hand/` and `docs/DESIGN-PHONE-IN-HAND.md`; the content below still applies, with the changes noted per screen.
 
 ### 1. Today / Briefing  [Main.dc.html, FirstLight.dc.html]
 - Header: date, level badge (tap → Achievements), streak, points, freezes held, XP bar.
@@ -29,6 +29,7 @@ Reference mockups are in `design/` — file names in brackets.
 - Current read + Now playing cards (tap → Books / Games).
 - Shop teaser (A) / requisition-ready card (D).
 - Character strip at top of screen on first open of the day (morning line), dismissible.
+- **Phone in hand (Phase 1b):** lock-screen hero with date, big streak number and a level pill (level, XP to next, points; tap → Achievements). Under it the character notification: a moment line after a win, otherwise a nudge for the next open habit or the first open step, with one action ("Plank done", "+5 pages", "Step done") and "Remind me in 10" (hides it for 10 min). Then the four habit rings ("1 of 4 done"), the rule line, the 60 s plank timer, and a list: the first open step of the top task (tick it to see the next), now playing, current book.
 
 ### 2. Jobs board / Desk  [TasksA.dc.html, DeskD.dc.html]
 - Work | Personal | All switch.
@@ -36,6 +37,7 @@ Reference mockups are in `design/` — file names in brackets.
 - Tap a task → detail sheet: steps, start focus timer, move to another box, mark done, park.
 - Brain dump bar: "N unsorted notes · Sort". Sorting turns a note into a task (goes through New job) or deletes it.
 - Floating + → New job.
+- **Phone in hand (Phase 1b):** the 2×2 is a compact picker (counts per box) with the caption "Top row matters more. Right side is due sooner."; tapping a box shows its tasks as a list under it ("1 of 5 · +40 pts each", "Room for N more" slots). Each row shows the first open step ("First step: …"). The task detail and New job are bottom sheets.
 
 > **Box layout overrides the mockups.** `design/TasksA`, `DeskD`, `AddTaskA`, `AddTaskD` (and any panel/widget board) show urgent on the left. The app uses the box layout in `DESIGN.md` (urgent on the right) on every surface, including the desktop panel and Android widgets.
 
@@ -45,7 +47,7 @@ Order of fields (keep it fast):
 2. Work / Personal.
 3. **Which box?** 2×2 picker (required), same box layout as the board. Helper text: "Does it matter in a week? Does it need doing today?"
 4. Rough time: 5 / 15 / 30 / 45 / 60+ min.
-5. Break it up: optional steps; first step is enough.
+5. Break it up: optional steps, typed by hand (no AI). Empty state asks for a 2-minute first step. Each step can have a rough time (2 / 5 / 10 / 15 / 25 min); tap a step to edit its text or time, move it up/down or drag the grip to reorder, swipe left or tap the bin to remove. The same editor is in the task sheet for existing tasks. See `docs/FEATURE-BREAK-IT-UP.md`.
 6. When: Today / Tomorrow / Pick a day.
 7. Save button text reflects the box ("Add to Do first").
 If the chosen box already has 5 open tasks, show the cap prompt (finish / move / park one, or put it in another box) before saving. Any list of boxes in the prompt follows the box layout order.
@@ -56,6 +58,7 @@ If the chosen box already has 5 open tasks, show the cap prompt (finish / move /
 - Stats: books finished this year / year goal (default 12), pages this month.
 - Up next list, Finished list (+500 earned).
 - Add book: search Open Library by title/author, or scan the ISBN barcode with the phone camera; manual entry fallback.
+- **Phone in hand (Phase 1b):** a "Now reading" player: cover (placeholder with the title until covers arrive), title, author, a scrubber with "p. X" and "N pages, done by <date>", big +5 between +1 and Set page (each with Undo), today's line ("Today: 6 of 10 pages. 4 more ticks the habit."), "Finished it · +500" once the last page is reached. Up next list (tap → start reading or remove), Finished list (collapsed). Until Phase 6, Add book is a manual form: title, author, pages. The first book added becomes the current one.
 
 ### 5. Garage / Ops (games)  [GamesA.dc.html, OpsD.dc.html]
 - Now playing: cover (IGDB), hours logged vs hours-to-beat (HowLongToBeat), +30 min / +1 h / Finished.
@@ -68,9 +71,11 @@ If the chosen box already has 5 open tasks, show the cap prompt (finish / move /
 - Real rewards (claim → confirmation → ledger entry), progress bar toward the next one, "+ Add your own reward".
 - Power-ups: freeze, repair, double-XP hour.
 - Links to Achievements and Settings.
+- **Phone in hand (Phase 1b):** the wallet is the hero (points, this week, ₹ treat budget); rewards and power-ups are plain lists with Claim / price buttons; tap a reward to edit it.
 
 ### 7. Hall of Fame / Commendations  [AchievementsA.dc.html, AchievementsD.dc.html]
 - Next milestone card with progress; grid of 8 streak milestones; badge list with progress bars; hidden badges.
+- **Phone in hand (Phase 1b):** next milestone as a lock-screen hero ("Day 6 of 7"); milestones as a row of rings; badges as a list with a small ring each.
 
 ### 8. Settings / Configuration  [SettingsA.dc.html, SettingsD.dc.html]
 - Theme picker. Character images: 3 slots per theme (Main, Win pose, Nudge pose) — images picked from device, stored locally only (app data dir), synced as files to Supabase Storage only if the user turns that on.
@@ -78,6 +83,7 @@ If the chosen box already has 5 open tasks, show the cap prompt (finish / move /
 - Daily habits: targets, Health Connect status + "Open Health Connect settings".
 - Estimate accuracy (estimate vs actual over last 30 tasks).
 - Account: sign in/out (Supabase email code), export all data as JSON, import.
+- **Phone in hand (Phase 1b):** a grouped phone settings list (switches, number and time fields, pills); testing aids (sample days, reset) in their own group.
 - Footer disclaimer: "Personal, non-commercial project. Not affiliated with or endorsed by any game publisher. Theme styles are inspired by, not taken from, the games they reference."
 
 ### 9. Android home-screen widgets  [WidgetsA.dc.html, WidgetsD.dc.html]

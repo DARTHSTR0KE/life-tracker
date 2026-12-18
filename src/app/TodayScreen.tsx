@@ -1,41 +1,75 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Check, Timer } from 'lucide-react';
-import { Card } from '../components/Card';
-import { CharacterStrip } from '../components/CharacterStrip';
-import { ProgressBar } from '../components/ProgressBar';
-import { ScreenHeader } from '../components/ScreenHeader';
+import { BookOpen, Check, Footprints, Gamepad2, Timer } from 'lucide-react';
+import { ListRow, List, RowIcon } from '../components/ListRow';
+import { LockHero } from '../components/LockHero';
+import { Notification, type NotificationAction } from '../components/Notification';
+import { Ring, type RingState } from '../components/Ring';
+import { SectionTitle } from '../components/ScreenHeader';
 import { Sheet } from '../components/Sheet';
 import { ThemeSwitchButton } from '../components/ThemeToggle';
 import ui from '../components/ui.module.css';
-import { useBalances, useHabitDay, useInventory, useLevel, useRewards, useSettings, useStreakInfo, useTodayKey } from '../data/hooks';
+import { linesFor, pickLine } from '../content/messages';
+import { readPages } from '../data/booksRepo';
 import { updateToday, type HabitPatch } from '../data/habitsRepo';
-import { habitCompletion } from '../rules/habits';
+import { useAllSteps, useBalances, useCurrentBook, useHabitDay, useInventory, useLevel, useNow, useSettings, useStreakInfo, useTasks, useTodayKey } from '../data/hooks';
+import { toggleStep } from '../data/tasksRepo';
 import { RULES } from '../rules/config';
+import { habitCompletion } from '../rules/habits';
+import { nowStepTask } from '../rules/steps';
 import { useThemeStore, useVocab } from '../theme/themeStore';
 import { fill } from '../theme/vocabulary';
 import { useFeedback } from './feedback';
-import s from './screens.module.css';
+import s from './today.module.css';
 
 // Formats the app day (which rolls over at 04:00), not the calendar date.
-const dateFmt = new Intl.DateTimeFormat('en-IN', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'short' });
+const dateFmt = new Intl.DateTimeFormat('en-IN', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' });
 const nf = (n: number) => n.toLocaleString('en-IN');
+const SNOOZE_KEY = 'lt-notif-snooze';
+const SNOOZE_MIN = 10;
+
+type Habit = 'walk' | 'pushups' | 'plank' | 'read';
+const NUDGE_ORDER: readonly Habit[] = ['pushups', 'plank', 'read', 'walk'];
+
+function readSnooze(): number {
+  try {
+    return Number(localStorage.getItem(SNOOZE_KEY)) || 0;
+  } catch {
+    return 0;
+  }
+}
+
+/** Stable pseudo-random 0..1 from a string, so the line doesn't change on every render. */
+function seeded(key: string): () => number {
+  let h = 2166136261;
+  for (let i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 16777619);
+  return () => ((h >>> 0) % 1000) / 1000;
+}
 
 export function TodayScreen() {
   const v = useVocab();
   const theme = useThemeStore((st) => st.theme);
   const day = useTodayKey();
+  const now = useNow();
   const settings = useSettings();
   const row = useHabitDay(day);
   const { pts } = useBalances();
   const level = useLevel();
   const inv = useInventory();
   const { streak, doneCount } = useStreakInfo(day);
+  const book = useCurrentBook();
+  const tasks = useTasks();
+  const steps = useAllSteps();
   const report = useFeedback((st) => st.report);
+  const moment = useFeedback((st) => st.moment);
+  const dismissMoment = useFeedback((st) => st.dismissMoment);
   const [prompt, setPrompt] = useState<'steps' | 'pages' | null>(null);
+  const [snoozedUntil, setSnoozedUntil] = useState(readSnooze);
+  const [plank, setPlank] = useState<number | null>(null);
 
   const state = row ?? { steps: 0, pushups_done: false, plank_done: false, pages_read: 0 };
   const done = habitCompletion(state, settings.targets);
+  const nowStep = nowStepTask(tasks, steps);
   const lvl = theme === 'firstlight' ? String(level.level).padStart(3, '0') : String(level.level);
 
   /** Apply a change with an Undo that restores the previous values (a reversing ledger row). */
@@ -44,104 +78,221 @@ export function TodayScreen() {
     const out = await updateToday(patch);
     report(out, { undo: () => updateToday(prev).then(() => undefined), vars: { streak } });
   };
+  const addPages = async (n: number) => {
+    if (book) report(await readPages(book.id, n), { vars: { streak } });
+    else await change({ pages_read: state.pages_read + n });
+  };
+
+  // Plank: optional 60 s timer that ticks the habit when it ends.
+  useEffect(() => {
+    if (plank === null) return;
+    if (plank <= 0) {
+      setPlank(null);
+      void change({ plank_done: true });
+      return;
+    }
+    const id = setTimeout(() => setPlank(plank - 1), 1000);
+    return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [plank]);
+
+  // The character's notification: the next habit (or the next step) with buttons that do it now.
+  const next = NUDGE_ORDER.find((h) => !done[h]);
+  const habitAction = (h: Habit): NotificationAction => {
+    const name = v.habitShort[h];
+    if (h === 'pushups') return { label: fill(v.doneAction, { x: name }), onClick: () => change({ pushups_done: true }) };
+    if (h === 'plank') return { label: fill(v.doneAction, { x: name }), onClick: () => change({ plank_done: true }) };
+    if (h === 'read') return { label: `+5 pages`, onClick: () => addPages(5) };
+    return { label: 'Enter steps', onClick: () => setPrompt('steps') };
+  };
+  const snoozed = now.getTime() < snoozedUntil;
+  const notif = useMemo(() => {
+    const vars = { streak, n: moment?.vars.n ?? '', task: next ? v.habitShort[next] : (nowStep?.step.title ?? '') };
+    if (moment) {
+      const p = pickLine(linesFor(theme, moment.moment), [], { ...vars, ...moment.vars }, seeded(`${moment.id}`));
+      return p ? { text: p.line, fromMoment: true } : null;
+    }
+    if (snoozed) return null;
+    const m = doneCount === 4 ? 'full_day' : doneCount === 0 && !next ? 'nudge' : doneCount === 0 ? 'morning' : 'nudge';
+    const p = pickLine(linesFor(theme, m), [], vars, seeded(`${day}-${m}-${next ?? nowStep?.step.id ?? ''}`));
+    return p ? { text: p.line, fromMoment: false } : null;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [moment?.id, theme, snoozed, doneCount, next, nowStep?.step.id, day, streak]);
+  const actions: NotificationAction[] = [];
+  if (next) actions.push(habitAction(next));
+  else if (nowStep) actions.push({ label: fill(v.doneAction, { x: v.nextStep }), onClick: async () => report(await toggleStep(nowStep.step.id)) });
+  if (actions.length && !notif?.fromMoment) {
+    actions.push({
+      label: v.remindLater,
+      onClick: () => {
+        const until = Date.now() + SNOOZE_MIN * 60_000;
+        try {
+          localStorage.setItem(SNOOZE_KEY, String(until));
+        } catch {
+          /* fine: snooze lasts this session */
+        }
+        setSnoozedUntil(until);
+      },
+    });
+  }
+
+  const rings: { h: Habit; state: RingState; value: number; sub: string; icon?: React.ReactNode; inner?: string; onTap: () => void }[] = [
+    {
+      h: 'walk',
+      state: done.walk ? 'done' : 'progress',
+      value: state.steps / settings.targets.steps,
+      sub: nf(state.steps),
+      icon: <Footprints size={22} strokeWidth={1.8} aria-hidden />,
+      inner: `${Math.min(99, Math.round((state.steps / settings.targets.steps) * 100))}%`,
+      onTap: () => setPrompt('steps'),
+    },
+    {
+      h: 'pushups',
+      state: done.pushups ? 'done' : 'tap',
+      value: 0,
+      sub: done.pushups ? `+${RULES.habits.pushups.xp} XP` : v.tapWhenDone,
+      onTap: () => change({ pushups_done: !done.pushups }),
+    },
+    {
+      h: 'plank',
+      state: done.plank ? 'done' : 'tap',
+      value: 0,
+      sub: done.plank ? `+${RULES.habits.plank.xp} XP` : plank !== null ? `${plank} s` : v.tapWhenDone,
+      onTap: () => change({ plank_done: !done.plank }),
+    },
+    {
+      h: 'read',
+      state: done.read ? 'done' : 'progress',
+      value: state.pages_read / settings.targets.pages,
+      sub: `${state.pages_read} of ${settings.targets.pages} pages`,
+      icon: <BookOpen size={22} strokeWidth={1.8} aria-hidden />,
+      inner: `${state.pages_read}/${settings.targets.pages}`,
+      onTap: () => setPrompt('pages'),
+    },
+  ];
+
+  const bookPct = book?.pages_total ? book.current_page / book.pages_total : 0;
 
   return (
     <>
-      <ScreenHeader
-        eyebrow={dateFmt.format(new Date(`${day}T12:00:00Z`))}
-        title={v.titles.today}
-        aside={
-          <>
-            <Link to="/achievements" className={s.badge} aria-label={`${v.level} ${lvl}, open ${v.titles.achievements}`}>
+      <LockHero>
+        <div className={s.top}>
+          <ThemeSwitchButton />
+        </div>
+        <span className={s.date}>{dateFmt.format(new Date(`${day}T12:00:00Z`))}</span>
+        <span className={s.streak} aria-label={`${streak} ${v.streakDays}`}>
+          {streak}
+        </span>
+        <span className={s.streakLabel} aria-hidden>
+          {v.streakDays}
+        </span>
+        <Link to="/achievements" className={s.pill} aria-label={`${v.level} ${lvl}, ${nf(pts)} ${v.points}. Open ${v.titles.achievements}`}>
+          <Ring state="progress" value={level.into / level.needed} size={44}>
+            <span className={s.levelNum}>{level.level}</span>
+          </Ring>
+          <span className={s.pillText}>
+            <span className={s.pillTitle}>
               {v.level} {lvl}
-            </Link>
-            <ThemeSwitchButton />
-          </>
-        }
-      >
-        <div className={s.stats}>
-          <div className={s.stat}>
-            <span className={s.statValue}>{streak}</span>
-            <span className={s.statLabel}>{v.stat.streak} · days</span>
-          </div>
-          <div className={s.stat}>
-            <span className={s.statValue}>{nf(pts)}</span>
-            <span className={s.statLabel}>{v.stat.points}</span>
-          </div>
-          <div className={s.stat}>
-            <span className={s.statValue}>{inv?.freezes_held ?? 0}</span>
-            <span className={s.statLabel}>{v.stat.freezes} · held</span>
-          </div>
-        </div>
-        <div className={s.xp}>
-          <div className={s.xpLabel}>
-            <span>
-              XP {nf(level.into)} / {nf(level.needed)}
             </span>
-            <span>
-              {v.level} {level.level + 1} next
+            <span className={s.pillSub}>
+              {nf(level.needed - level.into)} XP to {v.level.toLowerCase()} {level.level + 1}
+              {inv?.freezes_held ? ` · ${inv.freezes_held} ${inv.freezes_held === 1 ? v.freeze : v.freezes.toLowerCase()}` : ''}
             </span>
-          </div>
-          <ProgressBar value={level.into} max={level.needed} label="XP to next level" />
+          </span>
+          <span className={s.pillPts}>
+            {nf(pts)} {v.points}
+          </span>
+        </Link>
+      </LockHero>
+
+      {notif && (
+        <div className={s.notif}>
+          <Notification text={notif.text} actions={actions} onDismiss={notif.fromMoment ? dismissMoment : undefined} />
         </div>
-      </ScreenHeader>
+      )}
 
-      <CharacterStrip />
+      <section className={s.section} aria-labelledby="rings-title">
+        <SectionTitle as="h1" title={v.ringsTitle} note={`${doneCount} of 4 done`} />
+        <div className={s.rings}>
+          {rings.map((r) => (
+            <button
+              key={r.h}
+              type="button"
+              className={r.state === 'done' ? `${s.ringBtn} ${s.ringDone}` : s.ringBtn}
+              onClick={r.onTap}
+              aria-label={`${v.habitShort[r.h]}: ${r.state === 'done' ? `${v.doneState}, tap to undo` : r.sub}`}
+              aria-pressed={r.h === 'pushups' || r.h === 'plank' ? r.state === 'done' : undefined}
+            >
+              <Ring state={r.state} value={r.value}>
+                {theme === 'firstlight' ? r.inner : r.icon}
+              </Ring>
+              <span className={s.ringName}>{v.habitShort[r.h]}</span>
+              {(theme === 'vice' || r.state !== 'progress') && (
+                <span className={`${s.ringSub} ${r.state === 'tap' ? s.ringSubTap : r.state === 'done' ? s.ringSubDone : ''}`}>{r.sub}</span>
+              )}
+            </button>
+          ))}
+        </div>
+        <p className={s.rule}>{fill(v.ringRule, { n: RULES.fullDay.pts })}</p>
+        {!done.plank && (
+          <div className={s.extra}>
+            {plank === null ? (
+              <button type="button" className={ui.chip} onClick={() => setPlank(60)}>
+                <Timer size={16} aria-hidden /> 60 s plank timer
+              </button>
+            ) : (
+              <button type="button" className={`${ui.chip} ${ui.chipOn}`} onClick={() => setPlank(null)} aria-label="Stop plank timer">
+                {plank} s · stop
+              </button>
+            )}
+          </div>
+        )}
+      </section>
 
-      <Card label={`${v.habits} · ${doneCount} of 4`} highlight>
-        <p className={s.rule}>{v.ruleLine}</p>
-        <ol className={s.habits}>
-          <HabitRow index={1} title={fill(v.habitNames.walk, { n: nf(settings.targets.steps) })} done={done.walk} reward={RULES.habits.walk.xp}>
-            <p className={ui.faint}>
-              {nf(state.steps)} / {nf(settings.targets.steps)} · entered by hand
-            </p>
-            <ProgressBar value={state.steps} max={settings.targets.steps} label="Steps" />
-            <div className={s.habitActions}>
-              <button type="button" className={ui.chip} onClick={() => setPrompt('steps')}>
-                Enter steps
-              </button>
-            </div>
-          </HabitRow>
-          <HabitRow index={2} title={v.habitNames.pushups} done={done.pushups} reward={RULES.habits.pushups.xp}>
-            <TickButton done={done.pushups} onTick={(val) => change({ pushups_done: val })} />
-          </HabitRow>
-          <HabitRow index={3} title={v.habitNames.plank} done={done.plank} reward={RULES.habits.plank.xp}>
-            <div className={s.habitActions}>
-              <TickButton done={done.plank} onTick={(val) => change({ plank_done: val })} />
-              {!done.plank && <PlankTimer onDone={() => change({ plank_done: true })} />}
-            </div>
-          </HabitRow>
-          <HabitRow index={4} title={fill(v.habitNames.read, { n: settings.targets.pages })} done={done.read} reward={RULES.habits.read.xp}>
-            <p className={ui.faint}>
-              {state.pages_read} / {settings.targets.pages}+ pages · extra pages +{RULES.extraPage.xp} XP each
-            </p>
-            <div className={s.habitActions}>
-              <button type="button" className={ui.chip} onClick={() => change({ pages_read: state.pages_read + 1 })}>
-                +1
-              </button>
-              <button type="button" className={ui.chip} onClick={() => change({ pages_read: state.pages_read + 5 })}>
-                +5
-              </button>
-              <button type="button" className={ui.chip} onClick={() => setPrompt('pages')}>
-                Set
-              </button>
-            </div>
-          </HabitRow>
-        </ol>
-      </Card>
-
-      <div className={s.twoUp}>
-        <Link to="/books" className={s.mini}>
-          <span className={s.miniLabel}>{v.nav.books}</span>
-          <span className={ui.faint}>Add your current read soon</span>
-        </Link>
-        <Link to="/games" className={s.mini}>
-          <span className={s.miniLabel}>{v.nav.games}</span>
-          <span className={ui.faint}>Add what you’re playing soon</span>
-        </Link>
-      </div>
-
-      <ShopTeaser balance={pts} />
+      <section className={s.section}>
+        <List>
+          {nowStep && (
+            <ListRow
+              leading={
+                <RowIcon tone={`q${nowStep.task.quadrant}` as 'q1'} shape={theme === 'vice' ? 'round' : 'rounded'}>
+                  <span className={s.stepNo}>{nowStep.index + 1}</span>
+                </RowIcon>
+              }
+              title={nowStep.step.title}
+              value={nowStep.step.est_min ? `${nowStep.step.est_min} min` : undefined}
+              sub={`${v.nextStep} · ${nowStep.task.title}`}
+              to="/tasks"
+              trailing={
+                <button type="button" className={s.tickBtn} aria-label={`Tick ${v.stepWord}: ${nowStep.step.title}`} onClick={async () => report(await toggleStep(nowStep.step.id))}>
+                  <Check size={20} strokeWidth={2.4} aria-hidden />
+                </button>
+              }
+            />
+          )}
+          <ListRow
+            leading={
+              <RowIcon tone="warm">
+                <Gamepad2 size={22} strokeWidth={2} aria-hidden />
+              </RowIcon>
+            }
+            title="Nothing playing yet"
+            sub={`${v.titles.games} opens with game search later`}
+            to="/games"
+          />
+          <ListRow
+            leading={
+              <RowIcon tone="cool">
+                <BookOpen size={22} strokeWidth={2} aria-hidden />
+              </RowIcon>
+            }
+            title={book ? book.title : 'No book on the go'}
+            value={book ? (book.pages_total ? `p. ${book.current_page} of ${book.pages_total}` : `p. ${book.current_page}`) : undefined}
+            sub={book ? undefined : v.books.addBook}
+            progress={book?.pages_total ? bookPct : undefined}
+            to="/books"
+          />
+        </List>
+      </section>
 
       <NumberSheet
         open={prompt !== null}
@@ -149,78 +300,9 @@ export function TodayScreen() {
         initial={prompt === 'steps' ? state.steps : state.pages_read}
         onClose={() => setPrompt(null)}
         onSave={(n) => change(prompt === 'steps' ? { steps: n } : { pages_read: n })}
+        quick={prompt === 'pages' ? [{ label: '+1', run: () => addPages(1) }, { label: '+5', run: () => addPages(5) }] : undefined}
       />
     </>
-  );
-}
-
-function HabitRow({ index, title, done, reward, children }: { index: number; title: string; done: boolean; reward: number; children: React.ReactNode }) {
-  return (
-    <li className={done ? `${s.habit} ${s.habitDone}` : s.habit}>
-      <span className={s.habitIndex}>{String(index).padStart(2, '0')}</span>
-      <div className={s.habitBody}>
-        <div className={ui.between}>
-          <span className={s.habitTitle}>{title}</span>
-          <span className={s.habitReward}>{done ? <Check size={18} aria-label="done" /> : `+${reward} XP`}</span>
-        </div>
-        {children}
-      </div>
-    </li>
-  );
-}
-
-/** Tick when not done; when done, the same button undoes (allowed until rollover). */
-function TickButton({ done, onTick }: { done: boolean; onTick: (value: boolean) => void }) {
-  const v = useVocab();
-  return done ? (
-    <button type="button" className={`${ui.btn} ${ui.success}`} onClick={() => onTick(false)} aria-label={`${v.doneState}. Tap to undo`}>
-      <Check size={16} aria-hidden /> {v.doneState} · Undo
-    </button>
-  ) : (
-    <button type="button" className={`${ui.btn} ${ui.primary}`} onClick={() => onTick(true)}>
-      {v.done}
-    </button>
-  );
-}
-
-function PlankTimer({ onDone }: { onDone: () => void }) {
-  const [left, setLeft] = useState<number | null>(null);
-  useEffect(() => {
-    if (left === null) return;
-    if (left <= 0) {
-      setLeft(null);
-      onDone();
-      return;
-    }
-    const id = setTimeout(() => setLeft(left - 1), 1000);
-    return () => clearTimeout(id);
-  }, [left, onDone]);
-  return left === null ? (
-    <button type="button" className={ui.chip} onClick={() => setLeft(60)}>
-      <Timer size={16} aria-hidden /> 60 s
-    </button>
-  ) : (
-    <button type="button" className={`${ui.chip} ${ui.chipOn}`} onClick={() => setLeft(null)} aria-label="Stop plank timer">
-      {left} s · stop
-    </button>
-  );
-}
-
-function ShopTeaser({ balance }: { balance: number }) {
-  const v = useVocab();
-  const rewards = useRewards();
-  if (!rewards.length) return null;
-  return (
-    <Card label={v.titles.shop}>
-      {rewards.slice(0, 3).map((r) => (
-        <Link key={r.id} to="/shop" className={ui.listRow} style={{ textDecoration: 'none' }}>
-          <span>{r.name}</span>
-          <span className={ui.faint}>
-            {nf(r.cost)} {v.points} · {balance >= r.cost ? 'ready' : `${nf(r.cost - balance)} to go`}
-          </span>
-        </Link>
-      ))}
-    </Card>
   );
 }
 
@@ -230,12 +312,16 @@ export function NumberSheet({
   initial,
   onClose,
   onSave,
+  quick,
+  label = 'Save',
 }: {
   open: boolean;
   title: string;
   initial: number;
   onClose: () => void;
   onSave: (n: number) => void;
+  quick?: { label: string; run: () => void }[];
+  label?: string;
 }) {
   const [text, setText] = useState('');
   useEffect(() => {
@@ -252,9 +338,26 @@ export function NumberSheet({
           onClose();
         }}
       >
+        {quick && (
+          <div className={ui.chips}>
+            {quick.map((q) => (
+              <button
+                key={q.label}
+                type="button"
+                className={ui.chip}
+                onClick={() => {
+                  q.run();
+                  onClose();
+                }}
+              >
+                {q.label}
+              </button>
+            ))}
+          </div>
+        )}
         <input className={ui.input} inputMode="numeric" autoFocus value={text} onChange={(e) => setText(e.target.value)} aria-label={title} />
         <button type="submit" className={`${ui.btn} ${ui.primary} ${ui.block}`}>
-          Save
+          {label}
         </button>
       </form>
     </Sheet>

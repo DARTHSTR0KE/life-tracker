@@ -1,239 +1,8 @@
+/* Shared styles for Shop, Achievements, Settings, Games (Phone in hand). No cards: plain sections and lists. */
+
 .muted {
   margin: 0;
   color: var(--text-muted);
-}
-
-.stats {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-  margin-top: 16px;
-}
-
-.stat {
-  padding: 8px 10px;
-  background: rgba(29, 0, 46, 0.14);
-  border-radius: 10px;
-}
-
-:global([data-theme='firstlight']) .stat {
-  background: transparent;
-  border: 1px solid var(--border);
-  border-radius: 0;
-}
-
-.statValue {
-  display: block;
-  font-family: var(--font-display);
-  font-size: 22px;
-  line-height: 1.1;
-}
-
-:global([data-theme='firstlight']) .statValue {
-  color: var(--accent);
-  font-weight: 600;
-}
-
-.statLabel {
-  font-family: var(--font-ui);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: var(--label-tracking);
-  text-transform: uppercase;
-}
-
-.boxes {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  margin: 0 var(--side-pad) 14px;
-}
-
-.box {
-  min-height: 96px;
-  padding: 12px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-card);
-  font-family: var(--font-ui);
-  font-weight: 600;
-  letter-spacing: var(--label-tracking);
-  text-transform: uppercase;
-  font-size: 13px;
-}
-
-.box1 { border-color: var(--q1); color: var(--text); }
-:global([data-theme='vice']) .box1 { background: var(--q1); color: var(--ink); border: none; }
-.box2 { border-color: var(--q2); color: var(--q2-title); }
-.box3 { border-color: var(--q3); color: var(--q3); }
-.box4 { border: 1px dashed var(--q4); color: var(--q4-title); }
-
-.linkRow {
-  min-height: 48px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  text-decoration: none;
-  font-family: var(--font-ui);
-  font-weight: 600;
-  letter-spacing: var(--label-tracking);
-  border-top: 1px solid var(--border);
-}
-
-.linkRow:first-of-type {
-  border-top: none;
-}
-
-.badge {
-  min-height: 44px;
-  display: inline-flex;
-  align-items: center;
-  padding: 0 14px;
-  border-radius: var(--radius-button);
-  text-decoration: none;
-  font-family: var(--font-ui);
-  font-weight: 700;
-  font-size: 13px;
-  letter-spacing: var(--label-tracking);
-  text-transform: uppercase;
-}
-
-:global([data-theme='vice']) .badge {
-  background: var(--ink);
-  color: var(--accent-3);
-}
-
-:global([data-theme='firstlight']) .badge {
-  border: 1px solid var(--accent);
-  color: var(--accent);
-}
-
-.back {
-  width: 44px;
-  height: 44px;
-  display: grid;
-  place-items: center;
-  border-radius: var(--radius-button);
-  color: inherit;
-}
-
-.footer {
-  margin: 24px var(--side-pad) 0;
-  font-size: 12px;
-  color: var(--text-faint);
-}
-
-.xp {
-  margin-top: 14px;
-}
-
-.xpLabel {
-  display: flex;
-  justify-content: space-between;
-  margin-bottom: 6px;
-  font-family: var(--font-ui);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: var(--label-tracking);
-  text-transform: uppercase;
-}
-
-.rule {
-  margin: -4px 0 8px;
-  font-size: 13px;
-  color: var(--text-faint);
-}
-
-.habits {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.habit {
-  display: flex;
-  gap: 12px;
-  padding: 14px 0;
-  border-top: 1px solid var(--border);
-}
-
-.habit:first-child {
-  border-top: none;
-}
-
-.habitIndex {
-  display: none;
-  font-family: var(--font-display);
-  color: var(--text-faint);
-  width: 22px;
-}
-
-:global([data-theme='firstlight']) .habitIndex {
-  display: block;
-}
-
-.habitBody {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-width: 0;
-}
-
-.habitTitle {
-  font-weight: 600;
-}
-
-:global([data-theme='firstlight']) .habitTitle {
-  font-family: var(--font-ui);
-  letter-spacing: 0.06em;
-  font-size: 16px;
-}
-
-.habitReward {
-  font-family: var(--font-ui);
-  font-weight: 700;
-  font-size: 13px;
-  color: var(--accent-3);
-  white-space: nowrap;
-}
-
-.habitDone .habitTitle {
-  color: var(--accent-2);
-}
-
-.habitActions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.twoUp {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  margin: 0 var(--side-pad) 14px;
-}
-
-.mini {
-  min-height: 72px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 12px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-card);
-  text-decoration: none;
-}
-
-.miniLabel {
-  font-family: var(--font-ui);
-  font-weight: 700;
-  font-size: 12px;
-  letter-spacing: var(--label-tracking);
-  text-transform: uppercase;
-  color: var(--accent-2);
 }
 
 .grow {
@@ -241,123 +10,181 @@
   min-width: 0;
 }
 
-.iconBtn {
-  width: 44px;
-  height: 44px;
-  display: grid;
-  place-items: center;
-  background: none;
-  border: none;
-  color: var(--text-faint);
-  cursor: pointer;
-  flex-shrink: 0;
+.capFirst {
+  display: inline-block;
 }
 
 .capFirst::first-letter {
   text-transform: uppercase;
 }
 
-.balance {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin-top: 12px;
-}
-
-.balanceValue {
-  font-family: var(--font-display);
-  font-size: 44px;
-  line-height: 1;
-}
-
-.balanceValue small {
-  font-size: 18px;
-}
-
-:global([data-theme='firstlight']) .balanceValue {
-  color: var(--accent);
+/* Lock-screen style hero text (inside LockHero) */
+.heroEyebrow {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: 13px;
   font-weight: 600;
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  opacity: 0.85;
 }
 
-.nextReward {
+.heroValue {
+  font-family: var(--font-display);
+  font-size: 64px;
+  line-height: 1;
+  margin-top: 6px;
+}
+
+.heroValue small {
+  font-size: 22px;
+}
+
+:global([data-theme='firstlight']) .heroValue {
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.heroSub {
+  margin-top: 8px;
+  font-size: 14px;
+  opacity: 0.9;
+  text-align: center;
+}
+
+.section {
+  padding: 20px var(--side-pad) 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  margin: 10px 0 12px;
+  gap: 10px;
 }
 
+.note {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.hint {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+}
+
+.addRow {
+  align-self: flex-start;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  background: none;
+  border: none;
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.chev {
+  color: var(--text-faint);
+}
+
+.footer {
+  margin: 20px var(--side-pad) 0;
+  font-size: 12px;
+  color: var(--text-faint);
+}
+
+/* Achievements */
 .milestones {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0 0 4px;
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
 }
 
 .milestone {
+  flex: none;
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 10px 4px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-card);
-  opacity: 0.6;
-}
-
-.milestoneOn {
-  opacity: 1;
-  border-color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  gap: 4px;
 }
 
 .milestoneDays {
   font-family: var(--font-display);
-  font-size: 20px;
+  font-size: 16px;
 }
 
-.badgeIcon {
-  width: 18px;
-  flex-shrink: 0;
+.milestonePts {
+  font-size: 11px;
   color: var(--text-faint);
 }
 
-.badgeIconOn {
-  flex-shrink: 0;
-  color: var(--accent-2);
+.badgePts {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-muted);
 }
 
-.badgePts {
-  font-family: var(--font-ui);
+.badgePtsOn {
+  font-size: 13px;
   font-weight: 700;
   color: var(--accent-3);
 }
 
-.settingRow {
-  min-height: 56px;
+/* Settings: grouped phone settings list */
+.group {
+  padding: 18px var(--side-pad) 0;
+}
+
+.groupLabel {
+  margin: 0 0 6px 4px;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.groupBody {
+  padding: 4px 14px 12px;
+  background: var(--field-bg);
+  border: 1px solid var(--field-border);
+  border-radius: var(--radius-tile);
   display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 8px 0;
-  border-top: 1px solid var(--border);
+  flex-direction: column;
+  gap: 8px;
+}
+
+.groupBody > :first-child {
   margin-top: 8px;
 }
 
-.numInput {
-  width: 96px;
-  text-align: right;
+.settingRow {
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 0;
+  border-top: 1px solid var(--row-rule);
+}
+
+.groupBody > .settingRow:first-child {
+  border-top: none;
 }
 
 .settingWide {
   flex-wrap: wrap;
 }
 
-.timePair {
-  width: 100%;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-}
-
-.timeInput {
-  min-width: 0;
+.settingWide > .grow {
+  flex-basis: 100%;
 }
 
 .switch {
@@ -381,6 +208,10 @@
   background: var(--track);
 }
 
+:global([data-theme='firstlight']) .switch::before {
+  border-radius: 0;
+}
+
 .switchOn::before {
   background: var(--accent);
 }
@@ -396,6 +227,48 @@
   transition: transform 150ms ease;
 }
 
+:global([data-theme='firstlight']) .knob {
+  border-radius: 0;
+}
+
 .switchOn .knob {
   transform: translateX(28px);
+}
+
+.numInput {
+  width: 96px;
+  text-align: right;
+}
+
+.timePair {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.timeInput {
+  width: 100%;
+  min-width: 0;
+}
+
+/* Games empty state */
+.emptyPlayer {
+  padding: 24px var(--side-pad);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  text-align: center;
+}
+
+.emptyCover {
+  width: 210px;
+  height: 210px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px dashed var(--border);
+  border-radius: var(--radius-tile);
+  color: var(--text-faint);
 }

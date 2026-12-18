@@ -46,6 +46,8 @@ export interface TaskStep extends Row {
   title: string;
   done: boolean;
   sort_order: number;
+  /** Optional time chip: 2, 5, 10, 15 or 25 min. */
+  est_min: number | null;
 }
 
 export interface BrainDumpNote extends Row {
@@ -169,6 +171,17 @@ export class LifeDb extends Dexie {
       achievements: 'id, &code',
       meta: 'key',
     });
+    // v2 (Phase 1b): steps get an optional time chip.
+    this.version(2)
+      .stores({})
+      .upgrade((tx) =>
+        tx
+          .table('task_steps')
+          .toCollection()
+          .modify((st: Partial<TaskStep>) => {
+            if (st.est_min === undefined) st.est_min = null;
+          }),
+      );
   }
 }
 

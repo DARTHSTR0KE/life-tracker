@@ -1,0 +1,354 @@
+.editor {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.addBtn {
+  min-height: 44px;
+  padding: 0 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1.5px solid var(--accent);
+  border-radius: 22px;
+  background: transparent;
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+:global([data-theme='firstlight']) .addBtn {
+  border-width: 1px;
+  border-radius: 0;
+  font-size: 15px;
+  letter-spacing: 0.08em;
+}
+
+.addIcon {
+  color: var(--accent);
+}
+
+/* Vice: the character's speech bubble holds the list. First Light: a ruled box. */
+.bubble {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  background: var(--surface-2);
+  border-radius: 4px 18px 18px 18px;
+}
+
+:global([data-theme='firstlight']) .bubble {
+  background: #111113;
+  border: 1px solid var(--border);
+  border-radius: 0;
+  padding: 12px;
+}
+
+.prompt {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+:global([data-theme='firstlight']) .prompt {
+  color: #cfc8bb;
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.item {
+  display: flex;
+  flex-direction: column;
+}
+
+.row {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-left: 10px;
+  border-radius: 12px;
+  background: var(--field-bg);
+  touch-action: pan-y;
+  user-select: none;
+  transition: transform 150ms ease, opacity 150ms ease;
+}
+
+:global([data-theme='firstlight']) .row {
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 0;
+}
+
+.on {
+  background: var(--step-on-bg);
+  color: var(--step-on-ink);
+}
+
+:global([data-theme='firstlight']) .on {
+  background: var(--step-on-bg);
+  border-color: var(--step-on-bg);
+}
+
+.done .title {
+  text-decoration: line-through;
+  opacity: 0.6;
+}
+
+.dragging {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  transition: none;
+}
+
+.num {
+  width: 18px;
+  flex: none;
+  font-family: var(--font-display);
+  font-size: 16px;
+  color: var(--text-faint);
+}
+
+:global([data-theme='firstlight']) .num {
+  font-weight: 700;
+  font-size: 17px;
+}
+
+.on .num,
+.on .time {
+  color: inherit;
+}
+
+.tick {
+  width: 44px;
+  height: 44px;
+  margin-left: -10px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  background: none;
+  border: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.tickBox {
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  font-family: var(--font-display);
+  font-size: 13px;
+  opacity: 0.85;
+}
+
+:global([data-theme='firstlight']) .tickBox {
+  border-radius: 0;
+  font-weight: 700;
+}
+
+.done .tickBox {
+  background: var(--ring-done);
+  border-color: var(--ring-done);
+  color: var(--ring-done-ink);
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+  background: none;
+  border: none;
+  color: inherit;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+
+.title {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.on .title {
+  font-weight: 700;
+}
+
+:global([data-theme='firstlight']) .title {
+  font-family: var(--font-ui);
+  font-size: 16px;
+}
+
+.time {
+  flex: none;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+:global([data-theme='firstlight']) .time {
+  font-family: var(--font-ui);
+  font-size: 14px;
+}
+
+.grip {
+  width: 36px;
+  height: 44px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  color: inherit;
+  opacity: 0.55;
+  cursor: grab;
+  touch-action: none;
+}
+
+.newRow {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 10px;
+  border: 1.5px dashed var(--field-border);
+  border-radius: 12px;
+}
+
+:global([data-theme='firstlight']) .newRow {
+  border-width: 1px;
+  border-radius: 0;
+}
+
+.newInput {
+  flex: 1;
+  min-width: 0;
+  height: 42px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: 16px;
+  outline: none;
+}
+
+.help {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.edit {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 0 4px;
+}
+
+.editInput {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1.5px solid var(--accent);
+  border-radius: 12px;
+  background: var(--field-bg);
+  color: var(--text);
+  font-size: 16px;
+}
+
+:global([data-theme='firstlight']) .editInput {
+  border-width: 1px;
+  border-radius: 0;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chip {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 10px;
+  border: 1px solid var(--pill-border);
+  border-radius: 22px;
+  background: var(--pill-bg);
+  color: var(--pill-ink);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+:global([data-theme='firstlight']) .chip {
+  border-radius: 0;
+  font-family: var(--font-ui);
+  font-size: 14px;
+}
+
+.chipOn {
+  background: var(--pill-on-bg);
+  border-color: var(--pill-on-bg);
+  color: var(--pill-on-ink);
+  font-weight: 700;
+}
+
+.editActions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.grow {
+  flex: 1;
+}
+
+.iconBtn {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--pill-border);
+  border-radius: 50%;
+  background: var(--pill-bg);
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+:global([data-theme='firstlight']) .iconBtn {
+  border-radius: 0;
+}
+
+.iconBtn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}

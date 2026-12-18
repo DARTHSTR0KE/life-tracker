@@ -27,6 +27,14 @@ Goal: the full daily loop works in the browser with local data.
 - Reward animations and character line strip (placeholder silhouette).
 Done when: in the browser you can tick habits, see points/XP/streak change correctly, add tasks into each of the 4 boxes (6th is blocked with the prompt), complete them, buy a freeze, claim a reward, see an achievement unlock, switch themes; all rule tests pass.
 
+## Phase 1b — Phone in hand restyle
+Goal: every Phase 0–1 screen looks like the chosen Phone in hand direction (`docs/DESIGN-PHONE-IN-HAND.md`, `design/phone-in-hand/`) in both themes, with no change to rules.
+- Shared components, themed by tokens only: lock-screen hero, character notification with actions, habit rings, plain list rows, compact 2×2 box picker, pill switches, bottom sheets.
+- Today, Tasks (board, picker, list, task sheet), New task as a bottom sheet with the steps editor from `docs/FEATURE-BREAK-IT-UP.md` (steps typed by hand, no AI), Books as a "now reading" player with a manual Add book form, Shop, Achievements, Settings.
+- `task_steps.est_min` (optional 2/5/10/15/25 min per step), local Dexie schema v2.
+- Screenshot checks: Playwright, 390×844, both themes (`npm run test:visual`, baselines in `e2e/__screenshots__/`, CI job `visual`).
+Done when: Today, Tasks, New task and Books match the mockups in both themes; the steps editor's "Done when" list is ticked; Shop, Achievements and Settings follow the Phone in hand rules; no uniform bordered card grids remain; all tests pass; the preview works on the phone.
+
 ## Phase 2 — Cloud sync
 Goal: same data on any device.
 - Supabase project tables + RLS: write the SQL migration as a file in `supabase/migrations/`, then apply it with the **Supabase connector** (MCP `apply_migration`) to the project in `SUPABASE_PROJECT_REF`. No Supabase CLI and no `SUPABASE_ACCESS_TOKEN` needed. Check the result with the connector (`list_tables`, `get_advisors` for RLS/security).

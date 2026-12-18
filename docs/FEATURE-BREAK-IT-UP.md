@@ -21,8 +21,8 @@ Mockups: `design/phone-in-hand/PhoneAddV.dc.html` and `PhoneAddD.dc.html`.
 
 ## Done when
 
-- [ ] Steps can be added, edited, reordered and removed on a new task and on an existing one.
-- [ ] Only the first open step shows on Today; ticking it shows the next.
-- [ ] Each step done gives +5 XP through the ledger.
-- [ ] Works in both themes with their own words.
-- [ ] Nothing in the app calls an AI service.
+- [x] Steps can be added, edited, reordered and removed on a new task and on an existing one.
+- [x] Only the first open step shows on Today; ticking it shows the next.
+- [x] Each step done gives +5 XP through the ledger.
+- [x] Works in both themes with their own words.
+- [x] Nothing in the app calls an AI service.

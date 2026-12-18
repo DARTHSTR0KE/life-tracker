@@ -2,7 +2,7 @@ import raw from '../../docs/messages.json';
 import type { Moment } from '../data/outcome';
 import type { ThemeId } from '../theme/vocabulary';
 
-type Lines = Record<Moment, string[]>;
+type Lines = Record<Moment | 'first_step', string[]>;
 const messages = raw as unknown as Record<ThemeId, Lines>;
 
 export function linesFor(theme: ThemeId, moment: Moment): string[] {
@@ -23,4 +23,9 @@ export function pickLine(
   const template = choices[Math.floor(rand() * choices.length)];
   const line = template.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m));
   return { line, template };
+}
+
+/** The steps editor's fixed prompt for a tiny first step (not random, not generated). */
+export function firstStepLine(theme: ThemeId): string {
+  return messages[theme]?.first_step?.[0] ?? '';
 }

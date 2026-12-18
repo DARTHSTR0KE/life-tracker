@@ -3,7 +3,9 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { db, ME } from './db';
 import { ensureSeeded, getInventory, pointsBalance, setClock } from './base';
 import { settleDays, updateToday } from './habitsRepo';
-import { addTask, BoxFullError, completeTask, toggleStep, addStep } from './tasksRepo';
+import { addTask, BoxFullError, completeTask, toggleStep, addStep, updateStep, reorderSteps, deleteStep } from './tasksRepo';
+import { addBook, currentBook, finishBook, readPages, restorePages, setPage, startReading } from './booksRepo';
+import { firstOpenStep } from '../rules/steps';
 import { buyPowerUp, claimReward, NotEnoughPointsError } from './shopRepo';
 import { checkAchievements } from './achievementsRepo';
 
@@ -123,6 +125,84 @@ describe('tasks', () => {
     expect(await xpBalance()).toBe(5);
     await toggleStep(step.id);
     expect(await xpBalance()).toBe(0);
+  });
+});
+
+describe('break it up (steps typed by hand)', () => {
+  const base = { list: 'work' as const, quadrant: 1 as const, estimate_min: 15, due_date: '2026-12-17' };
+  const stepsOf = async (taskId: string) => (await db.task_steps.where('task_id').equals(taskId).sortBy('sort_order')).filter((x) => !x.deleted_at);
+
+  it('saves steps with optional times from the New task sheet', async () => {
+    const t = await addTask({ ...base, title: 'proposal', steps: [{ title: 'Open last month', est_min: 2 }, 'Write headings', '  '] });
+    const steps = await stepsOf(t.id);
+    expect(steps.map((x) => [x.title, x.est_min, x.sort_order])).toEqual([
+      ['Open last month', 2, 0],
+      ['Write headings', null, 1],
+    ]);
+  });
+
+  it('edits, reorders and removes steps on an existing task', async () => {
+    const t = await addTask({ ...base, title: 'x', steps: ['a', 'b'] });
+    await addStep(t.id, 'c', 10);
+    let steps = await stepsOf(t.id);
+    await updateStep(steps[0].id, { title: 'a2', est_min: 5 });
+    await reorderSteps(t.id, [steps[2].id, steps[0].id, steps[1].id]);
+    await deleteStep(steps[1].id);
+    steps = await stepsOf(t.id);
+    expect(steps.map((x) => [x.title, x.est_min])).toEqual([
+      ['c', 10],
+      ['a2', 5],
+    ]);
+    await updateStep(steps[0].id, { title: '   ' });
+    expect((await stepsOf(t.id)).map((x) => x.title)).toEqual(['a2']);
+  });
+
+  it('ticking the first open step reveals the next, +5 XP each through the ledger', async () => {
+    const t = await addTask({ ...base, title: 'x', steps: ['one', 'two'] });
+    let steps = await stepsOf(t.id);
+    expect(firstOpenStep(steps)?.title).toBe('one');
+    expect((await toggleStep(steps[0].id)).xp).toBe(5);
+    steps = await stepsOf(t.id);
+    expect(firstOpenStep(steps)?.title).toBe('two');
+    await toggleStep(steps[1].id);
+    expect(await xpBalance()).toBe(10);
+    expect((await db.ledger.where('kind').equals('step').toArray()).every((r) => r.pts_delta === 0)).toBe(true);
+  });
+});
+
+describe('books', () => {
+  it('the first book becomes the current read, the next ones queue up', async () => {
+    const a = await addBook({ title: 'A', author: 'X', pages_total: 300 });
+    const b = await addBook({ title: 'B', pages_total: 200 });
+    expect(a.status).toBe('reading');
+    expect(b.status).toBe('want');
+    await startReading(b.id);
+    expect((await currentBook())?.id).toBe(b.id);
+    expect((await db.books.get(a.id))?.status).toBe('want');
+  });
+
+  it('+1 / +5 / set page move the bookmark and count for the reading habit', async () => {
+    const b = await addBook({ title: 'A', pages_total: 300 });
+    await readPages(b.id, 5);
+    await readPages(b.id, 1);
+    const out = await setPage(b.id, 20);
+    expect((await db.books.get(b.id))?.current_page).toBe(20);
+    expect((await db.habit_days.where('day').equals('2026-12-17').first())?.pages_read).toBe(20);
+    expect(out.moment).toBe('win'); // crossing 10 pages ticks the habit
+    expect(await pointsBalance()).toBe(30 + 10 * 2); // habit + 10 extra pages
+    await setPage(b.id, 5); // moving back keeps the pages read
+    expect((await db.habit_days.where('day').equals('2026-12-17').first())?.pages_read).toBe(20);
+    await restorePages(b.id, 0, 0); // undo
+    expect(await pointsBalance()).toBe(0);
+  });
+
+  it('finishing gives +500 once and unlocks First chapter', async () => {
+    const b = await addBook({ title: 'A', pages_total: 100 });
+    const out = await finishBook(b.id);
+    expect(out.unlocked).toContain('first_book');
+    expect(out.pts).toBe(500 + 100);
+    expect(await finishBook(b.id)).toMatchObject({ pts: 0 });
+    expect((await db.books.get(b.id))?.current_page).toBe(100);
   });
 });
 

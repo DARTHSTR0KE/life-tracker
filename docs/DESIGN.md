@@ -10,6 +10,19 @@ Visual reference: `design/` (final mockups, 390 px wide phone screens; widget an
 - Motion: reward pop (scale 0.9→1.05→1, 250 ms) and +XP float; disabled by Reduce motion.
 - Icons: thin stroke line icons (Lucide is fine), never emoji.
 
+## Phone in hand layout (Phase 1b) — the chosen look
+The layout rules in `docs/DESIGN-PHONE-IN-HAND.md` apply to every screen; tokens, vocabulary and the rules here stay. In code:
+- **One hero per screen.** `LockHero` (Vice sunset with original palms; First Light black with a light streak) on Today, Shop and Achievements; the cover on Books.
+- **Character notification** (`Notification`): avatar, name, "now", one line from `docs/messages.json`, up to two actions (e.g. "Plank done", "Remind me in 10"). Snoozing only hides it in the app for 10 minutes.
+- **Rings** (`Ring`): progress, tap-to-do (dashed with +) and done (solid with a tick). Used for habits, milestones and badges.
+- **Plain lists** (`ListRow`, `List`): icon or avatar left, value right, thin bar for progress. Vice separates rows with space; First Light with 1 px rules. No bordered cards.
+- **Box picker** (`BoxPicker`): small 2×2 tiles (~60 px) in the box layout, count on the right on the board, tick on the chosen tile in the sheet. Do first is always the loud tile.
+- **Bottom sheets** (`Sheet`): New task, task detail, Add book, rewards. Handle bar, title, text "Cancel" or close icon.
+- **Pills** (`Segmented`): Work / Personal / All, nudge style, rollover; selected pill is filled.
+- **Settings** is a grouped phone settings list (rows with switches, number fields and time fields).
+- Tokens added per theme: `--radius-tile/pill/sheet`, `--pill-*`, `--field-*`, `--notif-*`, `--tile-q1..q3-bg`, `--ring-*`, `--row-rule`, `--step-on-*`, `--hero-*`, `--primary-*`.
+- Screenshot checks guard the look: `npm run test:visual` (Playwright, 390×844, both themes). After an intended visual change, update baselines with `npm run test:visual -- --update-snapshots` and commit them.
+
 ## Box layout (all surfaces) — overrides the mockups
 Every 2×2 of the four boxes (Tasks board incl. the All view, New task picker, cap prompt, desktop panel, Android widgets) uses this layout. Important on top, urgent on the right:
 
@@ -19,7 +32,7 @@ Every 2×2 of the four boxes (Tasks board incl. the All view, New task picker, c
 | **Not important** | Q4 · Park it / Cold storage | Q3 · Quick hit / Delegate |
 
 - Reading order (for lists and chips that show boxes in a row): Q2, Q1, Q4, Q3. In code: `BOX_DISPLAY_ORDER` in `src/rules/tasks.ts`; never hard-code another order.
-- Axis labels: "← Not urgent" on the left, "Urgent →" on the right.
+- Axis labels: since Phase 1b the compact picker carries one caption instead: "Top row matters more. Right side is due sooner." (vocabulary `boxCaption`).
 - The mockups in `design/` show urgent on the left; this section wins over them.
 
 ## Theme A — Vice Nights (`data-theme="vice"`)

@@ -1,0 +1,222 @@
+.top {
+  position: absolute;
+  top: calc(6px + env(safe-area-inset-top));
+  right: 6px;
+  z-index: 3;
+}
+
+.date {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+:global([data-theme='firstlight']) .date {
+  font-weight: 400;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.streak {
+  font-family: var(--font-display);
+  font-size: 172px;
+  line-height: 0.92;
+  margin-top: 4px;
+  text-shadow: 0 4px 0 #300355;
+  font-variant-numeric: tabular-nums;
+}
+
+:global([data-theme='firstlight']) .streak {
+  font-size: 168px;
+  font-weight: 500;
+  line-height: 0.9;
+  letter-spacing: 0.02em;
+  margin-top: 6px;
+  text-shadow: none;
+}
+
+.streakLabel {
+  font-size: 16px;
+  font-weight: 600;
+  margin-top: -2px;
+}
+
+:global([data-theme='firstlight']) .streakLabel {
+  font-family: var(--font-ui);
+  font-size: 18px;
+  letter-spacing: 0.14em;
+  color: #cfc8bb;
+}
+
+.pill {
+  margin-top: 22px;
+  width: 100%;
+  max-width: 340px;
+  min-height: 60px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 16px 8px 8px;
+  background: var(--hero-glass);
+  border-radius: 28px;
+  color: inherit;
+  text-decoration: none;
+}
+
+:global([data-theme='firstlight']) .pill {
+  max-width: none;
+  border: 1px solid var(--border);
+  border-radius: 0;
+  padding: 10px 14px;
+}
+
+.pillText {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.pillTitle {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+:global([data-theme='firstlight']) .pillTitle {
+  font-family: var(--font-ui);
+  font-size: 16px;
+  letter-spacing: 0.06em;
+}
+
+.pillSub {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.pillPts {
+  font-family: var(--font-display);
+  font-size: 22px;
+  color: var(--accent-3);
+  white-space: nowrap;
+}
+
+:global([data-theme='firstlight']) .pillPts {
+  font-weight: 700;
+}
+
+.levelNum {
+  font-family: var(--font-display);
+  font-size: 16px;
+}
+
+.notif {
+  margin-top: -14px;
+}
+
+:global([data-theme='firstlight']) .notif {
+  margin-top: 16px;
+}
+
+.section {
+  padding: 20px var(--side-pad) 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+:global([data-theme='firstlight']) .section {
+  padding-top: 24px;
+}
+
+.rings {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.ringBtn {
+  min-height: 44px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.ringName {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+:global([data-theme='firstlight']) .ringName {
+  font-family: var(--font-ui);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.ringSub {
+  margin-top: -4px;
+  font-size: 11px;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.ringSubTap {
+  color: var(--accent);
+}
+
+.ringSubDone {
+  color: var(--accent-2);
+}
+
+:global([data-theme='firstlight']) .ringDone .ringName {
+  color: var(--accent);
+}
+
+.rule {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.extra {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tickBtn {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid var(--accent);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+:global([data-theme='firstlight']) .tickBtn {
+  border-width: 1px;
+  border-radius: 0;
+}
+
+.label {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.stepNo {
+  font-family: var(--font-display);
+  font-size: 20px;
+}

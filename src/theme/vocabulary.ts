@@ -38,8 +38,35 @@ export interface Vocabulary {
   cancel: string;
   saveTask: string;
   breakItUp: string;
-  firstStepHint: string;
+  stepsLabel: string;
+  stepWord: string;
   addStep: string;
+  nextStepPlaceholder: string;
+  stepsHelp: string;
+  nextStep: string;
+  taskTitleLabel: string;
+  streakDays: string;
+  characterName: string;
+  ringsTitle: string;
+  ringRule: string;
+  habitShort: Record<Habit, string>;
+  tapWhenDone: string;
+  doneAction: string;
+  remindLater: string;
+  boxCaption: string;
+  roomFor: string;
+  books: {
+    nowReading: string;
+    upNext: string;
+    year: string;
+    habitLeft: string;
+    habitDone: string;
+    addBook: string;
+    finished: string;
+    finishBook: string;
+    doneBy: string;
+    empty: string;
+  };
   boxFull: string;
   park: string;
   parked: string;
@@ -90,8 +117,35 @@ export const vocabulary: Record<ThemeId, Vocabulary> = {
     cancel: 'Cancel',
     saveTask: 'Add to {box}',
     breakItUp: 'Break it up',
-    firstStepHint: 'First step only is fine',
-    addStep: 'Add step',
+    stepsLabel: 'Steps',
+    stepWord: 'step',
+    addStep: 'Add a step',
+    nextStepPlaceholder: 'Type the next step',
+    stepsHelp: 'You type the steps. Keep step 1 tiny. Drag to reorder, swipe to remove. Each step done is +5 XP.',
+    nextStep: 'Next step',
+    taskTitleLabel: 'What is it?',
+    streakDays: 'days in a row',
+    characterName: 'Your character',
+    ringsTitle: "Today's jobs",
+    ringRule: 'Three keeps the streak going. All four adds {n} pts.',
+    habitShort: { walk: 'Steps', pushups: 'Push-ups', plank: 'Plank', read: 'Read' },
+    tapWhenDone: 'Tap when done',
+    doneAction: '{x} done',
+    remindLater: 'Remind me in 10',
+    boxCaption: 'Top row matters more. Right side is due sooner.',
+    roomFor: 'Room for {n} more',
+    books: {
+      nowReading: 'Now reading',
+      upNext: 'Up next',
+      year: '{n} of {goal} this year',
+      habitLeft: '{n} more ticks the habit.',
+      habitDone: 'Habit done. Extra pages still earn.',
+      addBook: 'Add a book',
+      finished: 'Finished',
+      finishBook: 'Finished it',
+      doneBy: 'done by {date}',
+      empty: 'Nothing on the go. Add the book you are reading and log pages here.',
+    },
     boxFull: '{box} is full',
     park: 'Park for later',
     parked: 'Parked',
@@ -148,11 +202,38 @@ export const vocabulary: Record<ThemeId, Vocabulary> = {
     level: 'Clearance',
     boxes: ['Priority', 'Strategy', 'Delegate', 'Cold storage'],
     stat: { streak: 'Cover', points: 'Credits', freezes: 'Gadgets' },
-    cancel: 'Abort',
-    saveTask: 'File as {box}',
-    breakItUp: 'Phases',
-    firstStepHint: 'First move is enough',
-    addStep: 'Add phase',
+    cancel: 'Cancel',
+    saveTask: 'Add to {box}',
+    breakItUp: 'Split it',
+    stepsLabel: 'Phases',
+    stepWord: 'phase',
+    addStep: 'Add a phase',
+    nextStepPlaceholder: 'Next phase',
+    stepsHelp: 'You write the phases. Keep phase 1 tiny. Drag to reorder, swipe to remove. Each phase cleared is +5 XP.',
+    nextStep: 'Next phase',
+    taskTitleLabel: 'Objective',
+    streakDays: 'days under cover',
+    characterName: 'Your handler',
+    ringsTitle: 'Objectives',
+    ringRule: 'Three keeps your cover. All four adds {n} CR.',
+    habitShort: { walk: 'Steps', pushups: 'Push-ups', plank: 'Plank', read: 'Read' },
+    tapWhenDone: 'Tap to confirm',
+    doneAction: 'Confirm {x}',
+    remindLater: 'In 10 min',
+    boxCaption: 'Top row matters more. Right side is due sooner.',
+    roomFor: 'Room for {n} more',
+    books: {
+      nowReading: 'Active file',
+      upNext: 'Queued files',
+      year: '{n} of {goal} closed this year',
+      habitLeft: '{n} more clears the objective.',
+      habitDone: 'Objective cleared. Extra pages still earn.',
+      addBook: 'Add a file',
+      finished: 'Closed files',
+      finishBook: 'Close the file',
+      doneBy: 'ETA {date}',
+      empty: 'No active file. Add what you are reading and log pages here.',
+    },
     boxFull: '{box} at capacity',
     park: 'Stand down',
     parked: 'Stood down',

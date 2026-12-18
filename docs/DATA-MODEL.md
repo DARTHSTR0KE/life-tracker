@@ -14,7 +14,7 @@
 | `profiles` | `user_id` (pk), `settings jsonb` (theme, quiet hours, work hours, rollover time, nudge style, targets, reduce motion, sounds, treat factor, year book goal) |
 | `habit_days` | `day date` (unique per user), `steps int`, `steps_source text` ('health_connect' \| 'manual'), `steps_synced_at timestamptz`, `pushups_done bool`, `plank_done bool`, `pages_read int`, `status text` ('open' \| 'done' \| 'full' \| 'frozen' \| 'missed' \| 'repaired') |
 | `tasks` | `list text` ('work' \| 'personal'), `quadrant smallint` (1–4), `title text`, `estimate_min int`, `due_date date`, `status text` ('open' \| 'done' \| 'parked'), `sort_order real`, `completed_at timestamptz`, `actual_min int` |
-| `task_steps` | `task_id uuid`, `title text`, `done bool`, `sort_order real` |
+| `task_steps` | `task_id uuid`, `title text`, `done bool`, `sort_order real`, `est_min int null` (optional rough time per step: 2/5/10/15/25; added in Phase 1b, local Dexie schema v2) |
 | `brain_dump` | `text text`, `sorted_at timestamptz` (null = unsorted) |
 | `focus_sessions` | `task_id uuid null`, `started_at`, `planned_min int`, `actual_min int`, `completed bool` |
 | `books` | `title`, `author`, `isbn`, `ol_key`, `cover_url`, `pages_total int`, `status` ('want' \| 'reading' \| 'finished'), `current_page int`, `started_at`, `finished_at` |

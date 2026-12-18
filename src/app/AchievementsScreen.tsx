@@ -1,9 +1,9 @@
-import { Lock, Check } from 'lucide-react';
+import { Lock } from 'lucide-react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Card } from '../components/Card';
-import { ProgressBar } from '../components/ProgressBar';
-import { PlaceholderScreen } from './PlaceholderScreen';
-import ui from '../components/ui.module.css';
+import { List, ListRow, RowIcon } from '../components/ListRow';
+import { LockHero } from '../components/LockHero';
+import { Ring } from '../components/Ring';
+import { ScreenHeader, SectionTitle } from '../components/ScreenHeader';
 import { computeStats } from '../data/achievementsRepo';
 import { useBalances, useStreakInfo, useTodayKey, useUnlocked } from '../data/hooks';
 import { BADGES, nextMilestone, STREAK_MILESTONES } from '../rules/achievements';
@@ -23,64 +23,68 @@ export function AchievementsScreen() {
   const total = STREAK_MILESTONES.length + BADGES.length;
 
   return (
-    <PlaceholderScreen titleKey="achievements" backTo="/shop" eyebrow={`${unlocked.size} of ${total} unlocked`}>
+    <>
+      <ScreenHeader title={v.titles.achievements} backTo="/shop" meta={`${unlocked.size} of ${total}`} />
       {next && (
-        <Card label={`Next up · ${next.days}-day ${v.streak} · +${nf(next.pts)} ${v.points}`} highlight>
-          <p className={ui.muted}>
-            Day {streak} of {next.days}
-          </p>
-          <ProgressBar value={streak} max={next.days} label="Progress to next milestone" />
-        </Card>
+        <LockHero compact>
+          <span className={s.heroEyebrow}>
+            Next up · {next.days}-day {v.streak}
+          </span>
+          <span className={s.heroValue}>
+            Day {streak} <small>of {next.days}</small>
+          </span>
+          <span className={s.heroSub}>
+            +{nf(next.pts)} {v.points} when you get there
+          </span>
+        </LockHero>
       )}
 
-      <Card label={v.milestones}>
-        <div className={s.milestones}>
+      <section className={s.section}>
+        <SectionTitle title={v.milestones} />
+        <ul className={s.milestones} aria-label={v.milestones}>
           {STREAK_MILESTONES.map((m) => {
             const got = unlocked.has(m.code);
             return (
-              <div key={m.code} className={got ? `${s.milestone} ${s.milestoneOn}` : s.milestone}>
-                <span className={s.milestoneDays}>{String(m.days).padStart(3, '0')}</span>
-                <span className={s.statLabel}>days</span>
-                <span className={ui.faint}>{nf(m.pts)}</span>
-              </div>
+              <li key={m.code} className={s.milestone} aria-label={`${m.days} days${got ? ', unlocked' : ''}`}>
+                <Ring state={got ? 'done' : 'progress'} value={got ? 1 : streak / m.days} size={56}>
+                  <span className={s.milestoneDays}>{m.days}</span>
+                </Ring>
+                <span className={s.milestonePts}>{nf(m.pts)}</span>
+              </li>
             );
           })}
-        </div>
-      </Card>
+        </ul>
+      </section>
 
-      <Card label={v.badgesTitle}>
-        {BADGES.map((b) => {
-          const got = unlocked.has(b.code);
-          if (b.hidden && !got) {
+      <section className={s.section}>
+        <SectionTitle title={v.badgesTitle} />
+        <List label={v.badgesTitle}>
+          {BADGES.map((b) => {
+            const got = unlocked.has(b.code);
+            if (b.hidden && !got) {
+              return (
+                <ListRow
+                  key={b.code}
+                  leading={<RowIcon tone="muted"><Lock size={16} aria-hidden /></RowIcon>}
+                  title={v.hiddenBadge}
+                  sub={v.hiddenBadgeHint}
+                />
+              );
+            }
+            const value = stats ? Math.min(b.value(stats), b.target) : 0;
+            const counted = !got && b.target > 1;
             return (
-              <div key={b.code} className={ui.listRow}>
-                <Lock size={18} aria-hidden className={s.badgeIcon} />
-                <div className={s.grow}>
-                  <div>{v.hiddenBadge}</div>
-                  <div className={ui.faint}>{v.hiddenBadgeHint}</div>
-                </div>
-              </div>
+              <ListRow
+                key={b.code}
+                leading={<Ring state={got ? 'done' : 'progress'} value={got ? 1 : value / b.target} size={40} />}
+                title={v.badges[b.code].name}
+                value={<span className={got ? s.badgePtsOn : s.badgePts}>+{nf(b.pts)}</span>}
+                sub={`${v.badges[b.code].desc}${counted ? ` · ${nf(value)} / ${nf(b.target)}` : ''}${got ? ' · unlocked' : ''}`}
+              />
             );
-          }
-          const value = stats ? Math.min(b.value(stats), b.target) : 0;
-          return (
-            <div key={b.code} className={ui.listRow}>
-              {got ? <Check size={18} aria-label="Unlocked" className={s.badgeIconOn} /> : <span className={s.badgeIcon} />}
-              <div className={s.grow}>
-                <div className={ui.between}>
-                  <span>{v.badges[b.code].name}</span>
-                  <span className={s.badgePts}>+{nf(b.pts)}</span>
-                </div>
-                <div className={ui.faint}>
-                  {v.badges[b.code].desc}
-                  {!got && b.target > 1 ? ` · ${nf(value)} / ${nf(b.target)}` : ''}
-                </div>
-                {!got && b.target > 1 && <ProgressBar value={value} max={b.target} label={v.badges[b.code].name} />}
-              </div>
-            </div>
-          );
-        })}
-      </Card>
-    </PlaceholderScreen>
+          })}
+        </List>
+      </section>
+    </>
   );
 }
