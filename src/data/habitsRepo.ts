@@ -6,6 +6,7 @@ import { isComeback, settleStatus } from '../rules/streak';
 import { checkAchievements, closedDayRecords } from './achievementsRepo';
 import { appendLedger, getInventory, getSettings, newRow, now, today, touched } from './base';
 import { db, ME, type HabitDay } from './db';
+import { ids } from './sync/ids';
 import { NOTHING, type Moment, type Outcome } from './outcome';
 
 const HABIT_TABLES = [db.habit_days, db.ledger, db.inventory, db.achievements, db.profiles, db.tasks, db.books, db.games, db.game_sessions, db.reading_logs];
@@ -13,6 +14,7 @@ const HABIT_TABLES = [db.habit_days, db.ledger, db.inventory, db.achievements, d
 function emptyDay(day: string): HabitDay {
   return {
     ...newRow(),
+    id: ids.habitDay(day),
     day,
     steps: 0,
     steps_source: 'manual',
@@ -77,7 +79,7 @@ export async function updateToday(patch: HabitPatch): Promise<Outcome> {
 async function logPages(day: string, pages: number): Promise<void> {
   const log = await db.reading_logs.where('day').equals(day).filter((l) => l.book_id === null).first();
   if (log) await db.reading_logs.update(log.id, touched({ pages }));
-  else await db.reading_logs.add({ ...newRow(), book_id: null, day, pages });
+  else await db.reading_logs.add({ ...newRow(), id: ids.readingLog(day, null), book_id: null, day, pages });
 }
 
 /**

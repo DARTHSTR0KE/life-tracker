@@ -83,6 +83,7 @@ If the chosen box already has 5 open tasks, show the cap prompt (finish / move /
 - Daily habits: targets, Health Connect status + "Open Health Connect settings".
 - Estimate accuracy (estimate vs actual over last 30 tasks).
 - Account: sign in/out (Supabase email code), export all data as JSON, import.
+- **Cloud sync (Phase 2):** Settings > Account shows "Sign in" (a sheet: email, then the code from the email). Once signed in it shows the email, the sync state ("Synced just now", "Syncing…", "Offline · N changes waiting", "Couldn't reach the server · trying again soon" — never red) with "Sync now", and "Sign out" (data stays on the device). The app works fully without signing in. Export downloads one JSON file; import merges a file in without ever doubling points. A theme switched on one device follows on the other.
 - **Phone in hand (Phase 1b):** a grouped phone settings list (switches, number and time fields, pills); testing aids (sample days, reset) in their own group.
 - Footer disclaimer: "Personal, non-commercial project. Not affiliated with or endorsed by any game publisher. Theme styles are inspired by, not taken from, the games they reference."
 

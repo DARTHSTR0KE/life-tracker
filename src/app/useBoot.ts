@@ -1,4 +1,6 @@
+import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect } from 'react';
+import { db, ME } from '../data/db';
 import { dayKey, istClock } from '../rules/day';
 import { ensureSeeded, getSettings, now, updateSettings } from '../data/base';
 import { settleDays } from '../data/habitsRepo';
@@ -56,9 +58,16 @@ export function useBoot(): void {
     };
   }, [report, showMoment]);
 
-  // Keep the saved settings in step with the theme (synced in Phase 2) and apply Reduce motion.
+  // Keep the saved settings in step with the theme and apply Reduce motion.
   const theme = useThemeStore((s) => s.theme);
+  const setTheme = useThemeStore((s) => s.setTheme);
   const settings = useSettings();
+  // A theme switched on another device arrives through sync: follow it. Only reacts to the
+  // stored value changing (not to local theme taps, which the next effect saves).
+  const savedTheme = useLiveQuery(async () => (await db.profiles.get(ME))?.settings.theme, []);
+  useEffect(() => {
+    if (savedTheme && savedTheme !== useThemeStore.getState().theme) setTheme(savedTheme);
+  }, [savedTheme, setTheme]);
   useEffect(() => {
     void getSettings().then(async (s) => {
       if (s.theme !== theme) await updateSettings({ theme });

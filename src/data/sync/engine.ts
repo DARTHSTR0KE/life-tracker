@@ -1,0 +1,158 @@
+import type { Table } from 'dexie';
+import { ME, type HabitDay, type LifeDb, type Row } from '../db';
+import { mergeHabitDay, sameHabitDay } from './merge';
+import type { Remote, RemoteRow } from './remote';
+import { markRemote } from './track';
+import { NUMERIC_COLUMNS, SINGLETON_TABLES, SYNCED_TABLES, TIMESTAMP_COLUMNS, type SyncedTable } from './tables';
+
+const PUSH_BATCH = 200;
+const PULL_PAGE = 500;
+/** Re-read a little before the cursor: a write can commit just after a later one is visible. */
+const PULL_OVERLAP_MS = 60_000;
+
+type AnyRow = Row & Record<string, unknown>;
+
+function iso(v: unknown): unknown {
+  if (typeof v !== 'string') return v;
+  const d = new Date(v);
+  return Number.isNaN(d.getTime()) ? v : d.toISOString();
+}
+
+/** A local row as the server stores it. */
+export function toRemote(table: SyncedTable, row: AnyRow, userId: string): Record<string, unknown> {
+  const out: Record<string, unknown> = { ...row, user_id: userId };
+  delete out._dirty;
+  if (SINGLETON_TABLES.includes(table)) out.id = userId;
+  if (table === 'habit_days') out.field_at = row.field_at ?? {};
+  return out;
+}
+
+/** A server row as stored locally (never dirty). */
+export function fromRemote(table: SyncedTable, row: RemoteRow): AnyRow {
+  const out: Record<string, unknown> = { ...row };
+  delete out.server_at;
+  for (const c of TIMESTAMP_COLUMNS[table]) if (out[c] != null) out[c] = iso(out[c]);
+  for (const c of NUMERIC_COLUMNS[table] ?? []) if (out[c] != null) out[c] = Number(out[c]);
+  if (SINGLETON_TABLES.includes(table)) out.id = ME;
+  if (table === 'habit_days') {
+    const fa = (out.field_at ?? {}) as Record<string, string>;
+    out.field_at = Object.fromEntries(Object.entries(fa).map(([k, v]) => [k, iso(v)]));
+  }
+  out._dirty = 0;
+  return out as AnyRow;
+}
+
+export class SyncEngine {
+  constructor(
+    private readonly db: LifeDb,
+    private readonly remote: Remote,
+    private readonly userId: string,
+  ) {}
+
+  private table(name: SyncedTable): Table<AnyRow, string> {
+    return this.db.table(name);
+  }
+
+  private cursorKey(name: SyncedTable): string {
+    return `sync:${this.userId}:${name}`;
+  }
+
+  /** How many local changes are waiting to go up. */
+  async pendingCount(): Promise<number> {
+    let n = 0;
+    for (const name of SYNCED_TABLES) n += await this.table(name).where('_dirty').equals(1).count();
+    return n;
+  }
+
+  /** Send every dirty row. Returns how many rows went up. */
+  async push(): Promise<number> {
+    let sent = 0;
+    for (const name of SYNCED_TABLES) {
+      const dirty = await this.table(name).where('_dirty').equals(1).toArray();
+      for (let i = 0; i < dirty.length; i += PUSH_BATCH) {
+        const batch = dirty.slice(i, i + PUSH_BATCH);
+        await this.remote.push(name, batch.map((r) => toRemote(name, r, this.userId)));
+        await this.db.transaction('rw', this.table(name), async (tx) => {
+          markRemote(tx);
+          for (const pushed of batch) {
+            const cur = await this.table(name).get(pushed.id);
+            // Only clear the flag if nothing changed here while the push was in flight.
+            if (cur && cur.updated_at === pushed.updated_at && JSON.stringify(cur.field_at) === JSON.stringify(pushed.field_at)) {
+              await this.table(name).update(pushed.id, { _dirty: 0, user_id: this.userId });
+            }
+          }
+        });
+        sent += batch.length;
+      }
+    }
+    return sent;
+  }
+
+  /** Fetch server changes since the last pull and apply them. Returns how many rows came down. */
+  async pull(tables: readonly SyncedTable[] = SYNCED_TABLES): Promise<number> {
+    let got = 0;
+    for (const name of tables) {
+      const cursor = (await this.db.meta.get(this.cursorKey(name)))?.value as string | undefined;
+      let since = cursor ? new Date(new Date(cursor).getTime() - PULL_OVERLAP_MS).toISOString() : null;
+      let latest = cursor ?? null;
+      for (;;) {
+        const rows = await this.remote.pull(name, since, PULL_PAGE);
+        if (!rows.length) break;
+        await this.apply(name, rows);
+        got += rows.length;
+        since = rows[rows.length - 1].server_at;
+        if (!latest || iso(since)! > iso(latest)!) latest = since;
+        if (rows.length < PULL_PAGE) break;
+      }
+      if (latest && latest !== cursor) await this.db.meta.put({ key: this.cursorKey(name), value: latest });
+    }
+    return got;
+  }
+
+  /** Push then pull: the usual round. */
+  async syncNow(): Promise<{ pushed: number; pulled: number }> {
+    const pushed = await this.push();
+    const pulled = await this.pull();
+    return { pushed, pulled };
+  }
+
+  /** Forget pull cursors so the next pull reads everything (used after import or a fresh sign-in). */
+  async resetCursors(): Promise<void> {
+    await this.db.meta.bulkDelete(SYNCED_TABLES.map((t) => this.cursorKey(t)));
+  }
+
+  private async apply(name: SyncedTable, rows: RemoteRow[]): Promise<void> {
+    const table = this.table(name);
+    await this.db.transaction('rw', table, async (tx) => {
+      markRemote(tx);
+      for (const raw of rows) {
+        const incoming = fromRemote(name, raw);
+        if (name === 'ledger') {
+          const key = [incoming.kind, incoming.ref_type, incoming.ref_id, incoming.day] as string[];
+          const same = (await table.get(incoming.id)) ?? (await table.where('[kind+ref_type+ref_id+day]').equals(key).first());
+          if (!same) await table.add(incoming);
+          continue;
+        }
+        if (name === 'achievements') {
+          const same = (await table.get(incoming.id)) ?? (await table.where('code').equals(incoming.code as string).first());
+          if (!same) await table.add(incoming);
+          continue;
+        }
+        if (name === 'habit_days') {
+          const local = ((await table.get(incoming.id)) ?? (await table.where('day').equals(incoming.day as string).first())) as HabitDay | undefined;
+          if (!local) {
+            await table.add(incoming);
+            continue;
+          }
+          const merged = mergeHabitDay(local, incoming as unknown as HabitDay);
+          const stillDirty = local._dirty === 1 && !sameHabitDay(merged, incoming as unknown as HabitDay);
+          if (local.id !== incoming.id) await table.delete(local.id);
+          await table.put({ ...merged, id: incoming.id, _dirty: stillDirty ? 1 : 0 } as AnyRow);
+          continue;
+        }
+        const local = await table.get(incoming.id);
+        if (!local || local._dirty !== 1 || incoming.updated_at >= local.updated_at) await table.put(incoming);
+      }
+    });
+  }
+}

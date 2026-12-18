@@ -1,0 +1,72 @@
+import 'fake-indexeddb/auto';
+import { describe, expect, it } from 'vitest';
+import { exportData } from '../backup';
+import { appendLedger, ensureSeeded, setClock } from '../base';
+import { db, ME } from '../db';
+import { seedDemo } from '../demo';
+import { buyPowerUp, claimReward } from '../shopRepo';
+import { addNote, finishFocus, startFocus, completeTask } from '../tasksRepo';
+import { finishBook } from '../booksRepo';
+import { ids } from './ids';
+import { toRemote } from './engine';
+import { SYNCED_TABLES } from './tables';
+
+/**
+ * Columns of the Supabase tables (supabase/migrations), as listed by information_schema.
+ * If a local field is added, add the column in a new migration and here, or every push fails.
+ */
+const REMOTE_COLUMNS: Record<string, string> = {
+  achievements: 'code,created_at,deleted_at,id,server_at,unlocked_at,updated_at,user_id',
+  books: 'author,cover_url,created_at,current_page,deleted_at,finished_at,id,isbn,ol_key,pages_total,server_at,started_at,status,title,updated_at,user_id',
+  brain_dump: 'created_at,deleted_at,id,server_at,sorted_at,text,updated_at,user_id',
+  focus_sessions: 'actual_min,completed,created_at,deleted_at,id,planned_min,server_at,started_at,task_id,updated_at,user_id',
+  game_sessions: 'created_at,deleted_at,ended_at,game_id,id,minutes,server_at,started_at,updated_at,user_id',
+  games: 'cover_url,created_at,deleted_at,est_hours,finished_at,hltb_main_hours,hours_logged,id,igdb_id,platform,server_at,status,title,updated_at,user_id',
+  habit_days: 'created_at,day,deleted_at,field_at,id,pages_read,plank_done,pushups_done,server_at,status,steps,steps_source,steps_synced_at,updated_at,user_id',
+  inventory: 'created_at,deleted_at,double_xp_until,freeze_slots,freezes_held,id,server_at,updated_at,user_id',
+  ledger: 'created_at,day,deleted_at,id,kind,note,pts_delta,ref_id,ref_type,server_at,ts,updated_at,user_id,xp_delta',
+  profiles: 'created_at,deleted_at,id,server_at,settings,updated_at,user_id',
+  reading_logs: 'book_id,created_at,day,deleted_at,id,pages,server_at,updated_at,user_id',
+  redemptions: 'claimed_at,cost,created_at,deleted_at,id,reward_id,server_at,updated_at,user_id',
+  rewards: 'active,cost,created_at,deleted_at,id,name,server_at,sort_order,updated_at,user_id',
+  task_steps: 'created_at,deleted_at,done,est_min,id,server_at,sort_order,task_id,title,updated_at,user_id',
+  tasks: 'actual_min,completed_at,created_at,deleted_at,due_date,estimate_min,id,list,quadrant,server_at,sort_order,status,title,updated_at,user_id',
+};
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+describe('rows sent to Supabase match its tables', () => {
+  it('every field the app writes has a column, and every id is a uuid', async () => {
+    setClock(() => new Date('2026-12-17T04:30:00Z'));
+    await Promise.all(db.tables.map((t) => t.clear()));
+    await ensureSeeded();
+    await seedDemo();
+    await appendLedger([{ ts: '2026-12-17T04:30:00.000Z', kind: 'grant', xp_delta: 0, pts_delta: 5000, ref_type: 'test', ref_id: 'x', day: '2026-12-17', note: null }]);
+    await buyPowerUp('freeze');
+    await claimReward(ids.reward('Good food order'));
+    await addNote('Call the plumber');
+    const task = (await db.tasks.toArray())[0];
+    await finishFocus(await startFocus(task.id, 25), true);
+    await completeTask(task.id);
+    await finishBook((await db.books.toArray())[0].id);
+    const ts = '2026-12-17T04:30:00.000Z';
+    await db.games.add({ id: crypto.randomUUID(), user_id: null, created_at: ts, updated_at: ts, deleted_at: null, igdb_id: null, title: 'G', cover_url: null, platform: 'PS5', hltb_main_hours: null, est_hours: 20, status: 'playing', hours_logged: 1, finished_at: null });
+    await db.game_sessions.add({ id: crypto.randomUUID(), user_id: null, created_at: ts, updated_at: ts, deleted_at: null, game_id: crypto.randomUUID(), started_at: ts, ended_at: null, minutes: null });
+
+    const backup = await exportData();
+    const user = '11111111-1111-4111-8111-111111111111';
+    for (const name of SYNCED_TABLES) {
+      const rows = backup.tables[name] ?? [];
+      expect(rows.length, `${name} has rows in this test`).toBeGreaterThan(0);
+      const allowed = new Set(REMOTE_COLUMNS[name].split(','));
+      for (const r of rows) {
+        const remote = toRemote(name, r as never, user);
+        for (const k of Object.keys(remote)) expect(allowed.has(k), `${name}.${k}`).toBe(true);
+        expect(remote.id, `${name}.id`).toMatch(UUID);
+        for (const k of ['task_id', 'reward_id', 'book_id', 'game_id'])
+          if (remote[k] != null) expect(remote[k], `${name}.${k}`).toMatch(UUID);
+      }
+    }
+    expect(await db.inventory.get(ME)).toBeTruthy();
+  });
+});

@@ -1,0 +1,101 @@
+import { ledgerKey } from '../rules/ledger';
+import { now } from './clock';
+import { db, ME, type HabitDay, type LifeDb, type Row } from './db';
+import { ids } from './sync/ids';
+import { mergeHabitDay } from './sync/merge';
+import { markRemote } from './sync/track';
+import { SYNCED_TABLES, type SyncedTable } from './sync/tables';
+
+export interface Backup {
+  app: 'life-tracker';
+  version: 3;
+  exported_at: string;
+  tables: Partial<Record<SyncedTable, Record<string, unknown>[]>>;
+}
+
+type AnyRow = Row & Record<string, unknown>;
+
+/** Everything on this device as one JSON-able object (device-only fields left out). */
+export async function exportData(target: LifeDb = db): Promise<Backup> {
+  const tables: Backup['tables'] = {};
+  for (const name of SYNCED_TABLES) {
+    tables[name] = (await target.table(name).toArray()).map((r: AnyRow) => {
+      const { _dirty: _, ...rest } = r;
+      return rest;
+    });
+  }
+  return { app: 'life-tracker', version: 3, exported_at: now().toISOString(), tables };
+}
+
+export class BadBackupError extends Error {}
+
+export function parseBackup(text: string): Backup {
+  let data: unknown;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    throw new BadBackupError('not JSON');
+  }
+  const b = data as Partial<Backup>;
+  if (!b || b.app !== 'life-tracker' || typeof b.tables !== 'object' || !b.tables) throw new BadBackupError('not a Life Tracker export');
+  return b as Backup;
+}
+
+/** The id a row must have on this device (stable ids for rows that exist once per account). */
+function localId(name: SyncedTable, r: AnyRow): string {
+  if (name === 'profiles' || name === 'inventory') return ME;
+  if (name === 'habit_days') return ids.habitDay(r.day as string);
+  if (name === 'ledger') return ids.ledger(ledgerKey(r as never));
+  if (name === 'achievements') return ids.achievement(r.code as string);
+  return r.id;
+}
+
+/**
+ * Merge a backup into this device with the same rules as sync: newest wins, habit days merge
+ * field by field, ledger rows and unlocks are never doubled. Imported rows are queued for push.
+ * Returns how many rows were added or changed.
+ */
+export async function importData(backup: Backup, target: LifeDb = db): Promise<number> {
+  let changed = 0;
+  const tables = SYNCED_TABLES.map((t) => target.table(t));
+  await target.transaction('rw', tables, async (tx) => {
+    markRemote(tx);
+    for (const name of SYNCED_TABLES) {
+      const table = target.table(name);
+      for (const raw of backup.tables[name] ?? []) {
+        const { _dirty: _, ...clean } = raw as AnyRow;
+        const row = { ...clean, id: localId(name, clean as AnyRow), _dirty: 1 } as AnyRow;
+        if (name === 'ledger') {
+          const key = [row.kind, row.ref_type, row.ref_id, row.day] as string[];
+          if ((await table.get(row.id)) || (await table.where('[kind+ref_type+ref_id+day]').equals(key).first())) continue;
+          await table.add(row);
+        } else if (name === 'achievements') {
+          if ((await table.get(row.id)) || (await table.where('code').equals(row.code as string).first())) continue;
+          await table.add(row);
+        } else if (name === 'habit_days') {
+          const local = (await table.get(row.id)) as HabitDay | undefined;
+          await table.put(local ? { ...mergeHabitDay(local, row as unknown as HabitDay), _dirty: 1 } : row);
+        } else {
+          const local = (await table.get(row.id)) as AnyRow | undefined;
+          if (local && local.updated_at >= row.updated_at) continue;
+          await table.put(row);
+        }
+        changed += 1;
+      }
+    }
+  });
+  return changed;
+}
+
+/** Save a backup as a file in the browser. */
+export function downloadBackup(backup: Backup): void {
+  const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `life-tracker-${backup.exported_at.slice(0, 10)}.json`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}

@@ -8,6 +8,7 @@ import { addSampleHistory, resetLocalData } from '../data/habitsRepo';
 import { useSettings } from '../data/hooks';
 import type { NudgeStyle } from '../data/settings';
 import { useVocab } from '../theme/themeStore';
+import { AccountGroup } from './AccountGroup';
 import s from './screens.module.css';
 
 function Row({ label, hint, wide, children }: { label: string; hint?: string; wide?: boolean; children: ReactNode }) {
@@ -125,6 +126,8 @@ export function SettingsScreen() {
         <Segmented label="Day rollover" fill={false} small value={String(st.rolloverMin)} onChange={(x) => updateSettings({ rolloverMin: Number(x) })} options={ROLLOVER_OPTIONS} />
         <p className={ui.faint}>Late nights before this time count as the previous day.</p>
       </Group>
+
+      <AccountGroup />
 
       <Group label={"Testing"}>
         <p className={ui.faint}>For trying the app out. Sample days go through the same rules as real ones.</p>

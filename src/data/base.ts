@@ -1,27 +1,38 @@
 import { dayKey } from '../rules/day';
+import { ledgerKey } from '../rules/ledger';
+import { now } from './clock';
+import { ids } from './sync/ids';
 import type { LedgerDraft } from '../rules/types';
 import { db, ME, type Inventory, type LedgerRow, type Row } from './db';
 import { DEFAULT_SETTINGS, withDefaults, type Settings } from './settings';
 import { RULES } from '../rules/config';
 
-let clock: () => Date = () => new Date();
-
-/** Tests can freeze time. */
-export function setClock(fn: () => Date): void {
-  clock = fn;
-}
-
-export function now(): Date {
-  return clock();
-}
+export { now, setClock } from './clock';
 
 export function uuid(): string {
-  return globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+  if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID();
+  // randomUUID needs a secure context (https/localhost); getRandomValues works everywhere.
+  const b = new Uint8Array(16);
+  globalThis.crypto.getRandomValues(b);
+  b[6] = (b[6] & 0x0f) | 0x40;
+  b[8] = (b[8] & 0x3f) | 0x80;
+  const h = [...b].map((x) => x.toString(16).padStart(2, '0')).join('');
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
 }
 
 export function newRow(): Row {
   const ts = now().toISOString();
   return { id: uuid(), user_id: null, created_at: ts, updated_at: ts, deleted_at: null };
+}
+
+/**
+ * Rows a fresh device creates on its own (default settings, empty inventory, default rewards)
+ * are stamped as old as possible, so on first sync any real change from another device wins.
+ */
+export const SEED_TS = '1970-01-01T00:00:00.000Z';
+
+export function seedRow(): Row {
+  return { ...newRow(), created_at: SEED_TS, updated_at: SEED_TS };
 }
 
 export function touched<T extends object>(patch: T): T & { updated_at: string } {
@@ -39,7 +50,7 @@ export async function today(): Promise<string> {
 export async function getInventory(): Promise<Inventory> {
   const inv = await db.inventory.get(ME);
   if (inv) return inv;
-  const fresh: Inventory = { ...newRow(), id: ME, freezes_held: 0, freeze_slots: RULES.streak.freezeSlots, double_xp_until: null };
+  const fresh: Inventory = { ...seedRow(), id: ME, freezes_held: 0, freeze_slots: RULES.streak.freezeSlots, double_xp_until: null };
   await db.inventory.put(fresh);
   return fresh;
 }
@@ -51,7 +62,7 @@ export async function appendLedger(drafts: readonly (LedgerDraft | null)[]): Pro
   const rows: LedgerRow[] = [];
   for (const d of drafts) {
     if (!d) continue;
-    rows.push({ ...newRow(), ...d });
+    rows.push({ ...newRow(), ...d, id: ids.ledger(ledgerKey(d)) });
     xp += d.xp_delta;
     pts += d.pts_delta;
   }
@@ -71,11 +82,13 @@ export async function pointsBalance(): Promise<number> {
 export async function ensureSeeded(): Promise<void> {
   await db.transaction('rw', [db.profiles, db.inventory, db.rewards, db.meta], async () => {
     if (await db.meta.get('seeded')) return;
-    if (!(await db.profiles.get(ME))) await db.profiles.put({ ...newRow(), id: ME, settings: { ...DEFAULT_SETTINGS } });
+    if (!(await db.profiles.get(ME))) await db.profiles.put({ ...seedRow(), id: ME, settings: { ...DEFAULT_SETTINGS } });
     await getInventory();
-    await db.rewards.bulkAdd(
-      RULES.defaultRewards.map((r, i) => ({ ...newRow(), name: r.name, cost: r.cost, active: true, sort_order: i })),
-    );
+    // Add the default rewards unless sync already brought them down (same stable ids).
+    for (const [i, r] of RULES.defaultRewards.entries()) {
+      const id = ids.reward(r.name);
+      if (!(await db.rewards.get(id))) await db.rewards.add({ ...seedRow(), id, name: r.name, cost: r.cost, active: true, sort_order: i });
+    }
     await db.meta.put({ key: 'seeded', value: now().toISOString() });
   });
 }
