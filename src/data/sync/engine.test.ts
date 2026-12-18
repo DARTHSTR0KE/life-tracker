@@ -183,6 +183,17 @@ describe('sync between two devices', () => {
     expect((await db.rewards.get(food))?.cost).toBe(750);
   });
 
+  it('reports profile rows that came down, so the theme can follow', async () => {
+    const { updateSettings } = await import('../base');
+    await updateSettings({ theme: 'firstlight' });
+    await phone().syncNow();
+    const seen: string[] = [];
+    await new SyncEngine(laptop, remote, USER, (table, rows) => {
+      if (table === 'profiles') seen.push(String((rows[0].settings as { theme: string }).theme));
+    }).syncNow();
+    expect(seen).toEqual(['firstlight']);
+  });
+
   it('rows pulled from the server are not sent back', async () => {
     await updateToday({ pushups_done: true });
     await phone().syncNow();

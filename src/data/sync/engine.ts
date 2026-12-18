@@ -47,6 +47,8 @@ export class SyncEngine {
     private readonly db: LifeDb,
     private readonly remote: Remote,
     private readonly userId: string,
+    /** Called with rows from the server that won and were written locally (e.g. to follow a synced theme). */
+    private readonly onApplied: (table: SyncedTable, rows: AnyRow[]) => void = () => {},
   ) {}
 
   private table(name: SyncedTable): Table<AnyRow, string> {
@@ -123,6 +125,7 @@ export class SyncEngine {
 
   private async apply(name: SyncedTable, rows: RemoteRow[]): Promise<void> {
     const table = this.table(name);
+    const written: AnyRow[] = [];
     await this.db.transaction('rw', table, async (tx) => {
       markRemote(tx);
       for (const raw of rows) {
@@ -151,8 +154,12 @@ export class SyncEngine {
           continue;
         }
         const local = await table.get(incoming.id);
-        if (!local || local._dirty !== 1 || incoming.updated_at >= local.updated_at) await table.put(incoming);
+        if (!local || local._dirty !== 1 || incoming.updated_at >= local.updated_at) {
+          await table.put(incoming);
+          written.push(incoming);
+        }
       }
     });
+    if (written.length) this.onApplied(name, written);
   }
 }
