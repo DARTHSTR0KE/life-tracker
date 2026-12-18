@@ -21,6 +21,8 @@ jobs:
   visual:
     # Screenshot checks for the Phone in hand look: 390×844, both themes (e2e/).
     runs-on: ubuntu-latest
+    permissions:
+      contents: write # only to push proposed baselines to a side branch when the check fails
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -38,3 +40,16 @@ jobs:
           name: screenshot-diffs
           path: test-results/
           retention-days: 7
+      # When the check fails, redraw the baselines on this machine and push them to
+      # screenshots/<branch> for review. Nothing is merged automatically; take them only if
+      # the differences are intended (or only font rendering).
+      - name: Propose baselines drawn on CI
+        if: failure() && github.event_name == 'push'
+        run: |
+          npm run test:visual -- --update-snapshots || true
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "screenshots/${GITHUB_REF_NAME}"
+          git add e2e/__screenshots__
+          git commit -m "Baselines drawn on CI for ${GITHUB_SHA::7}" || exit 0
+          git push -f origin "screenshots/${GITHUB_REF_NAME}"
