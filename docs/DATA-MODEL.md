@@ -11,7 +11,7 @@
 - **Stable ids** for rows that must be the same on every device (`src/data/sync/ids.ts`): habit days from the date, ledger rows from their key, achievements from the code, reading logs from day + book, the two default rewards from their name. `profiles` and `inventory` are `'me'` locally and the user's id on the server.
 - **Fresh-device defaults** (settings, empty inventory, default rewards) are stamped `updated_at = 1970-01-01`, so signing in on a new device never overwrites real data.
 - Soft delete with `deleted_at` so deletes sync.
-- Auth: Supabase email one-time code (no password). Signing out keeps the data on the device; it just stops syncing.
+- Auth: Supabase email + password (the user is created in the Supabase dashboard with Auto Confirm, so no emails are needed); email one-time code as a fallback. No sign-up in the app. Signing out keeps the data on the device; it just stops syncing.
 - Export / import (Settings > Account): one JSON file of every synced table; import merges with the same rules (never doubles points) and queues the rows for push.
 - Local schema: Dexie v3 (Phase 2) added `_dirty` indexes and `field_at`, and moved existing rows to the stable ids.
 

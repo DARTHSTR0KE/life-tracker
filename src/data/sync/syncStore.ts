@@ -156,7 +156,15 @@ export function bootSync(): void {
 
 export class AuthError extends Error {}
 
-/** Step 1 of sign-in: email a one-time code (creates the account on first use). */
+/** Sign in with email and password (the user is created in the Supabase dashboard). */
+export async function signInWithPassword(email: string, password: string): Promise<void> {
+  const sb = getSupabase();
+  if (!sb) throw new AuthError('Sync is not set up in this build.');
+  const { error } = await sb.auth.signInWithPassword({ email: email.trim(), password });
+  if (error) throw new AuthError(error.message === 'Invalid login credentials' ? 'That email and password don’t match.' : error.message);
+}
+
+/** Fallback, step 1: email a one-time code (creates the account on first use). */
 export async function sendCode(email: string): Promise<void> {
   const sb = getSupabase();
   if (!sb) throw new AuthError('Sync is not set up in this build.');

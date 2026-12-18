@@ -90,7 +90,7 @@ export function AccountGroup() {
           {status === "signed-out" && (
             <Row
               label="Sync between devices"
-              hint="Sign in with an email code to keep phone and laptop the same."
+              hint="Sign in to keep phone and laptop the same."
             >
               <button
                 type="button"
