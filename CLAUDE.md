@@ -12,6 +12,7 @@ Personal, non-commercial project. Not affiliated with any game publisher.
 - `design/` — final screen mockups (HTML with inline styles). Use them as the visual reference for layout, copy and colours. Do not copy their markup or `<x-dc>` tags into the app.
 - `docs/messages.json` — character lines per theme and moment
 - `docs/DESIGN-PHONE-IN-HAND.md` + `design/phone-in-hand/` — the chosen look (Dec 2026). Overrides the layout of `docs/DESIGN.md` and the older mockups; tokens, vocabulary and rules stay.
+- `docs/FEATURE-PIXEL-CHARACTERS.md` + `design/characters/` — the pixel characters Rio (Vice Nights) and Ash (First Light): sprites, modes, where they appear
 - `docs/NEXT-PHASES.md` — added Phase 1b (Phone in hand restyle) and Phase 2b (Break it up, spec in `docs/FEATURE-BREAK-IT-UP.md`)
 
 ## Stack (decided — don't change without asking)

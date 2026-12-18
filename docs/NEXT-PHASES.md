@@ -6,7 +6,9 @@ Two phases were added after the plan in `docs/PHASES.md` was written. Run them i
 2. **Phase 1b — Phone in hand restyle** (below).
 3. Phase 2 — Cloud sync.
 4. **Phase 2b — Break it up** (below).
-5. Phases 3 to 7 as planned. Phase 3's desktop panel and Phase 5's widgets use the Phone in
+5. Phases 3 to 7 as planned. Phase 7 builds the pixel characters Rio and Ash from
+   `docs/FEATURE-PIXEL-CHARACTERS.md` (sprites in `design/characters/sprites.json`); Phases 3 and 5
+   may show their still frames early. Phase 3's desktop panel and Phase 5's widgets use the Phone in
    hand rules, and the panel's "Break it up" button calls the Phase 2b function.
 
 When you build one of these phases, also fold it into `docs/PHASES.md` (insert it in order),
