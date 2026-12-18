@@ -10,11 +10,11 @@ and these files for **how it looks**. Rules for the whole direction are in
 | `PhoneTodayV.dc.html` | Today as a lock screen | Vice Nights |
 | `PhoneTasksV.dc.html` | Jobs board: 2x2 picker + one box's list | Vice Nights |
 | `PhoneBooksV.dc.html` | Books as a "now playing" reader | Vice Nights |
-| `PhoneAddV.dc.html` | New job sheet with Break it up | Vice Nights |
+| `PhoneAddV.dc.html` | New job sheet with steps you add | Vice Nights |
 | `PhoneTodayD.dc.html` | Brief as a lock screen | First Light |
 | `PhoneDeskD.dc.html` | Desk: 2x2 picker + one box's list | First Light |
 | `PhoneBooksD.dc.html` | Intel as an "active file" reader | First Light |
-| `PhoneAddD.dc.html` | New operation sheet with Split it | First Light |
+| `PhoneAddD.dc.html` | New operation sheet with phases you add | First Light |
 
 The live canvas (all options, comments) is the "Gamified tracker – design directions" design
 artifact, page "New directions", row "1 · Phone in hand (chosen)".

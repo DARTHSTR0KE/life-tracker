@@ -46,7 +46,7 @@ player. This replaces the uniform bordered boxes that made the old design feel g
 | --- | --- | --- |
 | Today | Sunset lock screen: date, streak number as the clock, "days in a row", level/points pill. Character notification with actions. "Today's jobs" with 4 rings. Current game and book as media rows. | Black lock screen with light streak: date, streak number, "days under cover", clearance strip with CR. Handler's secure message. "Objectives" with 4 gold rings. Current game and book rows. |
 | Tasks | "Jobs board", Work/Personal/All pills, 2x2 picker, selected box list (avatar rows, first step as preview, time), empty slots "Room for 3 more", brain-dump bar + pink "+" button. | "Desk", WORK/PERSONAL/ALL, 2x2 picker, selected box list with gold marker and phase bars, "Room for 3 more", field notes + add buttons. |
-| New task | Sheet: title field, Work/Personal, "Which box?" picker, Steps with Break it up (character bubble with numbered steps, step 1 highlighted), Today/Tomorrow/Pick a day, big "Add to Do first". | Same structure: "New operation", "Phases", "Split it", "Add to Priority". |
+| New task | Sheet: title field, Work/Personal, "Which box?" picker, Steps you add yourself (character asks for a 2-minute first step, numbered steps with step 1 highlighted, "Type the next step" row), Today/Tomorrow/Pick a day, big "Add to Do first". | Same structure: "New operation", "Phases", "Add a phase", "Add to Priority". |
 | Books | "Now reading" player: big cover, title, author, scrubber (page / total, finish date), +1 / +5 (primary) / Set page, today's pages line, Up next list. | "Active file": same, square controls, gold +5, "Queued files". |
 
 Screens not yet mocked in this style (Games, Shop, Achievements, Settings, widgets, desktop

@@ -15,13 +15,13 @@ Personal, non-commercial project. Not affiliated with any game publisher.
 - `docs/FEATURE-PIXEL-CHARACTERS.md` + `design/characters/` — the pixel characters Rio (Vice Nights) and Ash (First Light): sprites, modes, where they appear
 - `docs/FEATURE-SPECIAL-DAYS.md` — date nights and other special days with the companion character (Mia / Noor)
 - `design/widgets/` — more widget designs (4×4 day at a glance, 4×3 list, 4×2 next-up and week strip, 2×2s, 1×1s)
-- `docs/NEXT-PHASES.md` — added Phase 1b (Phone in hand restyle) and Phase 2b (Break it up, spec in `docs/FEATURE-BREAK-IT-UP.md`)
+- `docs/NEXT-PHASES.md` — added Phase 1b (Phone in hand restyle, including the steps editor in `docs/FEATURE-BREAK-IT-UP.md`). No AI anywhere in the app.
 
 ## Stack (decided — don't change without asking)
 - One Vite + React 19 + TypeScript app at the repo root. All UI lives in `src/`.
 - Windows app: Tauri v2 (`src-tauri/`). Two windows: `main` and `panel` (the always-on-top floating panel, route `/panel`).
 - Android app: Capacitor 8 (`android/`). Health Connect via `@capgo/capacitor-health`. Home-screen widgets in Kotlin with Jetpack Glance inside `android/`.
-- Local-first data: Dexie (IndexedDB) in the app; sync to Supabase (Postgres + Auth + Realtime). Supabase Edge Functions in `supabase/functions/` for IGDB and HowLongToBeat lookups, and `break-it-up` (Claude API; key only in the Edge Function secret `ANTHROPIC_API_KEY`, never in the app or this session).
+- Local-first data: Dexie (IndexedDB) in the app; sync to Supabase (Postgres + Auth + Realtime). Supabase Edge Functions in `supabase/functions/` for IGDB and HowLongToBeat lookups.
 - State: Zustand. Routing: React Router (hash router, works in Tauri and Capacitor).
 - Styling: CSS variables per theme (`src/theme/`), plain CSS modules. Fonts bundled locally via `@fontsource` (Anton, Inter, Rajdhani) so the app works offline.
 - Tests: Vitest. The rules engine (`src/rules/`) must have unit tests for every rule in `docs/RULES.md`.
