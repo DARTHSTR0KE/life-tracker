@@ -11,12 +11,14 @@ Personal, non-commercial project. Not affiliated with any game publisher.
 - `docs/PHASES.md` — build order; only build the phase you are asked to build
 - `design/` — final screen mockups (HTML with inline styles). Use them as the visual reference for layout, copy and colours. Do not copy their markup or `<x-dc>` tags into the app.
 - `docs/messages.json` — character lines per theme and moment
+- `docs/DESIGN-PHONE-IN-HAND.md` + `design/phone-in-hand/` — the chosen look (Dec 2026). Overrides the layout of `docs/DESIGN.md` and the older mockups; tokens, vocabulary and rules stay.
+- `docs/NEXT-PHASES.md` — added Phase 1b (Phone in hand restyle) and Phase 2b (Break it up, spec in `docs/FEATURE-BREAK-IT-UP.md`)
 
 ## Stack (decided — don't change without asking)
 - One Vite + React 19 + TypeScript app at the repo root. All UI lives in `src/`.
 - Windows app: Tauri v2 (`src-tauri/`). Two windows: `main` and `panel` (the always-on-top floating panel, route `/panel`).
 - Android app: Capacitor 8 (`android/`). Health Connect via `@capgo/capacitor-health`. Home-screen widgets in Kotlin with Jetpack Glance inside `android/`.
-- Local-first data: Dexie (IndexedDB) in the app; sync to Supabase (Postgres + Auth + Realtime). Supabase Edge Functions in `supabase/functions/` for IGDB and HowLongToBeat lookups.
+- Local-first data: Dexie (IndexedDB) in the app; sync to Supabase (Postgres + Auth + Realtime). Supabase Edge Functions in `supabase/functions/` for IGDB and HowLongToBeat lookups, and `break-it-up` (Claude API; key only in the Edge Function secret `ANTHROPIC_API_KEY`, never in the app or this session).
 - State: Zustand. Routing: React Router (hash router, works in Tauri and Capacitor).
 - Styling: CSS variables per theme (`src/theme/`), plain CSS modules. Fonts bundled locally via `@fontsource` (Anton, Inter, Rajdhani) so the app works offline.
 - Tests: Vitest. The rules engine (`src/rules/`) must have unit tests for every rule in `docs/RULES.md`.
