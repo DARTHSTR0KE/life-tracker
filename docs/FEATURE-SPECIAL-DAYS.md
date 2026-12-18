@@ -48,6 +48,14 @@ screen they play together:
 
 Lines per scene go in `docs/messages.json` (see the mockups for the first set).
 
+## Widgets (mockup: `design/characters/DateWidgets.dc.html`)
+
+- **Date day 4×2**: on the day, "Date day with Coony", the next stop of the plan, the couple high-fiving.
+- **Coming up 2×2**: days until the next special day, the couple dancing.
+- **Birthday 2×2**: on a birthday, the name and a "Send wishes" button (opens WhatsApp share with a short wish).
+These are built with the other widgets in Android (Glance), using pre-rendered frames as in
+`docs/FEATURE-PIXEL-CHARACTERS.md`.
+
 ## Rules
 
 Special days change no points, streaks or caps. If Rohit wants a rule (for example a free streak
