@@ -2,6 +2,7 @@ import type { Quadrant } from '../rules/config';
 import { dayKey } from '../rules/day';
 import { baseRefId, grantOnce, reconcileAwards } from '../rules/ledger';
 import { xpMultiplier } from '../rules/levels';
+import { orderedSteps, sortOrdersFor, type StepLike } from '../rules/steps';
 import { canAddToBox, deskClearAward, stepAward, taskAward, type TaskLike, type TaskList } from '../rules/tasks';
 import { checkAchievements } from './achievementsRepo';
 import { appendLedger, getInventory, getSettings, newRow, now, today, touched } from './base';
@@ -29,13 +30,19 @@ export async function boxHasRoom(list: TaskList, quadrant: Quadrant, ignoreId?: 
   return canAddToBox(await asLike(), list, quadrant, ignoreId);
 }
 
+export interface NewStep {
+  title: string;
+  est_min?: number | null;
+}
+
 export interface NewTask {
   title: string;
   list: TaskList;
   quadrant: Quadrant;
   estimate_min: number | null;
   due_date: string | null;
-  steps: string[];
+  /** Steps typed by hand, in order. A plain string is a step without a time. */
+  steps: readonly (string | NewStep)[];
   fromNoteId?: string;
 }
 
@@ -55,8 +62,11 @@ export async function addTask(input: NewTask): Promise<Task> {
       actual_min: null,
     };
     await db.tasks.add(task);
-    const steps = input.steps.map((s) => s.trim()).filter(Boolean);
-    await db.task_steps.bulkAdd(steps.map((title, i) => ({ ...newRow(), task_id: task.id, title, done: false, sort_order: i })));
+    const steps = input.steps
+      .map((s) => (typeof s === 'string' ? { title: s, est_min: null } : s))
+      .map((s) => ({ title: s.title.trim(), est_min: s.est_min ?? null }))
+      .filter((s) => s.title);
+    await db.task_steps.bulkAdd(steps.map((st, i) => ({ ...newRow(), task_id: task.id, title: st.title, est_min: st.est_min, done: false, sort_order: i })));
     if (input.fromNoteId) await db.brain_dump.update(input.fromNoteId, touched({ sorted_at: now().toISOString() }));
     return task;
   });
@@ -112,9 +122,33 @@ export async function completeTask(id: string): Promise<Outcome> {
   });
 }
 
-export async function addStep(taskId: string, title: string): Promise<void> {
-  const count = await db.task_steps.where('task_id').equals(taskId).count();
-  await db.task_steps.add({ ...newRow(), task_id: taskId, title: title.trim(), done: false, sort_order: count });
+async function liveSteps(taskId: string) {
+  return orderedSteps((await db.task_steps.where('task_id').equals(taskId).toArray()) as StepLike[], taskId);
+}
+
+/** Add a step at the end of the task's list. Blank titles are ignored. */
+export async function addStep(taskId: string, title: string, est_min: number | null = null): Promise<void> {
+  const t = title.trim();
+  if (!t) return;
+  const last = (await liveSteps(taskId)).pop();
+  await db.task_steps.add({ ...newRow(), task_id: taskId, title: t, est_min, done: false, sort_order: last ? last.sort_order + 1 : 0 });
+}
+
+/** Edit a step's text or time. An empty title removes the step. */
+export async function updateStep(stepId: string, patch: { title?: string; est_min?: number | null }): Promise<void> {
+  if (patch.title !== undefined && !patch.title.trim()) return deleteStep(stepId);
+  await db.task_steps.update(stepId, touched({ ...patch, ...(patch.title !== undefined ? { title: patch.title.trim() } : {}) }));
+}
+
+/** Save a new order (drag or up/down): ids in their new order. */
+export async function reorderSteps(taskId: string, orderedIds: readonly string[]): Promise<void> {
+  await db.transaction('rw', db.task_steps, async () => {
+    const orders = sortOrdersFor(orderedIds);
+    for (const st of await liveSteps(taskId)) {
+      const next = orders.get(st.id);
+      if (next !== undefined && next !== st.sort_order) await db.task_steps.update(st.id, touched({ sort_order: next }));
+    }
+  });
 }
 
 export async function deleteStep(stepId: string): Promise<void> {

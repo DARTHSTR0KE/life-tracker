@@ -1,9 +1,8 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { ChevronRight, Pencil, Plus } from 'lucide-react';
-import { Card } from '../components/Card';
-import { ProgressBar } from '../components/ProgressBar';
-import { ScreenHeader } from '../components/ScreenHeader';
+import { ChevronRight, Pencil, Plus, Settings, Trophy } from 'lucide-react';
+import { List, ListRow, RowIcon } from '../components/ListRow';
+import { LockHero } from '../components/LockHero';
+import { SectionTitle } from '../components/ScreenHeader';
 import { Sheet } from '../components/Sheet';
 import ui from '../components/ui.module.css';
 import type { Reward } from '../data/db';
@@ -69,75 +68,85 @@ export function ShopScreen() {
 
   return (
     <>
-      <ScreenHeader eyebrow={v.shopEyebrow} title={v.titles.shop}>
-        <div className={s.balance}>
-          <span className={s.balanceValue}>
-            {nf(pts)} <small>{v.points}</small>
-          </span>
-          <span className={s.statLabel}>
-            +{nf(weekPts)} this week · ≈ ₹{nf(treatBudget(pts, settings.treatFactor))} treat budget
-          </span>
-        </div>
-      </ScreenHeader>
+      <LockHero compact>
+        <h1 className={s.heroEyebrow}>{v.titles.shop}</h1>
+        <span className={s.heroValue}>
+          {nf(pts)} <small>{v.points}</small>
+        </span>
+        <span className={s.heroSub}>
+          +{nf(weekPts)} this week · ≈ ₹{nf(treatBudget(pts, settings.treatFactor))} treat budget
+        </span>
+      </LockHero>
 
-      <Card label={v.rewardsTitle} highlight>
-        {rewards.map((r) => (
-          <div key={r.id} className={ui.listRow}>
-            <div className={s.grow}>
-              <div>{r.name}</div>
-              <div className={ui.faint}>{pts >= r.cost ? `${nf(r.cost)} ${v.points} · ready` : `${nf(r.cost)} ${v.points} · ${nf(r.cost - pts)} to go`}</div>
-            </div>
-            <button type="button" className={s.iconBtn} aria-label={`Edit ${r.name}`} onClick={() => setEditing(r)}>
-              <Pencil size={16} aria-hidden />
-            </button>
-            <button type="button" className={`${ui.btn} ${ui.primary}`} disabled={pts < r.cost} onClick={() => setConfirm(r)}>
-              {v.claim}
-            </button>
-          </div>
-        ))}
+      <section className={s.section}>
+        <SectionTitle title={v.rewardsTitle} note={v.shopEyebrow} />
+        <List label={v.rewardsTitle}>
+          {rewards.map((r) => (
+            <ListRow
+              key={r.id}
+              title={r.name}
+              sub={pts >= r.cost ? `${nf(r.cost)} ${v.points} · ready` : `${nf(r.cost)} ${v.points} · ${nf(r.cost - pts)} to go`}
+              progress={pts >= r.cost ? undefined : pts / r.cost}
+              onClick={() => setEditing(r)}
+              label={`Edit ${r.name}`}
+              trailing={
+                <button type="button" className={`${ui.btn} ${ui.primary}`} disabled={pts < r.cost} onClick={() => setConfirm(r)}>
+                  {v.claim}
+                </button>
+              }
+            />
+          ))}
+        </List>
         {next && (
-          <div className={s.nextReward}>
-            <span className={ui.faint}>
-              Next: {next.name} · {nf(pts)} / {nf(next.cost)}
-            </span>
-            <ProgressBar value={pts} max={next.cost} label={`Progress to ${next.name}`} />
-          </div>
+          <p className={s.note}>
+            Next: {next.name} · {nf(pts)} / {nf(next.cost)}
+          </p>
         )}
-        <button type="button" className={`${ui.btn} ${ui.ghost} ${ui.block}`} onClick={() => setEditing({ name: '', cost: 500 })}>
-          <Plus size={16} aria-hidden /> Add your own reward
+        <button type="button" className={s.addRow} onClick={() => setEditing({ name: '', cost: 500 })}>
+          <Plus size={18} aria-hidden /> Add your own reward
         </button>
-      </Card>
+        <p className={`${ui.faint} ${s.hint}`}>
+          <Pencil size={12} aria-hidden /> Tap a reward to edit it.
+        </p>
+      </section>
 
-      <Card label={v.powerUps}>
-        {powerUps.map((p) => (
-          <div key={p.id} className={ui.listRow}>
-            <div className={s.grow}>
-              <div className={s.capFirst}>{p.name}</div>
-              <div className={ui.faint}>
-                {p.desc}
-                {p.note ? ` · ${p.note}` : ''}
-              </div>
-            </div>
-            <button type="button" className={ui.btn} disabled={!p.enabled} onClick={() => buy(p.id)} aria-label={`Buy ${p.name} for ${RULES.shop[p.id]}`}>
-              {nf(RULES.shop[p.id])}
-            </button>
-          </div>
-        ))}
+      <section className={s.section}>
+        <SectionTitle title={v.powerUps} />
+        <List label={v.powerUps}>
+          {powerUps.map((p) => (
+            <ListRow
+              key={p.id}
+              title={<span className={s.capFirst}>{p.name}</span>}
+              sub={`${p.desc}${p.note ? ` · ${p.note}` : ''}`}
+              trailing={
+                <button type="button" className={ui.btn} disabled={!p.enabled} onClick={() => buy(p.id)} aria-label={`Buy ${p.name} for ${RULES.shop[p.id]}`}>
+                  {nf(RULES.shop[p.id])}
+                </button>
+              }
+            />
+          ))}
+        </List>
         {msg && <p className={ui.error}>{msg}</p>}
-      </Card>
+      </section>
 
       {last && <p className={s.footer}>Last claimed: {last.name} · {dateFmt.format(new Date(last.claimed_at))}</p>}
 
-      <Card>
-        <Link to="/achievements" className={s.linkRow}>
-          {v.titles.achievements}
-          <ChevronRight size={20} strokeWidth={1.6} aria-hidden />
-        </Link>
-        <Link to="/settings" className={s.linkRow}>
-          {v.titles.settings}
-          <ChevronRight size={20} strokeWidth={1.6} aria-hidden />
-        </Link>
-      </Card>
+      <section className={s.section}>
+        <List>
+          <ListRow
+            to="/achievements"
+            leading={<RowIcon tone="warm"><Trophy size={18} aria-hidden /></RowIcon>}
+            title={v.titles.achievements}
+            trailing={<ChevronRight size={20} strokeWidth={1.6} aria-hidden className={s.chev} />}
+          />
+          <ListRow
+            to="/settings"
+            leading={<RowIcon tone="muted"><Settings size={18} aria-hidden /></RowIcon>}
+            title={v.titles.settings}
+            trailing={<ChevronRight size={20} strokeWidth={1.6} aria-hidden className={s.chev} />}
+          />
+        </List>
+      </section>
 
       <Sheet open={!!confirm} title={`${v.claim}: ${confirm?.name ?? ''}`} onClose={() => setConfirm(null)}>
         <p className={ui.muted}>

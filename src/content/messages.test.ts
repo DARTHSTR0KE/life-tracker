@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { linesFor, pickLine } from './messages';
+import { firstStepLine, linesFor, pickLine } from './messages';
 
 describe('character lines', () => {
   it('has lines for every moment in both themes', () => {
@@ -8,6 +8,10 @@ describe('character lines', () => {
         expect(linesFor(theme, m).length).toBeGreaterThan(0);
       }
     }
+  });
+  it('has a fixed first-step prompt for the steps editor in both themes', () => {
+    expect(firstStepLine('vice')).toMatch(/2-minute/);
+    expect(firstStepLine('firstlight')).toMatch(/2-minute/);
   });
   it('avoids repeating the last 5', () => {
     const lines = ['a', 'b', 'c', 'd', 'e', 'f'];

@@ -21,3 +21,10 @@ createRoot(document.getElementById('root')!).render(
     <App />
   </StrictMode>,
 );
+
+if (import.meta.env.DEV) {
+  // Dev-only hook used by the screenshot checks (e2e/) to fill the app with demo data.
+  void import('./data/demo').then(({ seedDemo }) => {
+    (window as unknown as { __lt: unknown }).__lt = { seedDemo };
+  });
+}

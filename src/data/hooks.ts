@@ -124,3 +124,11 @@ export function useActiveFocus() {
     return { ...f, title: task?.title ?? 'Focus' };
   }, []);
 }
+
+export function useBooks() {
+  return useLiveQuery(() => db.books.filter((b) => !b.deleted_at).toArray(), [], []);
+}
+
+export function useCurrentBook() {
+  return useLiveQuery(() => db.books.where('status').equals('reading').filter((b) => !b.deleted_at).first(), []);
+}

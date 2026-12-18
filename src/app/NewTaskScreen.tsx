@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Plus, X } from 'lucide-react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { QuadrantPicker } from '../components/QuadrantPicker';
+import { BoxPicker } from '../components/BoxPicker';
 import { Segmented } from '../components/Segmented';
 import { Sheet } from '../components/Sheet';
+import { StepsEditor, type EditableStep } from '../components/StepsEditor';
 import ui from '../components/ui.module.css';
 import { db } from '../data/db';
 import { useTasks, useTodayKey } from '../data/hooks';
@@ -18,8 +18,10 @@ import { useFeedback } from './feedback';
 import s from './newTask.module.css';
 
 type When = 'today' | 'tomorrow' | 'pick' | 'none';
+let draftSeq = 0;
 
-export function NewTaskScreen() {
+/** New job / New operation as a bottom sheet over the board (rule 7), with the steps editor. */
+export function NewTaskSheet({ onDone }: { onDone?: (box: Quadrant | null) => void }) {
   const v = useVocab();
   const navigate = useNavigate();
   const [params] = useSearchParams();
@@ -33,7 +35,7 @@ export function NewTaskScreen() {
   const [list, setList] = useState<TaskList>(params.get('list') === 'personal' ? 'personal' : 'work');
   const [quadrant, setQuadrant] = useState<Quadrant | null>(null);
   const [estimate, setEstimate] = useState<number | null>(null);
-  const [steps, setSteps] = useState<string[]>(['']);
+  const [steps, setSteps] = useState<EditableStep[]>([]);
   const [when, setWhen] = useState<When>('today');
   const [picked, setPicked] = useState(addDays(today, 2));
   const [capOpen, setCapOpen] = useState(false);
@@ -46,8 +48,13 @@ export function NewTaskScreen() {
   }, [note]);
   useEffect(() => titleRef.current?.focus(), []);
 
+  const close = (box: Quadrant | null = null) => {
+    onDone?.(box);
+    navigate('/tasks', { replace: true });
+  };
   const due = when === 'today' ? today : when === 'tomorrow' ? addDays(today, 1) : when === 'pick' ? picked : null;
   const boxName = quadrant ? v.boxes[quadrant - 1] : '';
+  const inBox = (q: Quadrant) => openInBox(tasks, list, q).length;
   const fullTasks = quadrant ? sortBoxTasks(openInBox(tasks, list, quadrant).map((t) => ({ ...t, completed_day: null }))) : [];
 
   const save = async (box: Quadrant | null = quadrant) => {
@@ -57,7 +64,7 @@ export function NewTaskScreen() {
     if (!(await boxHasRoom(list, box))) return setCapOpen(true);
     try {
       await addTask({ title, list, quadrant: box, estimate_min: estimate, due_date: due, steps, fromNoteId: noteId ?? undefined });
-      navigate('/tasks');
+      close(box);
     } catch (e) {
       if (e instanceof BoxFullError) setCapOpen(true);
       else throw e;
@@ -65,42 +72,34 @@ export function NewTaskScreen() {
   };
 
   return (
-    <div className={s.page}>
-      <header className={s.head}>
-        <h1 className={s.title}>{v.newTask}</h1>
-        <button type="button" className={`${ui.btn} ${ui.ghost}`} onClick={() => navigate(-1)}>
-          {v.cancel}
-        </button>
-      </header>
-
+    <Sheet open variant="tall" title={v.newTask} onClose={() => close()} closeLabel={v.cancel}>
       <form
+        className={s.form}
         onSubmit={(e) => {
           e.preventDefault();
           void save();
         }}
       >
-        <label className={ui.label} htmlFor="task-title">
-          What is it?
+        <label className={s.fieldLabel} htmlFor="task-title">
+          {v.taskTitleLabel}
         </label>
-        <input id="task-title" ref={titleRef} className={ui.input} value={title} onChange={(e) => setTitle(e.target.value)} autoComplete="off" />
-        <div style={{ marginTop: 10 }}>
-          <Segmented
-            label="List"
-            value={list}
-            onChange={setList}
-            options={[
-              { value: 'work', label: 'Work' },
-              { value: 'personal', label: 'Personal' },
-            ]}
-          />
-        </div>
+        <input id="task-title" ref={titleRef} className={s.title} value={title} onChange={(e) => setTitle(e.target.value)} autoComplete="off" />
+        <Segmented
+          label="Work or personal"
+          value={list}
+          onChange={setList}
+          options={[
+            { value: 'work', label: 'Work' },
+            { value: 'personal', label: 'Personal' },
+          ]}
+        />
 
-        <span className={ui.label}>Which box does it go in?</span>
-        <QuadrantPicker value={quadrant} onChange={setQuadrant} />
-        <p className={ui.faint}>Not sure? Ask yourself: does it matter in a week? Does it need doing today?</p>
+        <span className={s.fieldLabel}>Which box?</span>
+        <BoxPicker label="Which box?" size="sheet" value={quadrant} onChange={setQuadrant} detail={(q) => `${inBox(q)} of ${RULES.tasks.capPerBox}`} />
+        <p className={s.hint}>Does it matter in a week? Does it need doing today?</p>
 
-        <span className={ui.label}>How long, roughly?</span>
-        <div className={ui.chips} role="radiogroup" aria-label="Estimate">
+        <span className={s.fieldLabel}>Rough time</span>
+        <div className={s.chips} role="radiogroup" aria-label="Rough time">
           {RULES.tasks.estimates.map((m) => (
             <button
               key={m}
@@ -110,40 +109,32 @@ export function NewTaskScreen() {
               className={estimate === m ? `${ui.chip} ${ui.chipOn}` : ui.chip}
               onClick={() => setEstimate(estimate === m ? null : m)}
             >
-              {m === 60 ? '1 h+' : `${m} m`}
+              {m === 60 ? '60+ min' : `${m} min`}
             </button>
           ))}
         </div>
 
-        <span className={ui.label}>
-          {v.breakItUp} · {v.firstStepHint}
-        </span>
-        <div className={ui.stack}>
-          {steps.map((st, i) => (
-            <div key={i} className={ui.row}>
-              <span className={s.stepNo}>{String(i + 1).padStart(2, '0')}</span>
-              <input
-                className={ui.input}
-                value={st}
-                placeholder={i === 0 ? 'e.g. Open the doc' : ''}
-                aria-label={`Step ${i + 1}`}
-                onChange={(e) => setSteps(steps.map((x, j) => (j === i ? e.target.value : x)))}
-              />
-              {steps.length > 1 && (
-                <button type="button" className={`${ui.btn} ${ui.ghost}`} aria-label={`Remove step ${i + 1}`} onClick={() => setSteps(steps.filter((_, j) => j !== i))}>
-                  <X size={16} aria-hidden />
-                </button>
-              )}
-            </div>
-          ))}
-          <button type="button" className={`${ui.btn} ${ui.ghost}`} onClick={() => setSteps([...steps, ''])}>
-            <Plus size={16} aria-hidden /> {v.addStep}
-          </button>
+        <div className={s.steps}>
+          <StepsEditor
+            steps={steps}
+            onAdd={(t) => setSteps([...steps, { id: `draft-${++draftSeq}`, title: t, est_min: null }])}
+            onEdit={(id, patch) =>
+              setSteps(
+                patch.title !== undefined && !patch.title.trim()
+                  ? steps.filter((x) => x.id !== id)
+                  : steps.map((x) => (x.id === id ? { ...x, ...patch, title: (patch.title ?? x.title).trim() } : x)),
+              )
+            }
+            onRemove={(id) => setSteps(steps.filter((x) => x.id !== id))}
+            onReorder={(ids) => setSteps(ids.map((id) => steps.find((x) => x.id === id)!).filter(Boolean))}
+          />
         </div>
 
-        <span className={ui.label}>When</span>
+        <span className={s.fieldLabel}>When</span>
         <Segmented
           label="When"
+          fill={false}
+          small
           value={when}
           onChange={setWhen}
           options={[
@@ -154,11 +145,12 @@ export function NewTaskScreen() {
           ]}
         />
         {when === 'pick' && (
-          <input type="date" className={ui.input} style={{ marginTop: 10 }} value={picked} min={today} onChange={(e) => setPicked(e.target.value)} aria-label="Due date" />
+          <input type="date" className={ui.input} style={{ marginTop: 8 }} value={picked} min={today} onChange={(e) => setPicked(e.target.value)} aria-label="Due date" />
         )}
 
         {error && <p className={ui.error}>{error}</p>}
-        <button type="submit" className={`${ui.btn} ${ui.primary} ${ui.block} ${s.save}`}>
+        <span className={s.spacer} />
+        <button type="submit" className={`${ui.btn} ${ui.primary} ${ui.block} ${ui.big} ${s.save}`}>
           {quadrant ? fill(v.saveTask, { box: boxName }) : v.newTask}
         </button>
       </form>
@@ -173,11 +165,7 @@ export function NewTaskScreen() {
             <li key={t.id} className={ui.listRow}>
               <span className={s.capTitle}>{t.title}</span>
               <span className={ui.row}>
-                <button
-                  type="button"
-                  className={ui.chip}
-                  onClick={async () => report(await completeTask(t.id), { vars: { task: t.title } })}
-                >
+                <button type="button" className={ui.chip} onClick={async () => report(await completeTask(t.id), { vars: { task: t.title } })}>
                   {v.done}
                 </button>
                 <button type="button" className={ui.chip} onClick={() => parkTask(t.id)}>
@@ -211,7 +199,7 @@ export function NewTaskScreen() {
                   key={q}
                   type="button"
                   className={ui.chip}
-                  disabled={openInBox(tasks, list, q).length >= RULES.tasks.capPerBox}
+                  disabled={inBox(q) >= RULES.tasks.capPerBox}
                   onClick={() => {
                     setCapOpen(false);
                     setQuadrant(q);
@@ -225,6 +213,7 @@ export function NewTaskScreen() {
           </div>
         </div>
       </Sheet>
-    </div>
+    </Sheet>
   );
 }
+

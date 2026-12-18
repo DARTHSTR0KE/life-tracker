@@ -1,9 +1,20 @@
-import { PlaceholderScreen } from './PlaceholderScreen';
+import { Gamepad2 } from 'lucide-react';
+import { ScreenHeader } from '../components/ScreenHeader';
+import { useVocab } from '../theme/themeStore';
+import s from './screens.module.css';
 
-export function BooksScreen() {
-  return <PlaceholderScreen titleKey="books" message="Your current book, today's pages and reading list arrive here soon. Log today's pages on the Today screen for now." />;
-}
-
+/** Games keep their place in the nav; the "now playing" player arrives with game search (Phase 6). */
 export function GamesScreen() {
-  return <PlaceholderScreen titleKey="games" message="What you're playing now and your backlog arrive here soon." />;
+  const v = useVocab();
+  return (
+    <>
+      <ScreenHeader title={v.titles.games} />
+      <div className={s.emptyPlayer}>
+        <span className={s.emptyCover} aria-hidden>
+          <Gamepad2 size={40} strokeWidth={1.4} />
+        </span>
+        <p className={s.muted}>Nothing playing yet. What you’re playing now and your backlog arrive here with game search.</p>
+      </div>
+    </>
+  );
 }

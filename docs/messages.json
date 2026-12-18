@@ -1,5 +1,5 @@
 {
-  "_note": "Character lines by theme and moment. Original lines written for this project. {n} = number placeholder, {task} = task title, {streak} = streak days. Pick at random; avoid repeating the last 5.",
+  "_note": "Character lines by theme and moment. Original lines written for this project. {n} = number placeholder, {task} = task title, {streak} = streak days. Pick at random; avoid repeating the last 5. first_step is the fixed line the steps editor shows when a task has no steps yet (always the first line, not random).",
   "vice": {
     "morning": [
       "New day, new jobs. Steps first, the rest follows.",
@@ -38,6 +38,9 @@
     "comeback": [
       "Back in the game. That's the hardest part done.",
       "Welcome back. The city missed you."
+    ],
+    "first_step": [
+      "What's the first 2-minute step? Start there, I'll hold the rest."
     ]
   },
   "firstlight": {
@@ -78,6 +81,9 @@
     "comeback": [
       "Back in the field. Good to have you.",
       "Return logged. The hardest step is done."
+    ],
+    "first_step": [
+      "Handler's note: what's a 2-minute first phase? Clear that, the rest can wait."
     ]
   }
 }

@@ -1,26 +1,42 @@
 import type { ReactNode } from 'react';
+import { Link } from 'react-router-dom';
+import { ChevronLeft } from 'lucide-react';
 import styles from './ScreenHeader.module.css';
 
 interface Props {
-  eyebrow?: string;
   title: string;
-  /** Optional controls on the right (e.g. theme toggle, back link). */
+  /** Quiet text on the right, e.g. "6 open". */
+  meta?: ReactNode;
+  /** Optional controls on the right. */
   aside?: ReactNode;
-  children?: ReactNode;
+  backTo?: string;
 }
 
-/** Vice: sunset panel with slanted edge. First Light: dark band with a light streak. */
-export function ScreenHeader({ eyebrow, title, aside, children }: Props) {
+/** Phone in hand title row: big display title, quiet meta on the right. No panel behind it. */
+export function ScreenHeader({ title, meta, aside, backTo }: Props) {
   return (
     <header className={styles.header}>
-      <div className={styles.row}>
-        <div>
-          {eyebrow && <p className={styles.eyebrow}>{eyebrow}</p>}
-          <h1 className={styles.title}>{title}</h1>
-        </div>
-        {aside && <div className={styles.aside}>{aside}</div>}
-      </div>
-      {children}
+      {backTo && (
+        <Link to={backTo} className={styles.back} aria-label="Back">
+          <ChevronLeft size={24} strokeWidth={1.8} aria-hidden />
+        </Link>
+      )}
+      <h1 className={styles.title}>{title}</h1>
+      {meta && <span className={styles.meta}>{meta}</span>}
+      {aside && <div className={styles.aside}>{aside}</div>}
     </header>
+  );
+}
+
+/** Section heading inside a screen (e.g. "Up next"), with an optional quiet note on the right. */
+export function SectionTitle({ title, note, color, as = 'h2' }: { title: string; note?: ReactNode; color?: string; as?: 'h1' | 'h2' }) {
+  const H = as;
+  return (
+    <div className={styles.section}>
+      <H className={styles.sectionTitle} style={color ? { color } : undefined}>
+        {title}
+      </H>
+      {note && <span className={styles.sectionNote}>{note}</span>}
+    </div>
   );
 }

@@ -23,6 +23,7 @@
 
   --q1: #c9a45c;
   --q2: #8fb3c9;
+  --q1-title: #c9a45c;
   --q2-title: #8fb3c9;
   --q3: #d98c5f;
   --q4: #3a3a3c;
@@ -33,4 +34,43 @@
   --card-border-width: 1px;
   --side-pad: 24px;
   --nav-bg: rgba(11, 11, 12, 0.96);
+
+  /* Phone in hand */
+  --radius-tile: 0;
+  --radius-pill: 0;
+  --radius-sheet: 0;
+  --radius-row-icon: 0;
+  --pill-bg: transparent;
+  --pill-ink: #9a948a;
+  --pill-border: #2a2a2c;
+  --pill-on-bg: #ede7dc;
+  --pill-on-ink: #0b0b0c;
+  --field-bg: #111113;
+  --field-border: #2a2a2c;
+  --notif-bg: #ede7dc;
+  --notif-ink: #0b0b0c;
+  --notif-muted: #5c574f;
+  --notif-btn2-bg: transparent;
+  --notif-btn2-border: #0b0b0c;
+  --notif-radius: 0;
+  --tile-q2-bg: #111113;
+  --tile-q3-bg: #111113;
+  --tile-q1-bg: #c9a45c;
+  --tile-q1-ink: #0b0b0c;
+  --ring-width: 2px;
+  --ring-fill: transparent;
+  --ring-done: #c9a45c;
+  --ring-done-ink: #0b0b0c;
+  --row-rule: #222224;
+  --row-gap: 0px;
+  --step-on-bg: #c9a45c;
+  --step-on-ink: #0b0b0c;
+  --hero-bg: var(--light-streak);
+  --hero-ink: #ede7dc;
+  --hero-glass: transparent;
+  --primary-bg: #c9a45c;
+  --primary-ink: #0b0b0c;
+  --primary-border: #c9a45c;
+  --section-weight: 700;
+  --section-tracking: 0.16em;
 }

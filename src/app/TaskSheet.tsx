@@ -1,18 +1,31 @@
 import { useState } from 'react';
-import { Check, Plus, Trash2 } from 'lucide-react';
+import { Check } from 'lucide-react';
+import { BoxPicker } from '../components/BoxPicker';
 import { Sheet } from '../components/Sheet';
+import { StepsEditor } from '../components/StepsEditor';
 import ui from '../components/ui.module.css';
 import { useSettings, useSteps, useTask, useTodayKey } from '../data/hooks';
-import { addStep, BoxFullError, completeTask, deleteStep, deleteTask, moveTask, parkTask, startFocus, toggleStep, unparkTask } from '../data/tasksRepo';
-import { BOX_DISPLAY_ORDER } from '../rules/tasks';
+import {
+  addStep,
+  BoxFullError,
+  completeTask,
+  deleteStep,
+  deleteTask,
+  moveTask,
+  parkTask,
+  reorderSteps,
+  startFocus,
+  toggleStep,
+  unparkTask,
+  updateStep,
+} from '../data/tasksRepo';
 import { useVocab } from '../theme/themeStore';
 import { fill } from '../theme/vocabulary';
 import { useFeedback } from './feedback';
 import { dueLabel, estimateLabel } from './taskLabels';
 import s from './tasks.module.css';
 
-
-/** Task detail: steps, focus timer, move, done, park. */
+/** Task detail: steps (editable), focus timer, move, done, park. */
 export function TaskSheet({ taskId, onClose }: { taskId: string | null; onClose: () => void }) {
   const v = useVocab();
   const task = useTask(taskId);
@@ -20,7 +33,6 @@ export function TaskSheet({ taskId, onClose }: { taskId: string | null; onClose:
   const today = useTodayKey();
   const settings = useSettings();
   const report = useFeedback((st) => st.report);
-  const [newStep, setNewStep] = useState('');
   const [message, setMessage] = useState<string | null>(null);
 
   if (!taskId || !task) return null;
@@ -37,11 +49,10 @@ export function TaskSheet({ taskId, onClose }: { taskId: string | null; onClose:
       else throw e;
     }
   };
-  const nextStep = steps.find((x) => !x.done);
 
   return (
     <Sheet open title={task.title} onClose={close}>
-      <p className={ui.faint}>
+      <p className={s.meta}>
         {v.boxes[task.quadrant - 1]} · {task.list === 'work' ? 'Work' : 'Personal'} · {dueLabel(task.due_date, today)}
         {task.estimate_min ? ` · ${estimateLabel(task.estimate_min)}` : ''}
         {task.actual_min ? ` · ${task.actual_min} min focused` : ''}
@@ -72,57 +83,19 @@ export function TaskSheet({ taskId, onClose }: { taskId: string | null; onClose:
         </div>
       )}
 
-      <span className={ui.label}>
-        {v.breakItUp}
-        {nextStep ? ` · next: ${nextStep.title}` : ''}
-      </span>
-      <ul className={s.steps}>
-        {steps.map((st) => (
-          <li key={st.id} className={ui.listRow}>
-            <button
-              type="button"
-              className={st.done ? `${s.stepTick} ${s.stepDone}` : s.stepTick}
-              role="checkbox"
-              aria-checked={st.done}
-              onClick={async () => report(await toggleStep(st.id))}
-            >
-              <span className={s.box}>{st.done && <Check size={14} aria-hidden />}</span>
-              <span>{st.title}</span>
-            </button>
-            <button type="button" className={s.iconBtn} aria-label={`Delete step ${st.title}`} onClick={() => deleteStep(st.id)}>
-              <Trash2 size={16} aria-hidden />
-            </button>
-          </li>
-        ))}
-      </ul>
-      <form
-        className={ui.row}
-        onSubmit={async (e) => {
-          e.preventDefault();
-          if (!newStep.trim()) return;
-          await addStep(task.id, newStep);
-          setNewStep('');
-        }}
-      >
-        <input className={ui.input} placeholder={v.addStep} value={newStep} onChange={(e) => setNewStep(e.target.value)} aria-label={v.addStep} />
-        <button type="submit" className={ui.btn} aria-label={v.addStep}>
-          <Plus size={18} aria-hidden />
-        </button>
-      </form>
+      <div className={s.block}>
+        <StepsEditor
+          steps={steps}
+          onAdd={(title) => addStep(task.id, title)}
+          onEdit={(id, patch) => updateStep(id, patch)}
+          onRemove={(id) => deleteStep(id)}
+          onReorder={(ids) => reorderSteps(task.id, ids)}
+          onToggle={async (id) => report(await toggleStep(id))}
+        />
+      </div>
 
       <span className={ui.label}>Move to</span>
-      <div className={ui.chips}>
-        {BOX_DISPLAY_ORDER.map((q) => (
-          <button
-            key={q}
-            type="button"
-            className={q === task.quadrant ? `${ui.chip} ${ui.chipOn}` : ui.chip}
-            onClick={() => guard(() => moveTask(task.id, q))}
-          >
-            {v.boxes[q - 1]}
-          </button>
-        ))}
-      </div>
+      <BoxPicker label="Move to" size="sheet" value={task.quadrant} onChange={(q) => q !== task.quadrant && guard(() => moveTask(task.id, q))} />
       {message && <p className={ui.error}>{message}</p>}
 
       <div className={s.sheetActions}>

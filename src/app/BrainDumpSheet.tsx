@@ -37,7 +37,7 @@ export function BrainDumpSheet({ open, onClose }: { open: boolean; onClose: () =
         </button>
       </form>
       {notes.length > 0 && <span className={ui.label}>Sort · {notes.length} unsorted</span>}
-      <ul className={s.steps}>
+      <ul className={s.notes}>
         {notes.map((n) => (
           <li key={n.id} className={ui.listRow}>
             <span className={s.noteText}>{n.text}</span>

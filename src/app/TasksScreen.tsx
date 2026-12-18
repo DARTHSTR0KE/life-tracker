@@ -1,42 +1,57 @@
-import { useMemo, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Plus } from 'lucide-react';
-import { ScreenHeader } from '../components/ScreenHeader';
+import { useState } from 'react';
+import { Link, useMatch, useNavigate, useSearchParams } from 'react-router-dom';
+import { ChevronRight, ListTodo, Plus } from 'lucide-react';
+import { BoxPicker } from '../components/BoxPicker';
+import { ScreenHeader, SectionTitle } from '../components/ScreenHeader';
 import { Segmented } from '../components/Segmented';
 import ui from '../components/ui.module.css';
 import { useAllSteps, useNotes, useTasks, useTodayKey } from '../data/hooks';
-import type { Task } from '../data/db';
+import type { Task, TaskStep } from '../data/db';
 import { RULES, type Quadrant } from '../rules/config';
-import { BOX_DISPLAY_ORDER, sortBoxTasks } from '../rules/tasks';
-import { useVocab } from '../theme/themeStore';
+import { firstOpenStep, orderedSteps } from '../rules/steps';
+import { sortBoxTasks } from '../rules/tasks';
+import { useThemeStore, useVocab } from '../theme/themeStore';
+import { fill } from '../theme/vocabulary';
 import { BrainDumpSheet } from './BrainDumpSheet';
+import { NewTaskSheet } from './NewTaskScreen';
 import { dueLabel, estimateLabel } from './taskLabels';
 import { TaskSheet } from './TaskSheet';
 import s from './tasks.module.css';
 
 type ListFilter = 'work' | 'personal' | 'all';
 const FILTER_KEY = 'lt-task-filter';
-const HINTS = ['Important · urgent', 'Important · not urgent', 'Urgent · not important', 'Not urgent · not important'];
-const BOX_REWARD = (q: Quadrant) => RULES.tasks.byQuadrant[q].pts;
+const BOX_KEY = 'lt-task-box';
 
-function readFilter(): ListFilter {
+function readStored<T extends string>(key: string, allowed: readonly T[], fallback: T): T {
   try {
-    const f = localStorage.getItem(FILTER_KEY);
-    return f === 'personal' || f === 'all' ? f : 'work';
+    const v = localStorage.getItem(key) as T | null;
+    return v && allowed.includes(v) ? v : fallback;
   } catch {
-    return 'work';
+    return fallback;
   }
 }
 
+function store(key: string, value: string) {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    /* ignore */
+  }
+}
+
+/** Jobs board / Desk: a compact 2×2 picker, and the chosen box's list fills the screen (rule 6). */
 export function TasksScreen() {
   const v = useVocab();
+  const theme = useThemeStore((st) => st.theme);
   const tasks = useTasks();
   const steps = useAllSteps();
   const notes = useNotes();
   const today = useTodayKey();
   const navigate = useNavigate();
+  const newOpen = !!useMatch('/tasks/new');
   const [params, setParams] = useSearchParams();
-  const [filter, setFilter] = useState<ListFilter>(readFilter);
+  const [filter, setFilter] = useState<ListFilter>(() => readStored(FILTER_KEY, ['work', 'personal', 'all'], 'work'));
+  const [box, setBox] = useState<Quadrant>(() => Number(readStored(BOX_KEY, ['1', '2', '3', '4'], '1')) as Quadrant);
   const [openId, setOpenId] = useState<string | null>(null);
   const [showParked, setShowParked] = useState(false);
   const dumpOpen = params.get('capture') === '1';
@@ -44,37 +59,25 @@ export function TasksScreen() {
   const visible = tasks.filter((t) => filter === 'all' || t.list === filter);
   const open = visible.filter((t) => t.status === 'open');
   const parked = visible.filter((t) => t.status === 'parked');
-  const stepInfo = useMemo(() => {
-    const map = new Map<string, { done: number; total: number }>();
-    for (const st of steps) {
-      const m = map.get(st.task_id) ?? { done: 0, total: 0 };
-      m.total += 1;
-      if (st.done) m.done += 1;
-      map.set(st.task_id, m);
-    }
-    return map;
-  }, [steps]);
+  const counts = { 1: 0, 2: 0, 3: 0, 4: 0 } as Record<Quadrant, number>;
+  for (const t of open) counts[t.quadrant] += 1;
+  const inBox = sortBoxTasks(open.filter((t) => t.quadrant === box).map((t) => ({ ...t, completed_day: null })));
+  const room = filter === 'all' ? 0 : Math.max(0, RULES.tasks.capPerBox - inBox.length);
+  const reward = RULES.tasks.byQuadrant[box].pts;
 
   const setF = (f: ListFilter) => {
     setFilter(f);
-    try {
-      localStorage.setItem(FILTER_KEY, f);
-    } catch {
-      /* ignore */
-    }
+    store(FILTER_KEY, f);
   };
-
-  const meta = (t: Task) => {
-    const st = stepInfo.get(t.id);
-    return [dueLabel(t.due_date, today), estimateLabel(t.estimate_min), st && st.total ? `step ${Math.min(st.done + 1, st.total)} of ${st.total}` : '']
-      .filter(Boolean)
-      .join(' · ');
+  const pick = (q: Quadrant) => {
+    setBox(q);
+    store(BOX_KEY, String(q));
   };
 
   return (
     <>
-      <ScreenHeader eyebrow={`${open.length} open`} title={v.titles.tasks} />
-      <div className={s.filter}>
+      <ScreenHeader title={v.titles.tasks} meta={`${open.length} open`} />
+      <div className={ui.pad}>
         <Segmented
           label="List"
           value={filter}
@@ -86,50 +89,43 @@ export function TasksScreen() {
           ]}
         />
       </div>
-      <div className={s.axis} aria-hidden>
-        <span>← Not urgent</span>
-        <span>Urgent →</span>
+
+      <div className={s.picker}>
+        <BoxPicker label="Boxes" value={box} onChange={pick} counts={counts} />
+        <p className={s.caption}>{v.boxCaption}</p>
       </div>
-      <div className={s.board}>
-        {BOX_DISPLAY_ORDER.map((q) => {
-          const inBox = sortBoxTasks(open.filter((t) => t.quadrant === q));
-          const cap = filter === 'all' ? '' : ` · max ${RULES.tasks.capPerBox}`;
-          return (
-            <section key={q} className={`${s.quad} ${s[`q${q}`]}`} aria-label={v.boxes[q - 1]}>
-              <h2 className={s.quadName}>{v.boxes[q - 1]}</h2>
-              <p className={s.quadHint}>{HINTS[q - 1]}</p>
-              <ul className={s.quadList}>
-                {inBox.map((t) => (
-                  <li key={t.id}>
-                    <button type="button" className={s.taskBtn} onClick={() => setOpenId(t.id)}>
-                      <span className={s.taskTitle}>{t.title}</span>
-                      <span className={s.taskMeta}>{meta(t)}</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-              <p className={s.quadFoot}>
-                {inBox.length} open{cap} · +{BOX_REWARD(q)} each
-              </p>
-            </section>
-          );
-        })}
-      </div>
+
+      <section className={s.boxList} aria-label={v.boxes[box - 1]}>
+        <SectionTitle
+          title={v.boxes[box - 1]}
+          color={`var(--q${box}-title, var(--q${box}))`}
+          note={filter === 'all' ? `${inBox.length} open` : `${inBox.length} of ${RULES.tasks.capPerBox} · +${reward} ${v.points} each`}
+        />
+        <ul className={s.rows}>
+          {inBox.map((t) => (
+            <TaskRow key={t.id} task={t} steps={steps} today={today} theme={theme} onOpen={() => setOpenId(t.id)} />
+          ))}
+        </ul>
+        {room > 0 && (
+          <div className={s.room}>
+            {Array.from({ length: room }, (_, i) => (
+              <span key={i} className={s.slot} aria-hidden />
+            ))}
+            <span className={s.roomText}>{fill(v.roomFor, { n: room })}</span>
+          </div>
+        )}
+        {inBox.length === 0 && filter === 'all' && <p className={s.roomText}>Nothing here.</p>}
+      </section>
 
       {parked.length > 0 && (
         <div className={s.parked}>
-          <button type="button" className={`${ui.btn} ${ui.ghost}`} onClick={() => setShowParked(!showParked)} aria-expanded={showParked}>
+          <button type="button" className={s.parkedToggle} onClick={() => setShowParked(!showParked)} aria-expanded={showParked}>
             {v.parked} · {parked.length}
           </button>
           {showParked && (
-            <ul className={s.quadList}>
+            <ul className={s.rows}>
               {parked.map((t) => (
-                <li key={t.id}>
-                  <button type="button" className={s.taskBtn} onClick={() => setOpenId(t.id)}>
-                    <span className={s.taskTitle}>{t.title}</span>
-                    <span className={s.taskMeta}>{v.boxes[t.quadrant - 1]}</span>
-                  </button>
-                </li>
+                <TaskRow key={t.id} task={t} steps={steps} today={today} theme={theme} onOpen={() => setOpenId(t.id)} parked />
               ))}
             </ul>
           )}
@@ -139,18 +135,72 @@ export function TasksScreen() {
       {/* Brain dump bar and + share one row pinned above the nav, so the + never covers the bar. */}
       <div className={s.actionRow}>
         <button type="button" className={s.dumpBar} onClick={() => setParams({ capture: '1' })}>
-          <span>
-            {v.brainDump} · {notes.length} unsorted {notes.length === 1 ? 'note' : 'notes'}
-          </span>
-          <span className={s.dumpSort}>{notes.length ? 'Sort' : 'Add'}</span>
+          <span className={s.dumpName}>{v.brainDump}</span>
+          <span className={s.dumpCount}>{notes.length ? `${notes.length} waiting to sort` : 'Get it out of your head'}</span>
         </button>
         <Link to={`/tasks/new${filter === 'personal' ? '?list=personal' : ''}`} className={s.fab} aria-label={v.newTask}>
-          <Plus size={28} strokeWidth={2} aria-hidden />
+          <Plus size={26} strokeWidth={2.6} aria-hidden />
         </Link>
       </div>
 
       <TaskSheet taskId={openId} onClose={() => setOpenId(null)} />
       <BrainDumpSheet open={dumpOpen} onClose={() => (params.get('capture') ? navigate('/tasks', { replace: true }) : undefined)} />
+      {newOpen && <NewTaskSheet onDone={(q) => q && pick(q)} />}
     </>
+  );
+}
+
+function TaskRow({
+  task,
+  steps,
+  today,
+  theme,
+  onOpen,
+  parked = false,
+}: {
+  task: Task;
+  steps: readonly TaskStep[];
+  today: string;
+  theme: string;
+  onOpen: () => void;
+  parked?: boolean;
+}) {
+  const v = useVocab();
+  const own = orderedSteps(steps, task.id);
+  const next = firstOpenStep(own);
+  const doneCount = own.filter((x) => x.done).length;
+  const word = v.stepWord.charAt(0).toUpperCase() + v.stepWord.slice(1);
+  const sub = parked
+    ? v.boxes[task.quadrant - 1]
+    : [next ? `${doneCount === 0 ? `First ${v.stepWord}` : `Next ${v.stepWord}`}: ${next.title}` : own.length ? `All ${v.stepWord}s done` : '', dueLabel(task.due_date, today)]
+        .filter(Boolean)
+        .join(' · ');
+  return (
+    <li>
+      <button type="button" className={s.row} onClick={onOpen} aria-label={`${task.title}. ${sub}`}>
+        {theme === 'vice' ? (
+          <span className={`${s.avatar} ${s[`av${task.quadrant}`]}`} aria-hidden>
+            <ListTodo size={22} strokeWidth={2} />
+          </span>
+        ) : (
+          <span className={s.marker} style={{ background: `var(--q${task.quadrant})` }} aria-hidden />
+        )}
+        <span className={s.rowMain}>
+          <span className={s.rowLine}>
+            <span className={s.rowTitle}>{task.title}</span>
+            {task.estimate_min ? <span className={s.rowTime}>{estimateLabel(task.estimate_min).replace('~', '')}</span> : null}
+          </span>
+          {sub && <span className={s.rowSub}>{sub}</span>}
+          {theme === 'firstlight' && own.length > 0 && (
+            <span className={s.phases} aria-label={`${word}s: ${doneCount} of ${own.length} done`}>
+              {own.map((x) => (
+                <span key={x.id} className={x.done ? `${s.phase} ${s.phaseDone}` : s.phase} />
+              ))}
+            </span>
+          )}
+        </span>
+        {theme === 'firstlight' && <ChevronRight size={18} className={s.chev} aria-hidden />}
+      </button>
+    </li>
   );
 }

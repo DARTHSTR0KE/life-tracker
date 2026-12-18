@@ -7,10 +7,10 @@
 .option {
   min-height: 48px;
   padding: 8px 12px;
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-button);
-  color: var(--text-muted);
+  background: var(--pill-bg);
+  border: 1px solid var(--pill-border);
+  border-radius: var(--radius-pill);
+  color: var(--pill-ink);
   font-family: var(--font-ui);
   font-weight: 600;
   letter-spacing: var(--label-tracking);
@@ -18,17 +18,16 @@
 }
 
 .selected {
-  border-color: var(--accent);
-  color: var(--text);
-}
-
-:global([data-theme='vice']) .selected {
-  background: var(--accent);
-  color: var(--ink);
+  background: var(--pill-on-bg);
+  border-color: var(--pill-on-bg);
+  color: var(--pill-on-ink);
 }
 
 :global([data-theme='firstlight']) .option {
   text-transform: uppercase;
+}
+
+:global([data-theme='firstlight']) .option:not(.selected) {
   background: transparent;
 }
 
@@ -37,19 +36,15 @@
   height: 44px;
   display: grid;
   place-items: center;
-  border-radius: var(--radius-button);
-  border: 1px solid currentColor;
+  border: none;
+  border-radius: 50%;
   background: transparent;
+  color: var(--hero-ink);
+  opacity: 0.75;
   cursor: pointer;
 }
 
-:global([data-theme='vice']) .iconButton {
-  background: rgba(29, 0, 46, 0.12);
-  border-color: rgba(29, 0, 46, 0.35);
-  color: var(--ink);
-}
-
 :global([data-theme='firstlight']) .iconButton {
+  border-radius: 0;
   color: var(--accent);
-  border-color: var(--border);
 }
