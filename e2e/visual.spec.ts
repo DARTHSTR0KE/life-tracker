@@ -33,7 +33,9 @@ for (const theme of ['vice', 'firstlight'] as const) {
     }
 
     // Desktop floating panel (Phase 3), as the Windows app's panel window shows it.
+    // The panel fills its window, so use the window's fixed size (PANEL_SIZE.expanded).
     test('panel', async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 520 });
       await page.goto('/panel.html');
       await page.getByRole('main', { name: 'Floating panel' }).waitFor();
       await page.getByText('Step 1 of 3').or(page.getByText('Phase 1 of 3')).waitFor();
