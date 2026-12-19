@@ -1,6 +1,7 @@
 /*
- * Desktop floating panel (Phone in hand): a phone-sized notification stack, 320 px wide.
- * The Tauri window is a little larger and transparent, so the panel's shadow has room.
+ * Desktop floating panel (Phone in hand): a phone-sized notification stack.
+ * Two fixed sizes (PANEL_SIZE in rules/panel.ts): expanded 320×520, pill 320×56. In the Windows
+ * app the window is exactly that size and the panel fills it; it never resizes to its content.
  * Vice Nights: rounded, sunset only on the NOW card and Done. First Light: square, 1 px rules, gold.
  */
 
@@ -12,26 +13,44 @@
 }
 
 .stage {
-  min-height: 100vh;
   display: flex;
   justify-content: center;
   align-items: flex-start;
-  padding: 8px;
   box-sizing: border-box;
+}
+
+/* Windows app: the window is the panel. */
+:global(html[data-window='panel']) .stage {
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+}
+
+:global(html[data-window='panel']) .panel,
+:global(html[data-window='panel']) .pill {
+  width: 100%;
+  box-shadow: none;
+}
+
+:global(html[data-window='panel']) .panel {
+  height: 100%;
 }
 
 /* In a normal browser tab (#/panel) show it on the app background. */
 :global(html:not([data-window='panel'])) .stage {
+  min-height: 100vh;
   background: var(--bg);
   padding-top: 24px;
 }
 
 .panel {
   width: 320px;
+  height: 520px;
   box-sizing: border-box;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
   padding: 12px 16px 16px;
   background: var(--bg-solid);
   color: var(--text);
@@ -48,6 +67,7 @@
 }
 
 .head {
+  flex: none;
   display: flex;
   align-items: center;
   gap: 2px;
@@ -58,6 +78,10 @@
 
 .headLabel {
   flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-family: var(--font-ui);
   font-size: 10px;
   font-weight: 700;
@@ -83,8 +107,23 @@
   color: var(--text);
 }
 
+/* The middle scrolls if a long title or the break buttons don't fit; head, brain dump and the
+   work-day bar stay put. */
+.scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  scrollbar-width: thin;
+}
+
 /* Character + line. Vice: cream speech bubble. First Light: quote with a gold left rule. */
 .message {
+  flex: none;
+  min-width: 0;
   display: flex;
   gap: 12px;
   align-items: flex-end;
@@ -117,6 +156,9 @@
 
 .bubble {
   margin: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
   padding: 10px 12px;
   background: var(--notif-bg);
   color: var(--notif-ink);
@@ -157,6 +199,7 @@
 
 /* NOW: the panel's hero. */
 .now {
+  flex: none;
   display: flex;
   gap: 12px;
   align-items: center;
@@ -277,13 +320,8 @@
   font-weight: 500;
 }
 
-.empty {
-  margin: 0;
-  color: var(--text-muted);
-  font-size: 14px;
-}
-
 .actions {
+  flex: none;
   display: grid;
   gap: 8px;
 }
@@ -332,6 +370,7 @@
 }
 
 .upNext {
+  flex: none;
   display: flex;
   flex-direction: column;
 }
@@ -384,6 +423,7 @@
 }
 
 .capture {
+  flex: none;
   display: flex;
   align-items: center;
   background: var(--field-bg);
@@ -425,6 +465,7 @@
 }
 
 .work {
+  flex: none;
   display: flex;
   flex-direction: column;
   gap: 6px;

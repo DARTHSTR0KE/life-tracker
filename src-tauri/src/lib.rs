@@ -25,6 +25,8 @@ const AUTOSTART_ARG: &str = "--autostart";
 const PAUSE_NUDGES_MIN: u64 = 60;
 /// Window state the app remembers between runs (never "visible": the panel decides that itself).
 const STATE_FLAGS: StateFlags = StateFlags::POSITION.union(StateFlags::SIZE).union(StateFlags::MAXIMIZED);
+/// The panel's expanded size (logical px). The pill is 320×56. Same as PANEL_SIZE in src/rules/panel.ts.
+const PANEL_EXPANDED: (f64, f64) = (320.0, 520.0);
 
 #[derive(Default)]
 struct PanelState {
@@ -75,7 +77,7 @@ fn place_panel_first_time(app: &AppHandle) {
     if let (Some(p), Ok(Some(monitor))) = (panel(app), app.primary_monitor()) {
         let scale = monitor.scale_factor();
         let size = monitor.size().to_logical::<f64>(scale);
-        let _ = p.set_position(LogicalPosition::new((size.width - 336.0 - 24.0).max(0.0), 72.0));
+        let _ = p.set_position(LogicalPosition::new((size.width - PANEL_EXPANDED.0 - 24.0).max(0.0), 72.0));
     }
 }
 
@@ -84,12 +86,24 @@ fn show_panel(app: AppHandle) {
     show_panel_window(&app);
 }
 
-/// The panel fits its window to what it shows (expanded ≈ 320×520, pill ≈ 320×56, plus shadow room).
+/// The panel has two fixed sizes, set once per mode change: expanded 320×520, pill 320×56.
 #[tauri::command]
 fn panel_resize(app: AppHandle, width: f64, height: f64) -> Result<(), String> {
     let p = panel(&app).ok_or("no panel window")?;
-    p.set_size(LogicalSize::new(width.clamp(200.0, 480.0), height.clamp(56.0, 960.0)))
-        .map_err(|e| e.to_string())
+    set_panel_size(&p, width, height)
+}
+
+fn set_panel_size(p: &WebviewWindow, width: f64, height: f64) -> Result<(), String> {
+    let size = LogicalSize::new(width.clamp(200.0, 480.0), height.clamp(56.0, 960.0));
+    // Skip a no-op resize, so a repeated request never makes Windows redraw.
+    let scale = p.scale_factor().map_err(|e| e.to_string())?;
+    if let Ok(current) = p.inner_size() {
+        let current = current.to_logical::<f64>(scale);
+        if (current.width - size.width).abs() < 0.5 && (current.height - size.height).abs() < 0.5 {
+            return Ok(());
+        }
+    }
+    p.set_size(size).map_err(|e| e.to_string())
 }
 
 /// × on the panel: hide it, then bring it back as a pill after `minutes` (unless shown before that).
@@ -169,6 +183,11 @@ pub fn run() {
             tauri_plugin_global_shortcut::Builder::new()
                 .with_handler(|app, shortcut, event| {
                     if event.state() == ShortcutState::Pressed && shortcut == &capture_shortcut() {
+                        // Grow to expanded before showing, so there is no in-between size; the web
+                        // side then draws the expanded view and focuses brain dump.
+                        if let Some(p) = panel(app) {
+                            let _ = set_panel_size(&p, PANEL_EXPANDED.0, PANEL_EXPANDED.1);
+                        }
                         show_panel_window(app);
                         if let Some(p) = panel(app) {
                             let _ = p.set_focus();
@@ -188,6 +207,11 @@ pub fn run() {
             }
             build_tray(&handle)?;
             place_panel_first_time(&handle);
+            // Only the position is remembered for the panel; the size is always a fixed one
+            // (the web side shrinks it to the pill once on load if that was the last mode).
+            if let Some(p) = panel(&handle) {
+                let _ = set_panel_size(&p, PANEL_EXPANDED.0, PANEL_EXPANDED.1);
+            }
             show_panel_window(&handle);
             // Started with Windows: only the panel. Started by hand: the app too.
             if !std::env::args().any(|a| a == AUTOSTART_ARG) {

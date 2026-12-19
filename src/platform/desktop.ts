@@ -39,9 +39,12 @@ export function onDesktopEvent<T = unknown>(name: DesktopEvent, cb: (payload: T)
   };
 }
 
-/** Fit the panel window to what it shows: expanded (≈320×520) or the pill (≈320×56), plus shadow room. */
-export async function fitPanelWindow(width: number, height: number): Promise<void> {
-  if (isTauri()) await invoke('panel_resize', { width: Math.ceil(width), height: Math.ceil(height) });
+/**
+ * Set the panel window to one of its fixed sizes (PANEL_SIZE in rules/panel.ts). Called once per
+ * mode change, never from a size observer: following the content made Windows loop.
+ */
+export async function setPanelWindowSize(size: { width: number; height: number }): Promise<void> {
+  if (isTauri()) await invoke('panel_resize', { width: size.width, height: size.height });
 }
 
 /** × on the panel: hide it; the pill comes back after `minutes` (Rust timer, survives a sleeping webview). */

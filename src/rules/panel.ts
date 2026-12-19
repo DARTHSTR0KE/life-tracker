@@ -192,3 +192,34 @@ export function panelPlan<T extends TaskLike & { title: string }, S extends Step
   const rest = now?.kind === 'task' ? ordered.slice(1) : ordered;
   return { now, upNext: rest.slice(0, count), list };
 }
+
+/** The panel window's two fixed sizes (logical px). The window never follows its content. */
+export const PANEL_SIZE = {
+  expanded: { width: 320, height: 520 },
+  pill: { width: 320, height: 56 },
+} as const;
+
+export type PanelMode = keyof typeof PANEL_SIZE;
+
+export type PanelStep =
+  | { kind: 'resize'; width: number; height: number }
+  | { kind: 'mode'; mode: PanelMode }
+  | { kind: 'focusCapture' };
+
+/**
+ * What to do, in order, to move the panel from one mode to another. At most one resize per
+ * change, and never an in-between size: growing resizes the window first and then draws the
+ * bigger view; shrinking draws the pill first and then shrinks the window. `capture` (Ctrl+Shift+
+ * Space) always ends expanded with the brain dump focused.
+ */
+export function panelTransition(from: PanelMode, to: PanelMode, opts: { capture?: boolean } = {}): PanelStep[] {
+  const target: PanelMode = opts.capture ? 'expanded' : to;
+  const steps: PanelStep[] = [];
+  if (from !== target) {
+    const resize: PanelStep = { kind: 'resize', ...PANEL_SIZE[target] };
+    const mode: PanelStep = { kind: 'mode', mode: target };
+    steps.push(...(target === 'expanded' ? [resize, mode] : [mode, resize]));
+  }
+  if (opts.capture) steps.push({ kind: 'focusCapture' });
+  return steps;
+}

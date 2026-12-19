@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { Check, ChevronUp, Minus, Plus, X } from 'lucide-react';
 import { PixelCharacter } from '../../components/PixelCharacter';
 import { breakLines, linesFor, pickLine } from '../../content/messages';
@@ -12,8 +13,8 @@ import { addNote, completeTask, extendFocus, finishFocus, startFocus, toggleStep
 import { useLiveQuery } from 'dexie-react-hooks';
 import { RULES } from '../../rules/config';
 import { habitCompletion, type HabitId } from '../../rules/habits';
-import { breakStatus, continuousFocusMin, focusRunStart, formatDuration, panelPlan, workDay } from '../../rules/panel';
-import { fitPanelWindow, hidePanelFor, onDesktopEvent, openInMain, openStepsEditor, type PanelMode } from '../../platform/desktop';
+import { breakStatus, continuousFocusMin, focusRunStart, formatDuration, PANEL_SIZE, panelPlan, panelTransition, workDay } from '../../rules/panel';
+import { hidePanelFor, onDesktopEvent, openInMain, openStepsEditor, setPanelWindowSize, type PanelMode } from '../../platform/desktop';
 import { pauseNudges } from '../../platform/nudgeLog';
 import { useThemeStore, useVocab } from '../../theme/themeStore';
 import { fill } from '../../theme/vocabulary';
@@ -24,8 +25,6 @@ import s from './panel.module.css';
 
 const MODE_KEY = 'lt-panel-mode';
 const CAPTURE_FLASH_MS = 2000;
-/** Transparent room around the panel for its shadow (matches .stage padding). */
-const STAGE_PAD = 8;
 
 function readMode(): PanelMode {
   try {
@@ -76,34 +75,34 @@ export function PanelScreen() {
 
   useEffect(() => void ensureSeeded(), []);
 
-  const changeMode = useCallback((m: PanelMode) => {
-    setMode(m);
-    try {
-      localStorage.setItem(MODE_KEY, m);
-    } catch {
-      /* fine */
-    }
+  // The window has two fixed sizes and changes size at most once per mode change (see
+  // panelTransition). Changes run one after another, so a quick double press can't interleave.
+  const modeRef = useRef(mode);
+  const queue = useRef<Promise<void>>(Promise.resolve());
+  const changeMode = useCallback((to: PanelMode, opts: { capture?: boolean } = {}) => {
+    queue.current = queue.current.then(async () => {
+      for (const step of panelTransition(modeRef.current, to, opts)) {
+        if (step.kind === 'resize') await setPanelWindowSize(step).catch(() => {});
+        else if (step.kind === 'mode') {
+          modeRef.current = step.mode;
+          flushSync(() => setMode(step.mode));
+          try {
+            localStorage.setItem(MODE_KEY, step.mode);
+          } catch {
+            /* fine */
+          }
+        } else inputRef.current?.focus();
+      }
+    });
   }, []);
 
-  // The window follows the panel's size (expanded, pill, longer or shorter lists).
-  const stageRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const el = stageRef.current?.firstElementChild as HTMLElement | null;
-    if (!el || typeof ResizeObserver === 'undefined') return;
-    const fit = () => void fitPanelWindow(el.offsetWidth + STAGE_PAD * 2, el.offsetHeight + STAGE_PAD * 2);
-    const ro = new ResizeObserver(fit);
-    ro.observe(el);
-    fit();
-    return () => ro.disconnect();
-  }, [mode]);
+  // Once on load: the window matches the remembered mode.
+  useEffect(() => void setPanelWindowSize(PANEL_SIZE[modeRef.current]).catch(() => {}), []);
 
   // Events from the Windows app: shortcut, the pill coming back after ×, tray "Pause nudges 1 h".
   useEffect(() => {
     const offs = [
-      onDesktopEvent('panel:capture', () => {
-        changeMode('expanded');
-        setTimeout(() => inputRef.current?.focus(), 60);
-      }),
+      onDesktopEvent('panel:capture', () => changeMode('expanded', { capture: true })),
       onDesktopEvent('panel:pill', () => changeMode('pill')),
       onDesktopEvent<number>('nudges:pause', (min) => pauseNudges(min || RULES.panel.pauseNudgesMin, new Date())),
     ];
@@ -214,7 +213,7 @@ export function PanelScreen() {
 
   if (mode === 'pill') {
     return (
-      <div className={s.stage} ref={stageRef}>
+      <div className={s.stage}>
         <div className={s.pill} data-tauri-drag-region onDoubleClick={() => changeMode('expanded')}>
           <span className={s.pillAvatar} aria-hidden data-tauri-drag-region>
             <PixelCharacter character={character} scale={2} />
@@ -239,7 +238,7 @@ export function PanelScreen() {
   }
 
   return (
-    <div className={s.stage} ref={stageRef}>
+    <div className={s.stage}>
       <main className={s.panel} aria-label="Floating panel">
         <header className={s.head} data-tauri-drag-region onDoubleClick={() => changeMode('pill')}>
           <span className={s.headLabel} data-tauri-drag-region>
@@ -253,98 +252,98 @@ export function PanelScreen() {
           </button>
         </header>
 
-        <section className={s.message} aria-label={`${v.characterName}: ${line}`}>
-          <span className={s.character}>
-            <PixelCharacter character={character} scale={3} />
-          </span>
-          <div className={s.bubbleWrap}>
-            <p className={s.bubble}>{line}</p>
-            {showBreak && (
-              <div className={s.breakActions}>
-                <button
-                  type="button"
-                  className={s.smallBtn}
-                  onClick={async () => {
-                    if (focus) await finishFocus(focus.id, true);
-                    setBreakDismissedAt(now.getTime());
-                  }}
-                >
-                  {v.panel.takeBreak}
-                </button>
-                <button type="button" className={s.smallBtn} onClick={() => setBreakDismissedAt(now.getTime())}>
-                  {v.panel.keepGoing}
-                </button>
-              </div>
-            )}
-          </div>
-        </section>
-
-        {item ? (
-          <section className={s.now} aria-label="Now">
-            <button
-              type="button"
-              className={s.ring}
-              onClick={onRing}
-              disabled={!!focusOnNow}
-              aria-label={focusOnNow ? `${timerText} left` : `${v.panel.startTimer}, ${settings.focusMin} min`}
-              title={focusOnNow ? undefined : `${v.panel.startTimer} · ${settings.focusMin} min`}
-            >
-              <svg viewBox="0 0 64 64" width="64" height="64" aria-hidden focusable="false">
-                <circle className={s.ringTrack} cx="32" cy="32" r="27" />
-                {ringValue > 0 && (
-                  <circle
-                    className={s.ringBar}
-                    cx="32"
-                    cy="32"
-                    r="27"
-                    strokeDasharray={`${ringValue * 169.6} 169.6`}
-                    transform="rotate(-90 32 32)"
-                  />
-                )}
-              </svg>
-              <span className={s.ringText} role={focusOnNow ? 'timer' : undefined}>
-                {timerText}
-              </span>
-            </button>
-            <div className={s.nowText}>
-              <span className={s.nowLabel}>{fill(v.panel.nowLabel, { box: boxName })}</span>
-              <span className={s.nowTitle}>{nowTitle}</span>
-              {sub && <span className={s.nowSub}>{sub}</span>}
+        <div className={s.scroll}>
+          <section className={s.message} aria-label={`${v.characterName}: ${line}`}>
+            <span className={s.character}>
+              <PixelCharacter character={character} scale={3} />
+            </span>
+            <div className={s.bubbleWrap}>
+              <p className={s.bubble}>{line}</p>
+              {showBreak && (
+                <div className={s.breakActions}>
+                  <button
+                    type="button"
+                    className={s.smallBtn}
+                    onClick={async () => {
+                      if (focus) await finishFocus(focus.id, true);
+                      setBreakDismissedAt(now.getTime());
+                    }}
+                  >
+                    {v.panel.takeBreak}
+                  </button>
+                  <button type="button" className={s.smallBtn} onClick={() => setBreakDismissedAt(now.getTime())}>
+                    {v.panel.keepGoing}
+                  </button>
+                </div>
+              )}
             </div>
           </section>
-        ) : (
-          <p className={s.empty}>{v.panel.clear}</p>
-        )}
 
-        {item && (
-          <div className={s.actions} style={{ gridTemplateColumns: nowTask ? '1fr 1fr 1fr' : '1fr 1fr' }}>
-            <button type="button" className={s.doneBtn} onClick={onDone}>
-              {doneLabel}
-            </button>
-            <button type="button" className={s.btn} onClick={onPlus10}>
-              {v.panel.plus10}
-            </button>
-            {nowTask && (
-              <button type="button" className={s.btn} onClick={() => void openStepsEditor(nowTask.id)}>
-                {v.breakItUp}
+          {item && (
+            <section className={s.now} aria-label="Now">
+              <button
+                type="button"
+                className={s.ring}
+                onClick={onRing}
+                disabled={!!focusOnNow}
+                aria-label={focusOnNow ? `${timerText} left` : `${v.panel.startTimer}, ${settings.focusMin} min`}
+                title={focusOnNow ? undefined : `${v.panel.startTimer} · ${settings.focusMin} min`}
+              >
+                <svg viewBox="0 0 64 64" width="64" height="64" aria-hidden focusable="false">
+                  <circle className={s.ringTrack} cx="32" cy="32" r="27" />
+                  {ringValue > 0 && (
+                    <circle
+                      className={s.ringBar}
+                      cx="32"
+                      cy="32"
+                      r="27"
+                      strokeDasharray={`${ringValue * 169.6} 169.6`}
+                      transform="rotate(-90 32 32)"
+                    />
+                  )}
+                </svg>
+                <span className={s.ringText} role={focusOnNow ? 'timer' : undefined}>
+                  {timerText}
+                </span>
               </button>
-            )}
-          </div>
-        )}
+              <div className={s.nowText}>
+                <span className={s.nowLabel}>{fill(v.panel.nowLabel, { box: boxName })}</span>
+                <span className={s.nowTitle}>{nowTitle}</span>
+                {sub && <span className={s.nowSub}>{sub}</span>}
+              </div>
+            </section>
+          )}
 
-        {plan.upNext.length > 0 && (
-          <section className={s.upNext} aria-label={v.panel.upNext}>
-            <h2 className={s.sectionLabel}>{fill(v.panel.upNextMore, { n: plan.upNext.length })}</h2>
-            <ul className={s.list}>
-              {plan.upNext.map((t) => (
-                <li key={t.id} className={s.row}>
-                  <span className={s.rowTitle}>{t.title}</span>
-                  {t.estimate_min ? <span className={s.rowValue}>~{t.estimate_min} min</span> : null}
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
+          {item && (
+            <div className={s.actions} style={{ gridTemplateColumns: nowTask ? '1fr 1fr 1fr' : '1fr 1fr' }}>
+              <button type="button" className={s.doneBtn} onClick={onDone}>
+                {doneLabel}
+              </button>
+              <button type="button" className={s.btn} onClick={onPlus10}>
+                {v.panel.plus10}
+              </button>
+              {nowTask && (
+                <button type="button" className={s.btn} onClick={() => void openStepsEditor(nowTask.id)}>
+                  {v.breakItUp}
+                </button>
+              )}
+            </div>
+          )}
+
+          {plan.upNext.length > 0 && (
+            <section className={s.upNext} aria-label={v.panel.upNext}>
+              <h2 className={s.sectionLabel}>{fill(v.panel.upNextMore, { n: plan.upNext.length })}</h2>
+              <ul className={s.list}>
+                {plan.upNext.map((t) => (
+                  <li key={t.id} className={s.row}>
+                    <span className={s.rowTitle}>{t.title}</span>
+                    {t.estimate_min ? <span className={s.rowValue}>~{t.estimate_min} min</span> : null}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </div>
 
         <form
           className={s.capture}

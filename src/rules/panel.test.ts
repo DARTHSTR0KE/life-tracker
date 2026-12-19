@@ -7,7 +7,9 @@ import {
   inClockWindow,
   isQuietHours,
   nudgeAllowed,
+  PANEL_SIZE,
   panelPlan,
+  panelTransition,
   parseHM,
   pillReturnAt,
   workDay,
@@ -189,5 +191,54 @@ describe('focus run start', () => {
         { started_at: at('10:28'), planned_min: 25, actual_min: null },
       ]),
     ).toBe(ist('10:00').getTime());
+  });
+});
+
+describe('panel mode change', () => {
+  const resizes = (steps: ReturnType<typeof panelTransition>) => steps.filter((s) => s.kind === 'resize');
+
+  it('has two fixed sizes', () => {
+    expect(PANEL_SIZE.expanded).toEqual({ width: 320, height: 520 });
+    expect(PANEL_SIZE.pill).toEqual({ width: 320, height: 56 });
+  });
+
+  it('Ctrl+Shift+Space from the pill: grow once to expanded, draw expanded, then focus brain dump', () => {
+    expect(panelTransition('pill', 'pill', { capture: true })).toEqual([
+      { kind: 'resize', width: 320, height: 520 },
+      { kind: 'mode', mode: 'expanded' },
+      { kind: 'focusCapture' },
+    ]);
+  });
+
+  it('Ctrl+Shift+Space while expanded only focuses brain dump (no resize)', () => {
+    expect(panelTransition('expanded', 'expanded', { capture: true })).toEqual([{ kind: 'focusCapture' }]);
+  });
+
+  it('shrinking draws the pill first, then shrinks the window once', () => {
+    expect(panelTransition('expanded', 'pill')).toEqual([
+      { kind: 'mode', mode: 'pill' },
+      { kind: 'resize', width: 320, height: 56 },
+    ]);
+  });
+
+  it('expanding resizes once, before drawing', () => {
+    const steps = panelTransition('pill', 'expanded');
+    expect(steps.map((s) => s.kind)).toEqual(['resize', 'mode']);
+  });
+
+  it('no change, no resize', () => {
+    expect(panelTransition('pill', 'pill')).toEqual([]);
+    expect(panelTransition('expanded', 'expanded')).toEqual([]);
+  });
+
+  it('never more than one resize, and only to a fixed size', () => {
+    const modes = ['expanded', 'pill'] as const;
+    for (const from of modes)
+      for (const to of modes)
+        for (const capture of [false, true]) {
+          const r = resizes(panelTransition(from, to, { capture }));
+          expect(r.length).toBeLessThanOrEqual(1);
+          r.forEach((s) => expect([PANEL_SIZE.expanded, PANEL_SIZE.pill]).toContainEqual({ width: s.width, height: s.height }));
+        }
   });
 });
