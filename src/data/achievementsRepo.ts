@@ -5,6 +5,7 @@ import { baseRefId, grantOnce, UNDO_SUFFIX } from '../rules/ledger';
 import { currentStreak, freezeSlots, fullDayRun, isComeback, type DayRecord } from '../rules/streak';
 import { appendLedger, getInventory, getSettings, newRow, now, today, touched } from './base';
 import { db, ME } from './db';
+import { ids } from './sync/ids';
 
 export async function closedDayRecords(): Promise<DayRecord[]> {
   const days = await db.habit_days.filter((d) => d.status !== 'open' && !d.deleted_at).toArray();
@@ -65,7 +66,7 @@ export async function checkAchievements(): Promise<{ unlocked: string[]; pts: nu
   const ts = now().toISOString();
   const existing = await db.ledger.where('kind').equals('achievement').toArray();
   const drafts = codes.map((c) => grantOnce(achievementAward(c, day), existing.filter((e) => baseRefId(e.ref_id) === c && e.day === day), ts));
-  await db.achievements.bulkAdd(codes.map((code) => ({ ...newRow(), code, unlocked_at: ts })));
+  await db.achievements.bulkAdd(codes.map((code) => ({ ...newRow(), id: ids.achievement(code), code, unlocked_at: ts })));
   const { pts } = await appendLedger(drafts);
   for (const c of codes) have.add(c);
   const inv = await getInventory();

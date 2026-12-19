@@ -4,14 +4,21 @@ import type { DayStatus } from '../rules/streak';
 import type { TaskList, TaskStatus } from '../rules/tasks';
 import type { LedgerEntry } from '../rules/types';
 import type { Settings } from './settings';
+import { ledgerKey } from '../rules/ledger';
+import { RULES } from '../rules/config';
+import { ids } from './sync/ids';
+import { installTracking, markRemote } from './sync/track';
+import { HABIT_FIELDS } from './sync/tables';
 
-/** Columns every synced table has (see docs/DATA-MODEL.md). user_id is null until sign-in (Phase 2). */
+/** Columns every synced table has (see docs/DATA-MODEL.md). user_id is null until the first sync. */
 export interface Row {
   id: string;
   user_id: string | null;
   created_at: string;
   updated_at: string;
   deleted_at: string | null;
+  /** Device only: 1 = changed here and not yet pushed (the outbox). Set by sync/track.ts. */
+  _dirty?: 0 | 1;
 }
 
 export interface Profile extends Row {
@@ -27,6 +34,8 @@ export interface HabitDay extends Row {
   plank_done: boolean;
   pages_read: number;
   status: DayStatus;
+  /** When each habit last changed (ISO), for the field-by-field merge between devices. */
+  field_at?: Partial<Record<'steps' | 'pushups_done' | 'plank_done' | 'pages_read', string>>;
 }
 
 export interface Task extends Row {
@@ -182,6 +191,64 @@ export class LifeDb extends Dexie {
             if (st.est_min === undefined) st.est_min = null;
           }),
       );
+    // v3 (Phase 2): the outbox flag on every synced table, and stable ids for rows that must be
+    // the same on every device (habit days, ledger rows, unlocks, reading logs, default rewards).
+    this.version(3)
+      .stores({
+        profiles: 'id, _dirty',
+        habit_days: 'id, &day, status, _dirty',
+        tasks: 'id, list, status, _dirty',
+        task_steps: 'id, task_id, _dirty',
+        brain_dump: 'id, _dirty',
+        focus_sessions: 'id, task_id, _dirty',
+        books: 'id, status, _dirty',
+        reading_logs: 'id, day, _dirty',
+        games: 'id, status, _dirty',
+        game_sessions: 'id, game_id, _dirty',
+        ledger: 'id, day, kind, &[kind+ref_type+ref_id+day], _dirty',
+        inventory: 'id, _dirty',
+        rewards: 'id, _dirty',
+        redemptions: 'id, _dirty',
+        achievements: 'id, &code, _dirty',
+      })
+      .upgrade(async (tx) => {
+        markRemote(tx);
+        const rekey = async <T extends Row>(name: string, idFor: (r: T) => string, fix: (r: T) => T = (r) => r) => {
+          const rows = (await tx.table(name).toArray()) as T[];
+          const pairs = rows.map((r) => [r, idFor(r)] as const);
+          const byId = new Map<string, T>();
+          for (const [r, id] of pairs) byId.set(id, { ...fix(r), id, _dirty: 1 });
+          await tx.table(name).clear();
+          await tx.table(name).bulkAdd([...byId.values()]);
+          return new Map(pairs.map(([r, id]) => [r.id, id]));
+        };
+        await rekey<HabitDay>('habit_days', (r) => ids.habitDay(r.day), (r) => ({
+          ...r,
+          field_at: r.field_at ?? Object.fromEntries(HABIT_FIELDS.filter((f) => r[f]).map((f) => [f, r.updated_at])),
+        }));
+        await rekey<LedgerRow>('ledger', (r) => ids.ledger(ledgerKey(r)));
+        await rekey<Achievement>('achievements', (r) => ids.achievement(r.code));
+        await rekey<ReadingLog>('reading_logs', (r) => ids.readingLog(r.day, r.book_id));
+        const defaults = new Set<string>(RULES.defaultRewards.map((r) => r.name));
+        const seen = new Set<string>();
+        const rewardIds = await rekey<Reward>('rewards', (r) => {
+          if (r.id === ids.reward(r.name) || !defaults.has(r.name) || seen.has(r.name)) return r.id;
+          seen.add(r.name);
+          return ids.reward(r.name);
+        });
+        await tx
+          .table('redemptions')
+          .toCollection()
+          .modify((r: Redemption) => {
+            r.reward_id = rewardIds.get(r.reward_id) ?? r.reward_id;
+          });
+        for (const name of ['profiles', 'tasks', 'task_steps', 'brain_dump', 'focus_sessions', 'books', 'games', 'game_sessions', 'inventory', 'redemptions']) {
+          await tx.table(name).toCollection().modify((r: Row) => {
+            r._dirty = 1;
+          });
+        }
+      });
+    installTracking(this);
   }
 }
 

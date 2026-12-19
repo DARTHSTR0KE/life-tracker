@@ -1,0 +1,187 @@
+import type { RealtimeChannel, SupabaseClient } from '@supabase/supabase-js';
+import { create } from 'zustand';
+import { useThemeStore } from '../../theme/themeStore';
+import type { ThemeId } from '../../theme/vocabulary';
+import { db } from '../db';
+import { SyncEngine } from './engine';
+import { getSupabase, SupabaseRemote } from './supabase';
+import { SYNCED_TABLES, type SyncedTable } from './tables';
+import { setLocalWriteListener } from './track';
+
+export type SyncStatus = 'off' | 'signed-out' | 'syncing' | 'synced' | 'offline' | 'error';
+
+interface SyncState {
+  status: SyncStatus;
+  email: string | null;
+  pending: number;
+  lastSyncedAt: string | null;
+  error: string | null;
+}
+
+export const useSync = create<SyncState>(() => ({
+  status: getSupabase() ? 'signed-out' : 'off',
+  email: null,
+  pending: 0,
+  lastSyncedAt: null,
+  error: null,
+}));
+
+const PUSH_DEBOUNCE_MS = 1500;
+const PULL_DEBOUNCE_MS = 300;
+const HEARTBEAT_MS = 60_000;
+
+let engine: SyncEngine | null = null;
+let channel: RealtimeChannel | null = null;
+let running: Promise<void> | null = null;
+let again = false;
+let pushTimer: ReturnType<typeof setTimeout> | undefined;
+let pullTimer: ReturnType<typeof setTimeout> | undefined;
+const pullTables = new Set<SyncedTable>();
+
+function online(): boolean {
+  return typeof navigator === 'undefined' || navigator.onLine !== false;
+}
+
+async function refreshPending(): Promise<void> {
+  if (engine) useSync.setState({ pending: await engine.pendingCount() });
+}
+
+/** One push + pull at a time; a request during a run queues one more run. */
+export function syncNow(tables?: readonly SyncedTable[]): Promise<void> {
+  if (!engine) return Promise.resolve();
+  if (running) {
+    again = true;
+    return running;
+  }
+  const e = engine;
+  running = (async () => {
+    if (!online()) {
+      useSync.setState({ status: 'offline' });
+      await refreshPending();
+      return;
+    }
+    useSync.setState({ status: 'syncing' });
+    try {
+      await e.push();
+      await e.pull(tables);
+      useSync.setState({ status: 'synced', lastSyncedAt: new Date().toISOString(), error: null });
+    } catch (err) {
+      useSync.setState({ status: online() ? 'error' : 'offline', error: err instanceof Error ? err.message : String(err) });
+    }
+    await refreshPending();
+  })().finally(() => {
+    running = null;
+    if (again && engine) {
+      again = false;
+      void syncNow();
+    }
+  });
+  return running;
+}
+
+function schedulePush(): void {
+  if (!engine) return;
+  void refreshPending();
+  clearTimeout(pushTimer);
+  pushTimer = setTimeout(() => void syncNow([]), PUSH_DEBOUNCE_MS);
+}
+
+function schedulePull(table: SyncedTable): void {
+  pullTables.add(table);
+  clearTimeout(pullTimer);
+  pullTimer = setTimeout(() => {
+    const tables = [...pullTables];
+    pullTables.clear();
+    void syncNow(tables);
+  }, PULL_DEBOUNCE_MS);
+}
+
+function subscribe(sb: SupabaseClient, userId: string): void {
+  channel = sb.channel(`lt-sync-${userId}`);
+  for (const table of SYNCED_TABLES) {
+    channel.on('postgres_changes', { event: '*', schema: 'public', table, filter: `user_id=eq.${userId}` }, () => schedulePull(table));
+  }
+  channel.subscribe((state) => {
+    // After a reconnect, catch up on anything Realtime missed.
+    if (state === 'SUBSCRIBED') void syncNow();
+  });
+}
+
+/** A theme switched on another device: apply it when that newer profile arrives. */
+function followSyncedTheme(table: SyncedTable, rows: Record<string, unknown>[]): void {
+  if (table !== 'profiles') return;
+  const theme = (rows[rows.length - 1]?.settings as { theme?: ThemeId } | undefined)?.theme;
+  const store = useThemeStore.getState();
+  if (theme && theme !== store.theme) store.setTheme(theme);
+}
+
+async function start(sb: SupabaseClient, userId: string, email: string | null): Promise<void> {
+  if (engine) return;
+  engine = new SyncEngine(db, new SupabaseRemote(sb), userId, followSyncedTheme);
+  useSync.setState({ email, status: 'syncing' });
+  setLocalWriteListener(schedulePush);
+  subscribe(sb, userId);
+  await syncNow();
+}
+
+async function stop(): Promise<void> {
+  setLocalWriteListener(() => {});
+  if (channel) await getSupabase()?.removeChannel(channel);
+  channel = null;
+  engine = null;
+  useSync.setState({ status: getSupabase() ? 'signed-out' : 'off', email: null, pending: 0, error: null });
+}
+
+let booted = false;
+
+/** Call once at app start: restores the session, keeps sync running while signed in. */
+export function bootSync(): void {
+  const sb = getSupabase();
+  if (!sb || booted) return;
+  booted = true;
+  sb.auth.onAuthStateChange((event, session) => {
+    // Supabase advises not to await other Supabase calls inside this callback.
+    setTimeout(() => {
+      if (session?.user) void start(sb, session.user.id, session.user.email ?? null);
+      else if (event === 'SIGNED_OUT') void stop();
+    }, 0);
+  });
+  window.addEventListener('online', () => void syncNow());
+  window.addEventListener('offline', () => useSync.setState({ status: 'offline' }));
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') void syncNow();
+  });
+  setInterval(() => void syncNow(), HEARTBEAT_MS);
+}
+
+export class AuthError extends Error {}
+
+/** Sign in with email and password (the user is created in the Supabase dashboard). */
+export async function signInWithPassword(email: string, password: string): Promise<void> {
+  const sb = getSupabase();
+  if (!sb) throw new AuthError('Sync is not set up in this build.');
+  const { error } = await sb.auth.signInWithPassword({ email: email.trim(), password });
+  if (error) throw new AuthError(error.message === 'Invalid login credentials' ? 'That email and password don’t match.' : error.message);
+}
+
+/** Fallback, step 1: email a one-time code (creates the account on first use). */
+export async function sendCode(email: string): Promise<void> {
+  const sb = getSupabase();
+  if (!sb) throw new AuthError('Sync is not set up in this build.');
+  const { error } = await sb.auth.signInWithOtp({ email: email.trim(), options: { shouldCreateUser: true } });
+  if (error) throw new AuthError(error.message);
+}
+
+/** Step 2: check the code. On success the auth listener starts sync. */
+export async function verifyCode(email: string, code: string): Promise<void> {
+  const sb = getSupabase();
+  if (!sb) throw new AuthError('Sync is not set up in this build.');
+  const { error } = await sb.auth.verifyOtp({ email: email.trim(), token: code.replace(/\s/g, ''), type: 'email' });
+  if (error) throw new AuthError(error.message);
+}
+
+/** Sign out. Data stays on this device; it just stops syncing. */
+export async function signOut(): Promise<void> {
+  await getSupabase()?.auth.signOut();
+  await stop();
+}

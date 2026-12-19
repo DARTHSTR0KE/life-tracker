@@ -56,7 +56,8 @@ export function useBoot(): void {
     };
   }, [report, showMoment]);
 
-  // Keep the saved settings in step with the theme (synced in Phase 2) and apply Reduce motion.
+  // Keep the saved settings in step with the theme and apply Reduce motion.
+  // (A theme switched on another device is applied by sync, see data/sync/syncStore.ts.)
   const theme = useThemeStore((s) => s.theme);
   const settings = useSettings();
   useEffect(() => {

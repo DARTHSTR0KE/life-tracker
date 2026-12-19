@@ -1,18 +1,27 @@
 # Data model and sync
 
 ## Approach
-- **Local-first.** The app reads and writes Dexie (IndexedDB) tables instantly. A sync engine pushes an outbox to Supabase and pulls remote changes (Realtime subscription + pull on app open/resume).
+- **Local-first.** The app reads and writes Dexie (IndexedDB) tables instantly. A sync engine (`src/data/sync/`) pushes an outbox to Supabase and pulls remote changes (Realtime subscription + pull on open, resume, back online and every minute).
 - **Single user**, but every table has `user_id` and Row Level Security so only the signed-in user can see their rows.
-- **Conflict rule:** last write wins by `updated_at` (client clock, UTC). The `ledger` is append-only and never conflicts (client-generated UUIDs; insert-ignore on duplicate).
+- **Outbox:** every local write to a synced table marks the row `_dirty = 1` (indexed, device only, never sent). Push sends dirty rows and clears the flag only if the row did not change meanwhile. Rows written by sync itself are never marked, so nothing echoes back. Works offline: dirty rows simply wait.
+- **Pull cursor:** the server stamps `server_at` on every accepted write; each device pulls `server_at > cursor` per table (with a 60 s overlap), so device clocks never decide what is fetched.
+- **Conflict rule:** last write wins by `updated_at` (client clock, UTC) — the server skips an older update, and pulls apply the same rule.
+- **Habit days merge field by field.** `habit_days.field_at` holds when each habit (`steps`, `pushups_done`, `plank_done`, `pages_read`) last changed. On a conflict each habit takes the value with the later change: a tick on either device counts, and an untick only wins if it is the later change to that same habit. A settled day (`done`/`full`/`frozen`/`missed`/`repaired`) never goes back to `open`; between two settled states the later write wins. Same logic in `src/data/sync/merge.ts` and the `lt_habit_merge` trigger.
+- **Ledger** is append-only and never conflicts: insert-ignore on its key (`user_id, kind, ref_type, ref_id, day`), so the same award reached on two devices counts once. Achievements likewise (one per `code`).
+- **Stable ids** for rows that must be the same on every device (`src/data/sync/ids.ts`): habit days from the date, ledger rows from their key, achievements from the code, reading logs from day + book, the two default rewards from their name. `profiles` and `inventory` are `'me'` locally and the user's id on the server.
+- **Fresh-device defaults** (settings, empty inventory, default rewards) are stamped `updated_at = 1970-01-01`, so signing in on a new device never overwrites real data.
 - Soft delete with `deleted_at` so deletes sync.
-- Auth: Supabase email one-time code (no password).
+- Auth: Supabase email + password (the user is created in the Supabase dashboard with Auto Confirm, so no emails are needed); email one-time code as a fallback. No sign-up in the app. Signing out keeps the data on the device; it just stops syncing.
+- Export / import (Settings > Account): one JSON file of every synced table; import merges with the same rules (never doubles points) and queues the rows for push.
+- Local schema: Dexie v3 (Phase 2) added `_dirty` indexes and `field_at`, and moved existing rows to the stable ids.
 
-## Tables (Postgres, all with `id uuid primary key`, `user_id uuid not null references auth.users`, `created_at`, `updated_at`, `deleted_at`)
+## Tables (Postgres, all with `id uuid primary key`, `user_id uuid not null references auth.users`, `created_at`, `updated_at`, `deleted_at`, `server_at` (set by the server))
+Migration: `supabase/migrations/20261218000000_phase2_sync.sql` (applied with the Supabase connector). `sort_order` columns are `double precision`. `profiles` and `inventory` use `id = user_id`.
 
 | Table | Key columns |
 |---|---|
 | `profiles` | `user_id` (pk), `settings jsonb` (theme, quiet hours, work hours, rollover time, nudge style, targets, reduce motion, sounds, treat factor, year book goal) |
-| `habit_days` | `day date` (unique per user), `steps int`, `steps_source text` ('health_connect' \| 'manual'), `steps_synced_at timestamptz`, `pushups_done bool`, `plank_done bool`, `pages_read int`, `status text` ('open' \| 'done' \| 'full' \| 'frozen' \| 'missed' \| 'repaired') |
+| `habit_days` | `day date` (unique per user), `steps int`, `steps_source text` ('health_connect' \| 'manual'), `steps_synced_at timestamptz`, `pushups_done bool`, `plank_done bool`, `pages_read int`, `status text` ('open' \| 'done' \| 'full' \| 'frozen' \| 'missed' \| 'repaired'), `field_at jsonb` (per-habit change time, for the field-by-field merge) |
 | `tasks` | `list text` ('work' \| 'personal'), `quadrant smallint` (1–4), `title text`, `estimate_min int`, `due_date date`, `status text` ('open' \| 'done' \| 'parked'), `sort_order real`, `completed_at timestamptz`, `actual_min int` |
 | `task_steps` | `task_id uuid`, `title text`, `done bool`, `sort_order real`, `est_min int null` (optional rough time per step: 2/5/10/15/25; added in Phase 1b, local Dexie schema v2) |
 | `brain_dump` | `text text`, `sorted_at timestamptz` (null = unsorted) |
@@ -30,9 +39,10 @@
 ## Row Level Security (every table)
 ```sql
 alter table <t> enable row level security;
-create policy "own rows" on <t> for all
-  using (auth.uid() = user_id) with check (auth.uid() = user_id);
+create policy "own rows" on <t> for all to authenticated
+  using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
 ```
+`anon` has no access; `authenticated` may select, insert and update (no hard deletes). Every table is in the `supabase_realtime` publication.
 
 ## Storage
 - Bucket `characters` (private) — optional upload of the user's character images, path `<user_id>/<theme>/<slot>.png`. Off by default.

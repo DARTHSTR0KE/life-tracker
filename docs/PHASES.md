@@ -38,9 +38,10 @@ Done when: Today, Tasks, New task and Books match the mockups in both themes; th
 ## Phase 2 — Cloud sync
 Goal: same data on any device.
 - Supabase project tables + RLS: write the SQL migration as a file in `supabase/migrations/`, then apply it with the **Supabase connector** (MCP `apply_migration`) to the project in `SUPABASE_PROJECT_REF`. No Supabase CLI and no `SUPABASE_ACCESS_TOKEN` needed. Check the result with the connector (`list_tables`, `get_advisors` for RLS/security).
-- Email-code sign-in screen, sync engine (outbox push, realtime pull, last-write-wins, ledger insert-ignore).
+- Sign-in screen (email + password, email code as fallback), sync engine (outbox push, realtime pull, last-write-wins, ledger insert-ignore).
 - Export/import JSON in Settings.
 Done when: sign in on two browsers; a change in one appears in the other within seconds; offline changes sync when back online; no duplicate points.
+Built (Dec 2026): migration `supabase/migrations/20261218000000_phase2_sync.sql`; sync engine in `src/data/sync/` (outbox flag, server_at pull cursor, Realtime, newest wins, habit ticks merged field by field, ledger insert-ignore, stable ids); local Dexie schema v3; Settings > Account. Sign-in is email + password (user created in the Supabase dashboard with Auto Confirm); the email code is a fallback and needs `{{ .Token }}` in the "Magic Link" and "Confirm signup" email templates (Authentication > Emails).
 
 ## Phase 3 — Windows app + floating panel
 Goal: installable Windows app with the always-on-top panel.
