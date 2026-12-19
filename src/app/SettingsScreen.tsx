@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { Segmented } from '../components/Segmented';
 import { ThemePicker } from '../components/ThemeToggle';
@@ -9,6 +9,7 @@ import { useSettings } from '../data/hooks';
 import type { NudgeStyle } from '../data/settings';
 import { useVocab } from '../theme/themeStore';
 import { AccountGroup } from './AccountGroup';
+import { autostartEnabled, isDesktop, setAutostart, showPanel } from '../platform/desktop';
 import s from './screens.module.css';
 
 function Row({ label, hint, wide, children }: { label: string; hint?: string; wide?: boolean; children: ReactNode }) {
@@ -53,6 +54,35 @@ function NumberField({ value, label, onChange, min = 1 }: { value: number; label
         if (n >= min && n !== value) onChange(n);
       }}
     />
+  );
+}
+
+/** Windows app only: start with Windows, and bring back the floating panel. */
+function DesktopGroup() {
+  const [auto, setAuto] = useState<boolean | null>(null);
+  useEffect(() => {
+    void autostartEnabled().then(setAuto, () => setAuto(false));
+  }, []);
+  return (
+    <Group label="Desktop">
+      <Row label="Start with Windows" hint="The floating panel opens by itself after a restart">
+        {auto !== null && (
+          <Toggle
+            on={auto}
+            label="Start with Windows"
+            onChange={async (on) => {
+              await setAutostart(on);
+              setAuto(await autostartEnabled());
+            }}
+          />
+        )}
+      </Row>
+      <Row label="Floating panel" hint="Ctrl+Shift+Space opens it with the brain dump ready. × hides it for 30 minutes.">
+        <button type="button" className={ui.btn} onClick={() => void showPanel()}>
+          Show
+        </button>
+      </Row>
+    </Group>
   );
 }
 
@@ -128,6 +158,8 @@ export function SettingsScreen() {
       </Group>
 
       <AccountGroup />
+
+      {isDesktop() && <DesktopGroup />}
 
       <Group label={"Testing"}>
         <p className={ui.faint}>For trying the app out. Sample days go through the same rules as real ones.</p>

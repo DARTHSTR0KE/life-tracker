@@ -29,3 +29,8 @@ export function pickLine(
 export function firstStepLine(theme: ThemeId): string {
   return messages[theme]?.first_step?.[0] ?? '';
 }
+
+/** The desktop panel's break reminder lines ({n} = minutes of continuous focus). */
+export function breakLines(theme: ThemeId): string[] {
+  return (messages[theme] as Partial<Record<string, string[]>> | undefined)?.break ?? [];
+}

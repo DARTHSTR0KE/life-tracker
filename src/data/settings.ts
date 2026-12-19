@@ -1,4 +1,5 @@
 import { RULES } from '../rules/config';
+import type { NowPin } from '../rules/panel';
 import type { ThemeId } from '../theme/vocabulary';
 
 export type NudgeStyle = 'gentle' | 'normal' | 'persistent';
@@ -16,6 +17,8 @@ export interface Settings {
   sounds: boolean;
   treatFactor: number;
   yearBookGoal: number;
+  /** The task you chose as NOW (panel and Today). Lives here so it syncs with the profile. */
+  nowPin: NowPin | null;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -31,6 +34,7 @@ export const DEFAULT_SETTINGS: Settings = {
   sounds: true,
   treatFactor: RULES.treatFactor,
   yearBookGoal: 12,
+  nowPin: null,
 };
 
 export function withDefaults(s: Partial<Settings> | undefined): Settings {

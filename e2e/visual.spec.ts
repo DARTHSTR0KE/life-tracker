@@ -31,5 +31,21 @@ for (const theme of ['vice', 'firstlight'] as const) {
         await expect(page).toHaveScreenshot(`${theme}-${name}.png`);
       });
     }
+
+    // Desktop floating panel (Phase 3), as the Windows app's panel window shows it.
+    // The panel fills its window, so use the window's fixed size (PANEL_SIZE.expanded).
+    test('panel', async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 520 });
+      await page.goto('/panel.html');
+      await page.getByRole('main', { name: 'Floating panel' }).waitFor();
+      await page.getByText('Step 1 of 3').or(page.getByText('Phase 1 of 3')).waitFor();
+      await page.evaluate(() => document.fonts.ready);
+      await expect(page.getByRole('main', { name: 'Floating panel' })).toHaveScreenshot(`${theme}-panel.png`);
+      await page.getByRole('button', { name: 'Shrink to a pill' }).click();
+      const expand = page.getByRole('button', { name: 'Expand panel' });
+      await expand.waitFor();
+      await expect(expand.locator('..')).toHaveScreenshot(`${theme}-panel-pill.png`);
+      await page.getByRole('button', { name: 'Expand panel' }).click();
+    });
   });
 }

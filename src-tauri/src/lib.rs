@@ -1,0 +1,242 @@
+//! Life Tracker for Windows (Phase 3).
+//!
+//! Two windows from `tauri.conf.json`:
+//! - `main`: the app (same web build as the phone browser). Closing it hides it to the tray.
+//! - `panel`: the always-on-top floating panel (`panel.html` → `#/panel`): frameless,
+//!   transparent, not in the taskbar, draggable, remembers its position.
+//!
+//! Plus: tray menu, global shortcut Ctrl+Shift+Space (show the panel, focus brain dump),
+//! start with Windows, Windows toasts (sent from the panel's web code), single instance.
+
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::Mutex;
+use std::time::{Duration, Instant};
+
+use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
+use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
+use tauri::{AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, WebviewWindow, WindowEvent};
+use tauri_plugin_autostart::MacosLauncher;
+use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
+use tauri_plugin_window_state::{AppHandleExt, StateFlags};
+
+/// Passed by the autostart entry, so a start with Windows opens only the panel.
+const AUTOSTART_ARG: &str = "--autostart";
+/// "Pause nudges 1 h" in the tray.
+const PAUSE_NUDGES_MIN: u64 = 60;
+/// Window state the app remembers between runs (never "visible": the panel decides that itself).
+const STATE_FLAGS: StateFlags = StateFlags::POSITION.union(StateFlags::SIZE).union(StateFlags::MAXIMIZED);
+/// The panel's expanded size (logical px). The pill is 320×56. Same as PANEL_SIZE in src/rules/panel.ts.
+const PANEL_EXPANDED: (f64, f64) = (320.0, 520.0);
+
+#[derive(Default)]
+struct PanelState {
+    /// Bumped whenever the panel is shown, so a pending "come back after ×" timer knows to stand down.
+    hide_generation: AtomicU64,
+    /// Throttles saving the panel position while it is dragged.
+    last_save: Mutex<Option<Instant>>,
+}
+
+fn panel(app: &AppHandle) -> Option<WebviewWindow> {
+    app.get_webview_window("panel")
+}
+
+fn main_window(app: &AppHandle) -> Option<WebviewWindow> {
+    app.get_webview_window("main")
+}
+
+fn show_panel_window(app: &AppHandle) {
+    app.state::<PanelState>().hide_generation.fetch_add(1, Ordering::SeqCst);
+    if let Some(p) = panel(app) {
+        let _ = p.show();
+        let _ = p.set_always_on_top(true);
+    }
+}
+
+fn show_main_window(app: &AppHandle) {
+    if let Some(w) = main_window(app) {
+        let _ = w.unminimize();
+        let _ = w.show();
+        let _ = w.set_focus();
+    }
+}
+
+fn save_state(app: &AppHandle) {
+    let _ = app.save_window_state(STATE_FLAGS);
+}
+
+/// First run (nothing remembered yet): put the panel near the top-right corner of the screen.
+fn place_panel_first_time(app: &AppHandle) {
+    let remembered = app
+        .path()
+        .app_config_dir()
+        .map(|d| d.join(tauri_plugin_window_state::DEFAULT_FILENAME).exists())
+        .unwrap_or(false);
+    if remembered {
+        return;
+    }
+    if let (Some(p), Ok(Some(monitor))) = (panel(app), app.primary_monitor()) {
+        let scale = monitor.scale_factor();
+        let size = monitor.size().to_logical::<f64>(scale);
+        let _ = p.set_position(LogicalPosition::new((size.width - PANEL_EXPANDED.0 - 24.0).max(0.0), 72.0));
+    }
+}
+
+#[tauri::command]
+fn show_panel(app: AppHandle) {
+    show_panel_window(&app);
+}
+
+/// The panel has two fixed sizes, set once per mode change: expanded 320×520, pill 320×56.
+#[tauri::command]
+fn panel_resize(app: AppHandle, width: f64, height: f64) -> Result<(), String> {
+    let p = panel(&app).ok_or("no panel window")?;
+    set_panel_size(&p, width, height)
+}
+
+fn set_panel_size(p: &WebviewWindow, width: f64, height: f64) -> Result<(), String> {
+    let size = LogicalSize::new(width.clamp(200.0, 480.0), height.clamp(56.0, 960.0));
+    // Skip a no-op resize, so a repeated request never makes Windows redraw.
+    let scale = p.scale_factor().map_err(|e| e.to_string())?;
+    if let Ok(current) = p.inner_size() {
+        let current = current.to_logical::<f64>(scale);
+        if (current.width - size.width).abs() < 0.5 && (current.height - size.height).abs() < 0.5 {
+            return Ok(());
+        }
+    }
+    p.set_size(size).map_err(|e| e.to_string())
+}
+
+/// × on the panel: hide it, then bring it back as a pill after `minutes` (unless shown before that).
+#[tauri::command]
+fn hide_panel_for(app: AppHandle, minutes: u64) -> Result<(), String> {
+    let p = panel(&app).ok_or("no panel window")?;
+    p.hide().map_err(|e| e.to_string())?;
+    let generation = app.state::<PanelState>().hide_generation.fetch_add(1, Ordering::SeqCst) + 1;
+    let handle = app.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_secs(minutes.clamp(1, 240) * 60));
+        if handle.state::<PanelState>().hide_generation.load(Ordering::SeqCst) != generation {
+            return;
+        }
+        let _ = handle.emit_to("panel", "panel:pill", ());
+        show_panel_window(&handle);
+    });
+    Ok(())
+}
+
+/// Open a route in the main window (the panel's "Break it up" opens the task's steps editor).
+#[tauri::command]
+fn open_main(app: AppHandle, path: String) -> Result<(), String> {
+    show_main_window(&app);
+    app.emit_to("main", "main:navigate", path).map_err(|e| e.to_string())
+}
+
+fn capture_shortcut() -> Shortcut {
+    Shortcut::new(Some(Modifiers::CONTROL | Modifiers::SHIFT), Code::Space)
+}
+
+fn build_tray(app: &AppHandle) -> tauri::Result<()> {
+    let show = MenuItem::with_id(app, "show_panel", "Show panel", true, None::<&str>)?;
+    let open = MenuItem::with_id(app, "open_app", "Open app", true, None::<&str>)?;
+    let pause = MenuItem::with_id(app, "pause_nudges", "Pause nudges 1 h", true, None::<&str>)?;
+    let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
+    let separator = PredefinedMenuItem::separator(app)?;
+    let menu = Menu::with_items(app, &[&show, &open, &pause, &separator, &quit])?;
+
+    let mut tray = TrayIconBuilder::with_id("main")
+        .tooltip("Life Tracker")
+        .menu(&menu)
+        .show_menu_on_left_click(false)
+        .on_menu_event(|app, event| match event.id.as_ref() {
+            "show_panel" => show_panel_window(app),
+            "open_app" => show_main_window(app),
+            "pause_nudges" => {
+                let _ = app.emit_to("panel", "nudges:pause", PAUSE_NUDGES_MIN);
+            }
+            "quit" => {
+                save_state(app);
+                app.exit(0);
+            }
+            _ => {}
+        })
+        .on_tray_icon_event(|tray, event| {
+            if let TrayIconEvent::Click { button: MouseButton::Left, button_state: MouseButtonState::Up, .. } = event {
+                show_panel_window(tray.app_handle());
+            }
+        });
+    if let Some(icon) = app.default_window_icon() {
+        tray = tray.icon(icon.clone());
+    }
+    tray.build(app)?;
+    Ok(())
+}
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    tauri::Builder::default()
+        // Must come first: a second launch just brings the app forward.
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| show_main_window(app)))
+        .plugin(tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, Some(vec![AUTOSTART_ARG])))
+        .plugin(tauri_plugin_notification::init())
+        .plugin(tauri_plugin_window_state::Builder::default().with_state_flags(STATE_FLAGS).build())
+        .plugin(
+            tauri_plugin_global_shortcut::Builder::new()
+                .with_handler(|app, shortcut, event| {
+                    if event.state() == ShortcutState::Pressed && shortcut == &capture_shortcut() {
+                        // Grow to expanded before showing, so there is no in-between size; the web
+                        // side then draws the expanded view and focuses brain dump.
+                        if let Some(p) = panel(app) {
+                            let _ = set_panel_size(&p, PANEL_EXPANDED.0, PANEL_EXPANDED.1);
+                        }
+                        show_panel_window(app);
+                        if let Some(p) = panel(app) {
+                            let _ = p.set_focus();
+                        }
+                        let _ = app.emit_to("panel", "panel:capture", ());
+                    }
+                })
+                .build(),
+        )
+        .manage(PanelState::default())
+        .invoke_handler(tauri::generate_handler![show_panel, panel_resize, hide_panel_for, open_main])
+        .setup(|app| {
+            let handle = app.handle().clone();
+            // Another app may own the shortcut; the panel still works without it.
+            if let Err(e) = handle.global_shortcut().register(capture_shortcut()) {
+                eprintln!("Ctrl+Shift+Space is not available: {e}");
+            }
+            build_tray(&handle)?;
+            place_panel_first_time(&handle);
+            // Only the position is remembered for the panel; the size is always a fixed one
+            // (the web side shrinks it to the pill once on load if that was the last mode).
+            if let Some(p) = panel(&handle) {
+                let _ = set_panel_size(&p, PANEL_EXPANDED.0, PANEL_EXPANDED.1);
+            }
+            show_panel_window(&handle);
+            // Started with Windows: only the panel. Started by hand: the app too.
+            if !std::env::args().any(|a| a == AUTOSTART_ARG) {
+                show_main_window(&handle);
+            }
+            Ok(())
+        })
+        .on_window_event(|window, event| match event {
+            // Closing the app window hides it to the tray; the panel and sync keep running.
+            WindowEvent::CloseRequested { api, .. } => {
+                api.prevent_close();
+                let _ = window.hide();
+            }
+            WindowEvent::Moved(_) if window.label() == "panel" => {
+                let app = window.app_handle();
+                let state = app.state::<PanelState>();
+                let mut last = state.last_save.lock().unwrap_or_else(|e| e.into_inner());
+                if last.map_or(true, |t| t.elapsed() > Duration::from_millis(800)) {
+                    *last = Some(Instant::now());
+                    drop(last);
+                    save_state(app);
+                }
+            }
+            _ => {}
+        })
+        .run(tauri::generate_context!())
+        .expect("error while running Life Tracker");
+}

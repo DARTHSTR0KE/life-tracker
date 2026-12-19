@@ -12,13 +12,16 @@ import './theme/vice.css';
 import './theme/firstlight.css';
 import { App } from './app/App';
 import { applyTheme, useThemeStore } from './theme/themeStore';
-import { bootSync } from './data/sync/syncStore';
+import { bootSync, relayLocalWrites } from './data/sync/syncStore';
+import { isDesktop, isPanelWindow } from './platform/desktop';
 
 // Set the theme before first paint so there is no flash of the wrong one.
 applyTheme(useThemeStore.getState().theme);
 
-// Restore the sign-in and keep data syncing (no-op if Supabase isn't configured).
-bootSync();
+// Restore the sign-in and keep data syncing (no-op if Supabase isn't configured). In the Windows
+// app only the main window syncs; the floating panel hands its writes to it.
+if (isDesktop() && isPanelWindow()) relayLocalWrites();
+else bootSync();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

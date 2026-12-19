@@ -38,3 +38,15 @@ export function applyTheme(theme: ThemeId): void {
   document.documentElement.dataset.theme = theme;
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', THEME_COLOUR[theme]);
 }
+
+/**
+ * Keep every window of this device on the same theme: the Windows app's main window and floating
+ * panel share localStorage, so a switch in one fires a storage event in the other.
+ */
+export function followThemeAcrossWindows(): () => void {
+  const onStorage = (e: StorageEvent) => {
+    if (e.key === 'lt-theme') void useThemeStore.persist.rehydrate();
+  };
+  window.addEventListener('storage', onStorage);
+  return () => window.removeEventListener('storage', onStorage);
+}

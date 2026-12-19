@@ -20,7 +20,7 @@ Migration: `supabase/migrations/20261218000000_phase2_sync.sql` (applied with th
 
 | Table | Key columns |
 |---|---|
-| `profiles` | `user_id` (pk), `settings jsonb` (theme, quiet hours, work hours, rollover time, nudge style, targets, reduce motion, sounds, treat factor, year book goal) |
+| `profiles` | `user_id` (pk), `settings jsonb` (theme, quiet hours, work hours, rollover time, nudge style, targets, reduce motion, sounds, treat factor, year book goal, `nowPin` `{taskId, at}` or null: the task you pinned as NOW on the panel and Today) |
 | `habit_days` | `day date` (unique per user), `steps int`, `steps_source text` ('health_connect' \| 'manual'), `steps_synced_at timestamptz`, `pushups_done bool`, `plank_done bool`, `pages_read int`, `status text` ('open' \| 'done' \| 'full' \| 'frozen' \| 'missed' \| 'repaired'), `field_at jsonb` (per-habit change time, for the field-by-field merge) |
 | `tasks` | `list text` ('work' \| 'personal'), `quadrant smallint` (1–4), `title text`, `estimate_min int`, `due_date date`, `status text` ('open' \| 'done' \| 'parked'), `sort_order real`, `completed_at timestamptz`, `actual_min int` |
 | `task_steps` | `task_id uuid`, `title text`, `done bool`, `sort_order real`, `est_min int null` (optional rough time per step: 2/5/10/15/25; added in Phase 1b, local Dexie schema v2) |

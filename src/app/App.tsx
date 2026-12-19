@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AppShell } from '../components/AppShell';
-import { applyTheme, useThemeStore } from '../theme/themeStore';
+import { applyTheme, followThemeAcrossWindows, useThemeStore } from '../theme/themeStore';
 import { AchievementsScreen } from './AchievementsScreen';
 import { SettingsScreen } from './SettingsScreen';
 import { ShopScreen } from './ShopScreen';
@@ -10,10 +10,14 @@ import { TodayScreen } from './TodayScreen';
 import { BooksScreen } from './BooksScreen';
 import { GamesScreen } from './screens';
 import { useBoot } from './useBoot';
+import { PanelScreen } from './panel/PanelScreen';
+import { DesktopBridge } from './DesktopBridge';
 
 export function AppRoutes() {
   return (
     <Routes>
+      {/* Desktop floating panel (Windows app window "panel"; also opens in a browser). */}
+      <Route path="panel" element={<PanelScreen />} />
       <Route element={<AppShell />}>
         <Route index element={<TodayScreen />} />
         <Route path="books" element={<BooksScreen />} />
@@ -38,9 +42,11 @@ function Boot() {
 export function App() {
   const theme = useThemeStore((s) => s.theme);
   useEffect(() => applyTheme(theme), [theme]);
+  useEffect(() => followThemeAcrossWindows(), []);
   return (
     <HashRouter>
       <Boot />
+      <DesktopBridge />
       <AppRoutes />
     </HashRouter>
   );

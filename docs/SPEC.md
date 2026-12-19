@@ -30,11 +30,13 @@ Reference mockups are in `design/` — file names in brackets. Since Phase 1b th
 - Shop teaser (A) / requisition-ready card (D).
 - Character strip at top of screen on first open of the day (morning line), dismissible.
 - **Phone in hand (Phase 1b):** lock-screen hero with date, big streak number and a level pill (level, XP to next, points; tap → Achievements). Under it the character notification: a moment line after a win, otherwise a nudge for the next open habit or the first open step, with one action ("Plank done", "+5 pages", "Step done") and "Remind me in 10" (hides it for 10 min). Then the four habit rings ("1 of 4 done"), the rule line, the 60 s plank timer, and a list: the first open step of the top task (tick it to see the next), now playing, current book.
+- **Pinned NOW (Dec 2026):** if you picked a task as NOW (panel or task sheet), that row shows it instead: its first open step, or the task itself with a Done tick when it has no open steps, marked "· Your pick" / "· Your call". The character's action follows it. Tapping the row opens the task.
 
 ### 2. Jobs board / Desk  [TasksA.dc.html, DeskD.dc.html]
 - Work | Personal | All switch.
 - 2×2 grid of the four boxes in the **box layout** from `DESIGN.md`: important on top, urgent on the right — top-left Plan it / Strategy, top-right Do first / Priority, bottom-left Park it / Cold storage, bottom-right Quick hit / Delegate. Axis labels: "← Not urgent" (left), "Urgent →" (right). Each box lists up to 5 tasks with estimate and due label; shows "Max 5". The All view uses the same grid.
 - Tap a task → detail sheet: steps, start focus timer, move to another box, mark done, park.
+- Task sheet: **"Do this now"** / "Make this the active operation" pins the task as NOW on the panel and on Today. On the pinned task the button reads "Back to the usual order" / "Resume standard order" and removes the pin.
 - Brain dump bar: "N unsorted notes · Sort". Sorting turns a note into a task (goes through New job) or deletes it.
 - Floating + → New job.
 - **Phone in hand (Phase 1b):** the 2×2 is a compact picker (counts per box) with the caption "Top row matters more. Right side is due sooner."; tapping a box shows its tasks as a list under it ("1 of 5 · +40 pts each", "Room for N more" slots). Each row shows the first open step ("First step: …"). The task detail and New job are bottom sheets.
@@ -104,6 +106,22 @@ If the chosen box already has 5 open tasks, show the cap prompt (finish / move /
 - Tray icon menu: Show panel, Open app, Pause nudges 1 h, Quit.
 - Break reminder after 50 min of continuous focus; hyperfocus check is a suggestion, never blocks.
 - Windows toast notifications for nudges (respect quiet hours).
+- **Built in Phase 3 (Phone in hand):**
+  - Top to bottom: drag bar ("Always on top · drag to move" / "Field comms · live") with – (pill) and × (hide 30 min); the theme's pixel character (Rio / Ash, still frame) with a speech bubble; the NOW card (countdown ring, "Now · Do first", title, "Step 1 of 3 · …"); Done / +10 min / Break it up; Up next (2); brain dump field; work-day bar ("Work day · 3 h 20 m left", "Break in 18 m" while focusing).
+  - NOW: during work hours the top open work task (Do first, Plan it, Quick hit, Park it; then due date) with its first open step; with no work task, the first open habit. Outside work hours: the first open habit (push-ups, plank, read, walk), then the top personal task. Up next: the following two tasks of the same list.
+  - Done ticks the shown step (+5 XP) and, once every step is done, completes the task (box points, clean desk). On a habit it ticks push-ups or plank, adds 5 pages, or opens Today to enter steps.
+  - The ring starts a focus timer (Settings focus length) and then counts down; +10 min adds ten minutes to a running timer or starts a 10-minute one. Break it up opens that task's steps editor in the main window (`#/tasks?task=<id>&steps=1`).
+  - Two fixed window sizes: expanded 320×520, pill 320×56 (resized once per change, never to fit content). Pill: character, task, timer, expand, tick. Double-click the bar toggles.
+  - **Choose NOW (Dec 2026).** NOW is the first task in the usual order (above) until you pick another:
+    - Tap any Up next row (each a 44 px row; "Do now" / "Engage" shows on hover) to make it NOW; the old NOW goes back into Up next in its usual place.
+    - "Switch" / "Reassign" on the NOW card lists your open tasks (up to 8): the current list first, each in box order (Do first first), with each task's box and first open step. Pick one to make it NOW; "Back to the usual order" removes the pin.
+    - "Do this now" in the main app's task sheet does the same.
+    - The pick beats work hours and habits, shows "· Your pick" / "· Your call" on the NOW label, and stays until that task is done, parked or deleted, or you pick another. Then NOW falls back to the usual order (top Do first task). It is stored as `settings.nowPin` in the profile, so it syncs to the phone (Today shows the same task).
+    - Rule: `pinnedTask`, `panelPlan`, `todayNow`, `switchChoices` in `src/rules/panel.ts` (tests in `panel.test.ts`).
+  - When the NOW task has no estimate and no timer is running, the ring is replaced by timer chips (10 / 25 / 45 min) that start a focus timer for it. With an estimate, the ring shows "~15" and starts the Settings focus length. Habits show no ring.
+  - Break reminder: after the break minutes (default 50) of continuous focus (sessions less than 5 min apart count as one run), the character suggests a break ("Take 5" ends the timer, "Keep going" dismisses), plus one toast. Never blocks.
+  - Nudge toasts come from the panel: a work task during work hours or a habit in the evening, at most every 90 min, capped per day by nudge style, never in quiet hours, not in the first 15 min after the panel opens, and not while "Pause nudges 1 h" is on.
+  - Closing the app window hides it to the tray. A start with Windows opens only the panel; starting by hand opens the app too. Settings > Desktop (Windows app only): Start with Windows switch, Show panel.
 
 ## Notifications
 - Phone: local notifications (morning line at user's first unlock time is not detectable → use a fixed 08:30 default), nudges (max every 90 min, only within work hours or for habits in evening), bedtime nudge 23:30 (see RULES).

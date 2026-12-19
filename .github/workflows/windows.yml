@@ -1,0 +1,86 @@
+name: Windows app
+
+# Builds the Windows installer (Tauri v2, src-tauri/) and publishes it as a GitHub Release:
+# - pull requests → pre-release "windows-preview" (test on the laptop before merging)
+# - pushes to main → release "windows-latest"
+# Each run replaces the previous release of that name, so the download link never changes:
+#   https://github.com/<owner>/<repo>/releases/download/windows-latest/life-tracker-setup.exe
+#   https://github.com/<owner>/<repo>/releases/download/windows-preview/life-tracker-setup.exe
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: windows-${{ github.event_name == 'pull_request' && 'preview' || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  installer:
+    runs-on: windows-latest
+    permissions:
+      contents: write # only to publish the release
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: 'src-tauri -> target'
+
+      - run: npm ci
+
+      # Sync keys are baked into the web build (same as Vercel). Without them the app still
+      # works, it just can't sign in. Add both as repository secrets (Settings > Secrets > Actions).
+      - name: Build the installer
+        run: npx tauri build --bundles nsis
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+
+      - name: Collect the installer
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem src-tauri/target/release/bundle/nsis/*-setup.exe | Select-Object -First 1
+          if (-not $exe) { throw 'No installer was built' }
+          Copy-Item $exe.FullName life-tracker-setup.exe
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: life-tracker-setup
+          path: life-tracker-setup.exe
+          retention-days: 14
+
+      - name: Publish the release
+        # Pull requests from forks can't publish (no write token); they still get the artifact above.
+        if: >-
+          (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
+          || (github.event_name != 'pull_request' && github.ref == 'refs/heads/main')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IS_PR: ${{ github.event_name == 'pull_request' }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          if [ "$IS_PR" = "true" ]; then
+            TAG=windows-preview
+            TITLE="Windows preview · PR #$PR_NUMBER"
+            NOTES="Test build of pull request #$PR_NUMBER (${SHA::7}), not merged yet. Install it over the current app; your data stays."
+            FLAGS=--prerelease
+          else
+            TAG=windows-latest
+            TITLE="Windows · latest"
+            NOTES="Built from main at ${SHA::7}."
+            FLAGS=--latest
+          fi
+          gh release delete "$TAG" --cleanup-tag --yes || true
+          gh release create "$TAG" life-tracker-setup.exe --target "$SHA" --title "$TITLE" --notes "$NOTES" $FLAGS

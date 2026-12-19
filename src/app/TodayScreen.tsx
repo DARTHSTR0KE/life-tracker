@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BookOpen, Check, Footprints, Gamepad2, Timer } from 'lucide-react';
+import { BookOpen, Check, Footprints, Gamepad2, Pin, Timer } from 'lucide-react';
 import { ListRow, List, RowIcon } from '../components/ListRow';
 import { LockHero } from '../components/LockHero';
 import { Notification, type NotificationAction } from '../components/Notification';
@@ -13,10 +13,10 @@ import { linesFor, pickLine } from '../content/messages';
 import { readPages } from '../data/booksRepo';
 import { updateToday, type HabitPatch } from '../data/habitsRepo';
 import { useAllSteps, useBalances, useCurrentBook, useHabitDay, useInventory, useLevel, useNow, useSettings, useStreakInfo, useTasks, useTodayKey } from '../data/hooks';
-import { toggleStep } from '../data/tasksRepo';
+import { completeTask, toggleStep } from '../data/tasksRepo';
 import { RULES } from '../rules/config';
 import { habitCompletion } from '../rules/habits';
-import { nowStepTask } from '../rules/steps';
+import { todayNow } from '../rules/panel';
 import { useThemeStore, useVocab } from '../theme/themeStore';
 import { fill } from '../theme/vocabulary';
 import { useFeedback } from './feedback';
@@ -69,7 +69,14 @@ export function TodayScreen() {
 
   const state = row ?? { steps: 0, pushups_done: false, plank_done: false, pages_read: 0 };
   const done = habitCompletion(state, settings.targets);
-  const nowStep = nowStepTask(tasks, steps);
+  // NOW: the task you pinned (panel, task sheet), else the most important task with an open step.
+  const nowItem = todayNow(tasks, steps, settings.nowPin);
+  const nowTitle = nowItem ? (nowItem.step?.title ?? nowItem.task.title) : '';
+  const tickNow = async () => {
+    if (!nowItem) return;
+    if (nowItem.step) report(await toggleStep(nowItem.step.id));
+    else report(await completeTask(nowItem.task.id), { vars: { task: nowItem.task.title } });
+  };
   const lvl = theme === 'firstlight' ? String(level.level).padStart(3, '0') : String(level.level);
 
   /** Apply a change with an Undo that restores the previous values (a reversing ledger row). */
@@ -107,20 +114,20 @@ export function TodayScreen() {
   };
   const snoozed = now.getTime() < snoozedUntil;
   const notif = useMemo(() => {
-    const vars = { streak, n: moment?.vars.n ?? '', task: next ? v.habitShort[next] : (nowStep?.step.title ?? '') };
+    const vars = { streak, n: moment?.vars.n ?? '', task: next ? v.habitShort[next] : nowTitle };
     if (moment) {
       const p = pickLine(linesFor(theme, moment.moment), [], { ...vars, ...moment.vars }, seeded(`${moment.id}`));
       return p ? { text: p.line, fromMoment: true } : null;
     }
     if (snoozed) return null;
     const m = doneCount === 4 ? 'full_day' : doneCount === 0 && !next ? 'nudge' : doneCount === 0 ? 'morning' : 'nudge';
-    const p = pickLine(linesFor(theme, m), [], vars, seeded(`${day}-${m}-${next ?? nowStep?.step.id ?? ''}`));
+    const p = pickLine(linesFor(theme, m), [], vars, seeded(`${day}-${m}-${next ?? nowItem?.step?.id ?? nowItem?.task.id ?? ''}`));
     return p ? { text: p.line, fromMoment: false } : null;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [moment?.id, theme, snoozed, doneCount, next, nowStep?.step.id, day, streak]);
+  }, [moment?.id, theme, snoozed, doneCount, next, nowItem?.step?.id, nowItem?.task.id, day, streak]);
   const actions: NotificationAction[] = [];
   if (next) actions.push(habitAction(next));
-  else if (nowStep) actions.push({ label: fill(v.doneAction, { x: v.nextStep }), onClick: async () => report(await toggleStep(nowStep.step.id)) });
+  else if (nowItem) actions.push({ label: fill(v.doneAction, { x: nowItem.step ? v.nextStep : nowItem.task.title }), onClick: tickNow });
   if (actions.length && !notif?.fromMoment) {
     actions.push({
       label: v.remindLater,
@@ -251,19 +258,19 @@ export function TodayScreen() {
 
       <section className={s.section}>
         <List>
-          {nowStep && (
+          {nowItem && (
             <ListRow
               leading={
-                <RowIcon tone={`q${nowStep.task.quadrant}` as 'q1'} shape={theme === 'vice' ? 'round' : 'rounded'}>
-                  <span className={s.stepNo}>{nowStep.index + 1}</span>
+                <RowIcon tone={`q${nowItem.task.quadrant}` as 'q1'} shape={theme === 'vice' ? 'round' : 'rounded'}>
+                  {nowItem.step ? <span className={s.stepNo}>{nowItem.index + 1}</span> : <Pin size={18} strokeWidth={2.2} aria-hidden />}
                 </RowIcon>
               }
-              title={nowStep.step.title}
-              value={nowStep.step.est_min ? `${nowStep.step.est_min} min` : undefined}
-              sub={`${v.nextStep} · ${nowStep.task.title}`}
-              to="/tasks"
+              title={nowTitle}
+              value={nowItem.step?.est_min ? `${nowItem.step.est_min} min` : undefined}
+              sub={`${nowItem.step ? `${v.nextStep} · ${nowItem.task.title}` : v.boxes[nowItem.task.quadrant - 1]}${nowItem.pinned ? ` · ${v.panel.pinned}` : ''}`}
+              to={`/tasks?task=${encodeURIComponent(nowItem.task.id)}`}
               trailing={
-                <button type="button" className={s.tickBtn} aria-label={`Tick ${v.stepWord}: ${nowStep.step.title}`} onClick={async () => report(await toggleStep(nowStep.step.id))}>
+                <button type="button" className={s.tickBtn} aria-label={nowItem.step ? `Tick ${v.stepWord}: ${nowTitle}` : `${v.done}: ${nowTitle}`} onClick={tickNow}>
                   <Check size={20} strokeWidth={2.4} aria-hidden />
                 </button>
               }

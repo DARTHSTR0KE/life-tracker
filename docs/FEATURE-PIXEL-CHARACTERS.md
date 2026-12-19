@@ -48,6 +48,13 @@ them editable in Settings.
 The character's speech uses the notification card ("Rio, now: …"), with lines from
 `docs/messages.json` per theme and moment.
 
+## Built so far
+
+- Phase 3: `src/content/sprites.ts` reads `sprites.json`; `src/components/PixelCharacter.tsx` draws a
+  frame as SVG rects (crisp edges, whole-number scales) and takes `character`, `mode`, `scale`. It
+  shows each mode's first frame for now. The desktop panel shows Rio or Ash (by theme) as a still
+  `idle` frame. Phase 7 adds the animation, timings, taps and the other surfaces.
+
 ## Done when
 
 - [ ] Rio and Ash render pixel-sharp at ×2, ×3, ×4 and ×8, matching the sheets.
