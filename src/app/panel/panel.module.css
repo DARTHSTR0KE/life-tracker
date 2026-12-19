@@ -281,7 +281,7 @@
 
 .nowLabelRow {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 6px;
   min-width: 0;
@@ -340,9 +340,6 @@
 
 .nowLabel {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.1em;
