@@ -107,6 +107,8 @@ Shapes: square corners (0–2 px), outlined buttons, 2 px gold left-border on hi
 
 ## Desktop panel
 - 320 px wide. Expanded and pill states as in `design/OverlayA.dc.html` / `OverlayD.dc.html` (any box grid or box list uses the box layout above). Rounded 18 px (Vice) or square (First Light). Drop shadow so it reads above any window.
+- Phone in hand (Phase 3, `src/app/panel/`): one hero, the NOW card (Vice: sunset gradient with a dark ring; First Light: #141415 with a 2 px gold left rule and a thin gold ring). The character sits left of its line at ×3 (×2 in the pill), drawn by `PixelCharacter` from `sprites.json`, with no smoothing. Vice: cream speech bubble. First Light: the line with a gold left rule. Done is the one primary button (Vice pink; First Light cream). Up next is a plain list with 1 px rules. The work-day bar is the sunset gradient (Vice) or a 2 px gold line (First Light).
+- The Tauri window is transparent and 8 px larger than the panel on each side so the shadow shows. Screenshot checks: `vice-panel`, `vice-panel-pill`, `firstlight-panel`, `firstlight-panel-pill`.
 
 ## Android widgets
 - Built with Jetpack Glance; mirror `design/WidgetsA.dc.html` / `WidgetsD.dc.html` (any box grid uses the box layout above). Use the theme's background (Vice: `#111222` at 92% over wallpaper; First Light: `#0B0B0C` at 94% with `#2A2A2C` border), accent and fonts as close as Glance allows (system font fallback is acceptable).

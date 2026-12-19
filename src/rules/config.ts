@@ -45,6 +45,23 @@ export const RULES = {
   treatFactor: 0.5,
 
   earlyBirdBeforeMin: 12 * 60,
+
+  /** Nudges (phone notifications, desktop toasts): a daily cap per nudge style, and a gap between them. */
+  nudges: {
+    maxPerDay: { gentle: 3, normal: 6, persistent: 10 },
+    minGapMin: 90,
+  },
+
+  /** Desktop floating panel. */
+  panel: {
+    /** × hides the panel for this long, then the pill comes back. */
+    hideMin: 30,
+    /** Focus sessions closer together than this count as one continuous run (break reminder). */
+    focusGapMin: 5,
+    /** "Pause nudges" from the tray. */
+    pauseNudgesMin: 60,
+    upNextCount: 2,
+  },
 } as const;
 
 export type Quadrant = 1 | 2 | 3 | 4;

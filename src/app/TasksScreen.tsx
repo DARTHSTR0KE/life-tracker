@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useMatch, useNavigate, useSearchParams } from 'react-router-dom';
 import { ChevronRight, ListTodo, Plus } from 'lucide-react';
 import { BoxPicker } from '../components/BoxPicker';
@@ -55,6 +55,19 @@ export function TasksScreen() {
   const [openId, setOpenId] = useState<string | null>(null);
   const [showParked, setShowParked] = useState(false);
   const dumpOpen = params.get('capture') === '1';
+  const [focusSteps, setFocusSteps] = useState(false);
+
+  // Deep link from the desktop panel's "Break it up": /tasks?task=<id>&steps=1 opens that task's steps editor.
+  const linkTask = params.get('task');
+  useEffect(() => {
+    if (!linkTask) return;
+    setOpenId(linkTask);
+    setFocusSteps(params.get('steps') === '1');
+    const next = new URLSearchParams(params);
+    next.delete('task');
+    next.delete('steps');
+    setParams(next, { replace: true });
+  }, [linkTask, params, setParams]);
 
   const visible = tasks.filter((t) => filter === 'all' || t.list === filter);
   const open = visible.filter((t) => t.status === 'open');
@@ -143,7 +156,14 @@ export function TasksScreen() {
         </Link>
       </div>
 
-      <TaskSheet taskId={openId} onClose={() => setOpenId(null)} />
+      <TaskSheet
+        taskId={openId}
+        focusSteps={focusSteps}
+        onClose={() => {
+          setOpenId(null);
+          setFocusSteps(false);
+        }}
+      />
       <BrainDumpSheet open={dumpOpen} onClose={() => (params.get('capture') ? navigate('/tasks', { replace: true }) : undefined)} />
       {newOpen && <NewTaskSheet onDone={(q) => q && pick(q)} />}
     </>

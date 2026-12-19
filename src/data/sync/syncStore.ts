@@ -134,6 +134,23 @@ async function stop(): Promise<void> {
 
 let booted = false;
 
+/** Same-device windows (the Windows app's floating panel) tell the main window about their writes. */
+const RELAY_CHANNEL = 'lt-local-writes';
+
+function relayChannel(): BroadcastChannel | null {
+  return typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel(RELAY_CHANNEL);
+}
+
+/**
+ * For the floating panel window: it shares this device's database with the main window but does
+ * not run its own sync engine. Its writes are marked dirty as usual and the main window is told
+ * to push them now.
+ */
+export function relayLocalWrites(): void {
+  const ch = relayChannel();
+  if (ch) setLocalWriteListener(() => ch.postMessage('write'));
+}
+
 /** Call once at app start: restores the session, keeps sync running while signed in. */
 export function bootSync(): void {
   const sb = getSupabase();
@@ -146,6 +163,8 @@ export function bootSync(): void {
       else if (event === 'SIGNED_OUT') void stop();
     }, 0);
   });
+  const relay = relayChannel();
+  if (relay) relay.onmessage = () => schedulePush();
   window.addEventListener('online', () => void syncNow());
   window.addEventListener('offline', () => useSync.setState({ status: 'offline' }));
   document.addEventListener('visibilitychange', () => {

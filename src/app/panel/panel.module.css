@@ -1,0 +1,559 @@
+/*
+ * Desktop floating panel (Phone in hand): a phone-sized notification stack, 320 px wide.
+ * The Tauri window is a little larger and transparent, so the panel's shadow has room.
+ * Vice Nights: rounded, sunset only on the NOW card and Done. First Light: square, 1 px rules, gold.
+ */
+
+:global(html[data-window='panel']),
+:global(html[data-window='panel']) body {
+  background: transparent !important;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.stage {
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 8px;
+  box-sizing: border-box;
+}
+
+/* In a normal browser tab (#/panel) show it on the app background. */
+:global(html:not([data-window='panel'])) .stage {
+  background: var(--bg);
+  padding-top: 24px;
+}
+
+.panel {
+  width: 320px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 12px 16px 16px;
+  background: var(--bg-solid);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+  font-family: var(--font-body);
+}
+
+:global([data-theme='firstlight']) .panel {
+  border-radius: 0;
+  border-color: #2a2a2c;
+  background: var(--light-streak), #0b0b0c;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin: 0 -10px -6px 0;
+  cursor: grab;
+  user-select: none;
+}
+
+.headLabel {
+  flex: 1;
+  font-family: var(--font-ui);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.iconBtn {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-pill);
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.iconBtn:hover {
+  color: var(--text);
+}
+
+/* Character + line. Vice: cream speech bubble. First Light: quote with a gold left rule. */
+.message {
+  display: flex;
+  gap: 12px;
+  align-items: flex-end;
+}
+
+.character {
+  flex: none;
+  width: 66px;
+  height: 78px;
+  display: grid;
+  place-items: end center;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #813dbb, #4c2a7a 70%, #2a1a4a);
+  padding-bottom: 6px;
+  box-sizing: border-box;
+}
+
+:global([data-theme='firstlight']) .character {
+  border-radius: 0;
+  background: #1a1a1b;
+}
+
+.bubbleWrap {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.bubble {
+  margin: 0;
+  padding: 10px 12px;
+  background: var(--notif-bg);
+  color: var(--notif-ink);
+  border-radius: 14px 14px 14px 4px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+:global([data-theme='firstlight']) .bubble {
+  background: none;
+  color: var(--text);
+  border-radius: 0;
+  border-left: 2px solid var(--accent);
+  font-family: var(--font-ui);
+  font-size: 15px;
+  font-weight: 500;
+  padding: 2px 0 2px 12px;
+}
+
+.breakActions {
+  display: flex;
+  gap: 8px;
+}
+
+.smallBtn {
+  min-height: 44px;
+  flex: 1;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  border-radius: var(--radius-pill);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* NOW: the panel's hero. */
+.now {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 12px 14px;
+  background: linear-gradient(120deg, #cc46a0, #f76685 60%, #ff885f);
+  color: var(--ink);
+  border-radius: 16px;
+}
+
+:global([data-theme='firstlight']) .now {
+  background: #141415;
+  color: var(--text);
+  border-radius: 0;
+  border-left: 2px solid var(--accent);
+}
+
+.ring {
+  position: relative;
+  flex: none;
+  width: 64px;
+  height: 64px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.ring:disabled {
+  cursor: default;
+}
+
+.ringTrack {
+  fill: none;
+  stroke: rgba(29, 0, 46, 0.28);
+  stroke-width: 6;
+}
+
+.ringBar {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+
+:global([data-theme='firstlight']) .ringTrack {
+  stroke: #2a2a2c;
+  stroke-width: 2;
+}
+
+:global([data-theme='firstlight']) .ringBar {
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-linecap: butt;
+}
+
+.ringText {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+:global([data-theme='firstlight']) .ringText {
+  font-weight: 600;
+  font-size: 15px;
+}
+
+.nowText {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.nowLabel {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+:global([data-theme='firstlight']) .nowLabel {
+  font-family: var(--font-ui);
+  color: var(--accent);
+  letter-spacing: 0.2em;
+}
+
+.nowTitle {
+  font-family: var(--font-display);
+  font-size: 21px;
+  line-height: 1.05;
+  text-transform: var(--display-transform);
+  letter-spacing: var(--display-tracking);
+  overflow-wrap: anywhere;
+}
+
+:global([data-theme='firstlight']) .nowTitle {
+  font-weight: 700;
+  font-size: 18px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.nowSub {
+  font-size: 12px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:global([data-theme='firstlight']) .nowSub {
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.empty {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+.actions {
+  display: grid;
+  gap: 8px;
+}
+
+.btn,
+.doneBtn {
+  min-height: 44px;
+  padding: 0 6px;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.btn {
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text);
+}
+
+.doneBtn {
+  border: 1px solid var(--primary-border);
+  background: var(--primary-bg);
+  color: var(--primary-ink);
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 400;
+  text-transform: uppercase;
+}
+
+:global([data-theme='firstlight']) .btn,
+:global([data-theme='firstlight']) .doneBtn {
+  border-radius: 0;
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+:global([data-theme='firstlight']) .doneBtn {
+  background: var(--text);
+  border-color: var(--text);
+  color: #0b0b0c;
+}
+
+.upNext {
+  display: flex;
+  flex-direction: column;
+}
+
+.sectionLabel {
+  margin: 0 0 4px;
+  font-family: var(--font-ui);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.row {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 0;
+  border-top: 1px solid var(--border);
+  font-size: 14px;
+}
+
+:global([data-theme='firstlight']) .row {
+  border-color: #222224;
+  font-family: var(--font-ui);
+  font-size: 15px;
+}
+
+.rowTitle {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rowValue {
+  flex: none;
+  color: var(--accent-3);
+}
+
+:global([data-theme='firstlight']) .rowValue {
+  color: var(--text-muted);
+}
+
+.capture {
+  display: flex;
+  align-items: center;
+  background: var(--field-bg);
+  border: 1px solid var(--field-border);
+  border-radius: var(--radius-pill);
+  padding-left: 14px;
+}
+
+.captureInput {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  outline: none;
+}
+
+.captureInput::placeholder {
+  color: var(--text-faint);
+}
+
+.capture:focus-within {
+  border-color: var(--accent);
+}
+
+.captureAdd {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: none;
+  color: var(--accent-2);
+  cursor: pointer;
+}
+
+.work {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.workText {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+:global([data-theme='firstlight']) .workText {
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.workTrack {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--track);
+  overflow: hidden;
+}
+
+.workFill {
+  height: 100%;
+  background: linear-gradient(90deg, #4c5fca, #cc46a0 50%, #ffa948);
+  border-radius: inherit;
+}
+
+:global([data-theme='firstlight']) .workTrack {
+  height: 2px;
+  border-radius: 0;
+}
+
+:global([data-theme='firstlight']) .workFill {
+  background: var(--accent);
+}
+
+/* The pill: ≈320×56. */
+.pill {
+  width: 320px;
+  height: 56px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 6px 0 8px;
+  background: var(--bg-solid);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 28px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+  cursor: grab;
+  user-select: none;
+}
+
+:global([data-theme='firstlight']) .pill {
+  border-radius: 0;
+  background: #0b0b0c;
+  border-color: #2a2a2c;
+}
+
+.pillAvatar {
+  flex: none;
+  width: 40px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+.pillTitle {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:global([data-theme='firstlight']) .pillTitle {
+  font-family: var(--font-ui);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.pillTime {
+  flex: none;
+  font-family: var(--font-display);
+  font-size: 18px;
+  color: var(--accent-2);
+  font-variant-numeric: tabular-nums;
+}
+
+:global([data-theme='firstlight']) .pillTime {
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.pillDone {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--primary-border);
+  border-radius: 50%;
+  background: var(--primary-bg);
+  color: var(--primary-ink);
+  cursor: pointer;
+}
+
+:global([data-theme='firstlight']) .pillDone {
+  border-radius: 0;
+  background: transparent;
+  border-color: var(--text);
+  color: var(--text);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :global(html:not([data-reduce-motion='true'])) .ringBar,
+  :global(html:not([data-reduce-motion='true'])) .workFill {
+    transition: stroke-dasharray 0.4s ease, width 0.4s ease;
+  }
+}

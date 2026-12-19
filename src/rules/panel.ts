@@ -1,0 +1,194 @@
+import { RULES, type Quadrant } from './config';
+import { istClock } from './day';
+import type { HabitId } from './habits';
+import { orderedSteps, type StepLike } from './steps';
+import { sortBoxTasks, type TaskLike, type TaskList } from './tasks';
+
+/**
+ * Pure logic for the desktop floating panel and its nudges (Phase 3): what NOW is, the work-day
+ * bar, the break reminder, quiet hours and the nudge caps. All clock times are India time.
+ */
+
+const MIN = 60_000;
+
+/** "22:30" → minutes after midnight. Anything unreadable → NaN. */
+export function parseHM(hm: string): number {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(hm.trim());
+  if (!m) return Number.NaN;
+  const h = Number(m[1]);
+  const min = Number(m[2]);
+  if (h > 23 || min > 59) return Number.NaN;
+  return h * 60 + min;
+}
+
+/** Minutes after midnight, India time. */
+export function istMinutes(ts: Date | number | string): number {
+  const { hour, minute } = istClock(ts);
+  return hour * 60 + minute;
+}
+
+/** Is a clock minute inside [start, end)? Windows may cross midnight (22:30–07:30). start = end means never. */
+export function inClockWindow(min: number, start: number, end: number): boolean {
+  if (Number.isNaN(start) || Number.isNaN(end) || start === end) return false;
+  return start < end ? min >= start && min < end : min >= start || min < end;
+}
+
+export function isQuietHours(ts: Date | number | string, quiet: { start: string; end: string }): boolean {
+  return inClockWindow(istMinutes(ts), parseHM(quiet.start), parseHM(quiet.end));
+}
+
+export interface WorkDay {
+  phase: 'before' | 'during' | 'after';
+  /** Minutes until the end of work hours (0 outside them). */
+  minutesLeft: number;
+  /** 0..1, how much of the work day has gone. */
+  fraction: number;
+}
+
+/** Where we are in today's work hours (default 10:00–19:00). */
+export function workDay(ts: Date | number | string, hours: { start: string; end: string }): WorkDay {
+  const start = parseHM(hours.start);
+  const end = parseHM(hours.end);
+  const now = istMinutes(ts);
+  if (!inClockWindow(now, start, end)) {
+    // Before = later today it starts; for a window crossing midnight, "before" is the gap in the day.
+    const before = start < end ? now < start : now < start && now >= end;
+    return { phase: before ? 'before' : 'after', minutesLeft: 0, fraction: before ? 0 : 1 };
+  }
+  const length = (end - start + 1440) % 1440;
+  const gone = (now - start + 1440) % 1440;
+  return { phase: 'during', minutesLeft: length - gone, fraction: length ? gone / length : 1 };
+}
+
+/** 200 → "3 h 20 m", 45 → "45 m", 120 → "2 h". */
+export function formatDuration(minutes: number): string {
+  const m = Math.max(0, Math.round(minutes));
+  const h = Math.floor(m / 60);
+  const r = m % 60;
+  if (!h) return `${r} m`;
+  return r ? `${h} h ${r} m` : `${h} h`;
+}
+
+export interface FocusLike {
+  started_at: string;
+  planned_min: number;
+  actual_min: number | null;
+  deleted_at?: string | null;
+}
+
+/**
+ * When the current continuous focus run started (ms): the running session, extended back over
+ * earlier sessions that ended less than `gapMin` before the next one started. Null when no
+ * session is running.
+ */
+export function focusRunStart(sessions: readonly FocusLike[], gapMin: number = RULES.panel.focusGapMin): number | null {
+  const live = sessions.filter((s) => !s.deleted_at);
+  const running = live.filter((s) => s.actual_min === null).sort((a, b) => b.started_at.localeCompare(a.started_at))[0];
+  if (!running) return null;
+  let chainStart = Date.parse(running.started_at);
+  const done = live
+    .filter((s) => s.actual_min !== null)
+    .map((s) => ({ start: Date.parse(s.started_at), end: Date.parse(s.started_at) + (s.actual_min ?? 0) * MIN }))
+    .filter((s) => s.start < chainStart)
+    .sort((a, b) => b.end - a.end);
+  for (const s of done) {
+    if (chainStart - s.end > gapMin * MIN) break;
+    chainStart = Math.min(chainStart, s.start);
+  }
+  return chainStart;
+}
+
+/** Minutes of continuous focus up to now (see focusRunStart). 0 when no session is running. */
+export function continuousFocusMin(sessions: readonly FocusLike[], now: Date | number, gapMin: number = RULES.panel.focusGapMin): number {
+  const start = focusRunStart(sessions, gapMin);
+  if (start === null) return 0;
+  const t = typeof now === 'number' ? now : now.getTime();
+  return Math.max(0, Math.floor((t - start) / MIN));
+}
+
+/** Break reminder after `breakMin` of continuous focus. Only ever a suggestion. */
+export function breakStatus(continuousMin: number, breakMin: number): { due: boolean; inMin: number } {
+  if (breakMin <= 0) return { due: false, inMin: 0 };
+  return { due: continuousMin >= breakMin, inMin: Math.max(0, breakMin - continuousMin) };
+}
+
+export type NudgeStyleId = keyof typeof RULES.nudges.maxPerDay;
+
+export interface NudgeCheck {
+  now: Date | number;
+  style: NudgeStyleId;
+  /** Times (ISO) of nudges already sent today (the app day). */
+  sentToday: readonly string[];
+  quiet: { start: string; end: string };
+  /** "Pause nudges 1 h" from the tray: no nudges until this moment. */
+  pausedUntil?: number | null;
+}
+
+/** May a nudge go out now? Outside quiet hours, not paused, under the daily cap, 90+ min since the last. */
+export function nudgeAllowed(c: NudgeCheck): boolean {
+  const t = typeof c.now === 'number' ? c.now : c.now.getTime();
+  if (c.pausedUntil && t < c.pausedUntil) return false;
+  if (isQuietHours(t, c.quiet)) return false;
+  if (c.sentToday.length >= RULES.nudges.maxPerDay[c.style]) return false;
+  const last = Math.max(...c.sentToday.map((s) => Date.parse(s)), -Infinity);
+  return t - last >= RULES.nudges.minGapMin * MIN;
+}
+
+/** × hides the panel; the pill comes back after this moment. */
+export function pillReturnAt(hiddenAt: number): number {
+  return hiddenAt + RULES.panel.hideMin * MIN;
+}
+
+/** Order the habits are suggested in on the panel (manual ones first, walk last). */
+export const PANEL_HABIT_ORDER: readonly HabitId[] = ['pushups', 'plank', 'read', 'walk'];
+
+/** Box order for picking what to do next: Do first, Plan it, Quick hit, Park it. */
+const NEXT_ORDER: readonly Quadrant[] = [1, 2, 3, 4];
+
+export type PanelNow<T, S> =
+  | { kind: 'task'; task: T; step: S | null; stepIndex: number; stepTotal: number }
+  | { kind: 'habit'; habit: HabitId };
+
+export interface PanelPlan<T, S> {
+  now: PanelNow<T, S> | null;
+  upNext: T[];
+  /** Which list the panel is drawing from right now. */
+  list: TaskList;
+}
+
+/** Open tasks of one list, most important first (box order, then due date / manual order). */
+export function tasksInNextOrder<T extends TaskLike>(tasks: readonly T[], list: TaskList): T[] {
+  const open = tasks.filter((t) => !t.deleted_at && t.status === 'open' && t.list === list);
+  return NEXT_ORDER.flatMap((q) => sortBoxTasks(open.filter((t) => t.quadrant === q)));
+}
+
+/**
+ * The panel's NOW item and Up next. During work hours: the top work task (with its first open
+ * step), falling back to the first open habit. Outside work hours: the first open habit, then the
+ * top personal task. Up next: the following tasks of the same list.
+ */
+export function panelPlan<T extends TaskLike & { title: string }, S extends StepLike>(input: {
+  tasks: readonly T[];
+  steps: readonly S[];
+  habitsDone: Record<HabitId, boolean>;
+  now: Date | number;
+  workHours: { start: string; end: string };
+  upNextCount?: number;
+}): PanelPlan<T, S> {
+  const during = workDay(input.now, input.workHours).phase === 'during';
+  const list: TaskList = during ? 'work' : 'personal';
+  const ordered = tasksInNextOrder(input.tasks, list);
+  const habit = PANEL_HABIT_ORDER.find((h) => !input.habitsDone[h]);
+  const count = input.upNextCount ?? RULES.panel.upNextCount;
+  const asTask = (task: T): PanelNow<T, S> => {
+    const steps = orderedSteps(input.steps, task.id);
+    const stepIndex = steps.findIndex((s) => !s.done);
+    return { kind: 'task', task, step: stepIndex >= 0 ? steps[stepIndex] : null, stepIndex, stepTotal: steps.length };
+  };
+  let now: PanelNow<T, S> | null = null;
+  if (during && ordered[0]) now = asTask(ordered[0]);
+  else if (habit) now = { kind: 'habit', habit };
+  else if (ordered[0]) now = asTask(ordered[0]);
+  const rest = now?.kind === 'task' ? ordered.slice(1) : ordered;
+  return { now, upNext: rest.slice(0, count), list };
+}

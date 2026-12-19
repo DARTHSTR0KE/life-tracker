@@ -104,6 +104,15 @@ If the chosen box already has 5 open tasks, show the cap prompt (finish / move /
 - Tray icon menu: Show panel, Open app, Pause nudges 1 h, Quit.
 - Break reminder after 50 min of continuous focus; hyperfocus check is a suggestion, never blocks.
 - Windows toast notifications for nudges (respect quiet hours).
+- **Built in Phase 3 (Phone in hand):**
+  - Top to bottom: drag bar ("Always on top · drag to move" / "Field comms · live") with – (pill) and × (hide 30 min); the theme's pixel character (Rio / Ash, still frame) with a speech bubble; the NOW card (countdown ring, "Now · Do first", title, "Step 1 of 3 · …"); Done / +10 min / Break it up; Up next (2); brain dump field; work-day bar ("Work day · 3 h 20 m left", "Break in 18 m" while focusing).
+  - NOW: during work hours the top open work task (Do first, Plan it, Quick hit, Park it; then due date) with its first open step; with no work task, the first open habit. Outside work hours: the first open habit (push-ups, plank, read, walk), then the top personal task. Up next: the following two tasks of the same list.
+  - Done ticks the shown step (+5 XP) and, once every step is done, completes the task (box points, clean desk). On a habit it ticks push-ups or plank, adds 5 pages, or opens Today to enter steps.
+  - The ring starts a focus timer (Settings focus length) and then counts down; +10 min adds ten minutes to a running timer or starts a 10-minute one. Break it up opens that task's steps editor in the main window (`#/tasks?task=<id>&steps=1`).
+  - The window resizes to fit the panel. Pill: character, task, timer, expand, tick. Double-click the bar toggles.
+  - Break reminder: after the break minutes (default 50) of continuous focus (sessions less than 5 min apart count as one run), the character suggests a break ("Take 5" ends the timer, "Keep going" dismisses), plus one toast. Never blocks.
+  - Nudge toasts come from the panel: a work task during work hours or a habit in the evening, at most every 90 min, capped per day by nudge style, never in quiet hours, not in the first 15 min after the panel opens, and not while "Pause nudges 1 h" is on.
+  - Closing the app window hides it to the tray. A start with Windows opens only the panel; starting by hand opens the app too. Settings > Desktop (Windows app only): Start with Windows switch, Show panel.
 
 ## Notifications
 - Phone: local notifications (morning line at user's first unlock time is not detectable → use a fixed 08:30 default), nudges (max every 90 min, only within work hours or for habits in evening), bedtime nudge 23:30 (see RULES).

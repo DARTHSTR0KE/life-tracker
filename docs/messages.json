@@ -1,5 +1,5 @@
 {
-  "_note": "Character lines by theme and moment. Original lines written for this project. {n} = number placeholder, {task} = task title, {streak} = streak days. Pick at random; avoid repeating the last 5. first_step is the fixed line the steps editor shows when a task has no steps yet (always the first line, not random).",
+  "_note": "Character lines by theme and moment. Original lines written for this project. {n} = number placeholder, {task} = task title, {streak} = streak days. Pick at random; avoid repeating the last 5. first_step is the fixed line the steps editor shows when a task has no steps yet (always the first line, not random). break = the desktop panel's break reminder after continuous focus ({n} = minutes).",
   "vice": {
     "morning": [
       "New day, new jobs. Steps first, the rest follows.",
@@ -41,6 +41,11 @@
     ],
     "first_step": [
       "What's the first 2-minute step? Start there, I'll hold the rest."
+    ],
+    "break": [
+      "{n} minutes straight. Stand up, water, back in five.",
+      "Long run, boss. Stretch the legs, the board will wait.",
+      "Good streak of work. Five minutes off the clock, then roll."
     ]
   },
   "firstlight": {
@@ -84,6 +89,11 @@
     ],
     "first_step": [
       "Handler's note: what's a 2-minute first phase? Clear that, the rest can wait."
+    ],
+    "break": [
+      "{n} minutes on station. Stand down for five, then resume.",
+      "Extended operation. Water, stretch, eyes off the screen.",
+      "Hold position after a short break. The file isn't going anywhere."
     ]
   }
 }

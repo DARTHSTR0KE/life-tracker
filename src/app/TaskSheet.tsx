@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Check } from 'lucide-react';
 import { BoxPicker } from '../components/BoxPicker';
 import { Sheet } from '../components/Sheet';
@@ -26,7 +26,7 @@ import { dueLabel, estimateLabel } from './taskLabels';
 import s from './tasks.module.css';
 
 /** Task detail: steps (editable), focus timer, move, done, park. */
-export function TaskSheet({ taskId, onClose }: { taskId: string | null; onClose: () => void }) {
+export function TaskSheet({ taskId, onClose, focusSteps = false }: { taskId: string | null; onClose: () => void; focusSteps?: boolean }) {
   const v = useVocab();
   const task = useTask(taskId);
   const steps = useSteps(taskId);
@@ -34,6 +34,20 @@ export function TaskSheet({ taskId, onClose }: { taskId: string | null; onClose:
   const settings = useSettings();
   const report = useFeedback((st) => st.report);
   const [message, setMessage] = useState<string | null>(null);
+  const stepsRef = useRef<HTMLDivElement>(null);
+  const ready = !!task;
+
+  // Opened from the panel's "Break it up": jump to the steps and put the cursor in the next-step row.
+  useEffect(() => {
+    if (!focusSteps || !ready) return;
+    const id = setTimeout(() => {
+      const el = stepsRef.current;
+      el?.scrollIntoView({ block: 'center' });
+      const inputs = el?.querySelectorAll<HTMLInputElement>('input[type="text"], input:not([type])');
+      inputs?.[inputs.length - 1]?.focus();
+    }, 150);
+    return () => clearTimeout(id);
+  }, [focusSteps, ready, taskId]);
 
   if (!taskId || !task) return null;
   const close = () => {
@@ -83,7 +97,7 @@ export function TaskSheet({ taskId, onClose }: { taskId: string | null; onClose:
         </div>
       )}
 
-      <div className={s.block}>
+      <div className={s.block} ref={stepsRef}>
         <StepsEditor
           steps={steps}
           onAdd={(title) => addStep(task.id, title)}

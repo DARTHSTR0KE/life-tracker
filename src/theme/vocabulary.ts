@@ -83,6 +83,28 @@ export interface Vocabulary {
   freezeUsed: string;
   fullDay: string;
   badges: Record<BadgeCode, { name: string; desc: string }>;
+  /** Desktop floating panel (Phase 3). {t} = a duration or time, {n} = a number, {box} = box name. */
+  panel: {
+    header: string;
+    nowLabel: string;
+    upNext: string;
+    upNextMore: string;
+    plus10: string;
+    capture: string;
+    captured: string;
+    workLeft: string;
+    workBefore: string;
+    workAfter: string;
+    breakIn: string;
+    breakNow: string;
+    stepOf: string;
+    allStepsDone: string;
+    habitSub: string;
+    clear: string;
+    startTimer: string;
+    takeBreak: string;
+    keepGoing: string;
+  };
 }
 
 export const vocabulary: Record<ThemeId, Vocabulary> = {
@@ -173,6 +195,27 @@ export const vocabulary: Record<ThemeId, Vocabulary> = {
       night_owl_reformed: { name: 'Night owl reformed', desc: '7 nights in a row with no gaming after midnight' },
       full_week: { name: 'Perfect week', desc: '7 full days in a row' },
     },
+    panel: {
+      header: 'Always on top · drag to move',
+      nowLabel: 'Now · {box}',
+      upNext: 'Up next',
+      upNextMore: 'Up next · {n} more today',
+      plus10: '+10 min',
+      capture: 'Brain dump… (Ctrl+Shift+Space)',
+      captured: 'Saved to Brain dump',
+      workLeft: 'Work day · {t} left',
+      workBefore: 'Work starts at {t}',
+      workAfter: 'Work day done',
+      breakIn: 'Break in {t}',
+      breakNow: 'Break time',
+      stepOf: 'Step {i} of {n} · {s}',
+      allStepsDone: 'All steps done · tap Done to finish',
+      habitSub: 'Tap Done when it’s done',
+      clear: 'Board’s clear. Add a job or take five.',
+      startTimer: 'Start focus',
+      takeBreak: 'Take 5',
+      keepGoing: 'Keep going',
+    },
   },
   firstlight: {
     themeName: 'First Light',
@@ -260,6 +303,27 @@ export const vocabulary: Record<ThemeId, Vocabulary> = {
       early_bird: { name: 'First light', desc: 'All 4 objectives before noon, 10 times' },
       night_owl_reformed: { name: 'Radio silence', desc: '7 nights in a row with no gaming after midnight' },
       full_week: { name: 'Clean sweep', desc: '7 commendation days in a row' },
+    },
+    panel: {
+      header: 'Field comms · live',
+      nowLabel: 'Active operation · {box}',
+      upNext: 'Queued',
+      upNextMore: 'Queued · {n}',
+      plus10: '+10 min',
+      capture: 'Field note… (Ctrl+Shift+Space)',
+      captured: 'Filed to field notes',
+      workLeft: 'Shift ends in {t}',
+      workBefore: 'Shift starts at {t}',
+      workAfter: 'Shift over',
+      breakIn: 'Break in {t}',
+      breakNow: 'Stand down',
+      stepOf: 'Phase {i} of {n} · {s}',
+      allStepsDone: 'All phases cleared · confirm to close',
+      habitSub: 'Confirm when it’s done',
+      clear: 'Desk is clear. Log an operation or stand down.',
+      startTimer: 'Start the clock',
+      takeBreak: 'Stand down 5',
+      keepGoing: 'Carry on',
     },
   },
 };
