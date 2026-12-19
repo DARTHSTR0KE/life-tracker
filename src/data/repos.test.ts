@@ -1,9 +1,9 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { db, ME } from './db';
-import { ensureSeeded, getInventory, pointsBalance, setClock } from './base';
+import { ensureSeeded, getInventory, getSettings, pointsBalance, setClock } from './base';
 import { settleDays, updateToday } from './habitsRepo';
-import { addTask, BoxFullError, completeTask, toggleStep, addStep, updateStep, reorderSteps, deleteStep } from './tasksRepo';
+import { addTask, BoxFullError, completeTask, deleteTask, parkTask, pinNow, toggleStep, addStep, updateStep, reorderSteps, deleteStep } from './tasksRepo';
 import { addBook, currentBook, finishBook, readPages, restorePages, setPage, startReading } from './booksRepo';
 import { firstOpenStep } from '../rules/steps';
 import { buyPowerUp, claimReward, NotEnoughPointsError } from './shopRepo';
@@ -242,5 +242,38 @@ describe('testing aid', () => {
     const out = await updateToday({ steps: 10_000, pushups_done: true, plank_done: true });
     expect(out.unlocked).toContain('streak_7');
     expect(await addSampleHistory()).toBe(false);
+  });
+});
+
+describe('pinned NOW', () => {
+  const base = { list: 'work' as const, quadrant: 2 as const, estimate_min: null, due_date: null, steps: [] };
+
+  it('pinning is stored in the synced profile settings and marked for push', async () => {
+    const t = await addTask({ ...base, title: 'Trip' });
+    await pinNow(t.id);
+    const profile = await db.profiles.get(ME);
+    expect(profile?.settings.nowPin).toMatchObject({ taskId: t.id });
+    expect(profile?._dirty).toBe(1);
+    expect((await getSettings()).nowPin?.taskId).toBe(t.id);
+  });
+
+  it('done, parked or deleted: the pin is dropped; another task keeps its pin', async () => {
+    const a = await addTask({ ...base, title: 'a' });
+    const b = await addTask({ ...base, title: 'b' });
+    await pinNow(a.id);
+    await completeTask(b.id);
+    expect((await getSettings()).nowPin?.taskId).toBe(a.id);
+    await completeTask(a.id);
+    expect((await getSettings()).nowPin).toBeNull();
+
+    const c = await addTask({ ...base, title: 'c' });
+    await pinNow(c.id);
+    await parkTask(c.id);
+    expect((await getSettings()).nowPin).toBeNull();
+
+    const d = await addTask({ ...base, title: 'd' });
+    await pinNow(d.id);
+    await deleteTask(d.id);
+    expect((await getSettings()).nowPin).toBeNull();
   });
 });

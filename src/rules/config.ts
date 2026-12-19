@@ -61,6 +61,10 @@ export const RULES = {
     /** "Pause nudges" from the tray. */
     pauseNudgesMin: 60,
     upNextCount: 2,
+    /** Tasks in the panel's Switch list. */
+    switchMax: 8,
+    /** Timer chips on NOW when a task has no estimate (min). */
+    timerChips: [10, 25, 45],
   },
 } as const;
 

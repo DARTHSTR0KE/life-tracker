@@ -13,6 +13,7 @@ import {
   deleteTask,
   moveTask,
   parkTask,
+  pinNow,
   reorderSteps,
   startFocus,
   toggleStep,
@@ -94,6 +95,22 @@ export function TaskSheet({ taskId, onClose, focusSteps = false }: { taskId: str
           >
             {v.startFocus} · {settings.focusMin} min
           </button>
+          {settings.nowPin?.taskId === task.id ? (
+            <button type="button" className={`${ui.btn} ${ui.ghost}`} onClick={() => void pinNow(null)}>
+              {v.panel.unpin}
+            </button>
+          ) : (
+            <button
+              type="button"
+              className={ui.btn}
+              onClick={async () => {
+                await pinNow(task.id);
+                close();
+              }}
+            >
+              {v.panel.doThisNow}
+            </button>
+          )}
         </div>
       )}
 

@@ -272,13 +272,77 @@
 }
 
 .nowText {
+  flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 2px;
 }
 
+.nowLabelRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+}
+
+/* Small on the card, but a 44 px tap target (the negative margins keep the card compact). */
+.switchBtn {
+  flex: none;
+  min-height: 44px;
+  min-width: 44px;
+  margin: -14px -8px -12px 0;
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+:global([data-theme='firstlight']) .switchBtn {
+  color: var(--text-muted);
+}
+
+.chips {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.chip {
+  flex: 1;
+  min-height: 44px;
+  border: 1px solid rgba(29, 0, 46, 0.35);
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.22);
+  color: inherit;
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+:global([data-theme='firstlight']) .chip {
+  border: 1px solid #2a2a2c;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text);
+  letter-spacing: 0.1em;
+}
+
 .nowLabel {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.1em;
@@ -369,6 +433,86 @@
   color: #0b0b0c;
 }
 
+/* Switch: pick NOW from your open tasks. */
+.switcher {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.switchHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.switchHead .sectionLabel {
+  margin: 0;
+}
+
+.linkBtn {
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--accent-2);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+:global([data-theme='firstlight']) .linkBtn {
+  color: var(--accent);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.choice {
+  width: 100%;
+  min-height: 44px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1px;
+  padding: 6px 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.choice[aria-current] .choiceTitle {
+  color: var(--accent-2);
+}
+
+:global([data-theme='firstlight']) .choice[aria-current] .choiceTitle {
+  color: var(--accent);
+}
+
+.choiceTitle,
+.choiceSub {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.choiceTitle {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.choiceSub {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
 .upNext {
   flex: none;
   display: flex;
@@ -392,12 +536,47 @@
 }
 
 .row {
+  width: 100%;
+  min-height: 44px;
   display: flex;
+  align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 7px 0;
+  padding: 0;
+  border: 0;
   border-top: 1px solid var(--border);
+  background: none;
+  color: var(--text);
+  font: inherit;
   font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* "Do now" appears on hover / keyboard focus, in place of the estimate. */
+.rowHint {
+  display: none;
+  flex: none;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent-2);
+}
+
+.row:hover .rowHint,
+.row:focus-visible .rowHint {
+  display: inline;
+}
+
+.row:hover .rowValue,
+.row:focus-visible .rowValue {
+  display: none;
+}
+
+:global([data-theme='firstlight']) .rowHint {
+  color: var(--accent);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
 }
 
 :global([data-theme='firstlight']) .row {

@@ -104,6 +104,16 @@ export interface Vocabulary {
     startTimer: string;
     takeBreak: string;
     keepGoing: string;
+    /** Pinned NOW: the Switch button, its list, the hint on Up next rows, back to the usual order. */
+    switchNow: string;
+    switchTitle: string;
+    doNow: string;
+    unpin: string;
+    pinned: string;
+    timerChips: string;
+    back: string;
+    /** Task sheet (main app). */
+    doThisNow: string;
   };
 }
 
@@ -215,6 +225,14 @@ export const vocabulary: Record<ThemeId, Vocabulary> = {
       startTimer: 'Start focus',
       takeBreak: 'Take 5',
       keepGoing: 'Keep going',
+      switchNow: 'Switch',
+      switchTitle: 'Pick your NOW',
+      doNow: 'Do now',
+      unpin: 'Back to the usual order',
+      pinned: 'Your pick',
+      timerChips: 'Start a timer',
+      back: 'Back',
+      doThisNow: 'Do this now',
     },
   },
   firstlight: {
@@ -324,6 +342,14 @@ export const vocabulary: Record<ThemeId, Vocabulary> = {
       startTimer: 'Start the clock',
       takeBreak: 'Stand down 5',
       keepGoing: 'Carry on',
+      switchNow: 'Reassign',
+      switchTitle: 'Select the active operation',
+      doNow: 'Engage',
+      unpin: 'Resume standard order',
+      pinned: 'Your call',
+      timerChips: 'Start the clock',
+      back: 'Back',
+      doThisNow: 'Make this the active operation',
     },
   },
 };

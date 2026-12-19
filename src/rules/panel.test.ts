@@ -10,6 +10,10 @@ import {
   PANEL_SIZE,
   panelPlan,
   panelTransition,
+  pinIsStale,
+  pinnedTask,
+  switchChoices,
+  todayNow,
   parseHM,
   pillReturnAt,
   workDay,
@@ -178,6 +182,65 @@ describe('panel plan', () => {
 
   it('nothing to do: no NOW item', () => {
     expect(panelPlan({ tasks: [], steps: [], habitsDone: all, now: ist('11:00'), workHours: WORK }).now).toBeNull();
+  });
+  describe('pinned NOW (your pick)', () => {
+    const pin = (id: string) => ({ taskId: id, at: '2026-12-19T10:00:00.000Z' });
+
+    it('the pinned task is NOW; the old NOW goes back into Up next in the usual order', () => {
+      const plan = panelPlan({ tasks, steps, habitsDone: none, now: ist('11:00'), workHours: WORK, pin: pin(site.id) });
+      expect(plan.pinned).toBe(true);
+      expect(plan.now).toMatchObject({ kind: 'task', task: { id: site.id }, step: null });
+      expect(plan.upNext.map((t) => t.id)).toEqual([proposal.id, invoice.id]);
+    });
+
+    it('beats habits and work hours: a personal task pinned during work shows its own list', () => {
+      const plan = panelPlan({ tasks, steps, habitsDone: none, now: ist('11:00'), workHours: WORK, pin: pin(home.id) });
+      expect(plan.now).toMatchObject({ kind: 'task', task: { id: home.id } });
+      expect(plan.list).toBe('personal');
+      expect(plan.upNext).toEqual([]);
+    });
+
+    it('keeps the first open step of the pinned task', () => {
+      const plan = panelPlan({ tasks, steps, habitsDone: all, now: ist('20:00'), workHours: WORK, pin: pin(proposal.id) });
+      expect(plan.now).toMatchObject({ task: { id: proposal.id }, step: { id: 's2' } });
+    });
+
+    it('falls back to the usual order once the pinned task is done, parked, deleted or gone', () => {
+      const cases = [
+        tasks.map((t) => (t.id === site.id ? { ...t, status: 'done' as const } : t)),
+        tasks.map((t) => (t.id === site.id ? { ...t, status: 'parked' as const } : t)),
+        tasks.map((t) => (t.id === site.id ? { ...t, deleted_at: '2026-12-19T11:00:00.000Z' } : t)),
+        tasks.filter((t) => t.id !== site.id),
+      ];
+      for (const list of cases) {
+        const plan = panelPlan({ tasks: list, steps, habitsDone: none, now: ist('11:00'), workHours: WORK, pin: pin(site.id) });
+        expect(plan.pinned).toBe(false);
+        expect(plan.now).toMatchObject({ task: { id: proposal.id } });
+        expect(pinIsStale(pin(site.id), list)).toBe(true);
+      }
+      expect(pinIsStale(pin(site.id), tasks)).toBe(false);
+      expect(pinIsStale(null, tasks)).toBe(false);
+    });
+
+    it('a parked task can never be pinned into NOW', () => {
+      expect(pinnedTask(pin(parked.id), tasks)).toBeNull();
+    });
+
+    it('Today: pinned task first (its step, or the task itself), else the usual next step', () => {
+      expect(todayNow(tasks, steps, pin(site.id))).toMatchObject({ task: { id: site.id }, step: null, pinned: true });
+      expect(todayNow(tasks, steps, pin(proposal.id))).toMatchObject({ step: { id: 's2' }, index: 1, total: 3, pinned: true });
+      expect(todayNow(tasks, steps, null)).toMatchObject({ task: { id: proposal.id }, step: { id: 's2' }, pinned: false });
+      expect(todayNow(tasks, steps, pin('missing'))).toMatchObject({ task: { id: proposal.id }, pinned: false });
+    });
+
+    it('Switch list: current list first in box order, with each first open step, capped', () => {
+      const choices = switchChoices(tasks, steps, 'work');
+      expect(choices.map((c) => c.task.id)).toEqual([proposal.id, site.id, invoice.id, home.id]);
+      expect(choices[0].step?.id).toBe('s2');
+      expect(choices[1].step).toBeNull();
+      expect(switchChoices(tasks, steps, 'personal').map((c) => c.task.id)[0]).toBe(home.id);
+      expect(switchChoices(tasks, steps, 'work', 2)).toHaveLength(2);
+    });
   });
 });
 

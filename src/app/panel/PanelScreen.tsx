@@ -9,11 +9,11 @@ import { readPages } from '../../data/booksRepo';
 import { updateToday } from '../../data/habitsRepo';
 import { useActiveFocus, useAllSteps, useCurrentBook, useHabitDay, useNow, useSettings, useTasks, useTodayKey } from '../../data/hooks';
 import { db } from '../../data/db';
-import { addNote, completeTask, extendFocus, finishFocus, startFocus, toggleStep } from '../../data/tasksRepo';
+import { addNote, completeTask, extendFocus, finishFocus, pinNow, startFocus, toggleStep } from '../../data/tasksRepo';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { RULES } from '../../rules/config';
 import { habitCompletion, type HabitId } from '../../rules/habits';
-import { breakStatus, continuousFocusMin, focusRunStart, formatDuration, PANEL_SIZE, panelPlan, panelTransition, workDay } from '../../rules/panel';
+import { breakStatus, continuousFocusMin, focusRunStart, formatDuration, PANEL_SIZE, panelPlan, panelTransition, switchChoices, workDay } from '../../rules/panel';
 import { hidePanelFor, onDesktopEvent, openInMain, openStepsEditor, setPanelWindowSize, type PanelMode } from '../../platform/desktop';
 import { pauseNudges } from '../../platform/nudgeLog';
 import { useThemeStore, useVocab } from '../../theme/themeStore';
@@ -69,6 +69,7 @@ export function PanelScreen() {
 
   const [mode, setMode] = useState<PanelMode>(readMode);
   const [note, setNote] = useState('');
+  const [switching, setSwitching] = useState(false);
   const [captured, setCaptured] = useState(false);
   const [breakDismissedAt, setBreakDismissedAt] = useState<number | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -118,7 +119,8 @@ export function PanelScreen() {
 
   const habits = row ?? { steps: 0, pushups_done: false, plank_done: false, pages_read: 0 };
   const done = habitCompletion(habits, settings.targets);
-  const plan = panelPlan({ tasks, steps, habitsDone: done, now, workHours: settings.workHours });
+  const plan = panelPlan({ tasks, steps, habitsDone: done, now, workHours: settings.workHours, pin: settings.nowPin });
+  const choices = switchChoices(tasks, steps, plan.list);
   const item = plan.now;
   const work = workDay(now, settings.workHours);
   const contMin = continuousFocusMin(sessions, now);
@@ -175,6 +177,11 @@ export function PanelScreen() {
     if (focus) await extendFocus(focus.id, 10);
     else await startFocus(nowTask?.id ?? null, 10);
   };
+  /** Make a task NOW (Up next row, Switch list); the old NOW goes back to Up next. */
+  const doNow = async (taskId: string | null) => {
+    setSwitching(false);
+    await pinNow(taskId);
+  };
   const onRing = async () => {
     if (!focusOnNow) await startFocus(nowTask?.id ?? null, settings.focusMin);
   };
@@ -201,6 +208,9 @@ export function PanelScreen() {
         ? v.panel.habitSub
         : '';
   const timerText = left !== null ? mmss(left) : nowTask?.estimate_min ? `~${nowTask.estimate_min}` : '—';
+  // No estimate and no timer: offer quick timer chips instead of a ring with a dash.
+  const showRing = !!focusOnNow || !!nowTask?.estimate_min;
+  const showChips = !!nowTask && !focusOnNow && !nowTask.estimate_min;
   const ringValue = left !== null && focusOnNow ? Math.max(0, left) / (focusOnNow.planned_min * 60_000) : 0;
   const workLabel =
     work.phase === 'during'
@@ -279,69 +289,129 @@ export function PanelScreen() {
             </div>
           </section>
 
-          {item && (
-            <section className={s.now} aria-label="Now">
-              <button
-                type="button"
-                className={s.ring}
-                onClick={onRing}
-                disabled={!!focusOnNow}
-                aria-label={focusOnNow ? `${timerText} left` : `${v.panel.startTimer}, ${settings.focusMin} min`}
-                title={focusOnNow ? undefined : `${v.panel.startTimer} · ${settings.focusMin} min`}
-              >
-                <svg viewBox="0 0 64 64" width="64" height="64" aria-hidden focusable="false">
-                  <circle className={s.ringTrack} cx="32" cy="32" r="27" />
-                  {ringValue > 0 && (
-                    <circle
-                      className={s.ringBar}
-                      cx="32"
-                      cy="32"
-                      r="27"
-                      strokeDasharray={`${ringValue * 169.6} 169.6`}
-                      transform="rotate(-90 32 32)"
-                    />
-                  )}
-                </svg>
-                <span className={s.ringText} role={focusOnNow ? 'timer' : undefined}>
-                  {timerText}
-                </span>
-              </button>
-              <div className={s.nowText}>
-                <span className={s.nowLabel}>{fill(v.panel.nowLabel, { box: boxName })}</span>
-                <span className={s.nowTitle}>{nowTitle}</span>
-                {sub && <span className={s.nowSub}>{sub}</span>}
+          {switching ? (
+            <section className={s.switcher} aria-label={v.panel.switchTitle}>
+              <div className={s.switchHead}>
+                <h2 className={s.sectionLabel}>{v.panel.switchTitle}</h2>
+                <button type="button" className={s.linkBtn} onClick={() => setSwitching(false)}>
+                  {v.panel.back}
+                </button>
               </div>
-            </section>
-          )}
-
-          {item && (
-            <div className={s.actions} style={{ gridTemplateColumns: nowTask ? '1fr 1fr 1fr' : '1fr 1fr' }}>
-              <button type="button" className={s.doneBtn} onClick={onDone}>
-                {doneLabel}
-              </button>
-              <button type="button" className={s.btn} onClick={onPlus10}>
-                {v.panel.plus10}
-              </button>
-              {nowTask && (
-                <button type="button" className={s.btn} onClick={() => void openStepsEditor(nowTask.id)}>
-                  {v.breakItUp}
+              <ul className={s.list}>
+                {choices.map(({ task: t, step }) => {
+                  const current = nowTask?.id === t.id;
+                  return (
+                    <li key={t.id}>
+                      <button type="button" className={s.choice} aria-current={current || undefined} onClick={() => void doNow(t.id)}>
+                        <span className={s.choiceTitle}>{t.title}</span>
+                        <span className={s.choiceSub}>
+                          {v.boxes[t.quadrant - 1]}
+                          {step ? ` · ${step.title}` : ''}
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+              {plan.pinned && (
+                <button type="button" className={s.btn} onClick={() => void doNow(null)}>
+                  {v.panel.unpin}
                 </button>
               )}
-            </div>
-          )}
-
-          {plan.upNext.length > 0 && (
-            <section className={s.upNext} aria-label={v.panel.upNext}>
-              <h2 className={s.sectionLabel}>{fill(v.panel.upNextMore, { n: plan.upNext.length })}</h2>
-              <ul className={s.list}>
-                {plan.upNext.map((t) => (
-                  <li key={t.id} className={s.row}>
-                    <span className={s.rowTitle}>{t.title}</span>
-                    {t.estimate_min ? <span className={s.rowValue}>~{t.estimate_min} min</span> : null}
-                  </li>
-                ))}
-              </ul>
             </section>
+          ) : (
+          <>
+            {item && (
+              <section className={s.now} aria-label="Now">
+                {showRing && (
+                  <button
+                    type="button"
+                    className={s.ring}
+                    onClick={onRing}
+                    disabled={!!focusOnNow}
+                    aria-label={focusOnNow ? `${timerText} left` : `${v.panel.startTimer}, ${settings.focusMin} min`}
+                    title={focusOnNow ? undefined : `${v.panel.startTimer} · ${settings.focusMin} min`}
+                  >
+                    <svg viewBox="0 0 64 64" width="64" height="64" aria-hidden focusable="false">
+                      <circle className={s.ringTrack} cx="32" cy="32" r="27" />
+                      {ringValue > 0 && (
+                        <circle
+                          className={s.ringBar}
+                          cx="32"
+                          cy="32"
+                          r="27"
+                          strokeDasharray={`${ringValue * 169.6} 169.6`}
+                          transform="rotate(-90 32 32)"
+                        />
+                      )}
+                    </svg>
+                    <span className={s.ringText} role={focusOnNow ? 'timer' : undefined}>
+                      {timerText}
+                    </span>
+                  </button>
+                )}
+                <div className={s.nowText}>
+                  <div className={s.nowLabelRow}>
+                    <span className={s.nowLabel}>
+                      {fill(v.panel.nowLabel, { box: boxName })}
+                      {plan.pinned ? ` · ${v.panel.pinned}` : ''}
+                    </span>
+                    {choices.length > 0 && (
+                      <button type="button" className={s.switchBtn} onClick={() => setSwitching(true)}>
+                        {v.panel.switchNow}
+                      </button>
+                    )}
+                  </div>
+                  <span className={s.nowTitle}>{nowTitle}</span>
+                  {sub && <span className={s.nowSub}>{sub}</span>}
+                  {showChips && nowTask && (
+                    <div className={s.chips} role="group" aria-label={v.panel.timerChips}>
+                      {RULES.panel.timerChips.map((m) => (
+                        <button key={m} type="button" className={s.chip} onClick={() => void startFocus(nowTask.id, m)} aria-label={`${v.panel.startTimer}, ${m} min`}>
+                          {m} min
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </section>
+            )}
+
+            {item && (
+              <div className={s.actions} style={{ gridTemplateColumns: nowTask ? '1fr 1fr 1fr' : '1fr 1fr' }}>
+                <button type="button" className={s.doneBtn} onClick={onDone}>
+                  {doneLabel}
+                </button>
+                <button type="button" className={s.btn} onClick={onPlus10}>
+                  {v.panel.plus10}
+                </button>
+                {nowTask && (
+                  <button type="button" className={s.btn} onClick={() => void openStepsEditor(nowTask.id)}>
+                    {v.breakItUp}
+                  </button>
+                )}
+              </div>
+            )}
+
+            {plan.upNext.length > 0 && (
+              <section className={s.upNext} aria-label={v.panel.upNext}>
+                <h2 className={s.sectionLabel}>{fill(v.panel.upNextMore, { n: plan.upNext.length })}</h2>
+                <ul className={s.list}>
+                  {plan.upNext.map((t) => (
+                    <li key={t.id}>
+                      <button type="button" className={s.row} onClick={() => void doNow(t.id)} aria-label={`${v.panel.doNow}: ${t.title}`}>
+                        <span className={s.rowTitle}>{t.title}</span>
+                        {t.estimate_min ? <span className={s.rowValue}>~{t.estimate_min} min</span> : null}
+                        <span className={s.rowHint} aria-hidden>
+                          {v.panel.doNow}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+          </>
           )}
         </div>
 

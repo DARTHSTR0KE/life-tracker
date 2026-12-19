@@ -1,7 +1,7 @@
 import { RULES, type Quadrant } from './config';
 import { istClock } from './day';
 import type { HabitId } from './habits';
-import { orderedSteps, type StepLike } from './steps';
+import { nowStepTask, orderedSteps, type StepLike } from './steps';
 import { sortBoxTasks, type TaskLike, type TaskList } from './tasks';
 
 /**
@@ -154,6 +154,8 @@ export interface PanelPlan<T, S> {
   upNext: T[];
   /** Which list the panel is drawing from right now. */
   list: TaskList;
+  /** NOW is the task you picked (not the usual order). */
+  pinned: boolean;
 }
 
 /** Open tasks of one list, most important first (box order, then due date / manual order). */
@@ -174,23 +176,88 @@ export function panelPlan<T extends TaskLike & { title: string }, S extends Step
   now: Date | number;
   workHours: { start: string; end: string };
   upNextCount?: number;
+  /** The task you chose as NOW (settings.nowPin), if any. */
+  pin?: NowPin | null;
 }): PanelPlan<T, S> {
-  const during = workDay(input.now, input.workHours).phase === 'during';
-  const list: TaskList = during ? 'work' : 'personal';
-  const ordered = tasksInNextOrder(input.tasks, list);
-  const habit = PANEL_HABIT_ORDER.find((h) => !input.habitsDone[h]);
   const count = input.upNextCount ?? RULES.panel.upNextCount;
   const asTask = (task: T): PanelNow<T, S> => {
     const steps = orderedSteps(input.steps, task.id);
     const stepIndex = steps.findIndex((s) => !s.done);
     return { kind: 'task', task, step: stepIndex >= 0 ? steps[stepIndex] : null, stepIndex, stepTotal: steps.length };
   };
+  // Your pick wins over work hours and habits; Up next is the rest of its list, in the usual order.
+  const pinned = pinnedTask(input.pin, input.tasks);
+  if (pinned) {
+    const rest = tasksInNextOrder(input.tasks, pinned.list).filter((t) => t.id !== pinned.id);
+    return { now: asTask(pinned), upNext: rest.slice(0, count), list: pinned.list, pinned: true };
+  }
+  const during = workDay(input.now, input.workHours).phase === 'during';
+  const list: TaskList = during ? 'work' : 'personal';
+  const ordered = tasksInNextOrder(input.tasks, list);
+  const habit = PANEL_HABIT_ORDER.find((h) => !input.habitsDone[h]);
   let now: PanelNow<T, S> | null = null;
   if (during && ordered[0]) now = asTask(ordered[0]);
   else if (habit) now = { kind: 'habit', habit };
   else if (ordered[0]) now = asTask(ordered[0]);
   const rest = now?.kind === 'task' ? ordered.slice(1) : ordered;
-  return { now, upNext: rest.slice(0, count), list };
+  return { now, upNext: rest.slice(0, count), list, pinned: false };
+}
+
+/** The task you chose as NOW, on the panel and on Today. Synced in settings (profiles). */
+export interface NowPin {
+  taskId: string;
+  /** When it was pinned (ISO). */
+  at: string;
+}
+
+/**
+ * The pinned task, while it is still open. Once it is done, parked or deleted the pin no longer
+ * applies and NOW falls back to the usual order (top Do first task).
+ */
+export function pinnedTask<T extends TaskLike>(pin: NowPin | null | undefined, tasks: readonly T[]): T | null {
+  if (!pin) return null;
+  const t = tasks.find((x) => x.id === pin.taskId);
+  return t && !t.deleted_at && t.status === 'open' ? t : null;
+}
+
+/** True when a stored pin points at a task that is no longer open, so it can be cleared. */
+export function pinIsStale(pin: NowPin | null | undefined, tasks: readonly TaskLike[]): boolean {
+  return !!pin && !pinnedTask(pin, tasks);
+}
+
+/**
+ * What Today shows as NOW: the pinned task (its first open step, or the task itself when it has
+ * none left), else the usual pick (the most important task with an open step).
+ */
+export function todayNow<T extends TaskLike & { title: string }, S extends StepLike>(
+  tasks: readonly T[],
+  steps: readonly S[],
+  pin?: NowPin | null,
+): { task: T; step: S | null; index: number; total: number; pinned: boolean } | null {
+  const pinned = pinnedTask(pin, tasks);
+  if (pinned) {
+    const list = orderedSteps(steps, pinned.id);
+    const index = list.findIndex((s) => !s.done);
+    return { task: pinned, step: index >= 0 ? list[index] : null, index, total: list.length, pinned: true };
+  }
+  const usual = nowStepTask(tasks, steps);
+  return usual ? { ...usual, pinned: false } : null;
+}
+
+/**
+ * The panel's Switch list: open tasks, the current list first, each in box order (Do first
+ * first), with the first open step of each. Capped so the list stays short.
+ */
+export function switchChoices<T extends TaskLike & { title: string }, S extends StepLike>(
+  tasks: readonly T[],
+  steps: readonly S[],
+  firstList: TaskList,
+  max: number = RULES.panel.switchMax,
+): { task: T; step: S | null }[] {
+  const other: TaskList = firstList === 'work' ? 'personal' : 'work';
+  return [...tasksInNextOrder(tasks, firstList), ...tasksInNextOrder(tasks, other)]
+    .slice(0, max)
+    .map((task) => ({ task, step: orderedSteps(steps, task.id).find((s) => !s.done) ?? null }));
 }
 
 /** The panel window's two fixed sizes (logical px). The window never follows its content. */

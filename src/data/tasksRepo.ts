@@ -5,7 +5,7 @@ import { xpMultiplier } from '../rules/levels';
 import { orderedSteps, sortOrdersFor, type StepLike } from '../rules/steps';
 import { canAddToBox, deskClearAward, stepAward, taskAward, type TaskLike, type TaskList } from '../rules/tasks';
 import { checkAchievements } from './achievementsRepo';
-import { appendLedger, getInventory, getSettings, newRow, now, today, touched } from './base';
+import { appendLedger, getInventory, getSettings, newRow, now, today, touched, updateSettings } from './base';
 import { db, type Task } from './db';
 import { NOTHING, type Outcome } from './outcome';
 
@@ -85,8 +85,22 @@ export async function moveTask(id: string, quadrant: Quadrant): Promise<void> {
   });
 }
 
+/**
+ * Pin a task as NOW on the panel and on Today (null: back to the usual order). Stays until the
+ * task is done, parked or deleted, or another one is picked; syncs with the profile.
+ */
+export async function pinNow(taskId: string | null): Promise<void> {
+  await updateSettings({ nowPin: taskId ? { taskId, at: now().toISOString() } : null });
+}
+
+/** The pinned task left the board: drop the pin so NOW falls back to the usual order. */
+async function unpinIf(id: string): Promise<void> {
+  if ((await getSettings()).nowPin?.taskId === id) await pinNow(null);
+}
+
 export async function parkTask(id: string): Promise<void> {
   await db.tasks.update(id, touched({ status: 'parked' as const }));
+  await unpinIf(id);
 }
 
 export async function unparkTask(id: string): Promise<void> {
@@ -100,6 +114,7 @@ export async function unparkTask(id: string): Promise<void> {
 
 export async function deleteTask(id: string): Promise<void> {
   await db.tasks.update(id, touched({ deleted_at: now().toISOString() }));
+  await unpinIf(id);
 }
 
 /** Mark done: box points, then clean desk / clear home if the list is now clear for today. */
@@ -110,6 +125,7 @@ export async function completeTask(id: string): Promise<Outcome> {
     const day = await today();
     const ts = now().toISOString();
     await db.tasks.update(id, touched({ status: 'done' as const, completed_at: ts }));
+    await unpinIf(id);
     const inv = await getInventory();
     const mult = xpMultiplier(now(), inv.double_xp_until);
     const existing = await db.ledger.where('day').equals(day).toArray();
