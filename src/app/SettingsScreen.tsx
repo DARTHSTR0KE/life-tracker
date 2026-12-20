@@ -10,6 +10,8 @@ import type { NudgeStyle } from '../data/settings';
 import { useVocab } from '../theme/themeStore';
 import { AccountGroup } from './AccountGroup';
 import { autostartEnabled, isDesktop, setAutostart, showPanel } from '../platform/desktop';
+import { HealthRows, NotificationRow } from './PhoneGroup';
+import { isAndroid } from '../platform/native';
 import s from './screens.module.css';
 
 function Row({ label, hint, wide, children }: { label: string; hint?: string; wide?: boolean; children: ReactNode }) {
@@ -112,8 +114,9 @@ export function SettingsScreen() {
             { value: 'persistent', label: 'Persistent' },
           ]}
         />
-        <p className={ui.faint}>Nudges start with the phone and laptop apps. Gentle = up to 3 a day.</p>
-        <Row label="Quiet hours" wide>
+        <p className={ui.faint}>Phone and laptop nudge you at most every 90 min. Gentle = up to 3 a day, Normal 6, Persistent 10.</p>
+        {isAndroid() && <NotificationRow />}
+        <Row label="Quiet hours" hint="No nudges. Bedtime (23:30) and birthday-eve reminders still ring" wide>
           <span className={s.timePair}>
             <input type="time" className={`${ui.input} ${s.timeInput}`} aria-label="Quiet hours start" value={st.quietHours.start} onChange={(e) => updateSettings({ quietHours: { ...st.quietHours, start: e.target.value } })} />
             <input type="time" className={`${ui.input} ${s.timeInput}`} aria-label="Quiet hours end" value={st.quietHours.end} onChange={(e) => updateSettings({ quietHours: { ...st.quietHours, end: e.target.value } })} />
@@ -140,12 +143,13 @@ export function SettingsScreen() {
       </Group>
 
       <Group label={`Daily ${v.habits.toLowerCase()}`}>
-        <Row label="Steps target" hint="Entered by hand for now; Samsung Health arrives with the phone app">
+        <Row label="Steps target" hint={isAndroid() ? 'Read from Samsung Health; you can still type a number on Today' : 'Typed on Today here; the phone app reads Samsung Health'}>
           <NumberField value={st.targets.steps} label="Steps target" onChange={(steps) => updateSettings({ targets: { ...st.targets, steps } })} />
         </Row>
         <Row label="Reading" hint="Pages minimum; extra pages still earn">
           <NumberField value={st.targets.pages} label="Pages target" onChange={(pages) => updateSettings({ targets: { ...st.targets, pages } })} />
         </Row>
+        {isAndroid() && <HealthRows />}
         <Row label="Push-ups · Plank" hint="Daily set · 1 min">
           <span />
         </Row>

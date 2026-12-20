@@ -1,0 +1,36 @@
+import { describe, expect, it } from 'vitest';
+import { readingDue, stepsAfterReading, stepsRange } from './health';
+
+describe('stepsRange', () => {
+  it('runs from the 04:00 rollover (India time) to now', () => {
+    const now = new Date('2026-12-19T10:00:00Z');
+    const r = stepsRange('2026-12-19', now, 240);
+    expect(r.start.toISOString()).toBe('2026-12-18T22:30:00.000Z');
+    expect(r.end).toEqual(now);
+  });
+});
+
+describe('stepsAfterReading', () => {
+  it('takes a higher watch reading', () => {
+    expect(stepsAfterReading({ steps: 4000, steps_source: 'health_connect' }, 5200)).toBe(5200);
+  });
+  it('never lowers the steps', () => {
+    expect(stepsAfterReading({ steps: 5200, steps_source: 'health_connect' }, 5100)).toBeNull();
+    expect(stepsAfterReading({ steps: 5200, steps_source: 'health_connect' }, 5200)).toBeNull();
+  });
+  it('keeps a manual override until the watch passes it', () => {
+    expect(stepsAfterReading({ steps: 9000, steps_source: 'manual' }, 7000)).toBeNull();
+    expect(stepsAfterReading({ steps: 9000, steps_source: 'manual' }, 9500)).toBe(9500);
+  });
+  it('rounds', () => {
+    expect(stepsAfterReading({ steps: 0, steps_source: 'manual' }, 12.6)).toBe(13);
+  });
+});
+
+describe('readingDue', () => {
+  it('every 15 minutes', () => {
+    expect(readingDue(null, 0)).toBe(true);
+    expect(readingDue(0, 14 * 60_000)).toBe(false);
+    expect(readingDue(0, 15 * 60_000)).toBe(true);
+  });
+});

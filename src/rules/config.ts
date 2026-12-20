@@ -52,6 +52,26 @@ export const RULES = {
     minGapMin: 90,
   },
 
+  /** Phone local notifications (Phase 4). Clock times are India time. */
+  notifications: {
+    morning: '08:30',
+    bedtime: '23:30',
+    /** First nudge of a window comes this long after the window opens. */
+    nudgeFirstOffsetMin: 60,
+    /** Special-day reminders are scheduled this many days ahead (rebuilt on every open). */
+    planAheadDays: 14,
+    /** "N days before" reminders without their own time. */
+    defaultReminderTime: '09:00',
+    /** Birthday reminders at this time the evening before may ring in quiet hours (wish at midnight). */
+    birthdayEveTime: '23:30',
+  },
+
+  /** Health Connect steps (Phase 4). */
+  health: {
+    /** Read steps this often while the app is open, and in the background where allowed. */
+    refreshMin: 15,
+  },
+
   /** Desktop floating panel. */
   panel: {
     /** × hides the panel for this long, then the pill comes back. */

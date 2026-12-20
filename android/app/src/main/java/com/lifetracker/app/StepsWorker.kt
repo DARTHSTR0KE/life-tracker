@@ -1,0 +1,46 @@
+package com.lifetracker.app
+
+import android.content.Context
+import androidx.health.connect.client.HealthConnectClient
+import androidx.health.connect.client.permission.HealthPermission
+import androidx.health.connect.client.records.StepsRecord
+import androidx.health.connect.client.request.AggregateRequest
+import androidx.health.connect.client.time.TimeRangeFilter
+import androidx.work.CoroutineWorker
+import androidx.work.WorkerParameters
+import java.time.ZonedDateTime
+
+/**
+ * Every 15 minutes (WorkManager): read today's steps from Health Connect and store them.
+ * Needs Steps read access and "read in the background" (Android 14+). Without them it does
+ * nothing; the app still reads steps itself on open and resume.
+ */
+class StepsWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
+    override suspend fun doWork(): Result {
+        val ctx = applicationContext
+        if (HealthConnectClient.getSdkStatus(ctx) != HealthConnectClient.SDK_AVAILABLE) return Result.success()
+        return try {
+            val client = HealthConnectClient.getOrCreate(ctx)
+            val granted = client.permissionController.getGrantedPermissions()
+            val needed = setOf(
+                HealthPermission.getReadPermission(StepsRecord::class),
+                HealthPermission.PERMISSION_READ_HEALTH_DATA_IN_BACKGROUND,
+            )
+            if (!granted.containsAll(needed)) return Result.success()
+            val now = ZonedDateTime.now(StepsStore.INDIA)
+            val start = StepsStore.dayStart(now, StepsStore.rolloverMin(ctx))
+            val result = client.aggregate(
+                AggregateRequest(
+                    metrics = setOf(StepsRecord.COUNT_TOTAL),
+                    timeRangeFilter = TimeRangeFilter.between(start.toInstant(), now.toInstant()),
+                ),
+            )
+            val steps = result[StepsRecord.COUNT_TOTAL] ?: 0L
+            StepsStore.save(ctx, steps, start.toInstant().toEpochMilli(), System.currentTimeMillis())
+            Result.success()
+        } catch (e: Exception) {
+            // Rate limits or a sleeping provider: try again on the next run.
+            Result.success()
+        }
+    }
+}

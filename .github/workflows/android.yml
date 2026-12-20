@@ -1,0 +1,118 @@
+name: Android app
+
+# Builds the Android APK (Capacitor 8, android/) and publishes it as a GitHub Release:
+# - pull requests → pre-release "android-preview" (install it on the phone before merging)
+# - pushes to main → release "android-latest"
+# Each run replaces the previous release of that name, so the download link never changes:
+#   https://github.com/<owner>/<repo>/releases/download/android-latest/life-tracker.apk
+#   https://github.com/<owner>/<repo>/releases/download/android-preview/life-tracker.apk
+#
+# Signing uses one fixed keystore from repository secrets, so every new APK installs over the
+# old one and your data stays. Setup: docs/ANDROID-KEYSTORE.md. Secrets:
+#   ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
+# plus VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY for sync (same as the Windows build).
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: android-${{ github.event_name == 'pull_request' && 'preview' || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # only to publish the release
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - run: npm ci
+
+      - name: Check the signing secrets
+        env:
+          KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          missing=""
+          [ -n "$KS" ] || missing="$missing ANDROID_KEYSTORE_BASE64"
+          [ -n "$KS_PASS" ] || missing="$missing ANDROID_KEYSTORE_PASSWORD"
+          [ -n "$ALIAS" ] || missing="$missing ANDROID_KEY_ALIAS"
+          [ -n "$KEY_PASS" ] || missing="$missing ANDROID_KEY_PASSWORD"
+          if [ -n "$missing" ]; then
+            echo "::error::Missing repository secrets:$missing. See docs/ANDROID-KEYSTORE.md. (Not publishing an unsigned or throwaway-signed APK: it wouldn't install over later ones.)"
+            exit 1
+          fi
+
+      # Sync keys are baked into the web build (same as Vercel). Without them the app still works,
+      # it just can't sign in.
+      - name: Build the web app
+        run: npm run build
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+
+      - run: npx cap sync android
+
+      - name: Build and sign the APK
+        working-directory: android
+        env:
+          KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          export ANDROID_KEYSTORE_FILE="$RUNNER_TEMP/release.jks"
+          echo "$KS" | base64 --decode > "$ANDROID_KEYSTORE_FILE"
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon -PltVersionCode=${{ github.run_number }}
+          rm -f "$ANDROID_KEYSTORE_FILE"
+          cp app/build/outputs/apk/release/app-release.apk ../life-tracker.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: life-tracker-apk
+          path: life-tracker.apk
+          retention-days: 14
+
+      - name: Publish the release
+        # Pull requests from forks can't publish (no write token); they still get the artifact above.
+        if: >-
+          (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
+          || (github.event_name != 'pull_request' && github.ref == 'refs/heads/main')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IS_PR: ${{ github.event_name == 'pull_request' }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          if [ "$IS_PR" = "true" ]; then
+            TAG=android-preview
+            TITLE="Android preview · PR #$PR_NUMBER"
+            NOTES="Test build of pull request #$PR_NUMBER (${SHA::7}), not merged yet. Install it over the current app; your data stays."
+            FLAGS=--prerelease
+          else
+            TAG=android-latest
+            TITLE="Android · latest"
+            NOTES="Built from main at ${SHA::7}."
+            FLAGS=--latest=false
+          fi
+          gh release delete "$TAG" --cleanup-tag --yes || true
+          gh release create "$TAG" life-tracker.apk --target "$SHA" --title "$TITLE" --notes "$NOTES" $FLAGS

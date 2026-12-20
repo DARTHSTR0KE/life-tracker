@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { db, ME } from './db';
 import { ensureSeeded, getInventory, getSettings, pointsBalance, setClock } from './base';
-import { settleDays, updateToday } from './habitsRepo';
+import { applyHealthSteps, settleDays, updateToday } from './habitsRepo';
 import { addTask, BoxFullError, completeTask, deleteTask, parkTask, pinNow, toggleStep, addStep, updateStep, reorderSteps, deleteStep } from './tasksRepo';
 import { addBook, currentBook, finishBook, readPages, restorePages, setPage, startReading } from './booksRepo';
 import { firstOpenStep } from '../rules/steps';
@@ -28,6 +28,28 @@ beforeEach(async () => {
   at('2026-12-17T04:30:00Z');
   await Promise.all(db.tables.map((t) => t.clear()));
   await ensureSeeded();
+});
+
+describe('steps from Health Connect', () => {
+  it('a reading ticks the walk habit once and marks the source', async () => {
+    const out = await applyHealthSteps(10_250, current);
+    expect(out).toMatchObject({ xp: 50, pts: 50 });
+    const row = (await db.habit_days.toArray())[0];
+    expect(row).toMatchObject({ steps: 10_250, steps_source: 'health_connect', steps_synced_at: current.toISOString() });
+    expect(await applyHealthSteps(10_400, current)).toMatchObject({ xp: 0, pts: 0 });
+    expect(await pointsBalance()).toBe(50);
+  });
+
+  it('never lowers steps; a manual entry stays until the watch passes it', async () => {
+    await updateToday({ steps: 8000 });
+    await applyHealthSteps(6000, current);
+    let row = (await db.habit_days.toArray())[0];
+    expect(row).toMatchObject({ steps: 8000, steps_source: 'manual' });
+    expect(row.steps_synced_at).toBe(current.toISOString());
+    await applyHealthSteps(8500, current);
+    row = (await db.habit_days.toArray())[0];
+    expect(row).toMatchObject({ steps: 8500, steps_source: 'health_connect' });
+  });
 });
 
 describe('habits through the ledger', () => {

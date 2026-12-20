@@ -69,6 +69,10 @@ custom_image_ref (device only, never synced), reminders (json), plan (json list 
 plan_final, created_at, updated_at, deleted_at`. Seed from `seed/special-days.json` on first
 run if the table is empty. Add the table to `docs/DATA-MODEL.md` when built.
 
+## Built so far
+
+- Phase 4: reminder plumbing in `src/rules/notify.ts`: `planReminders` (yearly and one-off days, `DEFAULT_REMINDERS` per kind, "only if the plan isn't final", the 23:30 birthday-eve quiet-hours exception), `remindersFromSeed` (reads `seed/special-days.json`'s reminder format) and `occurrences`. `src/app/NativeBridge.tsx` already passes a special-days list (empty until Phase 7 adds the table) into the phone's notification schedule.
+
 ## Done when
 
 - [ ] Rohit's 20 days from the seed show in the list, in date order from today, yearly ones repeating.

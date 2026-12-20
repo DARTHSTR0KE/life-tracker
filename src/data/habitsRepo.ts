@@ -1,4 +1,5 @@
 import { addDays, dayStart } from '../rules/day';
+import { stepsAfterReading } from '../rules/health';
 import { desiredHabitAwards, HABIT_KINDS, habitsDoneCount } from '../rules/habits';
 import { reconcileAwards } from '../rules/ledger';
 import { xpMultiplier } from '../rules/levels';
@@ -34,23 +35,46 @@ export async function getOrCreateDay(day: string): Promise<HabitDay> {
   return row;
 }
 
+/** Where a steps value came from: typed by hand, or read from Health Connect at `at` (ISO). */
+export type StepsFrom = { source: 'manual' } | { source: 'health_connect'; at: string };
+
+/** A Health Connect reading of today's steps (never lowers them; a manual entry stays until passed). */
+export function applyHealthSteps(steps: number, at: Date): Promise<Outcome> {
+  return updateToday({ steps }, { source: 'health_connect', at: at.toISOString() });
+}
+
 export type HabitPatch = Partial<Pick<HabitDay, 'steps' | 'pushups_done' | 'plank_done' | 'pages_read'>>;
 
 /**
  * Change today's habits (tick, untick, steps, pages) and bring the ledger in line:
  * new awards are granted, ones that no longer apply are reversed. Only today can change.
  */
-export async function updateToday(patch: HabitPatch): Promise<Outcome> {
+export async function updateToday(patch: HabitPatch, from: StepsFrom = { source: 'manual' }): Promise<Outcome> {
   return db.transaction('rw', HABIT_TABLES, async () => {
     const settings = await getSettings();
     const day = await today();
     const row = await getOrCreateDay(day);
+    if (from.source === 'health_connect' && patch.steps !== undefined) {
+      const next = stepsAfterReading(row, patch.steps);
+      // Still note the read time, so Today can say "synced N min ago".
+      if (next === null) {
+        await db.habit_days.update(row.id, touched({ steps_synced_at: from.at }));
+        return NOTHING;
+      }
+      patch = { ...patch, steps: next };
+    }
     const before = habitsDoneCount(row, settings.targets);
     const clean: HabitPatch = { ...patch };
     if (clean.steps !== undefined) clean.steps = Math.max(0, Math.round(clean.steps));
     if (clean.pages_read !== undefined) clean.pages_read = Math.max(0, Math.round(clean.pages_read));
     const next = { ...row, ...clean };
-    await db.habit_days.update(row.id, touched({ ...clean, ...(clean.steps !== undefined ? { steps_source: 'manual' as const } : {}) }));
+    const stepsMeta =
+      clean.steps === undefined
+        ? {}
+        : from.source === 'health_connect'
+          ? { steps_source: 'health_connect' as const, steps_synced_at: from.at }
+          : { steps_source: 'manual' as const };
+    await db.habit_days.update(row.id, touched({ ...clean, ...stepsMeta }));
     if (clean.pages_read !== undefined) await logPages(day, clean.pages_read);
 
     const existing = await db.ledger.where('day').equals(day).toArray();
