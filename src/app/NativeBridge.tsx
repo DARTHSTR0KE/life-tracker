@@ -20,6 +20,7 @@ import { useStepsCheck } from '../platform/stepsCheck';
 import { notificationPermission, onNotificationTap, requestNotificationPermission, reschedule } from '../platform/notifications';
 import { useThemeStore, useVocab } from '../theme/themeStore';
 import { useFeedback } from './feedback';
+import { useWidgets } from './useWidgets';
 
 /**
  * The Android app's glue (Capacitor). Renders nothing; does nothing outside Android.
@@ -46,6 +47,7 @@ function AndroidBridge() {
   useFirstRunPermissions();
   useHealthSteps();
   useNotificationSchedule();
+  useWidgets();
   return null;
 }
 

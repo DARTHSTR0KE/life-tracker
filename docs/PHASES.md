@@ -76,6 +76,9 @@ Goal: the four widgets from DESIGN.md.
 - Done buttons on widgets apply through the rules engine on next app open/resume.
 Done when: all four widgets can be added from the home screen; they follow the theme; ticking Done on the widget updates points after opening the app; brain dump + opens capture.
 
+Built (Dec 2026): 12 Glance widgets in all four themes with the v2 characters: the original four plus Day at a glance 4×4, Your day 4×3, Up next 4×2, Week strip 4×2, Level 2×2, Book and game 2×2, Streak 1×1 and Quick add 1×1 (`android/app/src/main/java/com/lifetracker/app/widgets/`). The app writes one snapshot (`src/rules/widgets.ts`, colours read from the theme tokens by `src/theme/widgetPalette.ts`) whenever data changes (`src/app/useWidgets.ts`); a WorkManager job redraws every 15 min to rotate lines. Done taps are queued and applied through the rules engine on open/resume (`src/data/widgetActions.ts`). Character PNGs come from `npm run widgets:art`. The Timer widget counts down live (a Chronometer) with Stop. Kotlin unit tests (`app/src/test`) run in `android.yml`. Couple and special-day widgets: Phase 7.
+Also in this phase: the day starts at 00:00 by default (was 04:00; still changeable in Settings) and steps are read from midnight to match Samsung Health; Settings has a Steps check (permission, last read, raw Health Connect number, a direct second read, the background job and any error).
+
 ## Phase 6 — Books and games data
 Goal: real covers and data.
 - Open Library search + cover; ISBN barcode scan (camera) on Android.

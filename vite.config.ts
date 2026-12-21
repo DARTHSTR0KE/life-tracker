@@ -19,5 +19,7 @@ export default defineConfig({
     globals: true,
     setupFiles: ['./src/test-setup.ts'],
     include: ['src/**/*.test.{ts,tsx}'],
+    // Theme files are read raw for the widget palette (src/theme/widgetPalette.ts).
+    css: { include: [/src\/theme\/.*\.css/] },
   },
 });

@@ -1,0 +1,188 @@
+{
+  "v": 1,
+  "updatedAt": "2026-12-18T05:30:00.000Z",
+  "day": "2026-12-18",
+  "theme": "skyline",
+  "look": "sharp",
+  "palette": {
+    "bg": "#FF0A1A22",
+    "card": "#FF10303A",
+    "card2": "#FF174250",
+    "text": "#FFEAFBFF",
+    "muted": "#FF9CC3CD",
+    "faint": "#FF86ADB8",
+    "accent": "#FF32D2EE",
+    "header": "#FFD3283F",
+    "points": "#FFF2C230",
+    "primary": "#FF32D2EE",
+    "primaryInk": "#FF04202A",
+    "primaryBorder": "#FF32D2EE",
+    "rule": "#FF1D4B58"
+  },
+  "character": {
+    "id": "kai",
+    "pose": "idle"
+  },
+  "lines": [
+    "Just the first step: Send proposal draft. Nothing else yet.",
+    "Two more rounds and the run is safe.",
+    "Five minutes on Send proposal draft. If it's no good, stop after five.",
+    "Quick one: open the case file. That counts as starting.",
+    "The case board's waiting. Pick the top one."
+  ],
+  "date": "Fri 18 Dec",
+  "streak": 23,
+  "streakLabel": "nights on patrol",
+  "money": "1,840 tokens",
+  "level": 8,
+  "levelLabel": "Rank 8",
+  "xpProgress": 0.3,
+  "xpLine": "700 XP to rank 9",
+  "habits": [
+    {
+      "id": "walk",
+      "label": "Steps",
+      "done": false,
+      "progress": 0.6412
+    },
+    {
+      "id": "pushups",
+      "label": "Push-ups",
+      "done": false,
+      "progress": 0
+    },
+    {
+      "id": "plank",
+      "label": "Plank",
+      "done": true,
+      "progress": 1
+    },
+    {
+      "id": "read",
+      "label": "Read",
+      "done": false,
+      "progress": 0.4
+    }
+  ],
+  "habitsDone": 1,
+  "habitsLine": "Tonight: 1 of 4",
+  "steps": 6412,
+  "stepsTarget": 10000,
+  "stepsLine": "3,588 steps to go",
+  "now": {
+    "kind": "task",
+    "id": "t1",
+    "title": "Send proposal draft",
+    "sub": "Next step: open last month’s proposal, 2 min",
+    "eyebrow": "Now, from Emergency"
+  },
+  "upNext": [
+    {
+      "kind": "task",
+      "id": "t1",
+      "title": "Send proposal draft",
+      "sub": "Next step: open last month’s proposal, 2 min",
+      "eyebrow": "Now, from Emergency"
+    },
+    {
+      "kind": "habit",
+      "id": "pushups",
+      "title": "Push-ups",
+      "sub": "Rounds",
+      "eyebrow": "Rounds"
+    },
+    {
+      "kind": "open",
+      "id": "books",
+      "title": "Read",
+      "sub": "6 more ticks the round.",
+      "eyebrow": "Rounds"
+    },
+    {
+      "kind": "task",
+      "id": "t2",
+      "title": "Book the plumber",
+      "sub": "Quick save",
+      "eyebrow": "Now, from Quick save"
+    }
+  ],
+  "doFirst": {
+    "label": "Emergency",
+    "line": "1 of 1 open, next: Send proposal draft"
+  },
+  "book": {
+    "label": "Reading",
+    "title": "The Long Walk Home",
+    "line": "p. 142 of 320",
+    "progress": 0.44375
+  },
+  "game": {
+    "label": "Games",
+    "title": "Harbour Lights",
+    "line": "71%",
+    "progress": 0.7100000000000001
+  },
+  "week": [
+    {
+      "label": "M",
+      "mark": "full",
+      "today": false
+    },
+    {
+      "label": "T",
+      "mark": "full",
+      "today": false
+    },
+    {
+      "label": "W",
+      "mark": "kept",
+      "today": false
+    },
+    {
+      "label": "T",
+      "mark": "full",
+      "today": false
+    },
+    {
+      "label": "F",
+      "mark": "open",
+      "today": true
+    },
+    {
+      "label": "S",
+      "mark": "future",
+      "today": false
+    },
+    {
+      "label": "S",
+      "mark": "future",
+      "today": false
+    }
+  ],
+  "timer": {
+    "endsAt": 1797572700000,
+    "title": "Send proposal draft",
+    "label": "On the case",
+    "sessionId": "f1"
+  },
+  "words": {
+    "done": "Done",
+    "later": "Later",
+    "stop": "Stop",
+    "startFocus": "Start focus",
+    "idle": "No timer running",
+    "yourDay": "Your night",
+    "habitsTitle": "Rounds",
+    "thisWeek": "This week",
+    "todayOf": "Tonight: 1 of 4",
+    "weekNote": "Filled: all four. Outline: three, run kept.",
+    "upNextLabel": "Next case",
+    "upNextOf": "Next case, {i} of {n}",
+    "brainDump": "Tip line",
+    "dumpLine": "Got a tip? Drop it, sort it later.",
+    "tapToLog": "Tap to log pages or time",
+    "ofTarget": "of 10k",
+    "focusLeft": "{t} left",
+    "allClear": "All clear"
+  }
+}

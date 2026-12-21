@@ -1,6 +1,8 @@
 /* Frontier (Dec 2026, docs/DESIGN-THEMES-V2.md): black with grain, slab headings, red outline, gold money. */
 :root[data-theme='frontier'],
 [data-preview='frontier'] {
+  /* Header colour for the Android widgets (src/theme/widgetPalette.ts). */
+  --widget-header: #f2efe9;
   --font-display: 'Zilla Slab', Georgia, serif;
   --font-body: 'Lora', Georgia, serif;
   --font-ui: 'Lora', Georgia, serif;

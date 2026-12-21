@@ -16,4 +16,6 @@ ext {
     healthConnectVersion = '1.1.0'
     workVersion = '2.10.5'
     coroutinesVersion = '1.11.0'
+    glanceVersion = '1.2.0'
+    orgJsonVersion = '20250517'
 }

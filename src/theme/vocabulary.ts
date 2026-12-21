@@ -137,6 +137,31 @@ export interface Vocabulary {
   };
   /** Time tracked per task (Phase 4b). */
   time: { title: string; total: string; none: string };
+  /** Home-screen widgets (Phase 5). */
+  widgets: {
+    yourDay: string;
+    thisWeek: string;
+    todayOf: string;
+    weekNote: string;
+    upNextLabel: string;
+    upNextOf: string;
+    later: string;
+    reading: string;
+    playing: string;
+    tapToLog: string;
+    stepsToGo: string;
+    stepsDone: string;
+    ofTarget: string;
+    dumpLine: string;
+    focusLeft: string;
+    focusRun: string;
+    idle: string;
+    stop: string;
+    xpToNext: string;
+    openSome: string;
+    allClear: string;
+    logPages: string;
+  };
   /** Character moments (Phase 4c). {n} = points or pages, {t} = a duration, {x} = what's next. */
   moments: {
     nice: string;
@@ -291,6 +316,30 @@ export const vocabulary: Record<ThemeId, Vocabulary> = {
       full: '{box} is full. Pick another box.',
     },
     time: { title: 'Time on the clock', total: '{t} on the clock', none: 'No timers yet. Start one from a job or the panel.' },
+    widgets: {
+      yourDay: 'Your day',
+      thisWeek: 'This week',
+      todayOf: 'Today: {n} of 4',
+      weekNote: 'Filled: all four. Outline: three, streak kept.',
+      upNextLabel: 'Up next',
+      upNextOf: 'Up next, {i} of {n}',
+      later: 'Later',
+      reading: 'Reading',
+      playing: 'Playing',
+      tapToLog: 'Tap to log pages or time',
+      stepsToGo: '{n} steps to go',
+      stepsDone: 'Walk done',
+      ofTarget: 'of {n}',
+      dumpLine: 'Got a thought? Drop it, sort it later.',
+      focusLeft: '{t} left',
+      focusRun: 'Focus run',
+      idle: 'No timer running',
+      stop: 'Stop',
+      xpToNext: '{n} XP to level {next}',
+      openSome: '{n} of {total} open, next: {title}',
+      allClear: 'All clear',
+      logPages: 'Log pages',
+    },
     moments: {
       nice: 'Nice',
       undo: 'Undo',
@@ -440,6 +489,30 @@ export const vocabulary: Record<ThemeId, Vocabulary> = {
       full: '{box} is full. Pick another tray.',
     },
     time: { title: 'Time logged', total: '{t} logged', none: 'Nothing logged yet. Start the clock from an operation or the panel.' },
+    widgets: {
+      yourDay: 'Your day',
+      thisWeek: 'This week',
+      todayOf: 'Today: {n} of 4',
+      weekNote: 'Filled: all four. Outline: three, streak kept.',
+      upNextLabel: 'Next objective',
+      upNextOf: 'Next objective, {i} of {n}',
+      later: 'Later',
+      reading: 'Intel',
+      playing: 'Ops',
+      tapToLog: 'Tap to log pages or time',
+      stepsToGo: '{n} steps to go',
+      stepsDone: 'Walk confirmed',
+      ofTarget: 'of {n}',
+      dumpLine: 'Something came up? Log it, sort it later.',
+      focusLeft: '{t} left',
+      focusRun: 'Op running',
+      idle: 'No op running',
+      stop: 'Stop',
+      xpToNext: '{n} XP to clearance {next}',
+      openSome: '{n} of {total} open, next: {title}',
+      allClear: 'All clear',
+      logPages: 'Log pages',
+    },
     moments: {
       nice: 'Confirmed',
       undo: 'Undo',
@@ -589,6 +662,30 @@ export const vocabulary: Record<ThemeId, Vocabulary> = {
       full: '{box} is full. Pick another file.',
     },
     time: { title: 'Time on cases', total: '{t} on cases', none: 'No timers yet. Start one from a case or the panel.' },
+    widgets: {
+      yourDay: 'Your night',
+      thisWeek: 'This week',
+      todayOf: 'Tonight: {n} of 4',
+      weekNote: 'Filled: all four. Outline: three, run kept.',
+      upNextLabel: 'Next case',
+      upNextOf: 'Next case, {i} of {n}',
+      later: 'Later',
+      reading: 'Reading',
+      playing: 'Games',
+      tapToLog: 'Tap to log pages or time',
+      stepsToGo: '{n} steps to go',
+      stepsDone: 'Patrol walked',
+      ofTarget: 'of {n}',
+      dumpLine: 'Got a tip? Drop it, sort it later.',
+      focusLeft: '{t} left',
+      focusRun: 'On the case',
+      idle: 'No timer running',
+      stop: 'Stop',
+      xpToNext: '{n} XP to rank {next}',
+      openSome: '{n} of {total} open, next: {title}',
+      allClear: 'All clear',
+      logPages: 'Log pages',
+    },
     moments: {
       nice: 'Nice',
       undo: 'Undo',
@@ -738,6 +835,30 @@ export const vocabulary: Record<ThemeId, Vocabulary> = {
       full: '{box} is full. Pick another page.',
     },
     time: { title: 'Hours on the ledger', total: '{t} on the ledger', none: 'No timers yet. Start one from an entry or the panel.' },
+    widgets: {
+      yourDay: 'Your day',
+      thisWeek: 'This week',
+      todayOf: 'Today: {n} of 4',
+      weekNote: 'Filled: all four. Outline: three, trail kept.',
+      upNextLabel: 'Next chore',
+      upNextOf: 'Next chore, {i} of {n}',
+      later: 'Later',
+      reading: 'Reading',
+      playing: 'Playing',
+      tapToLog: 'Tap to log pages or time',
+      stepsToGo: '{n} steps to go',
+      stepsDone: 'Walk done',
+      ofTarget: 'of {n}',
+      dumpLine: 'Got a thought? Jot it down, sort it later.',
+      focusLeft: '{t} left',
+      focusRun: 'On the job',
+      idle: 'No timer running',
+      stop: 'Stop',
+      xpToNext: '{n} XP to Honour {next}',
+      openSome: '{n} of {total} open, next: {title}',
+      allClear: 'All clear',
+      logPages: 'Log pages',
+    },
     moments: {
       nice: 'Much obliged',
       undo: 'Undo',
