@@ -126,6 +126,7 @@ If the chosen box already has 5 open tasks, show the cap prompt (finish / move /
 ## Notifications
 - Phone: local notifications (morning line at user's first unlock time is not detectable → use a fixed 08:30 default), nudges (max every 90 min, only within work hours or for habits in evening), bedtime nudge 23:30 (see RULES).
 - Laptop: toasts from the panel app.
+- **Built in Phase 4 (Android):** the schedule is planned ahead by `src/rules/notify.ts` and rebuilt on open, resume and every data change, because a scheduled notification can't check anything when it fires. Nudges have fixed daily slots (an hour into work hours, then every 90 min; the evening window runs from the end of work to quiet hours), the first N slots by nudge style; a work slot fires only while a work task is open (about the pinned NOW or the top Do first task's first step), an evening slot only while a habit is open. Bedtime (23:30) and birthday reminders at 23:30 the evening before ring even in quiet hours; nothing else does. Tapping a notification opens the matching screen. First start asks once for notifications and then for Steps in Health Connect; Settings has the rows to do it later.
 - Nudge style: Gentle = max 3/day; Normal = max 6/day; Persistent = max 10/day.
 
 ## Data sources

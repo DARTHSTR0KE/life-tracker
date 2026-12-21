@@ -17,6 +17,11 @@
     "tauri": "tauri"
   },
   "dependencies": {
+    "@capacitor/android": "^8.7.1",
+    "@capacitor/app": "^8.1.2",
+    "@capacitor/core": "^8.7.1",
+    "@capacitor/local-notifications": "^8.3.2",
+    "@capgo/capacitor-health": "^8.14.1",
     "@fontsource/anton": "^5.3.1",
     "@fontsource/inter": "^5.3.2",
     "@fontsource/rajdhani": "^5.3.1",
@@ -33,6 +38,7 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@capacitor/cli": "^8.7.1",
     "@playwright/test": "^1.63.0",
     "@tauri-apps/cli": "^2.13.1",
     "@testing-library/dom": "^10.4.2",

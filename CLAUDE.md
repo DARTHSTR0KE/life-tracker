@@ -57,7 +57,7 @@ supabase/         migrations/, functions/
 - `npm run dev` — web app in the browser (fastest way to test UI)
 - `npm test` — Vitest
 - `npm run tauri dev` — Windows app (only on the laptop; in the cloud the Windows build runs in GitHub Actions)
-- `npx cap sync android` — update the Android project (the APK itself is built by GitHub Actions)
+- `npx cap sync android` — update the Android project (the APK itself is built by GitHub Actions; signing key setup in `docs/ANDROID-KEYSTORE.md`)
 
 ## Cloud sessions (how this project is usually worked on)
 - Sessions run in Claude Code's cloud VM against the GitHub repo; the user reviews from a phone. There is no phone or Windows machine attached.

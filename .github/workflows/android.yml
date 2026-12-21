@@ -1,0 +1,98 @@
+name: Android app
+
+# Builds the Android APK (Capacitor 8, android/) and publishes it as a GitHub Release:
+# - pull requests → pre-release "android-preview" (install it on the phone before merging)
+# - pushes to main → release "android-latest"
+# Each run replaces the previous release of that name, so the download link never changes:
+#   https://github.com/<owner>/<repo>/releases/download/android-latest/life-tracker.apk
+#   https://github.com/<owner>/<repo>/releases/download/android-preview/life-tracker.apk
+#
+# Signing uses one fixed keystore committed to this private repo (android/keystore/release.jks),
+# so every new APK installs over the old one and your data stays. Never delete or replace it:
+# see docs/ANDROID-KEYSTORE.md. Its password is below on purpose (private repo, personal app).
+# Repository secrets used: only VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY, for sync.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: android-${{ github.event_name == 'pull_request' && 'preview' || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # only to publish the release
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - run: npm ci
+
+      # Sync keys are baked into the web build (same as Vercel). Without them the app still works,
+      # it just can't sign in.
+      - name: Build the web app
+        run: npm run build
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+
+      - run: npx cap sync android
+
+      - name: Build and sign the APK
+        working-directory: android
+        env:
+          ANDROID_KEYSTORE_FILE: ${{ github.workspace }}/android/keystore/release.jks
+          ANDROID_KEYSTORE_PASSWORD: lt-5126d3cdcf75b6a212d12162
+          ANDROID_KEY_ALIAS: lifetracker
+          ANDROID_KEY_PASSWORD: lt-5126d3cdcf75b6a212d12162
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon -PltVersionCode=${{ github.run_number }}
+          cp app/build/outputs/apk/release/app-release.apk ../life-tracker.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: life-tracker-apk
+          path: life-tracker.apk
+          retention-days: 14
+
+      - name: Publish the release
+        # Pull requests from forks can't publish (no write token); they still get the artifact above.
+        if: >-
+          (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
+          || (github.event_name != 'pull_request' && github.ref == 'refs/heads/main')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IS_PR: ${{ github.event_name == 'pull_request' }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          if [ "$IS_PR" = "true" ]; then
+            TAG=android-preview
+            TITLE="Android preview · PR #$PR_NUMBER"
+            NOTES="Test build of pull request #$PR_NUMBER (${SHA::7}), not merged yet. Install it over the current app; your data stays."
+            FLAGS=--prerelease
+          else
+            TAG=android-latest
+            TITLE="Android · latest"
+            NOTES="Built from main at ${SHA::7}."
+            FLAGS=--latest=false
+          fi
+          gh release delete "$TAG" --cleanup-tag --yes || true
+          gh release create "$TAG" life-tracker.apk --target "$SHA" --title "$TITLE" --notes "$NOTES" $FLAGS
