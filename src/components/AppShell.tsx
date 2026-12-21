@@ -3,6 +3,7 @@ import { BottomNav } from './BottomNav';
 import { FocusBar } from './FocusBar';
 import { RewardToast } from './RewardToast';
 import { UnlockMoment } from './UnlockMoment';
+import { MomentScene } from './MomentScene';
 import styles from './AppShell.module.css';
 
 export function AppShell() {
@@ -13,6 +14,7 @@ export function AppShell() {
       </main>
       <FocusBar />
       <RewardToast />
+      <MomentScene />
       <UnlockMoment />
       <BottomNav />
     </div>

@@ -7,7 +7,7 @@ import { ScreenHeader, SectionTitle } from '../components/ScreenHeader';
 import { computeStats } from '../data/achievementsRepo';
 import { useBalances, useStreakInfo, useTodayKey, useUnlocked } from '../data/hooks';
 import { BADGES, nextMilestone, STREAK_MILESTONES } from '../rules/achievements';
-import { useVocab } from '../theme/themeStore';
+import { useVocab, money, moneyShort } from '../theme/themeStore';
 import s from './screens.module.css';
 
 const nf = (n: number) => n.toLocaleString('en-IN');
@@ -34,7 +34,7 @@ export function AchievementsScreen() {
             Day {streak} <small>of {next.days}</small>
           </span>
           <span className={s.heroSub}>
-            +{nf(next.pts)} {v.points} when you get there
+            +{money(v, next.pts)} when you get there
           </span>
         </LockHero>
       )}
@@ -78,7 +78,7 @@ export function AchievementsScreen() {
                 key={b.code}
                 leading={<Ring state={got ? 'done' : 'progress'} value={got ? 1 : value / b.target} size={40} />}
                 title={v.badges[b.code].name}
-                value={<span className={got ? s.badgePtsOn : s.badgePts}>+{nf(b.pts)}</span>}
+                value={<span className={got ? s.badgePtsOn : s.badgePts}>+{moneyShort(v, b.pts)}</span>}
                 sub={`${v.badges[b.code].desc}${counted ? ` · ${nf(value)} / ${nf(b.target)}` : ''}${got ? ' · unlocked' : ''}`}
               />
             );

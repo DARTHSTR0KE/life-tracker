@@ -1,0 +1,140 @@
+.card {
+  position: relative;
+  margin: 0 var(--side-pad);
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  min-height: 150px;
+  padding-right: 14px;
+  background: var(--surface-solid, var(--surface));
+  border: 1px solid var(--border);
+  border-top: var(--notif-top, 1px solid var(--border));
+  border-radius: var(--radius-tile);
+  overflow: hidden;
+}
+
+:global([data-look='soft']) .card {
+  margin-top: -14px;
+  z-index: 2;
+  box-shadow: 0 10px 30px rgba(12, 13, 27, 0.55);
+}
+
+:global([data-look='sharp']) .card {
+  margin-top: 16px;
+}
+
+:global([data-theme='skyline']) .card {
+  border-bottom: 1px solid var(--accent);
+}
+
+.char {
+  position: relative;
+  flex: none;
+  width: 94px;
+  height: 150px;
+  margin-bottom: -18px;
+}
+
+.zs {
+  position: absolute;
+  top: 6px;
+  right: -4px;
+  font-family: var(--font-display);
+  color: var(--text-muted);
+}
+
+.zs i {
+  font-style: normal;
+  display: inline-block;
+  margin-left: 2px;
+}
+
+.zs i:nth-child(1) {
+  font-size: 12px;
+  transform: translateY(14px);
+}
+
+.zs i:nth-child(2) {
+  font-size: 15px;
+  transform: translateY(6px);
+}
+
+.zs i:nth-child(3) {
+  font-size: 19px;
+}
+
+.body {
+  flex: 1;
+  min-width: 0;
+  align-self: center;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 14px 24px 14px 0;
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 20px;
+  text-transform: var(--display-transform);
+  letter-spacing: var(--display-tracking);
+}
+
+:global([data-look='soft']) .title {
+  font-weight: 400;
+}
+
+.bubble {
+  position: relative;
+  margin: 0;
+  padding: 9px 12px;
+  background: var(--notif-bg);
+  color: var(--notif-ink);
+  border-radius: var(--notif-radius);
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+:global([data-look='sharp']) .bubble {
+  padding: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: 15px;
+}
+
+.note {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.action {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--primary-border);
+  border-radius: var(--radius-button);
+  background: var(--primary-image, none), var(--primary-bg);
+  box-shadow: var(--primary-shadow, none);
+  color: var(--primary-ink);
+  font-family: var(--font-ui);
+  font-weight: 700;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.dismiss {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: none;
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+}

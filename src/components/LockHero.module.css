@@ -72,14 +72,14 @@
   background: #1d002e;
 }
 
-:global([data-theme='firstlight']) .sun,
-:global([data-theme='firstlight']) .palmLeft,
-:global([data-theme='firstlight']) .palmRight,
-:global([data-theme='firstlight']) .ground {
+:global([data-look='sharp']) .sun,
+:global([data-look='sharp']) .palmLeft,
+:global([data-look='sharp']) .palmRight,
+:global([data-look='sharp']) .ground {
   display: none;
 }
 
-:global([data-theme='firstlight']) .hero {
+:global([data-look='sharp']) .hero {
   padding-bottom: 8px;
   background-size: 200% 140%;
   background-position: 10% 0;

@@ -9,9 +9,10 @@ import { addBook, finishBook, readPages, removeBook, restorePages, setPage, star
 import { useBooks, useHabitDay, useSettings, useTodayKey } from '../data/hooks';
 import { RULES } from '../rules/config';
 import { bookFinishDay } from '../rules/media';
-import { useVocab } from '../theme/themeStore';
+import { useVocab, money, moneyShort } from '../theme/themeStore';
 import { fill } from '../theme/vocabulary';
 import { useFeedback } from './feedback';
+import { celebratePages } from './moments';
 import { NumberSheet } from './TodayScreen';
 import s from './books.module.css';
 
@@ -39,10 +40,16 @@ export function BooksScreen() {
   const todayPages = habit?.pages_read ?? 0;
   const target = settings.targets.pages;
 
-  const withUndo = async (book: Book, run: () => Promise<Awaited<ReturnType<typeof readPages>>>) => {
+  const withUndo = async (book: Book, run: () => Promise<Awaited<ReturnType<typeof readPages>>>, pagesAdded?: number) => {
     const prevPage = book.current_page;
     const prevToday = todayPages;
-    report(await run(), { undo: () => restorePages(book.id, prevPage, prevToday) });
+    const undo = () => restorePages(book.id, prevPage, prevToday);
+    const out = await run();
+    report(out, { undo });
+    if (pagesAdded) {
+      const before = { steps: habit?.steps ?? 0, pushups_done: !!habit?.pushups_done, plank_done: !!habit?.plank_done, pages_read: todayPages };
+      void celebratePages(pagesAdded, before, { ...before, pages_read: todayPages + pagesAdded }, out, undo);
+    }
   };
 
   return (
@@ -57,7 +64,7 @@ export function BooksScreen() {
           book={current}
           day={day}
           onOpen={() => setPicked(current)}
-          onPlus={(n) => withUndo(current, () => readPages(current.id, n))}
+          onPlus={(n) => withUndo(current, () => readPages(current.id, n), n)}
           onSet={() => setSetting(true)}
           onFinish={async () => report(await finishBook(current.id))}
           todayLine={todayPages >= target ? `Today: ${todayPages} pages. ${v.books.habitDone}` : `Today: ${todayPages} of ${target} pages. ${fill(v.books.habitLeft, { n: target - todayPages })}`}
@@ -84,7 +91,7 @@ export function BooksScreen() {
               leading={<span className={s.thumb} aria-hidden />}
               title={b.title}
               sub={[b.author, b.pages_total ? `${nf(b.pages_total)} pages` : ''].filter(Boolean).join(', ') || undefined}
-              value={<span className={s.reward}>+{RULES.book.pts}</span>}
+              value={<span className={s.reward}>+{moneyShort(v, RULES.book.pts)}</span>}
               onClick={() => setPicked(b)}
             />
           ))}
@@ -109,7 +116,7 @@ export function BooksScreen() {
                   leading={<span className={s.thumb} aria-hidden />}
                   title={b.title}
                   sub={b.finished_at ? dayFmt.format(new Date(b.finished_at)) : undefined}
-                  value={<span className={s.reward}>+{RULES.book.pts} earned</span>}
+                  value={<span className={s.reward}>+{moneyShort(v, RULES.book.pts)} earned</span>}
                 />
               ))}
             </List>
@@ -157,7 +164,7 @@ export function BooksScreen() {
                   setPicked(null);
                 }}
               >
-                {v.books.finishBook} · +{RULES.book.pts} {v.points}
+                {v.books.finishBook} · +{money(v, RULES.book.pts)}
               </button>
             )}
             <button
@@ -243,7 +250,7 @@ function Player({
       <p className={s.today}>{todayLine}</p>
       {atEnd && (
         <button type="button" className={`${ui.btn} ${ui.primary} ${ui.big} ${s.finish}`} onClick={onFinish}>
-          {v.books.finishBook} · +{RULES.book.pts}
+          {v.books.finishBook} · +{moneyShort(v, RULES.book.pts)}
         </button>
       )}
     </>

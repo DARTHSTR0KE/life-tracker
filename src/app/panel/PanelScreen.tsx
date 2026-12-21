@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { Check, ChevronUp, Minus, Plus, X } from 'lucide-react';
-import { PixelCharacter } from '../../components/PixelCharacter';
+import { Character } from '../../components/Character';
 import { breakLines, linesFor, pickLine } from '../../content/messages';
-import { THEME_CHARACTER } from '../../content/sprites';
+import { CAST } from '../../characters/cast';
 import { ensureSeeded } from '../../data/base';
 import { readPages } from '../../data/booksRepo';
 import { updateToday } from '../../data/habitsRepo';
@@ -229,14 +229,14 @@ export function PanelScreen() {
         ? fill(v.panel.workBefore, { t: settings.workHours.start })
         : v.panel.workAfter;
   const breakLabel = focus && settings.breakMin > 0 ? (brk.due ? v.panel.breakNow : fill(v.panel.breakIn, { t: formatDuration(brk.inMin) })) : '';
-  const character = THEME_CHARACTER[theme];
+  const character = CAST[theme].companion;
 
   if (mode === 'pill') {
     return (
       <div className={s.stage}>
         <div className={s.pill} onPointerDown={startPanelDrag} onDoubleClick={() => changeMode('expanded')}>
           <span className={s.pillAvatar} aria-hidden>
-            <PixelCharacter character={character} scale={2} />
+            <Character id={character} avatar size={36} />
           </span>
           <span className={s.pillTitle} title={nowTitle}>
             {nowTitle || v.panel.clear}
@@ -275,7 +275,7 @@ export function PanelScreen() {
         <div className={s.scroll}>
           <section className={s.message} aria-label={`${v.characterName}: ${line}`}>
             <span className={s.character}>
-              <PixelCharacter character={character} scale={3} />
+              <Character id={character} pose={showBreak ? 'hold' : 'idle'} prop="mug" size={84} />
             </span>
             <div className={s.bubbleWrap}>
               <p className={s.bubble}>{line}</p>
@@ -289,10 +289,10 @@ export function PanelScreen() {
                       setBreakDismissedAt(now.getTime());
                     }}
                   >
-                    {v.panel.takeBreak}
+                    {v.moments.startBreak}
                   </button>
                   <button type="button" className={s.smallBtn} onClick={() => setBreakDismissedAt(now.getTime())}>
-                    {v.panel.keepGoing}
+                    {v.moments.skipOnce}
                   </button>
                 </div>
               )}
@@ -422,7 +422,7 @@ export function PanelScreen() {
                         type="button"
                         role="checkbox"
                         aria-checked={st.done}
-                        className={`${s.stepRow} ${st.done ? s.stepDone : ''}`}
+                        className={`${s.stepRow} ${st.done ? s.stepDone : ''} ${st.id === nowSteps.shown.find((x) => !x.done)?.id ? `${s.stepCurrent} lt-selected` : ''}`}
                         onClick={async () => report(await toggleStep(st.id))}
                       >
                         <span className={s.stepBox} aria-hidden>

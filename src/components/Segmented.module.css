@@ -26,10 +26,9 @@
   text-overflow: ellipsis;
 }
 
-:global([data-theme='firstlight']) .pill {
+:global([data-look='sharp']) .pill {
   font-size: 15px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  letter-spacing: 0.02em;
 }
 
 .small .pill {
@@ -37,9 +36,8 @@
   font-size: 13px;
 }
 
-:global([data-theme='firstlight']) .small .pill {
+:global([data-look='sharp']) .small .pill {
   font-size: 14px;
-  letter-spacing: 0.06em;
 }
 
 .on {
@@ -47,4 +45,12 @@
   border-color: var(--pill-on-bg);
   color: var(--pill-on-ink);
   font-weight: 700;
+}
+
+/* First Light: the picked option uses the Selected look (amber text, glowing underline). */
+:global([data-theme='firstlight']) .on {
+  background: var(--sel-image), transparent;
+  border-color: transparent;
+  box-shadow: var(--sel-shadow);
+  color: var(--sel-ink);
 }

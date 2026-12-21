@@ -1,0 +1,95 @@
+/* Frontier (Dec 2026, docs/DESIGN-THEMES-V2.md): black with grain, slab headings, red outline, gold money. */
+:root[data-theme='frontier'],
+[data-preview='frontier'] {
+  --font-display: 'Zilla Slab', Georgia, serif;
+  --font-body: 'Lora', Georgia, serif;
+  --font-ui: 'Lora', Georgia, serif;
+  --display-transform: uppercase;
+  --display-tracking: 0.03em;
+  --label-tracking: 0.04em;
+
+  --bg: radial-gradient(ellipse at 50% 30%, rgba(255, 255, 255, 0.05), transparent 65%),
+    repeating-linear-gradient(115deg, rgba(255, 255, 255, 0.018) 0 1px, transparent 1px 7px);
+  --bg-solid: #0e0e0e;
+  --surface: rgba(255, 255, 255, 0.055);
+  --surface-solid: #1b1b1b;
+  --surface-2: #262626;
+  --border: transparent;
+  --track: #333333;
+  --text: #f2efe9;
+  --text-muted: #aaa39a;
+  --text-faint: #948d84;
+  --accent: #c4262e;
+  --accent-2: #d9822b;
+  --accent-3: #e0bf7a;
+  --ink: #ffffff;
+  --points-ink: #e0bf7a;
+
+  --q1: #c4262e;
+  --q2: #d9822b;
+  --q1-title: #ff6f6f;
+  --q2-title: #e8a25c;
+  --q3: #e0bf7a;
+  --q4: #3a3a3a;
+  --q4-title: #aaa39a;
+
+  --radius-card: 0;
+  --radius-button: 2px;
+  --card-border-width: 0;
+  --side-pad: 20px;
+  --nav-bg: rgba(14, 14, 14, 0.97);
+  --nav-top: 2px solid #f2efe9;
+
+  --radius-tile: 0;
+  --radius-pill: 2px;
+  --radius-sheet: 0;
+  --radius-row-icon: 2px;
+  --pill-bg: rgba(255, 255, 255, 0.055);
+  --pill-ink: #aaa39a;
+  --pill-border: #4a4a4a;
+  --pill-on-bg: #f2efe9;
+  --pill-on-ink: #0e0e0e;
+  --field-bg: #1b1b1b;
+  --field-border: #4a4a4a;
+  --notif-bg: #1b1b1b;
+  --notif-ink: #f2efe9;
+  --notif-muted: #aaa39a;
+  --notif-btn2-bg: rgba(255, 255, 255, 0.055);
+  --notif-btn2-border: #6a6a6a;
+  --notif-radius: 0;
+  --notif-top: 2px solid #f2efe9;
+  --tile-q2-bg: #1b1b1b;
+  --tile-q3-bg: #1b1b1b;
+  --tile-q1-bg: rgba(255, 255, 255, 0.09);
+  --tile-q1-ink: #f2efe9;
+  --tile-q1-shadow: inset 0 0 0 2px #c4262e;
+  --tile-q1-border: transparent;
+  --ring-width: 3px;
+  --ring-fill: transparent;
+  --ring-done: #c4262e;
+  --ring-done-ink: #ffffff;
+  --row-rule: #2a2a2a;
+  --row-gap: 0px;
+  --step-on-bg: #c4262e;
+  --step-on-ink: #ffffff;
+  --hero-bg: transparent;
+  --hero-ink: #f2efe9;
+  --hero-glass: transparent;
+  --primary-bg: #c4262e;
+  --primary-ink: #ffffff;
+  --primary-border: #c4262e;
+  --primary-shadow: none;
+  --primary-image: none;
+  --section-weight: 700;
+  --section-tracking: 0.04em;
+  --section-size: 20px;
+  --section-mark: transparent;
+  --section-rule: 2px solid #f2efe9;
+  --picture-filter: grayscale(1);
+
+  /* Selected item: 2 px red outline on a slightly lighter row. */
+  --sel-bg: rgba(255, 255, 255, 0.09);
+  --sel-image: none;
+  --sel-ink: #f2efe9;
+  --sel-shadow: inset 0 0 0 2px #c4262e;
+}

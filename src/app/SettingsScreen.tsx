@@ -41,6 +41,9 @@ function Toggle({ on, label, onChange }: { on: boolean; label: string; onChange:
   return (
     <button type="button" role="switch" aria-checked={on} aria-label={label} className={on ? `${s.switch} ${s.switchOn}` : s.switch} onClick={() => onChange(!on)}>
       <span className={s.knob} />
+      <span className={s.switchWord} aria-hidden>
+        {on ? 'On' : 'Off'}
+      </span>
     </button>
   );
 }

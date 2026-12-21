@@ -1,12 +1,16 @@
 .picker {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 8px;
+  gap: 10px;
 }
 
 .option {
   min-height: 48px;
-  padding: 8px 12px;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: left;
   background: var(--pill-bg);
   border: 1px solid var(--pill-border);
   border-radius: var(--radius-pill);
@@ -23,12 +27,84 @@
   color: var(--pill-on-ink);
 }
 
-:global([data-theme='firstlight']) .option {
-  text-transform: uppercase;
+:global([data-look='sharp']) .option:not(.selected) {
+  background: transparent;
 }
 
-:global([data-theme='firstlight']) .option:not(.selected) {
-  background: transparent;
+.optionName {
+  padding: 2px 6px 4px;
+  font-size: 14px;
+}
+
+/* The preview carries data-preview, so it uses that theme's own tokens. */
+.preview {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  height: 104px;
+  padding: 10px 10px 8px;
+  overflow: hidden;
+  border-radius: calc(var(--radius-pill) / 2);
+  background: var(--bg), var(--bg-solid);
+  color: var(--text);
+  font-family: var(--font-body);
+}
+
+.previewBar {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 4px;
+  background: var(--accent-2);
+}
+
+.previewTitle {
+  font-family: var(--font-display);
+  text-transform: var(--display-transform);
+  font-weight: 700;
+  font-size: 15px;
+  line-height: 1.1;
+  max-width: 62%;
+}
+
+.previewRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 58%;
+}
+
+.previewDot {
+  width: 12px;
+  height: 12px;
+  flex: none;
+  border-radius: var(--radius-row-icon);
+  background: var(--q1);
+}
+
+.previewLine {
+  flex: 1;
+  height: 6px;
+  background: var(--track);
+}
+
+.previewButton {
+  align-self: flex-start;
+  margin-top: auto;
+  padding: 3px 8px;
+  border-radius: var(--radius-button);
+  background: var(--primary-bg);
+  box-shadow: var(--primary-shadow, none);
+  color: var(--primary-ink);
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.previewChar {
+  position: absolute;
+  right: 2px;
+  bottom: -8px;
 }
 
 .iconButton {
@@ -44,7 +120,7 @@
   cursor: pointer;
 }
 
-:global([data-theme='firstlight']) .iconButton {
+:global([data-look='sharp']) .iconButton {
   border-radius: 0;
   color: var(--accent);
 }

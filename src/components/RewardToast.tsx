@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useFeedback } from '../app/feedback';
-import { useVocab } from '../theme/themeStore';
+import { useVocab, money } from '../theme/themeStore';
 import ui from './ui.module.css';
 import styles from './Overlays.module.css';
 
@@ -21,7 +21,7 @@ export function RewardToast() {
     return () => clearTimeout(id);
   }, [toast, dismiss]);
   if (!toast) return null;
-  const parts = [toast.xp ? `${signed(toast.xp)} XP` : '', toast.pts ? `${signed(toast.pts)} ${v.points}` : ''].filter(Boolean);
+  const parts = [toast.xp ? `${signed(toast.xp)} XP` : '', toast.pts ? `${toast.pts > 0 ? '+' : '−'}${money(v, Math.abs(toast.pts))}` : ''].filter(Boolean);
   return (
     <div className={styles.toast} role="status" key={toast.id}>
       <span className={toast.xp > 0 || toast.pts > 0 ? `${styles.toastText} ${styles.pop}` : styles.toastText}>{parts.join(' · ') || 'Saved'}</span>

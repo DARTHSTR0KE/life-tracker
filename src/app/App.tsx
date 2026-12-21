@@ -16,6 +16,7 @@ import { NativeBridge } from './NativeBridge';
 import { PartnerScreen } from './PartnerScreen';
 import { QuickNoteScreen } from './QuickNoteScreen';
 import { TimeScreen } from './TimeScreen';
+import { MoreScreen } from './MoreScreen';
 
 export function AppRoutes() {
   return (
@@ -35,6 +36,7 @@ export function AppRoutes() {
         <Route path="achievements" element={<AchievementsScreen />} />
         <Route path="settings" element={<SettingsScreen />} />
         <Route path="time" element={<TimeScreen />} />
+        <Route path="more" element={<MoreScreen />} />
         <Route path="partner" element={<PartnerScreen />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>

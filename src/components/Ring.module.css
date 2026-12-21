@@ -22,7 +22,7 @@
   transition: stroke-dasharray 300ms ease;
 }
 
-:global([data-theme='firstlight']) .bar {
+:global([data-look='sharp']) .bar {
   stroke-linecap: butt;
 }
 

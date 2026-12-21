@@ -1,0 +1,371 @@
+.hero {
+  position: relative;
+  padding: calc(18px + env(safe-area-inset-top)) var(--side-pad) 18px;
+  color: var(--hero-ink);
+}
+
+.date {
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.points {
+  color: var(--points-ink, var(--accent-3));
+  font-weight: 700;
+}
+
+.inline {
+  margin: 6px 0 0;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+}
+
+.bigNum {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 76px;
+  line-height: 0.95;
+  font-variant-numeric: tabular-nums;
+}
+
+.inlineLabel {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 22px;
+  text-transform: var(--display-transform);
+  letter-spacing: var(--display-tracking);
+}
+
+/* First Light */
+.coverTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-right: -10px;
+}
+
+.clearance {
+  display: block;
+  margin-top: 18px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.clearanceRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-family: var(--font-ui);
+  font-weight: 600;
+  font-size: 17px;
+}
+
+.clearanceRow .points {
+  font-family: var(--font-display);
+  font-size: 20px;
+}
+
+.segments {
+  margin-top: 8px;
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+
+.segments span {
+  height: 4px;
+  background: var(--track);
+}
+
+.segments .segOn {
+  background: var(--accent);
+}
+
+/* Skyline */
+.bar {
+  background: var(--hero-bg);
+  padding-bottom: 20px;
+}
+
+.bar .date {
+  color: #fff;
+  font-weight: 700;
+}
+
+.barTop {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-right: -10px;
+}
+
+.barTop .date {
+  flex: 1;
+}
+
+.rankChip {
+  min-height: 32px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 10px;
+  background: #fff;
+  color: #d3283f;
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-decoration: none;
+}
+
+.bar .bigNum {
+  font-size: 72px;
+}
+
+.bar .inlineLabel {
+  font-size: 22px;
+}
+
+.xpRow {
+  margin-top: 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.xpLine {
+  flex: 1;
+  height: 4px;
+  background: rgba(0, 0, 0, 0.35);
+}
+
+.xpLine span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+
+.xpText {
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  padding: 14px var(--side-pad) 0;
+}
+
+.tile {
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--surface-line, none);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.tileLabel {
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.tileValue {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 20px;
+}
+
+/* Frontier */
+.chapterTop {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 8px;
+  border-bottom: var(--section-rule, 1px solid var(--border));
+  margin-right: -10px;
+}
+
+.chapterTitle {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 18px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.chapterDate {
+  flex: 1;
+  text-align: right;
+  font-style: italic;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.chapterBody {
+  margin-top: 14px;
+  display: flex;
+  gap: 14px;
+  align-items: center;
+}
+
+.picture {
+  width: 120px;
+  height: 90px;
+  flex: none;
+  display: block;
+}
+
+.chapterText {
+  min-width: 0;
+}
+
+.chapterNum {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 40px;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.chapterSub {
+  margin: 4px 0 0;
+  color: var(--text-muted);
+}
+
+.chapterStats {
+  margin-top: 8px;
+  display: flex;
+  gap: 14px;
+  font-weight: 600;
+  color: var(--text);
+  text-decoration: none;
+  min-height: 32px;
+  align-items: center;
+}
+
+/* Habit rows */
+.rows {
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border: var(--card-border-width) solid var(--border);
+}
+
+.habitRow {
+  min-height: 50px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 14px;
+  border: none;
+  border-bottom: 1px solid var(--row-rule);
+  background: transparent;
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: 17px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.habitRow:last-child {
+  border-bottom: none;
+}
+
+.box {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--text-muted);
+  border-radius: 1px;
+}
+
+.habitDone .box {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--ink);
+}
+
+.habitName {
+  flex: 1;
+  min-width: 0;
+}
+
+.habitDone .habitName {
+  text-decoration: line-through;
+  color: var(--text-muted);
+}
+
+.habitValue {
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+/* NOW card */
+.now {
+  display: flex;
+  align-items: stretch;
+  background: var(--surface);
+  border: var(--card-border-width) solid var(--border);
+  box-shadow: var(--surface-line, none);
+}
+
+.nowLink {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px 16px;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.nowEyebrow {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+:global([data-theme='frontier']) .nowEyebrow {
+  color: #ff6f6f;
+}
+
+.nowTitle {
+  font-family: var(--font-ui);
+  font-weight: 700;
+  font-size: 19px;
+  line-height: 1.2;
+}
+
+.nowSub {
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.nowBar {
+  margin-top: 8px;
+  height: 6px;
+  background: var(--track);
+}
+
+.nowBar span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}

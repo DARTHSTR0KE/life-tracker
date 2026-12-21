@@ -15,6 +15,7 @@ import { BOX_DISPLAY_ORDER, openInBox, sortBoxTasks, type TaskList } from '../ru
 import { useVocab } from '../theme/themeStore';
 import { fill } from '../theme/vocabulary';
 import { useFeedback } from './feedback';
+import { celebrateTask } from './moments';
 import s from './newTask.module.css';
 
 type When = 'today' | 'tomorrow' | 'pick' | 'none';
@@ -165,7 +166,11 @@ export function NewTaskSheet({ onDone }: { onDone?: (box: Quadrant | null) => vo
             <li key={t.id} className={ui.listRow}>
               <span className={s.capTitle}>{t.title}</span>
               <span className={ui.row}>
-                <button type="button" className={ui.chip} onClick={async () => report(await completeTask(t.id), { vars: { task: t.title } })}>
+                <button type="button" className={ui.chip} onClick={async () => {
+                  const out = await completeTask(t.id);
+                  report(out, { vars: { task: t.title } });
+                  void celebrateTask(t.id, t.title, out);
+                }}>
                   {v.done}
                 </button>
                 <button type="button" className={ui.chip} onClick={() => parkTask(t.id)}>

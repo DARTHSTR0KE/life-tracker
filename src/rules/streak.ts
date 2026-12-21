@@ -67,3 +67,19 @@ export function fullDayRun(records: readonly DayRecord[], today: string, todayDo
   for (let d = addDays(today, -1); map.get(d) === 'full'; d = addDays(d, -1)) run += 1;
   return run;
 }
+
+/** Longest streak ever (Skyline's "Best run"), including today's current one. */
+export function bestStreak(records: readonly DayRecord[], current: number): number {
+  const days = [...records].sort((a, b) => a.day.localeCompare(b.day));
+  let best = current;
+  let run = 0;
+  let prev: string | null = null;
+  for (const r of days) {
+    if (prev && addDays(prev, 1) !== r.day) run = 0;
+    if (r.status === 'done' || r.status === 'full') run += 1;
+    else if (r.status === 'missed' || r.status === 'open') run = 0;
+    best = Math.max(best, run);
+    prev = r.day;
+  }
+  return best;
+}

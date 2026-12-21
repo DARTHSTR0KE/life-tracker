@@ -1,5 +1,5 @@
 {
-  "_note": "Character lines by theme and moment. Original lines written for this project. {n} = number placeholder, {task} = task title, {streak} = streak days. Pick at random; avoid repeating the last 5. first_step is the fixed line the steps editor shows when a task has no steps yet (always the first line, not random). break = the desktop panel's break reminder after continuous focus ({n} = minutes).",
+  "_note": "Character lines by theme and moment. Original lines written for this project. {n} = number placeholder, {task} = task title, {streak} = streak days. Pick at random; avoid repeating the last 5. first_step is the fixed line the steps editor shows when a task has no steps yet (always the first line, not random). break = the desktop panel's break reminder after continuous focus ({n} = minutes). Phase 4c moments: habit_done (celebration sheet), task_cleared ({task}, {t} = time spent), pages ({n} = pages), achievement, quiet (quiet hours), welcome_back (first open after a missed day, never guilt).",
   "vice": {
     "morning": [
       "New day, new jobs. Steps first, the rest follows.",
@@ -46,6 +46,33 @@
       "{n} minutes straight. Stand up, water, back in five.",
       "Long run, boss. Stretch the legs, the board will wait.",
       "Good streak of work. Five minutes off the clock, then roll."
+    ],
+    "habit_done": [
+      "That's one more in the bag.",
+      "Smooth move. The streak likes that.",
+      "Done and dusted. Next job's easier."
+    ],
+    "task_cleared": [
+      "{task}: off the board. Nice work.",
+      "Job closed. Take the win, boss.",
+      "That one's done. Board looks lighter already."
+    ],
+    "pages": [
+      "{n} pages. The story's rolling.",
+      "Good chapter time. Keep the book close.",
+      "Pages logged. The library approves."
+    ],
+    "achievement": [
+      "Look at that. Hall of Fame material.",
+      "New badge on the wall. You earned it."
+    ],
+    "quiet": [
+      "Lights low, city's quiet. See you in the morning.",
+      "Off the clock. Sleep's the best power-up."
+    ],
+    "welcome_back": [
+      "Hey, good to see you. One small job and we're rolling.",
+      "Back on the strip. No catching up needed, just one thing."
     ]
   },
   "firstlight": {
@@ -94,6 +121,183 @@
       "{n} minutes on station. Stand down for five, then resume.",
       "Extended operation. Water, stretch, eyes off the screen.",
       "Hold position after a short break. The file isn't going anywhere."
+    ],
+    "habit_done": [
+      "Objective confirmed. Clean work.",
+      "That's cleared. Cover holds.",
+      "Noted and filed. On to the next."
+    ],
+    "task_cleared": [
+      "{task}: operation closed.",
+      "Desk is lighter. Well handled.",
+      "Operation complete. Debrief later, rest now."
+    ],
+    "pages": [
+      "{n} pages read. Intel is building.",
+      "File progress logged. Good reading.",
+      "Another page in the dossier."
+    ],
+    "achievement": [
+      "Commendation awarded. Quietly impressive.",
+      "For your file: a new honour."
+    ],
+    "quiet": [
+      "Radio silence. Rest well, agent.",
+      "Night shift's over. Stand down till morning."
+    ],
+    "welcome_back": [
+      "Good to have you back in the field. One objective will do.",
+      "Welcome back. No report needed. Pick one thing."
+    ]
+  },
+  "skyline": {
+    "morning": [
+      "Morning, partner. City's waking up. Steps first?",
+      "New day on the beat. Three rounds keep the run going.",
+      "Coffee, then the first round. That's the whole plan.",
+      "Night {streak} on patrol. Let's keep it rolling.",
+      "The city can wait two minutes. Push-ups first?"
+    ],
+    "nudge": [
+      "Just the first step: {task}. Nothing else yet.",
+      "Two more rounds and the run is safe.",
+      "Five minutes on {task}. If it's no good, stop after five.",
+      "Quick one: open the case file. That counts as starting.",
+      "The case board's waiting. Pick the top one."
+    ],
+    "win": [
+      "Case closed. +{n} tokens.",
+      "Nice save.",
+      "Clean work. Next one's easier.",
+      "That's how the city stays safe.",
+      "Done. The skyline looks better already."
+    ],
+    "full_day": [
+      "All four rounds. Full patrol bonus is yours.",
+      "Perfect patrol. Treat yourself tonight."
+    ],
+    "miss": [
+      "Yesterday slipped. Tonight's a fresh patrol.",
+      "Shield covered you. Run's safe, no stress.",
+      "Off nights happen. One small round gets us back."
+    ],
+    "late": [
+      "Late patrol. Wrap it up, tomorrow's run thanks you.",
+      "Last call. Save the game, lights out."
+    ],
+    "comeback": [
+      "Back on the beat. That's the hardest part done.",
+      "Welcome back. The city missed you."
+    ],
+    "first_step": [
+      "What's the first 2-minute step? Start there, I've got the rest."
+    ],
+    "break": [
+      "{n} minutes straight. Stand up, water, back in five.",
+      "Long shift, partner. Stretch, the cases will wait.",
+      "Good run of work. Five minutes off, then back on it."
+    ],
+    "habit_done": [
+      "Round done. The run likes that.",
+      "Nice save. One more on the board.",
+      "That's a clean round."
+    ],
+    "task_cleared": [
+      "{task}: case closed.",
+      "Case file's lighter. Good work.",
+      "Closed. The city sleeps easier."
+    ],
+    "pages": [
+      "{n} pages. Good reading, partner.",
+      "Story's moving. Keep the book close.",
+      "Pages logged. Brain's getting stronger."
+    ],
+    "achievement": [
+      "Front page! You made the headlines.",
+      "Big news: a new headline, all yours."
+    ],
+    "quiet": [
+      "Off duty. The city can wait till morning.",
+      "Quiet hours. Even heroes sleep."
+    ],
+    "welcome_back": [
+      "Hey partner, good to see you. One round and we're rolling.",
+      "Back on the beat. No catching up, just one thing."
+    ]
+  },
+  "frontier": {
+    "morning": [
+      "Morning. Sun's up over the ridge. Steps first?",
+      "New day on the trail. Three chores keep it going.",
+      "Coffee, then one small chore. That's the whole plan.",
+      "Day {streak} on the trail. Steady as she goes.",
+      "Push-ups before breakfast. Won't take but two minutes."
+    ],
+    "nudge": [
+      "Just the first step: {task}. Nothing else yet.",
+      "Two more chores and the trail holds.",
+      "Five minutes on {task}. If it's no good, stop after five.",
+      "Open the ledger and look. That counts as starting.",
+      "The ledger's waiting. Pick the top entry."
+    ],
+    "win": [
+      "Honest work. ${n} in the saddlebag.",
+      "Well done, partner.",
+      "Clean job. The next one's easier.",
+      "That's one less thing on your mind.",
+      "Done and done."
+    ],
+    "full_day": [
+      "All four chores. A full day's bonus is yours.",
+      "A good day's work. Rest easy tonight."
+    ],
+    "miss": [
+      "Yesterday slipped. Today's a fresh trail.",
+      "Rest day covered you. Trail's safe.",
+      "Rough days happen. One small chore gets us moving."
+    ],
+    "late": [
+      "Getting late. Bank the fire, tomorrow thanks you.",
+      "Last light. Time to turn in."
+    ],
+    "comeback": [
+      "Back in the saddle. That's the hardest part done.",
+      "Welcome back. Camp missed you."
+    ],
+    "first_step": [
+      "What's the first 2-minute step? Start there, I'll mind the rest."
+    ],
+    "break": [
+      "{n} minutes straight. Stand up, water, back in five.",
+      "Long ride, partner. Rest the horses a spell.",
+      "Good stretch of work. Five minutes off, then back to it."
+    ],
+    "habit_done": [
+      "Chore done. Much obliged.",
+      "That's one more off the list.",
+      "Good honest work."
+    ],
+    "task_cleared": [
+      "{task}: written off the ledger.",
+      "Ledger's lighter. Well done.",
+      "That one's settled."
+    ],
+    "pages": [
+      "{n} pages by lamplight. Good reading.",
+      "The story's moving along.",
+      "Pages logged in the library book."
+    ],
+    "achievement": [
+      "An honour earned, fair and square.",
+      "That's one for the journal."
+    ],
+    "quiet": [
+      "Camp is quiet. Rest easy till sunup.",
+      "Lamps out. The trail will keep."
+    ],
+    "welcome_back": [
+      "Good to see you, partner. One chore and we ride.",
+      "Back in the saddle. No catching up, just one thing."
     ]
   }
 }

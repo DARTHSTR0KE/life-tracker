@@ -14,12 +14,14 @@ One user with ADHD who wants daily habits, work tasks, books and games in one pl
 8. **Calm controls.** Quiet hours, nudge style (Gentle / Normal / Persistent), Reduce motion & sparkle.
 
 ## Themes
-Two switchable themes with their own vocabulary (see `DESIGN.md` and `src/theme/vocabulary.ts`):
-- **Vice Nights** — GTA VI-inspired sunset palette, neon, bold condensed type.
-- **First Light** — 007 First Light-inspired black/cream/gold, wide-tracked type, light-streak motif.
-Theme switch is instant and global (app, widgets, panel).
+Four switchable themes, each with its own vocabulary (see `DESIGN-THEMES-V2.md`, `DESIGN.md` and `src/theme/vocabulary.ts`). All names and art are original.
+- **Vice Nights**: a sunset palette with neon and bold condensed type. Five tabs.
+- **First Light**: black and amber, with a cover-style Today. Four tabs plus More.
+- **Skyline**: a night city in red and cyan, with "Patrol", "tokens" and "Rank". Four tabs plus More.
+- **Frontier**: a black-and-white journal with "Chapter", "$" and "Honour". Four tabs plus More.
+The picker in Settings shows all four with a live preview, and the choice syncs to other devices. A theme switch is instant and global (app, widgets, panel). Each theme has its own pair of characters (lead and companion), who appear in the moments listed in `FEATURE-CHARACTERS-V2.md`.
 
-## Screens (both themes; names shown as Vice / First Light)
+## Screens (all themes; names shown as Vice / First Light)
 Reference mockups are in `design/` — file names in brackets. Since Phase 1b the layout follows `design/phone-in-hand/` and `docs/DESIGN-PHONE-IN-HAND.md`; the content below still applies, with the changes noted per screen.
 
 ### 1. Today / Briefing  [Main.dc.html, FirstLight.dc.html]
