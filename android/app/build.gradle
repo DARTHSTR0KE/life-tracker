@@ -18,8 +18,9 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
-    // Release signing: a fixed keystore from repository secrets (see docs/ANDROID-KEYSTORE.md), so
-    // each new APK installs over the old one. CI writes the file and passes the values as env vars.
+    // Release signing: the fixed keystore committed at android/keystore/release.jks (see
+    // docs/ANDROID-KEYSTORE.md), so each new APK installs over the old one. android.yml passes the
+    // path and password as env vars.
     signingConfigs {
         release {
             def ks = System.getenv('ANDROID_KEYSTORE_FILE')
