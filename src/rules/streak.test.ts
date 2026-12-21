@@ -70,3 +70,22 @@ describe('comeback and full-day runs', () => {
     expect(fullDayRun(h, today, 3)).toBe(2);
   });
 });
+
+describe('bestStreak', () => {
+  it('finds the longest run; frozen and repaired days keep it without adding', async () => {
+    const { bestStreak } = await import('./streak');
+    const rec = (day: string, status: DayRecord['status']): DayRecord => ({ day, status });
+    const records = [
+      rec('2026-12-01', 'done'),
+      rec('2026-12-02', 'full'),
+      rec('2026-12-03', 'frozen'),
+      rec('2026-12-04', 'done'),
+      rec('2026-12-05', 'missed'),
+      rec('2026-12-06', 'done'),
+    ];
+    expect(bestStreak(records, 1)).toBe(3);
+    expect(bestStreak(records, 5)).toBe(5);
+    // A gap in the records breaks the run.
+    expect(bestStreak([rec('2026-12-01', 'done'), rec('2026-12-03', 'done')], 0)).toBe(1);
+  });
+});

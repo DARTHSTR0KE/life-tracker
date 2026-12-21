@@ -1,0 +1,98 @@
+/* Skyline (Dec 2026, docs/DESIGN-THEMES-V2.md): dark teal glass on a faint grid, cyan and red. */
+:root[data-theme='skyline'],
+[data-preview='skyline'] {
+  --font-display: 'Saira', 'Arial Narrow', sans-serif;
+  --font-body: 'Inter', system-ui, sans-serif;
+  --font-ui: 'Inter', system-ui, sans-serif;
+  --display-transform: none;
+  --display-tracking: 0;
+  --label-tracking: 0.04em;
+
+  --bg: radial-gradient(ellipse at 80% 0%, rgba(50, 210, 238, 0.18), transparent 55%),
+    linear-gradient(rgba(50, 210, 238, 0.05) 1px, transparent 1px) 0 0 / 32px 32px,
+    linear-gradient(90deg, rgba(50, 210, 238, 0.05) 1px, transparent 1px) 0 0 / 32px 32px;
+  --bg-solid: #0a1a22;
+  --surface: rgba(16, 48, 58, 0.88);
+  --surface-solid: #10303a;
+  --surface-2: #174250;
+  --border: #2a6474;
+  --track: #1f4c59;
+  --text: #eafbff;
+  --text-muted: #9cc3cd;
+  --text-faint: #86adb8;
+  --accent: #32d2ee;
+  --accent-2: #d3283f;
+  --accent-3: #f2c230;
+  --ink: #04202a;
+  --points-ink: #f2c230;
+
+  --q1: #d3283f;
+  --q2: #32d2ee;
+  --q1-title: #ff6b7d;
+  --q2-title: #32d2ee;
+  --q3: #f2c230;
+  --q4: #2a6474;
+  --q4-title: #9cc3cd;
+
+  --radius-card: 2px;
+  --radius-button: 2px;
+  --card-border-width: 1px;
+  --side-pad: 20px;
+  --nav-bg: rgba(7, 20, 25, 0.97);
+  --nav-top: 2px solid #d3283f;
+
+  --radius-tile: 2px;
+  --radius-pill: 2px;
+  --radius-sheet: 2px;
+  --radius-row-icon: 2px;
+  --pill-bg: transparent;
+  --pill-ink: #9cc3cd;
+  --pill-border: #2a6474;
+  --pill-on-bg: #32d2ee;
+  --pill-on-ink: #04202a;
+  --field-bg: #0d2730;
+  --field-border: #2a6474;
+  --notif-bg: rgba(16, 48, 58, 0.96);
+  --notif-ink: #eafbff;
+  --notif-muted: #9cc3cd;
+  --notif-btn2-bg: transparent;
+  --notif-btn2-border: #32d2ee;
+  --notif-radius: 0;
+  --notif-top: 1px solid #32d2ee;
+  --tile-q2-bg: #10303a;
+  --tile-q3-bg: #10303a;
+  --tile-q1-bg: #32d2ee;
+  --tile-q1-ink: #04202a;
+  --tile-q1-shadow: none;
+  --tile-q1-border: #32d2ee;
+  --ring-width: 5px;
+  --ring-fill: rgba(16, 48, 58, 0.88);
+  --ring-done: #32d2ee;
+  --ring-done-ink: #04202a;
+  --row-rule: #1d4b58;
+  --row-gap: 0px;
+  --step-on-bg: #32d2ee;
+  --step-on-ink: #04202a;
+  --hero-bg: #d3283f;
+  --hero-ink: #ffffff;
+  --hero-glass: rgba(0, 0, 0, 0.22);
+  --primary-bg: #32d2ee;
+  --primary-ink: #04202a;
+  --primary-border: #32d2ee;
+  --primary-shadow: none;
+  --primary-image: none;
+  --section-weight: 700;
+  --section-tracking: 0;
+  --section-size: 20px;
+  --section-mark: transparent;
+  --surface-line: inset 0 1px 0 rgba(50, 210, 238, 0.55);
+
+  /* Selected item: cyan corner brackets on a faint cyan fill. */
+  --sel-bg: rgba(50, 210, 238, 0.1);
+  --sel-image: linear-gradient(#32d2ee, #32d2ee) top left / 12px 2px no-repeat, linear-gradient(#32d2ee, #32d2ee) top left / 2px 12px no-repeat,
+    linear-gradient(#32d2ee, #32d2ee) top right / 12px 2px no-repeat, linear-gradient(#32d2ee, #32d2ee) top right / 2px 12px no-repeat,
+    linear-gradient(#32d2ee, #32d2ee) bottom left / 12px 2px no-repeat, linear-gradient(#32d2ee, #32d2ee) bottom left / 2px 12px no-repeat,
+    linear-gradient(#32d2ee, #32d2ee) bottom right / 12px 2px no-repeat, linear-gradient(#32d2ee, #32d2ee) bottom right / 2px 12px no-repeat;
+  --sel-ink: #eafbff;
+  --sel-shadow: none;
+}

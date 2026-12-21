@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { dayKey } from '../rules/day';
 import { habitsDoneCount } from '../rules/habits';
 import { levelProgress } from '../rules/levels';
-import { currentStreak, repairableDay } from '../rules/streak';
+import { bestStreak, currentStreak, repairableDay } from '../rules/streak';
 import { now } from './base';
 import { db, ME, type HabitDay, type Inventory } from './db';
 import { DEFAULT_SETTINGS, withDefaults, type Settings } from './settings';
@@ -58,7 +58,7 @@ export function useInventory(): Inventory | undefined {
   return useLiveQuery(() => db.inventory.get(ME), []);
 }
 
-export function useStreakInfo(day: string): { streak: number; doneCount: number; repairable: string | null } {
+export function useStreakInfo(day: string): { streak: number; best: number; doneCount: number; repairable: string | null } {
   const settings = useSettings();
   return useLiveQuery(
     async () => {
@@ -66,10 +66,11 @@ export function useStreakInfo(day: string): { streak: number; doneCount: number;
       const records = days.filter((d) => d.status !== 'open').map((d) => ({ day: d.day, status: d.status }));
       const todayRow = days.find((d) => d.day === day);
       const doneCount = todayRow ? habitsDoneCount(todayRow, settings.targets) : 0;
-      return { streak: currentStreak(records, day, doneCount), doneCount, repairable: repairableDay(records, day) };
+      const streak = currentStreak(records, day, doneCount);
+      return { streak, best: bestStreak(records, streak), doneCount, repairable: repairableDay(records, day) };
     },
     [day, settings.targets.steps, settings.targets.pages],
-    { streak: 0, doneCount: 0, repairable: null },
+    { streak: 0, best: 0, doneCount: 0, repairable: null },
   );
 }
 

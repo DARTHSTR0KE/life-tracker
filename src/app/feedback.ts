@@ -1,5 +1,14 @@
 import { create } from 'zustand';
 import type { Moment, Outcome } from '../data/outcome';
+import type { CharacterMoment } from '../rules/moments';
+
+/** A character moment on screen (celebration sheet, slide-up card). */
+export interface Scene {
+  id: number;
+  kind: CharacterMoment;
+  vars: Record<string, string | number>;
+  undo?: () => Promise<unknown>;
+}
 
 export interface Toast {
   id: number;
@@ -17,6 +26,9 @@ interface FeedbackState {
   dismissToast: () => void;
   dismissMoment: () => void;
   nextUnlock: () => void;
+  scene: Scene | null;
+  showScene: (kind: CharacterMoment, vars?: Record<string, string | number>, undo?: () => Promise<unknown>) => void;
+  dismissScene: () => void;
 }
 
 let seq = 0;
@@ -36,4 +48,7 @@ export const useFeedback = create<FeedbackState>()((set) => ({
   dismissToast: () => set({ toast: null }),
   dismissMoment: () => set({ moment: null }),
   nextUnlock: () => set((s) => ({ unlockQueue: s.unlockQueue.slice(1) })),
+  scene: null,
+  showScene: (kind, vars = {}, undo) => set({ scene: { id: ++seq, kind, vars, undo } }),
+  dismissScene: () => set({ scene: null }),
 }));

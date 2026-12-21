@@ -40,7 +40,7 @@
   font-size: 22px;
 }
 
-:global([data-theme='firstlight']) .heroValue {
+:global([data-look='sharp']) .heroValue {
   font-weight: 600;
   color: var(--accent);
 }
@@ -152,6 +152,12 @@
   color: var(--text-muted);
 }
 
+:global([data-look='sharp']) .groupLabel {
+  font-size: 15px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
 .groupBody {
   padding: 4px 14px 12px;
   background: var(--field-bg);
@@ -208,7 +214,7 @@
   background: var(--track);
 }
 
-:global([data-theme='firstlight']) .switch::before {
+:global([data-look='sharp']) .switch::before {
   border-radius: 0;
 }
 
@@ -227,12 +233,58 @@
   transition: transform 150ms ease;
 }
 
-:global([data-theme='firstlight']) .knob {
+:global([data-look='sharp']) .knob {
   border-radius: 0;
 }
 
 .switchOn .knob {
   transform: translateX(28px);
+}
+
+.switchWord {
+  display: none;
+}
+
+/* First Light: a small square switch with an amber knob and the word On/Off. */
+:global([data-theme='firstlight']) .switch {
+  width: 76px;
+}
+
+:global([data-theme='firstlight']) .switch::before {
+  right: auto;
+  width: 30px;
+  top: 14px;
+  height: 16px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+
+:global([data-theme='firstlight']) .knob {
+  left: 3px;
+  top: 17px;
+  width: 10px;
+  height: 10px;
+  background: var(--text-muted);
+}
+
+:global([data-theme='firstlight']) .switchOn .knob {
+  transform: translateX(16px);
+  background: var(--accent);
+}
+
+:global([data-theme='firstlight']) .switchWord {
+  display: block;
+  position: absolute;
+  left: 40px;
+  top: 11px;
+  font-family: var(--font-ui);
+  font-weight: 600;
+  font-size: 15px;
+  color: var(--text-muted);
+}
+
+:global([data-theme='firstlight']) .switchOn .switchWord {
+  color: var(--text);
 }
 
 .numInput {

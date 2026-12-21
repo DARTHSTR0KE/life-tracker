@@ -32,7 +32,7 @@
   cursor: pointer;
 }
 
-:global([data-theme='firstlight']) .addBtn {
+:global([data-look='sharp']) .addBtn {
   border-width: 1px;
   border-radius: 0;
   font-size: 15px;
@@ -53,7 +53,7 @@
   border-radius: 4px 18px 18px 18px;
 }
 
-:global([data-theme='firstlight']) .bubble {
+:global([data-look='sharp']) .bubble {
   background: #111113;
   border: 1px solid var(--border);
   border-radius: 0;
@@ -66,7 +66,7 @@
   line-height: 1.35;
 }
 
-:global([data-theme='firstlight']) .prompt {
+:global([data-look='sharp']) .prompt {
   color: #cfc8bb;
 }
 
@@ -97,7 +97,7 @@
   transition: transform 150ms ease, opacity 150ms ease;
 }
 
-:global([data-theme='firstlight']) .row {
+:global([data-look='sharp']) .row {
   background: transparent;
   border: 1px solid var(--border);
   border-radius: 0;
@@ -108,7 +108,7 @@
   color: var(--step-on-ink);
 }
 
-:global([data-theme='firstlight']) .on {
+:global([data-look='sharp']) .on {
   background: var(--step-on-bg);
   border-color: var(--step-on-bg);
 }
@@ -132,7 +132,7 @@
   color: var(--text-faint);
 }
 
-:global([data-theme='firstlight']) .num {
+:global([data-look='sharp']) .num {
   font-weight: 700;
   font-size: 17px;
 }
@@ -167,7 +167,7 @@
   opacity: 0.85;
 }
 
-:global([data-theme='firstlight']) .tickBox {
+:global([data-look='sharp']) .tickBox {
   border-radius: 0;
   font-weight: 700;
 }
@@ -206,7 +206,7 @@
   font-weight: 700;
 }
 
-:global([data-theme='firstlight']) .title {
+:global([data-look='sharp']) .title {
   font-family: var(--font-ui);
   font-size: 16px;
 }
@@ -218,7 +218,7 @@
   color: var(--text-muted);
 }
 
-:global([data-theme='firstlight']) .time {
+:global([data-look='sharp']) .time {
   font-family: var(--font-ui);
   font-size: 14px;
 }
@@ -245,7 +245,7 @@
   border-radius: 12px;
 }
 
-:global([data-theme='firstlight']) .newRow {
+:global([data-look='sharp']) .newRow {
   border-width: 1px;
   border-radius: 0;
 }
@@ -285,7 +285,7 @@
   font-size: 16px;
 }
 
-:global([data-theme='firstlight']) .editInput {
+:global([data-look='sharp']) .editInput {
   border-width: 1px;
   border-radius: 0;
 }
@@ -309,7 +309,7 @@
   cursor: pointer;
 }
 
-:global([data-theme='firstlight']) .chip {
+:global([data-look='sharp']) .chip {
   border-radius: 0;
   font-family: var(--font-ui);
   font-size: 14px;
@@ -344,7 +344,7 @@
   cursor: pointer;
 }
 
-:global([data-theme='firstlight']) .iconBtn {
+:global([data-look='sharp']) .iconBtn {
   border-radius: 0;
 }
 

@@ -66,6 +66,9 @@ Built (Dec 2026): Capacitor 8 project in `android/` (app id `com.lifetracker.app
 ## Phase 4b — Additions (Dec 2026)
 Steps with tick boxes on the panel; the box picker (and Work/Personal) before saving from the brain dump or Quick note; a bigger (360×640), draggable panel that remembers its place; time tracking per task with a Time view; Coony notes (Likes, Loves, Enjoys, Gift ideas, Notes); the Android "Quick note" entry (launcher, home-screen shortcut, side button, lock screen) and the digital-assistant hook so holding the side button opens it. Details in `docs/SPEC.md` § 11; tables in `docs/DATA-MODEL.md`.
 
+## Phase 4c — Four themes and new characters (Dec 2026)
+Built: Vice Nights unchanged; First Light redone; Skyline and Frontier added (tokens in `src/theme/*.css`, words in `vocabulary.ts`, layout choices in `src/theme/layout.ts`). The theme picker shows all four with live previews and syncs. The vector `Character` component replaces `PixelCharacter`: 8 characters, 5 poses, 7 props, mirroring, CSS animations, and still under Reduce motion. Moments 1–8 are built (greeting, habit done, task cleared, break, pages, achievement, quiet hours, welcome back). The couple scenes wait for Phase 7. The More tab is used in First Light, Skyline and Frontier. There is one app icon for now. Screenshot checks run in all four themes, with baselines drawn on CI.
+
 ## Phase 5 — Android home-screen widgets
 Goal: the four widgets from DESIGN.md.
 - `WidgetBridge` Capacitor plugin (snapshot + pending actions), Glance widgets: Large 4×2, Steps 2×2, Brain dump 2×2, Timer 4×1, themed.

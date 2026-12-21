@@ -10,7 +10,8 @@ import type { Task, TaskStep } from '../data/db';
 import { RULES, type Quadrant } from '../rules/config';
 import { firstOpenStep, orderedSteps } from '../rules/steps';
 import { sortBoxTasks } from '../rules/tasks';
-import { useThemeStore, useVocab } from '../theme/themeStore';
+import type { ThemeLayout } from '../theme/layout';
+import { money, useLayout, useVocab } from '../theme/themeStore';
 import { fill } from '../theme/vocabulary';
 import { BrainDumpSheet } from './BrainDumpSheet';
 import { NewTaskSheet } from './NewTaskScreen';
@@ -42,7 +43,7 @@ function store(key: string, value: string) {
 /** Jobs board / Desk: a compact 2×2 picker, and the chosen box's list fills the screen (rule 6). */
 export function TasksScreen() {
   const v = useVocab();
-  const theme = useThemeStore((st) => st.theme);
+  const layout = useLayout();
   const tasks = useTasks();
   const steps = useAllSteps();
   const notes = useNotes();
@@ -112,11 +113,11 @@ export function TasksScreen() {
         <SectionTitle
           title={v.boxes[box - 1]}
           color={`var(--q${box}-title, var(--q${box}))`}
-          note={filter === 'all' ? `${inBox.length} open` : `${inBox.length} of ${RULES.tasks.capPerBox} · +${reward} ${v.points} each`}
+          note={filter === 'all' ? `${inBox.length} open` : `${inBox.length} of ${RULES.tasks.capPerBox} · +${money(v, reward)} each`}
         />
         <ul className={s.rows}>
           {inBox.map((t) => (
-            <TaskRow key={t.id} task={t} steps={steps} today={today} theme={theme} onOpen={() => setOpenId(t.id)} />
+            <TaskRow key={t.id} task={t} steps={steps} today={today} layout={layout} onOpen={() => setOpenId(t.id)} />
           ))}
         </ul>
         {room > 0 && (
@@ -138,7 +139,7 @@ export function TasksScreen() {
           {showParked && (
             <ul className={s.rows}>
               {parked.map((t) => (
-                <TaskRow key={t.id} task={t} steps={steps} today={today} theme={theme} onOpen={() => setOpenId(t.id)} parked />
+                <TaskRow key={t.id} task={t} steps={steps} today={today} layout={layout} onOpen={() => setOpenId(t.id)} parked />
               ))}
             </ul>
           )}
@@ -174,14 +175,14 @@ function TaskRow({
   task,
   steps,
   today,
-  theme,
+  layout,
   onOpen,
   parked = false,
 }: {
   task: Task;
   steps: readonly TaskStep[];
   today: string;
-  theme: string;
+  layout: ThemeLayout;
   onOpen: () => void;
   parked?: boolean;
 }) {
@@ -198,7 +199,7 @@ function TaskRow({
   return (
     <li>
       <button type="button" className={s.row} onClick={onOpen} aria-label={`${task.title}. ${sub}`}>
-        {theme === 'vice' ? (
+        {layout.look === 'soft' ? (
           <span className={`${s.avatar} ${s[`av${task.quadrant}`]}`} aria-hidden>
             <ListTodo size={22} strokeWidth={2} />
           </span>
@@ -211,7 +212,7 @@ function TaskRow({
             {task.estimate_min ? <span className={s.rowTime}>{estimateLabel(task.estimate_min).replace('~', '')}</span> : null}
           </span>
           {sub && <span className={s.rowSub}>{sub}</span>}
-          {theme === 'firstlight' && own.length > 0 && (
+          {layout.levelSegments && own.length > 0 && (
             <span className={s.phases} aria-label={`${word}s: ${doneCount} of ${own.length} done`}>
               {own.map((x) => (
                 <span key={x.id} className={x.done ? `${s.phase} ${s.phaseDone}` : s.phase} />
@@ -219,7 +220,7 @@ function TaskRow({
             </span>
           )}
         </span>
-        {theme === 'firstlight' && <ChevronRight size={18} className={s.chev} aria-hidden />}
+        {layout.levelSegments && <ChevronRight size={18} className={s.chev} aria-hidden />}
       </button>
     </li>
   );

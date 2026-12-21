@@ -26,6 +26,7 @@ import {
 import { useVocab } from '../theme/themeStore';
 import { fill } from '../theme/vocabulary';
 import { useFeedback } from './feedback';
+import { celebrateTask } from './moments';
 import { dueLabel, estimateLabel } from './taskLabels';
 import s from './tasks.module.css';
 
@@ -89,7 +90,9 @@ export function TaskSheet({ taskId, onClose, focusSteps = false }: { taskId: str
             type="button"
             className={`${ui.btn} ${ui.primary}`}
             onClick={async () => {
-              report(await completeTask(task.id), { vars: { task: task.title } });
+              const out = await completeTask(task.id);
+              report(out, { vars: { task: task.title } });
+              void celebrateTask(task.id, task.title, out);
               close();
             }}
           >

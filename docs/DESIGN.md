@@ -1,4 +1,4 @@
-# Design system — two themes
+# Design system — four themes
 
 Visual reference: `design/` (final mockups, 390 px wide phone screens; widget and desktop panel boards). Match their layout, spacing and copy. Build every component once and theme it with CSS variables; switching theme must not change layout logic, only tokens, fonts, shapes and vocabulary.
 
@@ -34,6 +34,17 @@ Every 2×2 of the four boxes (Tasks board incl. the All view, New task picker, c
 - Reading order (for lists and chips that show boxes in a row): Q2, Q1, Q4, Q3. In code: `BOX_DISPLAY_ORDER` in `src/rules/tasks.ts`; never hard-code another order.
 - Axis labels: since Phase 1b the compact picker carries one caption instead: "Top row matters more. Right side is due sooner." (vocabulary `boxCaption`).
 - The mockups in `design/` show urgent on the left; this section wins over them.
+
+## Four themes (Phase 4c) — how the code is organised
+The look of each theme is in `docs/DESIGN-THEMES-V2.md`. The code works like this:
+- `data-theme` on `<html>` picks the token file (`vice.css`, `firstlight.css`, `skyline.css`, `frontier.css`). `data-look` is `soft` for Vice and `sharp` for the other three. Component CSS selects on `[data-look]`, never on a theme id, and gets the theme's colours from tokens.
+- Each token file also answers to `[data-preview='<theme>']`, so the theme picker draws each option with that theme's real tokens.
+- `src/theme/layout.ts` (`LAYOUT[theme]`, read with `useLayout()`) holds the layout choices that differ by theme: bottom nav (`five` for Vice, `more` for the others), the Today hero (`sunset`, `cover`, `bar`, `chapter`), habits as rings or rows, the level segments, the title style and the status-bar colour. Screens read this and never check a theme id.
+- Sharp-theme tokens: `--surface-solid`, `--nav-top`, `--notif-top`, `--primary-image`, `--primary-shadow`, `--section-*`, `--surface-line`, `--picture-filter`, `--sel-*` (the Selected look, applied with the global class `lt-selected`) and `--tile-q1-*`.
+- Money is written with `money(v, n)` (for example "120 pts", "120 CR", "120 tokens", "$120"). `moneyShort` gives the short form for badges.
+- First Light, Skyline and Frontier have four tabs plus **More** (`/more`: Shop, Achievements, Time, partner notes, Settings). Vice keeps its five tabs. All four themes share one app icon for now.
+- Characters are drawn by `src/components/Character.tsx` from `src/characters/draw.ts`, an exact port of `design/characters-v2/chars_vec.py`. A test checks it against all 88 SVGs. `CAST` in `src/characters/cast.ts` names each theme's lead and companion.
+- Moments 1–8 (`docs/FEATURE-CHARACTERS-V2.md`): the rules and poses are in `src/rules/moments.ts`, the scenes are in `MomentScene` (habit sheet, task cleared, pages) and `MomentCard` (greeting, welcome back, quiet hours), and the panel shows the break moment.
 
 ## Theme A — Vice Nights (`data-theme="vice"`)
 Fonts: **Anton** (display, uppercase), **Inter** (body/UI).
@@ -101,7 +112,7 @@ Shapes: square corners (0–2 px), outlined buttons, 2 px gold left-border on hi
 | boxes | Do first, Plan it, Quick hit, Park it | Priority, Strategy, Delegate, Cold storage |
 
 ## Characters
-- Images are user-supplied (Settings), per theme, 3 poses: `main`, `win`, `nudge`. If none is set, show a neutral silhouette placeholder in theme colours.
+- Since Phase 4c the vector characters in `docs/FEATURE-CHARACTERS-V2.md` replace the pixel sprites and the user-supplied images. They come in 5 poses (idle, wave, cheer, sleep, hold) and 7 props, can be mirrored, and stay still under Reduce motion.
 - Speech: Vice = cream bubble with dark text; First Light = quote with gold left rule.
 - Lines come from `docs/messages.json` by theme and moment; pick at random, avoid repeating the last 5.
 

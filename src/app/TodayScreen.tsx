@@ -3,13 +3,16 @@ import { Link } from 'react-router-dom';
 import { BookOpen, Check, Footprints, Gamepad2, Pin, Timer } from 'lucide-react';
 import { ListRow, List, RowIcon } from '../components/ListRow';
 import { LockHero } from '../components/LockHero';
+import { MomentCard } from '../components/MomentCard';
 import { Notification, type NotificationAction } from '../components/Notification';
 import { Ring, type RingState } from '../components/Ring';
 import { SectionTitle } from '../components/ScreenHeader';
 import { Sheet } from '../components/Sheet';
 import { ThemeSwitchButton } from '../components/ThemeToggle';
 import ui from '../components/ui.module.css';
-import { linesFor, pickLine } from '../content/messages';
+import { linesFor, momentLines, pickLine } from '../content/messages';
+import { achievementPoints } from '../rules/achievements';
+import { openingMoment, yesterdayOf } from '../rules/moments';
 import { readPages } from '../data/booksRepo';
 import { updateToday, type HabitPatch } from '../data/habitsRepo';
 import { useAllSteps, useBalances, useCurrentBook, useHabitDay, useInventory, useLevel, useNow, useSettings, useStreakInfo, useTasks, useTodayKey } from '../data/hooks';
@@ -17,19 +20,31 @@ import { completeTask, toggleStep } from '../data/tasksRepo';
 import { RULES } from '../rules/config';
 import { habitCompletion } from '../rules/habits';
 import { todayNow } from '../rules/panel';
-import { useThemeStore, useVocab } from '../theme/themeStore';
+import { levelLabel } from '../theme/layout';
+import { money, useLayout, useThemeStore, useVocab } from '../theme/themeStore';
 import { fill } from '../theme/vocabulary';
 import { useFeedback } from './feedback';
+import { celebrateHabits, celebratePages, celebrateTask } from './moments';
+import { HabitRows, NowCard, TodayHero } from './TodayHero';
 import s from './today.module.css';
 
 // Formats the app day (which rolls over at 04:00), not the calendar date.
 const dateFmt = new Intl.DateTimeFormat('en-IN', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' });
 const nf = (n: number) => n.toLocaleString('en-IN');
 const SNOOZE_KEY = 'lt-notif-snooze';
+const LAST_OPEN_KEY = 'lt-last-open';
 const SNOOZE_MIN = 10;
 
 type Habit = 'walk' | 'pushups' | 'plank' | 'read';
 const NUDGE_ORDER: readonly Habit[] = ['pushups', 'plank', 'read', 'walk'];
+
+function readLastOpen(): string | null {
+  try {
+    return localStorage.getItem(LAST_OPEN_KEY);
+  } catch {
+    return null;
+  }
+}
 
 function readSnooze(): number {
   try {
@@ -56,7 +71,8 @@ export function TodayScreen() {
   const { pts } = useBalances();
   const level = useLevel();
   const inv = useInventory();
-  const { streak, doneCount } = useStreakInfo(day);
+  const { streak, best, doneCount } = useStreakInfo(day);
+  const layout = useLayout();
   const book = useCurrentBook();
   const tasks = useTasks();
   const steps = useAllSteps();
@@ -66,27 +82,49 @@ export function TodayScreen() {
   const [prompt, setPrompt] = useState<'steps' | 'pages' | null>(null);
   const [snoozedUntil, setSnoozedUntil] = useState(readSnooze);
   const [plank, setPlank] = useState<number | null>(null);
+  // Opening moment (Phase 4c): read the last open once, then mark today as opened.
+  const [lastOpen] = useState(readLastOpen);
+  const [openingDismissed, setOpeningDismissed] = useState(false);
+  const yesterday = useHabitDay(yesterdayOf(day));
+  useEffect(() => {
+    try {
+      localStorage.setItem(LAST_OPEN_KEY, day);
+    } catch {
+      /* fine: the greeting may show again */
+    }
+  }, [day]);
 
   const state = row ?? { steps: 0, pushups_done: false, plank_done: false, pages_read: 0 };
   const done = habitCompletion(state, settings.targets);
   // NOW: the task you pinned (panel, task sheet), else the most important task with an open step.
   const nowItem = todayNow(tasks, steps, settings.nowPin);
   const nowTitle = nowItem ? (nowItem.step?.title ?? nowItem.task.title) : '';
+  const nowSteps = nowItem ? steps.filter((x) => x.task_id === nowItem.task.id) : [];
   const tickNow = async () => {
     if (!nowItem) return;
     if (nowItem.step) report(await toggleStep(nowItem.step.id));
-    else report(await completeTask(nowItem.task.id), { vars: { task: nowItem.task.title } });
+    else {
+      const out = await completeTask(nowItem.task.id);
+      report(out, { vars: { task: nowItem.task.title } });
+      void celebrateTask(nowItem.task.id, nowItem.task.title, out);
+    }
   };
-  const lvl = theme === 'firstlight' ? String(level.level).padStart(3, '0') : String(level.level);
+  const lvl = levelLabel(theme, level.level);
 
   /** Apply a change with an Undo that restores the previous values (a reversing ledger row). */
   const change = async (patch: HabitPatch) => {
     const prev = Object.fromEntries(Object.keys(patch).map((k) => [k, state[k as keyof HabitPatch]])) as HabitPatch;
     const out = await updateToday(patch);
-    report(out, { undo: () => updateToday(prev).then(() => undefined), vars: { streak } });
+    const undo = () => updateToday(prev).then(() => undefined);
+    report(out, { undo, vars: { streak } });
+    void celebrateHabits(state, { ...state, ...patch }, out, undo);
   };
   const addPages = async (n: number) => {
-    if (book) report(await readPages(book.id, n), { vars: { streak } });
+    if (book) {
+      const out = await readPages(book.id, n);
+      report(out, { vars: { streak } });
+      void celebratePages(n, state, { ...state, pages_read: state.pages_read + n }, out);
+    }
     else await change({ pages_read: state.pages_read + n });
   };
 
@@ -178,10 +216,16 @@ export function TodayScreen() {
     },
   ];
 
+  const opening = openingDismissed || moment
+    ? null
+    : openingMoment({ lastOpenDay: lastOpen, today: day, now, quiet: settings.quietHours, yesterday: yesterday?.status ?? null });
+  const openingLine = opening ? (pickLine(momentLines(theme, opening), [], { streak }, seeded(`${day}-${opening}`))?.line ?? '') : '';
+
   const bookPct = book?.pages_total ? book.current_page / book.pages_total : 0;
 
   return (
     <>
+      {layout.hero === 'sunset' ? (
       <LockHero>
         <div className={s.top}>
           <ThemeSwitchButton />
@@ -193,7 +237,7 @@ export function TodayScreen() {
         <span className={s.streakLabel} aria-hidden>
           {v.streakDays}
         </span>
-        <Link to="/achievements" className={s.pill} aria-label={`${v.level} ${lvl}, ${nf(pts)} ${v.points}. Open ${v.titles.achievements}`}>
+        <Link to="/achievements" className={s.pill} aria-label={`${v.level} ${lvl}, ${money(v, pts)}. Open ${v.titles.achievements}`}>
           <Ring state="progress" value={level.into / level.needed} size={44}>
             <span className={s.levelNum}>{level.level}</span>
           </Ring>
@@ -207,12 +251,34 @@ export function TodayScreen() {
             </span>
           </span>
           <span className={s.pillPts}>
-            {nf(pts)} {v.points}
+            {money(v, pts)}
           </span>
         </Link>
       </LockHero>
+      ) : (
+        <TodayHero date={dateFmt.format(new Date(`${day}T12:00:00Z`))} streak={streak} best={best} pts={pts} level={level} levelText={lvl} />
+      )}
 
-      {notif && (
+      {opening ? (
+        <MomentCard
+          kind={opening}
+          title={opening === 'quiet' ? v.moments.quietTitle : opening === 'welcome_back' ? v.moments.welcomeTitle : undefined}
+          line={opening === 'quiet' ? fill(v.moments.quietSub, { t: settings.quietHours.end }) : openingLine}
+          note={opening === 'welcome_back' ? fill(v.moments.welcomeBonus, { n: achievementPoints('comeback').toLocaleString('en-IN') }) : opening === 'quiet' ? openingLine : undefined}
+          action={
+            opening !== 'quiet' && actions[0]
+              ? {
+                  label: actions[0].label,
+                  onClick: () => {
+                    setOpeningDismissed(true);
+                    actions[0].onClick();
+                  },
+                }
+              : undefined
+          }
+          onDismiss={() => setOpeningDismissed(true)}
+        />
+      ) : notif && (
         <div className={s.notif}>
           <Notification text={notif.text} actions={actions} onDismiss={notif.fromMoment ? dismissMoment : undefined} />
         </div>
@@ -220,6 +286,20 @@ export function TodayScreen() {
 
       <section className={s.section} aria-labelledby="rings-title">
         <SectionTitle as="h1" title={v.ringsTitle} note={`${doneCount} of 4 done`} />
+        {layout.habits === 'rows' ? (
+          <HabitRows
+            items={rings.map((r) => ({
+              key: r.h,
+              name: v.habitShort[r.h],
+              done: r.state === 'done',
+              value: r.h === 'walk' ? nf(state.steps) : r.h === 'read' ? `${state.pages_read} of ${settings.targets.pages}` : r.state === 'done' ? v.doneState : plank !== null && r.h === 'plank' ? `${plank} s` : v.notYet,
+              selected: r.h === next,
+              label: `${v.habitShort[r.h]}: ${r.state === 'done' ? `${v.doneState}, tap to undo` : r.sub}`,
+              pressed: r.h === 'pushups' || r.h === 'plank' ? r.state === 'done' : undefined,
+              onTap: r.onTap,
+            }))}
+          />
+        ) : (
         <div className={s.rings}>
           {rings.map((r) => (
             <button
@@ -231,15 +311,16 @@ export function TodayScreen() {
               aria-pressed={r.h === 'pushups' || r.h === 'plank' ? r.state === 'done' : undefined}
             >
               <Ring state={r.state} value={r.value}>
-                {theme === 'firstlight' ? r.inner : r.icon}
+                {layout.hero === 'cover' ? r.inner : r.icon}
               </Ring>
               <span className={s.ringName}>{v.habitShort[r.h]}</span>
-              {(theme === 'vice' || r.state !== 'progress') && (
+              {(layout.habits === 'rings' || r.state !== 'progress') && (
                 <span className={`${s.ringSub} ${r.state === 'tap' ? s.ringSubTap : r.state === 'done' ? s.ringSubDone : ''}`}>{r.sub}</span>
               )}
             </button>
           ))}
         </div>
+        )}
         <p className={s.rule}>{fill(v.ringRule, { n: RULES.fullDay.pts })}</p>
         {!done.plank && (
           <div className={s.extra}>
@@ -257,11 +338,25 @@ export function TodayScreen() {
       </section>
 
       <section className={s.section}>
+        {layout.look === 'sharp' && nowItem && (
+          <NowCard
+            eyebrow={`${fill(v.nowFrom, { box: v.boxes[nowItem.task.quadrant - 1] })}${nowItem.pinned ? ` · ${v.panel.pinned}` : ''}`}
+            title={nowItem.task.title}
+            sub={nowItem.step ? `${v.stepWord.charAt(0).toUpperCase()}${v.stepWord.slice(1)} ${nowItem.index + 1} of ${nowSteps.length}: ${nowItem.step.title}` : v.tapWhenDone}
+            progress={nowSteps.length ? nowSteps.filter((x) => x.done).length / nowSteps.length : 0}
+            to={`/tasks?task=${encodeURIComponent(nowItem.task.id)}`}
+            action={
+              <button type="button" className={s.nowTick} aria-label={nowItem.step ? `Tick ${v.stepWord}: ${nowTitle}` : `${v.done}: ${nowTitle}`} onClick={tickNow}>
+                <Check size={20} strokeWidth={2.4} aria-hidden />
+              </button>
+            }
+          />
+        )}
         <List>
-          {nowItem && (
+          {layout.look === 'soft' && nowItem && (
             <ListRow
               leading={
-                <RowIcon tone={`q${nowItem.task.quadrant}` as 'q1'} shape={theme === 'vice' ? 'round' : 'rounded'}>
+                <RowIcon tone={`q${nowItem.task.quadrant}` as 'q1'} shape={layout.rowIcon}>
                   {nowItem.step ? <span className={s.stepNo}>{nowItem.index + 1}</span> : <Pin size={18} strokeWidth={2.2} aria-hidden />}
                 </RowIcon>
               }

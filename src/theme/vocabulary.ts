@@ -1,15 +1,15 @@
 import type { BadgeCode } from '../rules/achievements';
 
-export type ThemeId = 'vice' | 'firstlight';
+export type ThemeId = 'vice' | 'firstlight' | 'skyline' | 'frontier';
 
-export const THEMES: readonly ThemeId[] = ['vice', 'firstlight'];
+export const THEMES: readonly ThemeId[] = ['vice', 'firstlight', 'skyline', 'frontier'];
 
 type Habit = 'walk' | 'pushups' | 'plank' | 'read';
 
 /** Every user-facing word that differs between themes. Screens must read from here. {n}/{box} are filled in by screens. */
 export interface Vocabulary {
   themeName: string;
-  nav: { today: string; books: string; games: string; tasks: string; shop: string };
+  nav: { today: string; books: string; games: string; tasks: string; shop: string; more: string };
   titles: {
     today: string;
     tasks: string;
@@ -18,6 +18,7 @@ export interface Vocabulary {
     shop: string;
     achievements: string;
     settings: string;
+    more: string;
   };
   habits: string;
   habitNames: Record<Habit, string>;
@@ -25,6 +26,16 @@ export interface Vocabulary {
   newTask: string;
   points: string;
   pointsLong: string;
+  /** An amount of points, e.g. "1,840 pts" or "$1,840". {n} is already formatted. */
+  pointsAmount: string;
+  /** Today's hero heading where a theme shows one (Frontier: "Chapter {n}"). */
+  chapter: string;
+  /** Small label above screen titles where the theme shows one (First Light). */
+  sectionEyebrow: string;
+  /** NOW card eyebrow, {box} = box name. */
+  nowFrom: string;
+  /** A habit not done yet. */
+  notYet: string;
   streak: string;
   freeze: string;
   freezes: string;
@@ -126,12 +137,32 @@ export interface Vocabulary {
   };
   /** Time tracked per task (Phase 4b). */
   time: { title: string; total: string; none: string };
+  /** Character moments (Phase 4c). {n} = points or pages, {t} = a duration, {x} = what's next. */
+  moments: {
+    nice: string;
+    undo: string;
+    collect: string;
+    startBreak: string;
+    skipOnce: string;
+    timeSpent: string;
+    whatsNext: string;
+    quietTitle: string;
+    quietSub: string;
+    welcomeTitle: string;
+    welcomeBonus: string;
+    letsGo: string;
+    /** Celebration sheet title, {x} = the habit. */
+    habitDone: string;
+    taskCleared: string;
+    /** {n} = habits done today. */
+    ofFour: string;
+  };
 }
 
 export const vocabulary: Record<ThemeId, Vocabulary> = {
   vice: {
     themeName: 'Vice Nights',
-    nav: { today: 'Today', books: 'Books', games: 'Games', tasks: 'Tasks', shop: 'Shop' },
+    nav: { today: 'Today', books: 'Books', games: 'Games', tasks: 'Tasks', shop: 'Shop', more: 'More' },
     titles: {
       today: "Today's jobs",
       tasks: 'Jobs board',
@@ -140,6 +171,7 @@ export const vocabulary: Record<ThemeId, Vocabulary> = {
       shop: 'The Shop',
       achievements: 'Hall of Fame',
       settings: 'Settings',
+      more: 'More',
     },
     habits: 'Missions',
     habitNames: { walk: 'Walk {n} steps', pushups: 'Push-ups', plank: '1-min plank', read: 'Read {n} pages' },
@@ -147,6 +179,11 @@ export const vocabulary: Record<ThemeId, Vocabulary> = {
     newTask: 'New job',
     points: 'pts',
     pointsLong: 'cash',
+    pointsAmount: '{n} pts',
+    chapter: 'Day {n}',
+    sectionEyebrow: 'Section /',
+    nowFrom: 'Now, from {box}',
+    notYet: 'Not yet',
     streak: 'streak',
     freeze: 'streak freeze',
     freezes: 'Freezes',
@@ -254,10 +291,27 @@ export const vocabulary: Record<ThemeId, Vocabulary> = {
       full: '{box} is full. Pick another box.',
     },
     time: { title: 'Time on the clock', total: '{t} on the clock', none: 'No timers yet. Start one from a job or the panel.' },
+    moments: {
+      nice: 'Nice',
+      undo: 'Undo',
+      collect: 'Collect',
+      startBreak: 'Start 5 min break',
+      skipOnce: 'Skip once',
+      timeSpent: '{t} on the clock',
+      whatsNext: 'Next up: {x}',
+      quietTitle: 'Off the clock',
+      quietSub: 'Reminders are paused until {t}. Sleep well.',
+      welcomeTitle: 'Welcome back',
+      welcomeBonus: 'Do one job today and Comeback kid pays {n} pts.',
+      letsGo: 'Let’s go',
+      habitDone: '{x} done!',
+      taskCleared: 'Job done',
+      ofFour: 'that’s {n} of 4 missions today',
+    },
   },
   firstlight: {
     themeName: 'First Light',
-    nav: { today: 'Brief', books: 'Intel', games: 'Ops', tasks: 'Desk', shop: 'Q-Lab' },
+    nav: { today: 'Brief', books: 'Intel', games: 'Ops', tasks: 'Desk', shop: 'Q-Lab', more: 'More' },
     titles: {
       today: "Today's mission",
       tasks: 'Desk',
@@ -266,6 +320,7 @@ export const vocabulary: Record<ThemeId, Vocabulary> = {
       shop: 'Q-Lab',
       achievements: 'Commendations',
       settings: 'Configuration',
+      more: 'More',
     },
     habits: 'Objectives',
     habitNames: { walk: 'Walk {n} steps', pushups: 'Push-ups', plank: '1-min plank', read: 'Read {n} pages' },
@@ -273,6 +328,11 @@ export const vocabulary: Record<ThemeId, Vocabulary> = {
     newTask: 'New operation',
     points: 'CR',
     pointsLong: 'credits',
+    pointsAmount: '{n} CR',
+    chapter: 'Day {n}',
+    sectionEyebrow: 'Section /',
+    nowFrom: 'Now, from {box}',
+    notYet: 'Not yet',
     streak: 'cover',
     freeze: 'cover kit',
     freezes: 'Gadgets',
@@ -380,6 +440,321 @@ export const vocabulary: Record<ThemeId, Vocabulary> = {
       full: '{box} is full. Pick another tray.',
     },
     time: { title: 'Time logged', total: '{t} logged', none: 'Nothing logged yet. Start the clock from an operation or the panel.' },
+    moments: {
+      nice: 'Confirmed',
+      undo: 'Undo',
+      collect: 'Collect',
+      startBreak: 'Stand down 5 min',
+      skipOnce: 'Skip once',
+      timeSpent: '{t} logged',
+      whatsNext: 'Next: {x}',
+      quietTitle: 'Radio silence',
+      quietSub: 'Reminders are paused until {t}. Rest up, agent.',
+      welcomeTitle: 'Back in the field',
+      welcomeBonus: 'Clear one objective today: Back in the field pays {n} CR.',
+      letsGo: 'Proceed',
+      habitDone: '{x} confirmed',
+      taskCleared: 'Operation complete',
+      ofFour: 'that’s {n} of 4 objectives today',
+    },
+  },
+  skyline: {
+    themeName: 'Skyline',
+    nav: { today: 'Patrol', books: 'Reading', games: 'Games', tasks: 'Cases', shop: 'Gear lab', more: 'More' },
+    titles: {
+      today: 'Patrol',
+      tasks: 'Case file',
+      books: 'Reading',
+      games: 'Games',
+      shop: 'Gear lab',
+      achievements: 'Headlines',
+      settings: 'Settings',
+      more: 'More',
+    },
+    habits: 'Rounds',
+    habitNames: { walk: 'Walk {n} steps', pushups: 'Push-ups', plank: '1-min plank', read: 'Read {n} pages' },
+    ruleLine: '3 keep the run · 4 = bonus',
+    newTask: 'New case',
+    points: 'tokens',
+    pointsLong: 'tokens',
+    pointsAmount: '{n} tokens',
+    chapter: 'Night {n}',
+    sectionEyebrow: 'Case file /',
+    nowFrom: 'Now, from {box}',
+    notYet: 'Not yet',
+    streak: 'run',
+    freeze: 'run shield',
+    freezes: 'Shields',
+    repair: 'run repair',
+    done: 'DONE',
+    doneState: 'Done',
+    brainDump: 'Tip line',
+    level: 'Rank',
+    boxes: ['Emergency', 'Big case', 'Quick save', 'Cold case'],
+    stat: { streak: 'Best run', points: 'Tokens', freezes: 'Shields' },
+    cancel: 'Cancel',
+    saveTask: 'Add to {box}',
+    breakItUp: 'Break it up',
+    stepsLabel: 'Steps',
+    stepWord: 'step',
+    addStep: 'Add a step',
+    nextStepPlaceholder: 'Type the next step',
+    stepsHelp: 'You type the steps. Keep step 1 tiny. Drag to reorder, swipe to remove. Each step done is +5 XP.',
+    nextStep: 'Next step',
+    taskTitleLabel: 'What’s the case?',
+    streakDays: 'nights on patrol',
+    characterName: 'Your partner',
+    ringsTitle: 'Rounds',
+    ringRule: 'Three keeps the run going. All four adds {n} tokens.',
+    habitShort: { walk: 'Steps', pushups: 'Push-ups', plank: 'Plank', read: 'Read' },
+    tapWhenDone: 'Tap when done',
+    doneAction: '{x} done',
+    remindLater: 'Remind me in 10',
+    boxCaption: 'Top row matters more. Right side is due sooner.',
+    roomFor: 'Room for {n} more',
+    books: {
+      nowReading: 'Now reading',
+      upNext: 'Up next',
+      year: '{n} of {goal} this year',
+      habitLeft: '{n} more ticks the round.',
+      habitDone: 'Round done. Extra pages still earn.',
+      addBook: 'Add a book',
+      finished: 'Finished',
+      finishBook: 'Finished it',
+      doneBy: 'done by {date}',
+      empty: 'Nothing on the go. Add the book you are reading and log pages here.',
+    },
+    boxFull: '{box} is full',
+    park: 'Move to Cold case',
+    parked: 'In Cold case',
+    startFocus: 'Start focus',
+    shopEyebrow: 'Spend your tokens',
+    rewardsTitle: 'Real rewards',
+    claim: 'Claim',
+    powerUps: 'Gear',
+    milestones: 'Run milestones',
+    badgesTitle: 'Front pages',
+    hiddenBadge: 'Sealed case · ???',
+    hiddenBadgeHint: 'Hidden until cracked',
+    unlocked: 'Made the headlines',
+    freezeUsed: 'Shield used — run safe.',
+    fullDay: 'Full patrol bonus',
+    badges: {
+      comeback: { name: 'Back on the beat', desc: 'Came back the day after a miss' },
+      first_book: { name: 'First edition', desc: 'Finish your first book' },
+      bookworm: { name: 'Bookworm', desc: 'Finish 10 books' },
+      million_steps: { name: 'Million-step patrol', desc: '1,000,000 lifetime steps' },
+      game_finisher: { name: 'Five for five', desc: 'Finish 5 games' },
+      clean_desk_20: { name: 'Clean desk ×20', desc: 'Days with every work task cleared' },
+      do_first_100: { name: 'First responder', desc: 'Close 100 Emergency cases' },
+      early_bird: { name: 'Dawn patrol', desc: 'All 4 rounds before noon, 10 times' },
+      night_owl_reformed: { name: 'Lights out', desc: '7 nights in a row with no gaming after midnight' },
+      full_week: { name: 'Perfect week', desc: '7 full days in a row' },
+    },
+    panel: {
+      header: 'Patrol radio · drag to move',
+      nowLabel: 'Now · {box}',
+      upNext: 'Up next',
+      upNextMore: 'Up next · {n} more tonight',
+      plus10: '+10 min',
+      capture: 'Tip line… (Ctrl+Shift+Space)',
+      captured: 'Saved to the tip line',
+      workLeft: 'Shift · {t} left',
+      workBefore: 'Shift starts at {t}',
+      workAfter: 'Shift done',
+      breakIn: 'Break in {t}',
+      breakNow: 'Break time',
+      stepOf: 'Step {i} of {n} · {s}',
+      allStepsDone: 'All steps done · tap Done to close the case',
+      habitSub: 'Tap Done when it’s done',
+      clear: 'No open cases. Add one or take five.',
+      startTimer: 'Start focus',
+      takeBreak: 'Take 5',
+      keepGoing: 'Keep going',
+      switchNow: 'Switch',
+      switchTitle: 'Pick your NOW',
+      doNow: 'Do now',
+      unpin: 'Back to the usual order',
+      pinned: 'Your pick',
+      timerChips: 'Start a timer',
+      back: 'Back',
+      doThisNow: 'Do this now',
+    },
+    capture: {
+      pickTitle: 'Which file?',
+      save: 'Open case',
+      skip: 'Skip · {box}',
+      saved: 'Filed under {box}',
+      savedNote: '{box} is full · kept on the tip line',
+      full: '{box} is full. Pick another file.',
+    },
+    time: { title: 'Time on cases', total: '{t} on cases', none: 'No timers yet. Start one from a case or the panel.' },
+    moments: {
+      nice: 'Nice',
+      undo: 'Undo',
+      collect: 'Collect',
+      startBreak: 'Start 5 min break',
+      skipOnce: 'Skip once',
+      timeSpent: '{t} on the case',
+      whatsNext: 'Next up: {x}',
+      quietTitle: 'Off duty',
+      quietSub: 'Reminders are paused until {t}. The city can wait.',
+      welcomeTitle: 'Back on the beat',
+      welcomeBonus: 'Close one round today and Back on the beat pays {n} tokens.',
+      letsGo: 'Let’s roll',
+      habitDone: '{x} done!',
+      taskCleared: 'Case closed',
+      ofFour: 'that’s {n} of 4 rounds today',
+    },
+  },
+  frontier: {
+    themeName: 'Frontier',
+    nav: { today: 'Journal', books: 'Library', games: 'Saloon', tasks: 'Ledger', shop: 'Store', more: 'More' },
+    titles: {
+      today: 'Journal',
+      tasks: 'Ledger',
+      books: 'Library',
+      games: 'Saloon',
+      shop: 'General store',
+      achievements: 'Honours',
+      settings: 'Camp',
+      more: 'More',
+    },
+    habits: 'Chores',
+    habitNames: { walk: 'Walk {n} steps', pushups: 'Push-ups', plank: '1-min plank', read: 'Read {n} pages' },
+    ruleLine: '3 keep the trail · 4 = bonus',
+    newTask: 'New entry',
+    points: 'dollars',
+    pointsLong: 'dollars',
+    pointsAmount: '${n}',
+    chapter: 'Chapter {n}',
+    sectionEyebrow: 'Chapter /',
+    nowFrom: 'Now, from {box}',
+    notYet: 'Not yet',
+    streak: 'trail',
+    freeze: 'rest day',
+    freezes: 'Rest days',
+    repair: 'trail repair',
+    done: 'DONE',
+    doneState: 'Done',
+    brainDump: 'Notebook',
+    level: 'Honour',
+    boxes: ['Today’s job', 'Long ride', 'Odd job', 'Saddlebag'],
+    stat: { streak: 'Trail', points: 'Dollars', freezes: 'Rest days' },
+    cancel: 'Cancel',
+    saveTask: 'Add to {box}',
+    breakItUp: 'Break it up',
+    stepsLabel: 'Steps',
+    stepWord: 'step',
+    addStep: 'Add a step',
+    nextStepPlaceholder: 'Write the next step',
+    stepsHelp: 'You write the steps. Keep step 1 tiny. Drag to reorder, swipe to remove. Each step done is +5 XP.',
+    nextStep: 'Next step',
+    taskTitleLabel: 'What needs doing?',
+    streakDays: 'days on the trail',
+    characterName: 'Your partner',
+    ringsTitle: 'Chores',
+    ringRule: 'Three keeps the trail going. All four adds ${n}.',
+    habitShort: { walk: 'Steps', pushups: 'Push-ups', plank: 'Plank', read: 'Read' },
+    tapWhenDone: 'Tap when done',
+    doneAction: '{x} done',
+    remindLater: 'Remind me in 10',
+    boxCaption: 'Top row matters more. Right side is due sooner.',
+    roomFor: 'Room for {n} more',
+    books: {
+      nowReading: 'Now reading',
+      upNext: 'On the shelf',
+      year: '{n} of {goal} this year',
+      habitLeft: '{n} more ticks the chore.',
+      habitDone: 'Chore done. Extra pages still earn.',
+      addBook: 'Add a book',
+      finished: 'Finished',
+      finishBook: 'Finished it',
+      doneBy: 'done by {date}',
+      empty: 'Nothing on the go. Add the book you are reading and log pages here.',
+    },
+    boxFull: '{box} is full',
+    park: 'Put in the saddlebag',
+    parked: 'In the saddlebag',
+    startFocus: 'Start focus',
+    shopEyebrow: 'Spend your dollars',
+    rewardsTitle: 'Real rewards',
+    claim: 'Buy',
+    powerUps: 'Supplies',
+    milestones: 'Trail milestones',
+    badgesTitle: 'Honours',
+    hiddenBadge: 'Unwritten · ???',
+    hiddenBadgeHint: 'Hidden until earned',
+    unlocked: 'Honour earned',
+    freezeUsed: 'Rest day used — trail safe.',
+    fullDay: 'Full day bonus',
+    badges: {
+      comeback: { name: 'Back in the saddle', desc: 'Came back the day after a miss' },
+      first_book: { name: 'First chapter', desc: 'Finish your first book' },
+      bookworm: { name: 'Well read', desc: 'Finish 10 books' },
+      million_steps: { name: 'The long trail', desc: '1,000,000 lifetime steps' },
+      game_finisher: { name: 'Tall tales', desc: 'Finish 5 games' },
+      clean_desk_20: { name: 'Clean ledger ×20', desc: 'Days with every work task cleared' },
+      do_first_100: { name: 'Hard worker', desc: 'Finish 100 of today’s jobs' },
+      early_bird: { name: 'Up with the sun', desc: 'All 4 chores before noon, 10 times' },
+      night_owl_reformed: { name: 'Early to bed', desc: '7 nights in a row with no gaming after midnight' },
+      full_week: { name: 'Perfect week', desc: '7 full days in a row' },
+    },
+    panel: {
+      header: 'Drag to move',
+      nowLabel: 'Now · {box}',
+      upNext: 'Up next',
+      upNextMore: 'Up next · {n} more today',
+      plus10: '+10 min',
+      capture: 'Notebook… (Ctrl+Shift+Space)',
+      captured: 'Written in the notebook',
+      workLeft: 'Work day · {t} left',
+      workBefore: 'Work starts at {t}',
+      workAfter: 'Work day done',
+      breakIn: 'Break in {t}',
+      breakNow: 'Rest the horses',
+      stepOf: 'Step {i} of {n} · {s}',
+      allStepsDone: 'All steps done · tap Done to finish',
+      habitSub: 'Tap Done when it’s done',
+      clear: 'Ledger’s clear. Add an entry or rest a while.',
+      startTimer: 'Start focus',
+      takeBreak: 'Take 5',
+      keepGoing: 'Keep going',
+      switchNow: 'Switch',
+      switchTitle: 'Pick your NOW',
+      doNow: 'Do now',
+      unpin: 'Back to the usual order',
+      pinned: 'Your pick',
+      timerChips: 'Start a timer',
+      back: 'Back',
+      doThisNow: 'Do this now',
+    },
+    capture: {
+      pickTitle: 'Which page?',
+      save: 'Write entry',
+      skip: 'Skip · {box}',
+      saved: 'Written under {box}',
+      savedNote: '{box} is full · kept in the notebook',
+      full: '{box} is full. Pick another page.',
+    },
+    time: { title: 'Hours on the ledger', total: '{t} on the ledger', none: 'No timers yet. Start one from an entry or the panel.' },
+    moments: {
+      nice: 'Much obliged',
+      undo: 'Undo',
+      collect: 'Collect',
+      startBreak: 'Rest 5 min',
+      skipOnce: 'Skip once',
+      timeSpent: '{t} of honest work',
+      whatsNext: 'Next: {x}',
+      quietTitle: 'Camp is quiet',
+      quietSub: 'Reminders are paused until {t}. Rest easy.',
+      welcomeTitle: 'Back in the saddle',
+      welcomeBonus: 'Do one chore today and Back in the saddle pays ${n}.',
+      letsGo: 'Ride on',
+      habitDone: '{x} done!',
+      taskCleared: 'Entry settled',
+      ofFour: 'that’s {n} of 4 chores today',
+    },
   },
 };
 

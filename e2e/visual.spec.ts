@@ -13,7 +13,7 @@ const screens = [
   ['settings', '#/settings'],
 ] as const;
 
-for (const theme of ['vice', 'firstlight'] as const) {
+for (const theme of ['vice', 'firstlight', 'skyline', 'frontier'] as const) {
   test.describe(theme, () => {
     test.beforeEach(async ({ page }) => {
       await page.clock.setFixedTime(NOW);
@@ -21,6 +21,35 @@ for (const theme of ['vice', 'firstlight'] as const) {
       await page.goto('/');
       await page.waitForFunction(() => 'seedDemo' in ((window as unknown as { __lt?: object }).__lt ?? {}));
       await page.evaluate(() => (window as unknown as { __lt: { seedDemo: () => Promise<void> } }).__lt.seedDemo());
+    });
+
+    // The three themes with a More tab (Phase 4c).
+    if (theme !== 'vice') {
+      test('more', async ({ page }) => {
+        await page.goto('/#/more');
+        await page.locator('h1').first().waitFor();
+        await page.evaluate(() => document.fonts.ready);
+        await expect(page).toHaveScreenshot(`${theme}-more.png`);
+      });
+    }
+
+    // Character moments (Phase 4c): the habit celebration sheet and the morning greeting.
+    test('moment-habit', async ({ page }) => {
+      await page.goto('/#/');
+      await page.getByRole('button', { name: /^Plank:/ }).click();
+      await page.getByRole('dialog', { name: /Plank/ }).waitFor();
+      await page.evaluate(() => document.fonts.ready);
+      await expect(page).toHaveScreenshot(`${theme}-moment-habit.png`);
+    });
+
+    test('moment-greeting', async ({ page }) => {
+      await page.evaluate(() => localStorage.removeItem('lt-last-open'));
+      await page.goto('/#/');
+      await page.reload();
+      await page.locator('h1').first().waitFor();
+      await page.getByRole('button', { name: 'Dismiss' }).first().waitFor();
+      await page.evaluate(() => document.fonts.ready);
+      await expect(page).toHaveScreenshot(`${theme}-moment-greeting.png`);
     });
 
     for (const [name, hash] of screens) {

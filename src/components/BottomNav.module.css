@@ -34,12 +34,59 @@
   letter-spacing: var(--label-tracking);
 }
 
+:global([data-look='sharp']) .nav {
+  border-top: var(--nav-top, 1px solid var(--border));
+}
+
+:global([data-look='sharp']) .tab {
+  position: relative;
+  color: var(--text-muted);
+}
+
+:global([data-look='sharp']) .label {
+  font-size: 13px;
+  letter-spacing: 0.02em;
+}
+
 :global([data-theme='firstlight']) .label {
-  text-transform: uppercase;
-  font-size: 12px;
-  letter-spacing: 0.16em;
+  font-size: 15px;
 }
 
 .active {
   color: var(--accent);
+}
+
+:global([data-look='sharp']) .active {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+/* Active marker: First Light a 6 px square, Skyline a 3 px bar, Frontier a red line. */
+:global([data-look='sharp']) .active::before {
+  content: '';
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  width: 6px;
+  height: 6px;
+  margin-left: -3px;
+  background: var(--accent);
+}
+
+:global([data-theme='skyline']) .active::before {
+  top: 0;
+  width: 28px;
+  height: 3px;
+  margin-left: -14px;
+}
+
+:global([data-theme='frontier']) .active {
+  color: var(--text);
+}
+
+:global([data-theme='frontier']) .active::before {
+  top: 0;
+  width: 28px;
+  height: 2px;
+  margin-left: -14px;
 }

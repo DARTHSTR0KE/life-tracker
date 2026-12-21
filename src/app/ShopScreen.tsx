@@ -10,7 +10,7 @@ import { useBalances, useInventory, useLastRedemption, useNow, useRewards, useSe
 import { buyPowerUp, claimReward, NotEnoughPointsError, removeReward, saveReward } from '../data/shopRepo';
 import { RULES } from '../rules/config';
 import { nextReward, treatBudget, type PowerUp } from '../rules/shop';
-import { useVocab } from '../theme/themeStore';
+import { useVocab, money, moneyShort } from '../theme/themeStore';
 import s from './screens.module.css';
 
 const nf = (n: number) => n.toLocaleString('en-IN');
@@ -71,10 +71,16 @@ export function ShopScreen() {
       <LockHero compact>
         <h1 className={s.heroEyebrow}>{v.titles.shop}</h1>
         <span className={s.heroValue}>
-          {nf(pts)} <small>{v.points}</small>
+          {v.pointsAmount.startsWith('{n}') ? (
+            <>
+              {nf(pts)} <small>{v.pointsAmount.slice(3).trim()}</small>
+            </>
+          ) : (
+            money(v, pts)
+          )}
         </span>
         <span className={s.heroSub}>
-          +{nf(weekPts)} this week · ≈ ₹{nf(treatBudget(pts, settings.treatFactor))} treat budget
+          +{moneyShort(v, weekPts)} this week · ≈ ₹{nf(treatBudget(pts, settings.treatFactor))} treat budget
         </span>
       </LockHero>
 
@@ -85,7 +91,7 @@ export function ShopScreen() {
             <ListRow
               key={r.id}
               title={r.name}
-              sub={pts >= r.cost ? `${nf(r.cost)} ${v.points} · ready` : `${nf(r.cost)} ${v.points} · ${nf(r.cost - pts)} to go`}
+              sub={pts >= r.cost ? `${money(v, r.cost)} · ready` : `${money(v, r.cost)} · ${nf(r.cost - pts)} to go`}
               progress={pts >= r.cost ? undefined : pts / r.cost}
               onClick={() => setEditing(r)}
               label={`Edit ${r.name}`}
@@ -150,7 +156,7 @@ export function ShopScreen() {
 
       <Sheet open={!!confirm} title={`${v.claim}: ${confirm?.name ?? ''}`} onClose={() => setConfirm(null)}>
         <p className={ui.muted}>
-          This spends {nf(confirm?.cost ?? 0)} {v.points}. You place the order or buy it yourself — the app just logs it. Enjoy it.
+          This spends {money(v, confirm?.cost ?? 0)}. You place the order or buy it yourself — the app just logs it. Enjoy it.
         </p>
         <button
           type="button"
@@ -160,7 +166,7 @@ export function ShopScreen() {
             setConfirm(null);
           }}
         >
-          {v.claim} · {nf(confirm?.cost ?? 0)} {v.points}
+          {v.claim} · {money(v, confirm?.cost ?? 0)}
         </button>
       </Sheet>
 

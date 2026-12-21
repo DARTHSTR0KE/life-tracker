@@ -1,4 +1,5 @@
-:root[data-theme='vice'] {
+:root[data-theme='vice'],
+[data-preview='vice'] {
   --font-display: 'Anton', 'Impact', sans-serif;
   --font-body: 'Inter', system-ui, sans-serif;
   --font-ui: 'Inter', system-ui, sans-serif;

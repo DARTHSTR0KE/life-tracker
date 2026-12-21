@@ -40,16 +40,28 @@
   border-radius: 28px;
 }
 
-:global([data-theme='firstlight']) .big {
+:global([data-look='sharp']) .big {
   font-weight: 700;
   font-size: 19px;
-  letter-spacing: 0.14em;
-  border-radius: 0;
+  letter-spacing: var(--display-tracking);
+  text-transform: var(--display-transform);
+  border-radius: var(--radius-button);
 }
 
-:global([data-theme='firstlight']) .btn {
-  letter-spacing: 0.08em;
+:global([data-look='sharp']) .btn {
+  letter-spacing: 0.02em;
   font-size: 15px;
+}
+
+/* Primary per theme: First Light dark with a glowing amber underline; Skyline solid cyan; Frontier solid red. */
+:global([data-look='sharp']) .primary {
+  background: var(--primary-image, none), var(--primary-bg);
+  box-shadow: var(--primary-shadow, none);
+  border-radius: var(--radius-button);
+}
+
+:global([data-theme='firstlight']) .primary {
+  border-color: transparent;
 }
 
 .ghost {
@@ -100,7 +112,7 @@
   font-size: 16px;
 }
 
-:global([data-theme='firstlight']) .input {
+:global([data-look='sharp']) .input {
   border-width: 1px;
 }
 

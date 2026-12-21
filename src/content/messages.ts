@@ -1,5 +1,6 @@
 import raw from '../../docs/messages.json';
 import type { Moment } from '../data/outcome';
+import { MOMENT_LINES, type CharacterMoment } from '../rules/moments';
 import type { ThemeId } from '../theme/vocabulary';
 
 type Lines = Record<Moment | 'first_step', string[]>;
@@ -33,4 +34,9 @@ export function firstStepLine(theme: ThemeId): string {
 /** The desktop panel's break reminder lines ({n} = minutes of continuous focus). */
 export function breakLines(theme: ThemeId): string[] {
   return (messages[theme] as Partial<Record<string, string[]>> | undefined)?.break ?? [];
+}
+
+/** Lines for a character moment (Phase 4c), in the theme's voice. */
+export function momentLines(theme: ThemeId, moment: CharacterMoment): string[] {
+  return (messages[theme] as Partial<Record<string, string[]>> | undefined)?.[MOMENT_LINES[moment]] ?? [];
 }

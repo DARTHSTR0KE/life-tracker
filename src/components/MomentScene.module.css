@@ -1,0 +1,239 @@
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.sheet {
+  width: 100%;
+  max-width: 480px;
+  padding: 0 var(--side-pad) calc(22px + env(safe-area-inset-bottom));
+  background: var(--bg-solid);
+  border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+  text-align: center;
+  animation: up 260ms ease-out;
+  overflow: hidden;
+}
+
+.stage {
+  position: relative;
+  margin: 0 calc(-1 * var(--side-pad));
+  height: 236px;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  padding-bottom: 6px;
+  background: var(--hero-bg);
+  overflow: hidden;
+}
+
+:global([data-theme='firstlight']) .stage {
+  background: radial-gradient(ellipse 60% 80% at 50% 100%, rgba(231, 168, 90, 0.4), transparent 70%), var(--surface-solid);
+  border-top: 6px solid var(--accent);
+}
+
+:global([data-theme='frontier']) .stage {
+  background: radial-gradient(ellipse at 50% 30%, rgba(255, 255, 255, 0.08), transparent 65%), var(--surface-solid);
+}
+
+.confetti {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.confetti i {
+  position: absolute;
+  width: 7px;
+  height: 11px;
+  background: var(--accent);
+  opacity: 0.85;
+  animation: fall 1.6s ease-in both;
+}
+
+.confetti i:nth-child(3n) {
+  background: var(--accent-3);
+}
+
+.confetti i:nth-child(3n + 1) {
+  background: #ffffff;
+}
+
+.title {
+  margin: 18px 0 4px;
+  font-family: var(--font-display);
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.05;
+  text-transform: uppercase;
+  letter-spacing: var(--display-tracking);
+}
+
+:global([data-look='soft']) .title {
+  font-weight: 400;
+}
+
+.sub {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.actions {
+  margin-top: 18px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.primary,
+.secondary {
+  min-height: 48px;
+  padding: 0 14px;
+  border-radius: var(--radius-button);
+  font-family: var(--font-ui);
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.primary {
+  border: 1px solid var(--primary-border);
+  background: var(--primary-image, none), var(--primary-bg);
+  box-shadow: var(--primary-shadow, none);
+  color: var(--primary-ink);
+}
+
+.secondary {
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text);
+}
+
+:global([data-theme='frontier']) .secondary {
+  border-color: #6a6a6a;
+}
+
+/* Slide-up card (task cleared, pages) */
+.card {
+  position: fixed;
+  left: 50%;
+  bottom: calc(82px + env(safe-area-inset-bottom));
+  z-index: 35;
+  width: calc(100% - 2 * var(--side-pad));
+  max-width: 440px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  padding: 0 14px 0 6px;
+  background: var(--surface-solid, var(--surface));
+  border: 1px solid var(--border);
+  border-top: var(--notif-top, 1px solid var(--border));
+  border-radius: var(--radius-tile);
+  color: var(--text);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+  animation: cardUp 260ms ease-out;
+  cursor: pointer;
+}
+
+.cardChar {
+  flex: none;
+  height: 110px;
+  overflow: hidden;
+  margin-top: -24px;
+}
+
+.pages .cardChar {
+  height: 120px;
+}
+
+.cardText {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 14px 0;
+}
+
+.cardTitle {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 19px;
+  text-transform: var(--display-transform);
+  letter-spacing: var(--display-tracking);
+  color: var(--accent);
+}
+
+:global([data-look='soft']) .cardTitle {
+  font-weight: 400;
+}
+
+.cardBody {
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.cardNext {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.bubble {
+  padding: 8px 12px;
+  background: var(--notif-bg);
+  color: var(--notif-ink);
+  border-radius: var(--notif-radius);
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.badge {
+  padding: 4px 10px;
+  background: var(--points-ink, var(--accent-3));
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 15px;
+}
+
+.pages .secondary {
+  min-height: 44px;
+}
+
+@keyframes up {
+  from {
+    transform: translateY(40px);
+    opacity: 0;
+  }
+}
+
+@keyframes cardUp {
+  from {
+    transform: translate(-50%, 30px);
+    opacity: 0;
+  }
+}
+
+@keyframes fall {
+  from {
+    transform: translateY(-60px) rotate(0deg);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0) rotate(160deg);
+  }
+}
+
+/* Reduce motion: everything appears in place, confetti still. */
+@media (prefers-reduced-motion: reduce) {
+  .sheet,
+  .card,
+  .confetti i {
+    animation: none;
+  }
+}
