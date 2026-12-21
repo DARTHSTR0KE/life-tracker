@@ -129,7 +129,7 @@ describe('planDay', () => {
     expect(game && hm(game.at)).toBe('23:30');
   });
 
-  it('after midnight (before the 04:00 rollover) there is no bedtime left', () => {
+  it('with a 04:00 rollover chosen in Settings, after midnight there is no bedtime left', () => {
     const plan = planDay(input({ now: istAt('2026-12-20', '01:00'), habitsDone: 0 }));
     expect(plan.some((p) => p.kind === 'bedtime')).toBe(false);
   });

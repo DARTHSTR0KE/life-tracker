@@ -1,7 +1,7 @@
 /** Every tunable number from docs/RULES.md. Change numbers here only. */
 export const RULES = {
   istOffsetMin: 330,
-  defaultRolloverMin: 4 * 60,
+  defaultRolloverMin: 0,
   xpPerLevel: 1000,
 
   habits: {

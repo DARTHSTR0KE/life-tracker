@@ -54,7 +54,7 @@ create policy "own rows" on <t> for all to authenticated
 
 ## Health Connect steps (Phase 4, device only)
 - `habit_days.steps_source = 'health_connect'` and `steps_synced_at` (last successful read) are set by `applyHealthSteps`. A reading never lowers steps; a manual value stays until a reading passes it.
-- The background job stores its last reading in the SharedPreferences file `lt-steps` (`steps`, `startMs` = start of the app day it covers, `readAt`, `rolloverMin`). Phase 5 widgets can read it too.
+- The background job stores its last reading in the SharedPreferences file `lt-steps` (`steps`, `startMs` = midnight of the day it covers, `readAt`, `rolloverMin`, and `error`/`errorAt` from its last failed run, shown in the Steps check). Phase 5 widgets can read it too.
 
 ## Android widget bridge
 - Capacitor plugin `WidgetBridge` (Kotlin, in `android/`): `saveSnapshot(json)` writes to SharedPreferences and calls `GlanceAppWidget.updateAll`; `getPendingActions()` returns actions done from widgets; `clearPendingActions()`.

@@ -1,7 +1,19 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import ui from '../components/ui.module.css';
 import { useHabitDay, useNow, useTodayKey } from '../data/hooks';
-import { healthStatus, openHealthConnectSettings, requestHealthAccess, type HealthStatus } from '../platform/health';
+import { applyHealthSteps } from '../data/habitsRepo';
+import { now as clockNow, today } from '../data/base';
+import {
+  backgroundState,
+  healthStatus,
+  openHealthConnectSettings,
+  readTodaySteps,
+  readTodayStepsDirect,
+  requestHealthAccess,
+  type BackgroundReading,
+  type HealthStatus,
+} from '../platform/health';
+import { useStepsCheck } from '../platform/stepsCheck';
 import { notificationPermission, requestNotificationPermission, type NotifyPermission } from '../platform/notifications';
 import s from './screens.module.css';
 
@@ -70,7 +82,101 @@ export function HealthRows() {
           Open
         </button>
       </Row>
+      <StepsCheckRow status={status} onStatus={setStatus} />
     </>
+  );
+}
+
+const TIME = new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false });
+
+function when(v: string | number | null | undefined, now: Date): string {
+  if (v === null || v === undefined) return 'Never';
+  const iso = typeof v === 'number' ? new Date(v).toISOString() : v;
+  return `${TIME.format(new Date(iso))} (${ago(iso, now)})`;
+}
+
+function permissionLine(status: HealthStatus | null): string {
+  if (!status) return 'Checking…';
+  switch (status.kind) {
+    case 'granted':
+      return status.background ? 'Steps allowed · background reads allowed' : 'Steps allowed · background reads not allowed';
+    case 'denied':
+      return 'Steps not allowed';
+    case 'unavailable':
+      return `Health Connect not available${status.reason ? ` (${status.reason})` : ''}`;
+    case 'unsupported':
+      return 'Phone app only';
+  }
+}
+
+/**
+ * Steps check: what the app sees from Health Connect, to find out why steps don't update.
+ * Shows the permission, the last read, the raw number for today (from midnight), a second
+ * direct read to compare, the background job's last reading, and any error.
+ */
+export function StepsCheckRow({ status, onStatus }: { status: HealthStatus | null; onStatus: (s: HealthStatus) => void }) {
+  const check = useStepsCheck();
+  const now = useNow(30_000);
+  const day = useTodayKey();
+  const row = useHabitDay(day);
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [direct, setDirect] = useState<{ steps: number | null; error: string | null } | null>(null);
+  const [bg, setBg] = useState<BackgroundReading | null>(null);
+
+  const run = async () => {
+    setBusy(true);
+    setOpen(true);
+    try {
+      const t = clockNow();
+      const st = await healthStatus();
+      onStatus(st);
+      const d = await today();
+      const reading = st.kind === 'granted' ? await readTodaySteps(d, t) : null;
+      check.record(t, st.kind, reading);
+      setDirect(st.kind === 'granted' ? await readTodayStepsDirect(d, t) : null);
+      setBg(await backgroundState());
+      if (reading?.steps != null) await applyHealthSteps(reading.steps, t);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const range = check.range ? `${TIME.format(new Date(check.range.start))} → ${TIME.format(new Date(check.range.end))}` : '—';
+  const items: [string, string][] = [
+    ['Permission', permissionLine(status)],
+    ['Last read', when(check.readAt, now)],
+    ['Last try', when(check.attemptAt, now)],
+    ['Health Connect today (from 00:00)', check.raw === null ? '—' : check.raw.toLocaleString('en-IN')],
+    ['Range read', range],
+    ['Direct read (same range)', direct ? (direct.steps === null ? `Failed: ${direct.error ?? 'no value'}` : direct.steps.toLocaleString('en-IN')) : 'Tap Check now'],
+    ['Background job', bg ? (bg.readAt ? `${(bg.steps ?? 0).toLocaleString('en-IN')} at ${when(bg.readAt, now)}` : 'Has not run yet') : 'Tap Check now'],
+    ['Background error', bg?.error ? `${bg.error}${bg.errorAt ? ` · ${when(bg.errorAt, now)}` : ''}` : 'None'],
+    ['In the app today', row ? `${row.steps.toLocaleString('en-IN')} (${row.steps_source === 'manual' ? 'typed' : 'from Health Connect'})` : '—'],
+    ['Error', check.error ?? 'None'],
+  ];
+
+  return (
+    <div className={s.checkBlock}>
+      <Row label="Steps check" hint={check.error ? `Last try: ${check.error}` : check.readAt ? `Read ${ago(check.readAt, now)} · ${(check.raw ?? 0).toLocaleString('en-IN')} steps` : 'Not read yet'}>
+        <button type="button" className={ui.btn} disabled={busy} onClick={() => void run()}>
+          {busy ? 'Checking…' : 'Check now'}
+        </button>
+        <button type="button" className={ui.btn} aria-expanded={open} onClick={() => setOpen(!open)}>
+          {open ? 'Hide' : 'Details'}
+        </button>
+      </Row>
+      {open && (
+        <dl className={s.checkList} aria-label="Steps check details">
+          {items.map(([k, v]) => (
+            <div key={k} className={s.checkItem}>
+              <dt className={ui.faint}>{k}</dt>
+              <dd>{v}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+    </div>
   );
 }
 

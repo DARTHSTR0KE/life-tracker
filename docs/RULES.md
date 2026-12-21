@@ -9,7 +9,7 @@ All numbers here are the single source of truth. Implement them as pure function
 - Double-XP hour (Shop power-up): XP from any award during the 60 minutes after activation is ×2. Points unchanged.
 
 ## The day
-- Time zone Asia/Kolkata. **The day rolls over at 04:00**, not midnight (late nights count as the previous day). Configurable in Settings.
+- Time zone Asia/Kolkata. **The day starts at 00:00 (midnight)**, the same day Samsung Health counts. A later start (up to 06:00, so late nights count as the previous day) can be chosen in Settings. Steps are always counted from midnight of the day's date, whatever the setting.
 
 ## Daily habits
 | Habit | Target | Source | XP | Points |

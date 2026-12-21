@@ -1,15 +1,21 @@
 import { RULES } from './config';
-import { dayStart } from './day';
+import { addDays, dayStart } from './day';
 
 /**
  * Steps from Health Connect (Samsung Health writes the Galaxy Watch steps there). Pure helpers;
  * the platform adapter is src/platform/health.ts.
  */
 
-/** The time range to add steps over for an app day: from its rollover (04:00) until now. */
-export function stepsRange(day: string, now: Date | number, rolloverMin: number = RULES.defaultRolloverMin): { start: Date; end: Date } {
-  const start = dayStart(day, rolloverMin);
-  const end = new Date(typeof now === 'number' ? now : now.getTime());
+/**
+ * The time range to add steps over for an app day: from midnight (India time) of that date
+ * until now, and never past the next midnight. This is the same day Samsung Health counts,
+ * whatever day start is chosen in Settings.
+ */
+export function stepsRange(day: string, now: Date | number): { start: Date; end: Date } {
+  const start = dayStart(day, 0);
+  const next = dayStart(addDays(day, 1), 0);
+  const t = typeof now === 'number' ? now : now.getTime();
+  const end = new Date(Math.min(t, next.getTime()));
   return { start, end: end > start ? end : new Date(start.getTime() + 1) };
 }
 

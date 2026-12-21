@@ -83,7 +83,7 @@ If the chosen box already has 5 open tasks, show the cap prompt (finish / move /
 
 ### 8. Settings / Configuration  [SettingsA.dc.html, SettingsD.dc.html]
 - Theme picker. Character images: 3 slots per theme (Main, Win pose, Nudge pose) — images picked from device, stored locally only (app data dir), synced as files to Supabase Storage only if the user turns that on.
-- Focus & nudges: nudge style, quiet hours (default 22:30–07:30), focus timer (default 25 min), break reminder (default 50 min), work hours (default 10:00–19:00, for the work-day bar), day rollover time (default 04:00), Reduce motion & sparkle, sounds on/off.
+- Focus & nudges: nudge style, quiet hours (default 22:30–07:30), focus timer (default 25 min), break reminder (default 50 min), work hours (default 10:00–19:00, for the work-day bar), day start time (default 00:00, midnight), Reduce motion & sparkle, sounds on/off.
 - Daily habits: targets, Health Connect status + "Open Health Connect settings".
 - Estimate accuracy (estimate vs actual over last 30 tasks).
 - Account: sign in/out (Supabase email + password, email code as fallback), export all data as JSON, import.

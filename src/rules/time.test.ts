@@ -65,7 +65,8 @@ describe('timeReport', () => {
   const list = [
     s({ task_id: 'a', started_at: '2026-12-21T04:30:00Z', actual_min: 25 }), // Mon
     s({ task_id: 'b', started_at: '2026-12-21T06:30:00Z', actual_min: 45 }), // Mon
-    s({ task_id: 'a', started_at: '2026-12-22T21:00:00Z', actual_min: 20 }), // Wed 02:30 IST → still Tuesday's app day
+    s({ task_id: 'a', started_at: '2026-12-22T18:00:00Z', actual_min: 20 }), // Tue 23:30 IST → Tuesday
+    s({ task_id: 'b', started_at: '2026-12-22T18:45:00Z', actual_min: 10 }), // Wed 00:15 IST → Wednesday (midnight rollover)
     s({ task_id: 'a', started_at: '2026-12-20T04:30:00Z', actual_min: 99 }), // previous week
     s({ task_id: 'b', started_at: '2026-12-23T04:30:00Z', actual_min: 0 }), // nothing recorded
   ];
@@ -79,19 +80,21 @@ describe('timeReport', () => {
     ]);
   });
 
-  it('counts a session on the app day it started (rollover 04:00)', () => {
+  it('counts a session on the app day it started (midnight rollover)', () => {
     expect(timeReport({ sessions: list, now, range: 'day', day: '2026-12-22' }).total).toBe(20);
-    expect(timeReport({ sessions: list, now, range: 'day', day: '2026-12-23' }).total).toBe(0);
+    expect(timeReport({ sessions: list, now, range: 'day', day: '2026-12-23' }).total).toBe(10);
+    // With a 04:00 rollover chosen in Settings, 00:15 still belongs to Tuesday.
+    expect(timeReport({ sessions: list, now, range: 'day', day: '2026-12-22', rolloverMin: 240 }).total).toBe(30);
   });
 
   it('a week: totals per day and per task, skips other weeks and empty sessions', () => {
     const r = timeReport({ sessions: list, now, range: 'week', day: '2026-12-23' });
     expect(r.days[0]).toBe('2026-12-21');
-    expect(r.perDay).toEqual([70, 20, 0, 0, 0, 0, 0]);
-    expect(r.total).toBe(90);
+    expect(r.perDay).toEqual([70, 20, 10, 0, 0, 0, 0]);
+    expect(r.total).toBe(100);
     expect(r.rows.map((x) => [x.taskId, x.minutes, x.sessions])).toEqual([
+      ['b', 55, 2],
       ['a', 45, 2],
-      ['b', 45, 1],
     ]);
   });
 

@@ -5,7 +5,7 @@ import { addDays, dayKey } from './day';
  * Time tracking (Phase 4b). Every focus session is a row in focus_sessions: started_at, the
  * planned minutes (+10 min adds to them) and, once stopped, the actual minutes. These pure
  * functions turn sessions into time per task, per day and per week. A day is the app day
- * (it rolls over at 04:00 India time by default); weeks start on Monday.
+ * (it starts at midnight India time by default); weeks start on Monday.
  */
 
 const MIN = 60_000;

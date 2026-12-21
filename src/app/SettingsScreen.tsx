@@ -162,7 +162,7 @@ export function SettingsScreen() {
           <span />
         </Row>
         <span className={ui.label}>Day rolls over at</span>
-        <Segmented label="Day rollover" fill={false} small value={String(st.rolloverMin)} onChange={(x) => updateSettings({ rolloverMin: Number(x) })} options={ROLLOVER_OPTIONS} />
+        <Segmented label="Day starts at" fill={false} small value={String(st.rolloverMin)} onChange={(x) => updateSettings({ rolloverMin: Number(x) })} options={ROLLOVER_OPTIONS} />
         <p className={ui.faint}>Late nights before this time count as the previous day.</p>
       </Group>
 
