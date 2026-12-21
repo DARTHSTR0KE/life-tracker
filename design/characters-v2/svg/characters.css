@@ -1,0 +1,7 @@
+.br{animation:br 3.2s ease-in-out infinite}
+@keyframes br{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.6px)}}
+.bl{transform-box:fill-box;transform-origin:center;animation:bl 4.2s infinite}
+@keyframes bl{0%,95%,100%{transform:scaleY(1)}97%{transform:scaleY(0.1)}}
+.wv{transform-box:view-box;transform-origin:138px 160px;animation:wv 1.1s ease-in-out infinite}
+@keyframes wv{0%,100%{transform:rotate(-150deg)}50%{transform:rotate(-122deg)}}
+@media (prefers-reduced-motion: reduce){.br,.bl,.wv{animation:none!important}.wv{transform:rotate(-140deg)}}

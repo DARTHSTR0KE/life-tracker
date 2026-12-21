@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Frontier – always-on-top panel</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zilla+Slab:wght@500;600;700&family=Lora:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#C4262E}a:hover{color:#F2EFE9}
+</style>
+</helmet>
+<div style="width: 360px; height: 640px; box-sizing: border-box; background: #0E0E0E; background-image: radial-gradient(ellipse at 50% 30%, rgba(255,255,255,0.05), transparent 65%), repeating-linear-gradient(115deg, rgba(255,255,255,0.018) 0 1px, transparent 1px 7px); color: #F2EFE9; font-family: Lora, serif; border-radius: 0; overflow: hidden; display: flex; flex-direction: column; border: 1px solid #3B3B3B">
+  <div style="height: 44px; flex: none; background: #1B1B1B; color: #F2EFE9; display: flex; align-items: center; padding: 0 4px 0 14px; gap: 8px; border-bottom: 2px solid #F2EFE9">
+    <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><g fill="#F2EFE9"><circle cx="6" cy="5" r="1.4"/><circle cx="12" cy="5" r="1.4"/><circle cx="6" cy="9" r="1.4"/><circle cx="12" cy="9" r="1.4"/><circle cx="6" cy="13" r="1.4"/><circle cx="12" cy="13" r="1.4"/></g></svg>
+    <span style="flex: 1; font-family: 'Zilla Slab', serif; font-size: 15px; font-weight: 700">Drag to move</span>
+    <button type="button" aria-label="Shrink to pill" style="width: 44px; height: 44px; border: 0; background: transparent; color: #F2EFE9; font-size: 22px">–</button>
+    <button type="button" aria-label="Hide for 30 minutes" style="width: 44px; height: 44px; border: 0; background: transparent; color: #F2EFE9; font-size: 18px">✕</button>
+  </div>
+  <div style="padding: 12px 14px 0; display: flex; gap: 10px; align-items: center"><div style="width: 40px; height: 40px; flex: none"><svg width="40" height="40" viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" fill="#262626"/><path d="M17 9 q5 -5 10 0" stroke="#AAA39A" stroke-width="2" fill="none"/><rect x="15" y="10" width="14" height="4" fill="#AAA39A"/><rect x="14" y="14" width="16" height="19" rx="3" fill="#F7C25A" stroke="#AAA39A" stroke-width="2"/><path d="M22 18 q4 5 0 10 q-4 -5 0 -10z" fill="#D9531E"/><rect x="13" y="33" width="18" height="4" fill="#AAA39A"/></svg></div><span style="font-size: 15px; line-height: 1.4; color: #F2EFE9">Something's waiting in Today's job.</span></div>
+  <div style="padding: 12px 14px 0"><div style="background: rgba(255,255,255,0.055); padding: 12px; box-sizing: border-box; ">
+    <div style="display: flex; gap: 14px; align-items: center"><div style="position: relative; width: 66px; height: 66px; flex: none"><svg width="66" height="66" viewBox="0 0 66 66" aria-hidden="true"><circle cx="33.0" cy="33.0" r="29.0" fill="none" stroke="#333333" stroke-width="4"/><circle cx="33.0" cy="33.0" r="29.0" fill="none" stroke="#C4262E" stroke-width="4" stroke-linecap="butt" stroke-dasharray="127.5 182.2" transform="rotate(-90 33.0 33.0)"/></svg><span style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-family: 'Zilla Slab', serif; font-weight: 700; font-size: 17px; color: #F2EFE9">3:29</span></div>
+      <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px">
+        <span style="font-size: 13px; font-weight: 600; color: #C4262E">Now, from Today's job</span>
+        <span style="font-size: 19px; font-weight: 700; line-height: 1.2">Warm leads updation</span>
+        <span style="font-size: 13px; color: #AAA39A">1 h 05 m on this so far</span>
+      </div>
+    </div>
+    <div style="margin-top: 8px; border-top: 1px solid #3B3B3B; padding-top: 4px"><div style="padding: 10px 12px"><div style="display: flex; align-items: center; gap: 12px; font-size: 15px; color: #AAA39A; text-decoration: line-through"><span style="width: 24px; height: 24px; flex: none; border-radius: 0; background: #C4262E; display: flex; align-items: center; justify-content: center"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 7.5l2.5 2.5L11 4.5" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round"/></svg></span>Open the leads sheet</div></div><div style="padding: 12px; background: rgba(255,255,255,0.08); outline: 2px solid #C4262E; outline-offset: -2px"><div style="display: flex; align-items: center; gap: 12px; font-size: 15px; font-weight: 600"><span style="width: 24px; height: 24px; flex: none; box-sizing: border-box; border-radius: 0; border: 2px solid #AAA39A"></span>Update the sheet</div></div><div style="padding: 10px 12px"><div style="display: flex; align-items: center; gap: 12px; font-size: 15px; font-weight: 600"><span style="width: 24px; height: 24px; flex: none; box-sizing: border-box; border-radius: 0; border: 2px solid #AAA39A"></span>Mark the hot leads</div></div><div style="padding: 10px 12px"><div style="display: flex; align-items: center; gap: 12px; font-size: 15px; font-weight: 600"><span style="width: 24px; height: 24px; flex: none; box-sizing: border-box; border-radius: 0; border: 2px solid #AAA39A"></span>Send the list to Simit</div></div></div></div></div>
+  <div style="padding: 10px 14px 0; display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 8px"><button type="button" style="min-height: 48px; padding: 0 14px; white-space: nowrap; font-family: Lora, serif; font-size: 15px; font-weight: 700; font-family: 'Zilla Slab', serif; font-size: 16px; background: #C4262E; color: #FFFFFF; border: 0; padding: 0 8px">Done</button><button type="button" style="min-height: 48px; padding: 0 14px; white-space: nowrap; font-family: Lora, serif; font-size: 15px; font-weight: 700; font-family: 'Zilla Slab', serif; font-size: 16px; background: rgba(255,255,255,0.06); color: #F2EFE9; border: 1px solid #5A5A5A; padding: 0 8px">+10 min</button><button type="button" style="min-height: 48px; padding: 0 14px; white-space: nowrap; font-family: Lora, serif; font-size: 15px; font-weight: 700; font-family: 'Zilla Slab', serif; font-size: 16px; background: rgba(255,255,255,0.06); color: #F2EFE9; border: 1px solid #5A5A5A; padding: 0 8px">Switch</button></div>
+  <div style="margin-top: auto; padding: 10px 14px 14px; display: flex; flex-direction: column; gap: 10px">
+    <label style="display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 4px 0 14px; border-radius: 0; background: rgba(255,255,255,0.055)"><input placeholder="Brain dump (Ctrl+Shift+Space)" aria-label="Brain dump" style="flex: 1; min-width: 0; border: 0; background: transparent; color: #F2EFE9; font-size: 15px; font-family: Lora, serif"><button type="button" aria-label="Add" style="width: 40px; height: 40px; border: 0; border-radius: 0; background: #C4262E; color: #FFFFFF; font-size: 22px; font-weight: 700">+</button></label>
+    <div style="display: flex; justify-content: space-between; font-size: 13px; color: #AAA39A"><span>Work day: 6 h 14 m left</span><span>Break in 18 min</span></div>
+    <div style="height: 6px; background: #333333"><div style="width: 38%; height: 6px; background: #C4262E"></div></div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":360,"height":640}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

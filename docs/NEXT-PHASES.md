@@ -1,3 +1,43 @@
+# Update 21 Dec 2026: four themes and new characters
+
+Read `docs/DESIGN-THEMES-V2.md` and `docs/FEATURE-CHARACTERS-V2.md`. They change the plan below:
+
+- New **Phase 4c — Four themes and new characters** runs right after Phase 4b (below).
+- The pixel characters (Rio and Ash from `sprites.json`) are replaced by the vector characters
+  in `design/characters-v2/`. Wherever this file or `docs/PHASES.md` says "pixel characters",
+  read "the v2 characters".
+- **Phase 5** (widgets) builds every widget in all four themes with the v2 characters.
+- **Phase 7** builds Special days with the couple: the date-day and movie-night home screens,
+  the special-day widgets and the random cute moments from `docs/FEATURE-CHARACTERS-V2.md`
+  ("The couple"), plus the rest of Phase 7.
+
+## Phase 4c — Four themes and new characters
+
+Goal: the app has four themes (Vice Nights, First Light redone, Skyline, Frontier) and the new
+vector characters with their single-character moments, on the phone, the web and the panel.
+
+- Themes: add `skyline` and `frontier`, and restyle `firstlight`, following
+  `docs/DESIGN-THEMES-V2.md` and the mockups in `design/themes-v2/`. Tokens in `src/theme/`,
+  words in `src/theme/vocabulary.ts` (all four themes have every key). Vice Nights does not change.
+- One shared "selected item" style, section header, screen title, primary/secondary button,
+  toggle and message variants per theme, driven by tokens, not per-screen code.
+- Theme picker in Settings with the four themes and a small preview; the choice syncs.
+- `Character` component (`src/components/Character.tsx`) from `docs/FEATURE-CHARACTERS-V2.md`:
+  8 characters, poses idle / wave / cheer / sleep / hold + props, mirror, CSS animations,
+  Reduce motion. Replace `PixelCharacter` everywhere (Today, notifications, panel).
+- Single-character moments (`design/characters-v2/Moment1–8`): morning greeting, habit done,
+  task cleared, break time on the panel, pages logged, achievement, quiet hours, welcome back.
+  New lines for each theme in `docs/messages.json`.
+- Screenshot checks: Today, Tasks, Books and the panel in all four themes; new baselines drawn on CI.
+- App icon / splash per theme where Phase 4 set them up.
+
+Done when:
+- [ ] All four themes switch from Settings and every screen and the panel follow their mockups.
+- [ ] No screen hard-codes a theme word or colour; vocabulary tests cover all four themes.
+- [ ] The eight characters render sharp at 46 px and 200 px and match the SVGs in `design/characters-v2/svg/`.
+- [ ] The eight moments fire at the right time, can be skipped, and are still pictures with Reduce motion.
+- [ ] All tests pass; APK, Windows installer and Vercel preview built; checked on the phone and laptop.
+
 # Added phases (18 Dec 2026)
 
 One phase was added after the plan in `docs/PHASES.md` was written. Run them in this order:

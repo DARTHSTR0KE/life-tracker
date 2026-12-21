@@ -16,6 +16,8 @@ Personal, non-commercial project. Not affiliated with any game publisher.
 - `docs/FEATURE-SPECIAL-DAYS.md` — date nights and other special days with the companion character (Mia / Noor)
 - `design/widgets/` — more widget designs (4×4 day at a glance, 4×3 list, 4×2 next-up and week strip, 2×2s, 1×1s)
 - `docs/NEXT-PHASES.md` — added Phase 1b (Phone in hand restyle, including the steps editor in `docs/FEATURE-BREAK-IT-UP.md`). No AI anywhere in the app.
+- `docs/DESIGN-THEMES-V2.md` + `design/themes-v2/` — the four themes (Vice Nights, First Light redone, Skyline, Frontier), Dec 2026. Overrides the First Light look in `docs/DESIGN.md`.
+- `docs/FEATURE-CHARACTERS-V2.md` + `design/characters-v2/` — the new vector characters, their moments and the couple scenes. Replace the pixel characters.
 
 ## Stack (decided — don't change without asking)
 - One Vite + React 19 + TypeScript app at the repo root. All UI lives in `src/`.
