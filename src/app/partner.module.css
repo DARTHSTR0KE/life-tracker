@@ -1,0 +1,55 @@
+.page {
+  padding: 12px var(--side-pad) 24px;
+}
+
+.addRow {
+  display: flex;
+  gap: 8px;
+}
+
+.addRow > input {
+  flex: 1;
+  min-width: 0;
+}
+
+.group {
+  margin-top: 20px;
+}
+
+.groupLabel {
+  margin: 0 0 6px;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.editRow {
+  padding: 10px 0;
+  border-top: 1px solid var(--row-rule);
+}
+
+.iconBtn {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  background: none;
+  border: none;
+  color: var(--text-faint);
+  cursor: pointer;
+}

@@ -132,3 +132,18 @@ export function useBooks() {
 export function useCurrentBook() {
   return useLiveQuery(() => db.books.where('status').equals('reading').filter((b) => !b.deleted_at).first(), []);
 }
+
+/** Every focus session (time tracking, Phase 4b). */
+export function useFocusSessions() {
+  return useLiveQuery(() => db.focus_sessions.filter((f) => !f.deleted_at).toArray(), [], []);
+}
+
+/** Every task ever made, done and deleted ones too (to name rows in the time view). */
+export function useAllTaskTitles(): Map<string, string> {
+  const rows = useLiveQuery(() => db.tasks.toArray(), [], []);
+  return new Map(rows.map((t) => [t.id, t.title]));
+}
+
+export function usePartnerNotes() {
+  return useLiveQuery(() => db.partner_notes.filter((n) => !n.deleted_at).toArray(), [], []);
+}

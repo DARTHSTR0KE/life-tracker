@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Quick note icon: a cream note card with three lines and a gold pencil, inside the safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Card -->
+    <path
+        android:pathData="M36,32h30a4,4 0,0 1,4 4v36a4,4 0,0 1,-4 4h-30a4,4 0,0 1,-4 -4v-36a4,4 0,0 1,4 -4z"
+        android:fillColor="#FFF4E0" />
+    <!-- Lines -->
+    <path android:pathData="M40,44h22v4h-22z" android:fillColor="#FF5C8A" />
+    <path android:pathData="M40,53h22v4h-22z" android:fillColor="#2F2E52" />
+    <path android:pathData="M40,62h14v4h-14z" android:fillColor="#2F2E52" />
+    <!-- Pencil -->
+    <path
+        android:pathData="M78,48l5,5l-17,17l-7,2l2,-7z"
+        android:fillColor="#FFC94A" />
+</vector>

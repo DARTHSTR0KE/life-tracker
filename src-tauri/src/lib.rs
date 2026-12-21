@@ -25,8 +25,8 @@ const AUTOSTART_ARG: &str = "--autostart";
 const PAUSE_NUDGES_MIN: u64 = 60;
 /// Window state the app remembers between runs (never "visible": the panel decides that itself).
 const STATE_FLAGS: StateFlags = StateFlags::POSITION.union(StateFlags::SIZE).union(StateFlags::MAXIMIZED);
-/// The panel's expanded size (logical px). The pill is 320×56. Same as PANEL_SIZE in src/rules/panel.ts.
-const PANEL_EXPANDED: (f64, f64) = (320.0, 520.0);
+/// The panel's expanded size (logical px). The pill is 360×56. Same as PANEL_SIZE in src/rules/panel.ts.
+const PANEL_EXPANDED: (f64, f64) = (360.0, 640.0);
 
 #[derive(Default)]
 struct PanelState {
@@ -34,6 +34,8 @@ struct PanelState {
     hide_generation: AtomicU64,
     /// Throttles saving the panel position while it is dragged.
     last_save: Mutex<Option<Instant>>,
+    /// Bumped on every move; a short timer saves the final position once the moves stop.
+    move_generation: AtomicU64,
 }
 
 fn panel(app: &AppHandle) -> Option<WebviewWindow> {
@@ -86,7 +88,7 @@ fn show_panel(app: AppHandle) {
     show_panel_window(&app);
 }
 
-/// The panel has two fixed sizes, set once per mode change: expanded 320×520, pill 320×56.
+/// The panel has two fixed sizes, set once per mode change: expanded 360×640, pill 360×56.
 #[tauri::command]
 fn panel_resize(app: AppHandle, width: f64, height: f64) -> Result<(), String> {
     let p = panel(&app).ok_or("no panel window")?;
@@ -234,6 +236,15 @@ pub fn run() {
                     drop(last);
                     save_state(app);
                 }
+                // Always save where the drag ended (the throttle above can skip the last move).
+                let generation = state.move_generation.fetch_add(1, Ordering::SeqCst) + 1;
+                let handle = app.clone();
+                std::thread::spawn(move || {
+                    std::thread::sleep(Duration::from_millis(600));
+                    if handle.state::<PanelState>().move_generation.load(Ordering::SeqCst) == generation {
+                        save_state(&handle);
+                    }
+                });
             }
             _ => {}
         })

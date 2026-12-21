@@ -1,0 +1,106 @@
+import { useState } from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ScreenHeader } from '../components/ScreenHeader';
+import { Segmented } from '../components/Segmented';
+import ui from '../components/ui.module.css';
+import { useAllTaskTitles, useFocusSessions, useNow, useSettings, useTodayKey } from '../data/hooks';
+import { addDays } from '../rules/day';
+import { formatDuration } from '../rules/panel';
+import { timeReport, type TimeRange } from '../rules/time';
+import { useVocab } from '../theme/themeStore';
+import { fill } from '../theme/vocabulary';
+import s from './time.module.css';
+
+const DAY_FMT = new Intl.DateTimeFormat('en-IN', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+const SHORT = new Intl.DateTimeFormat('en-IN', { weekday: 'narrow', timeZone: 'UTC' });
+const asDate = (day: string) => new Date(`${day}T00:00:00Z`);
+
+/** Time per task, per day or week, from focus sessions (Phase 4b). Reached from Settings. */
+export function TimeScreen() {
+  const v = useVocab();
+  const today = useTodayKey();
+  const settings = useSettings();
+  const now = useNow(30_000);
+  const sessions = useFocusSessions();
+  const titles = useAllTaskTitles();
+  const [range, setRange] = useState<TimeRange>('day');
+  const [offset, setOffset] = useState(0);
+  const day = addDays(today, offset * (range === 'day' ? 1 : 7));
+  const r = timeReport({ sessions, now, range, day, rolloverMin: settings.rolloverMin });
+  const max = Math.max(1, ...r.perDay);
+  const heading =
+    range === 'day'
+      ? offset === 0
+        ? 'Today'
+        : offset === -1
+          ? 'Yesterday'
+          : DAY_FMT.format(asDate(day))
+      : offset === 0
+        ? 'This week'
+        : `Week of ${DAY_FMT.format(asDate(r.days[0]))}`;
+
+  return (
+    <>
+      <ScreenHeader title={v.time.title} backTo="/settings" />
+      <div className={s.page}>
+      <Segmented<TimeRange>
+        label="Day or week"
+        value={range}
+        onChange={(x) => {
+          setRange(x);
+          setOffset(0);
+        }}
+        options={[
+          { value: 'day', label: 'Day' },
+          { value: 'week', label: 'Week' },
+        ]}
+      />
+      <div className={s.nav}>
+        <button type="button" className={ui.btn} aria-label={range === 'day' ? 'Previous day' : 'Previous week'} onClick={() => setOffset((o) => o - 1)}>
+          <ChevronLeft size={18} aria-hidden />
+        </button>
+        <div className={s.heading}>
+          <span>{heading}</span>
+          <strong className={ui.num}>{fill(v.time.total, { t: formatDuration(r.total) })}</strong>
+        </div>
+        <button type="button" className={ui.btn} aria-label={range === 'day' ? 'Next day' : 'Next week'} disabled={offset >= 0} onClick={() => setOffset((o) => Math.min(0, o + 1))}>
+          <ChevronRight size={18} aria-hidden />
+        </button>
+      </div>
+
+      {range === 'week' && (
+        <ul className={s.bars} aria-label="Time per day">
+          {r.days.map((d, i) => (
+            <li key={d} className={s.barCol} aria-label={`${DAY_FMT.format(asDate(d))}: ${formatDuration(r.perDay[i])}`}>
+              <span className={s.barTrack}>
+                <span className={s.barFill} style={{ height: `${(r.perDay[i] / max) * 100}%` }} />
+              </span>
+              <span className={`${s.barDay} ${d === today ? s.barToday : ''}`} aria-hidden>
+                {SHORT.format(asDate(d))}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {r.rows.length === 0 ? (
+        <p className={ui.muted}>{v.time.none}</p>
+      ) : (
+        <ul className={s.rows}>
+          {r.rows.map((row) => (
+            <li key={row.taskId ?? 'none'} className={ui.listRow}>
+              <span className={s.title}>{row.taskId ? (titles.get(row.taskId) ?? 'A task') : 'Focus without a task'}</span>
+              <span className={s.value}>
+                <span className={ui.num}>{formatDuration(row.minutes)}</span>
+                <span className={ui.faint}>
+                  {row.sessions} {row.sessions === 1 ? 'session' : 'sessions'}
+                </span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      </div>
+    </>
+  );
+}

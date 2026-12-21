@@ -99,8 +99,8 @@ If the chosen box already has 5 open tasks, show the cap prompt (finish / move /
 
 ### 10. Desktop floating panel (Windows)  [OverlayA.dc.html, OverlayD.dc.html]
 - Separate Tauri window: always on top, frameless, transparent corners, not in the taskbar, draggable, remembers position, starts with Windows (autostart, can be turned off).
-- **Expanded (≈320×520):** character + line; NOW task with countdown ring and step label; Done / +10 min / Break it up; Up next (2); brain dump input; work-day bar ("3 h 20 m left · break in 18 min").
-- **Pill (≈320×56):** task name, timer, tick. Toggle with the – button or double-click.
+- **Expanded (≈360×640 since Phase 4b; was 320×520):** character + line; NOW task with countdown ring and step label; Done / +10 min / Break it up; Up next (2); brain dump input; work-day bar ("3 h 20 m left · break in 18 min").
+- **Pill (≈360×56):** task name, timer, tick. Toggle with the – button or double-click.
 - × hides for 30 minutes, then the pill returns.
 - Global shortcut **Ctrl+Shift+Space**: show panel and focus the brain dump input.
 - Tray icon menu: Show panel, Open app, Pause nudges 1 h, Quit.
@@ -111,7 +111,7 @@ If the chosen box already has 5 open tasks, show the cap prompt (finish / move /
   - NOW: during work hours the top open work task (Do first, Plan it, Quick hit, Park it; then due date) with its first open step; with no work task, the first open habit. Outside work hours: the first open habit (push-ups, plank, read, walk), then the top personal task. Up next: the following two tasks of the same list.
   - Done ticks the shown step (+5 XP) and, once every step is done, completes the task (box points, clean desk). On a habit it ticks push-ups or plank, adds 5 pages, or opens Today to enter steps.
   - The ring starts a focus timer (Settings focus length) and then counts down; +10 min adds ten minutes to a running timer or starts a 10-minute one. Break it up opens that task's steps editor in the main window (`#/tasks?task=<id>&steps=1`).
-  - Two fixed window sizes: expanded 320×520, pill 320×56 (resized once per change, never to fit content). Pill: character, task, timer, expand, tick. Double-click the bar toggles.
+  - Two fixed window sizes: expanded 360×640, pill 360×56 (Phase 4b; 320×520 before) (resized once per change, never to fit content). Pill: character, task, timer, expand, tick. Double-click the bar toggles.
   - **Choose NOW (Dec 2026).** NOW is the first task in the usual order (above) until you pick another:
     - Tap any Up next row (each a 44 px row; "Do now" / "Engage" shows on hover) to make it NOW; the old NOW goes back into Up next in its usual place.
     - "Switch" / "Reassign" on the NOW card lists your open tasks (up to 8): the current list first, each in box order (Do first first), with each task's box and first open step. Pick one to make it NOW; "Back to the usual order" removes the pin.
@@ -122,6 +122,15 @@ If the chosen box already has 5 open tasks, show the cap prompt (finish / move /
   - Break reminder: after the break minutes (default 50) of continuous focus (sessions less than 5 min apart count as one run), the character suggests a break ("Take 5" ends the timer, "Keep going" dismisses), plus one toast. Never blocks.
   - Nudge toasts come from the panel: a work task during work hours or a habit in the evening, at most every 90 min, capped per day by nudge style, never in quiet hours, not in the first 15 min after the panel opens, and not while "Pause nudges 1 h" is on.
   - Closing the app window hides it to the tray. A start with Windows opens only the panel; starting by hand opens the app too. Settings > Desktop (Windows app only): Start with Windows switch, Show panel.
+
+### 11. Phase 4b additions (Dec 2026)
+- **Panel: steps of NOW.** When the NOW task has steps, the expanded panel lists them under Done / +10 min / Break it up with tick boxes ("Steps · 1/3"), done ones struck through. Ticking marks that step done (+5 XP through the ledger; unticking takes it back) and syncs. Up to 8 are shown, keeping the first open step in view; "+N more" opens the steps editor. Rule: `panelSteps` in `src/rules/panel.ts`.
+- **Panel size and dragging.** Expanded 360×640, pill 360×56. Drag the header bar (or the pill) to move it anywhere: pressing alone does nothing, so double-click and the buttons still work; moving the pointer a few px starts the window move (`startPanelDrag` in `src/platform/desktop.ts`). The position is remembered after every move.
+- **Box picker when adding.** Typing into the brain dump (panel or phone) or Quick note → "Add to my tasks" shows the 2×2 box picker (Do first / Plan it / Quick hit / Park it) and Work / Personal before saving it as a task. It starts on Park it and on Work during work hours, Personal otherwise; Save without picking, or "Skip · Park it", saves to Park it. If the box you picked is full it says so and nothing is saved yet; if Park it is full on a skip, the line goes to the brain dump to sort later, so nothing typed is lost. Rules: `src/rules/capture.ts`.
+- **Time tracking.** Every focus timer is a focus session: its start, every +10 min (added to the planned time) and its stop. A timer left running counts at most 30 min past its planned end. The task sheet shows the total ("1 h 5 m on the clock", links to the Time view). Settings > People & time > Time on the clock / Time logged: Day or Week, previous / next, total, a bar per day in the week (weeks start Monday, days roll over at the app's rollover time), and time per task (with session counts; focus without a task has its own row). Rules: `src/rules/time.ts`.
+- **Coony notes.** Settings > People & time: "Partner's name" (default Coony, used everywhere) and "{name} notes": add a note to Likes, Loves, Enjoys, Gift ideas or Notes; edit (text or group) with the pencil, delete with the bin. Synced (`partner_notes`).
+- **Quick note (Android).** A separate launcher entry "Quick note" (its own icon) opens straight into a one-line screen with "Add to my tasks" (→ box picker) and "Add to Coony notes" (→ pick the group). Done returns you to where you were. Also: long-press the app icon → Quick note (drag it to the home screen to pin it); Samsung side button "Double press → Open app → Quick note"; lock-screen shortcut → Quick note. Route `#/quick-note`, deep link `lifetracker://quick-note`.
+- **Side-button hold (Android).** The Quick note activity handles `android.intent.action.ASSIST`, which is what makes an app selectable as the default digital assistant (Settings → Apps → Default apps → Digital assistant app). With Life Tracker chosen there, and the side button set to "Press and hold → Digital assistant", holding it opens Quick note. The launcher entry stays as the fallback.
 
 ## Notifications
 - Phone: local notifications (morning line at user's first unlock time is not detectable → use a fixed 08:30 default), nudges (max every 90 min, only within work hours or for habits in evening), bedtime nudge 23:30 (see RULES).

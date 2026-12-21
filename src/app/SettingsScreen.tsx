@@ -1,5 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import { ScreenHeader } from '../components/ScreenHeader';
+import { partnerName } from '../rules/partner';
 import { Segmented } from '../components/Segmented';
 import { ThemePicker } from '../components/ThemeToggle';
 import ui from '../components/ui.module.css';
@@ -159,6 +161,37 @@ export function SettingsScreen() {
         <span className={ui.label}>Day rolls over at</span>
         <Segmented label="Day rollover" fill={false} small value={String(st.rolloverMin)} onChange={(x) => updateSettings({ rolloverMin: Number(x) })} options={ROLLOVER_OPTIONS} />
         <p className={ui.faint}>Late nights before this time count as the previous day.</p>
+      </Group>
+
+      <Group label={"People & time"}>
+        <Row label="Partner’s name" hint="Used for notes, special days and reminders">
+          <input
+            className={`${ui.input} ${s.nameInput}`}
+            aria-label="Partner’s name"
+            defaultValue={st.partnerName}
+            key={st.partnerName}
+            maxLength={40}
+            onBlur={(e) => {
+              const name = partnerName(e.target.value);
+              if (name !== st.partnerName) void updateSettings({ partnerName: name });
+            }}
+          />
+        </Row>
+        <Row label={`${partnerName(st.partnerName)} notes`} hint="Likes, loves, enjoys, gift ideas">
+          <Link className={ui.btn} to="/partner">
+            Open
+          </Link>
+        </Row>
+        <Row label={v.time.title} hint="Focus time per task, by day and week">
+          <Link className={ui.btn} to="/time">
+            Open
+          </Link>
+        </Row>
+        <Row label="Quick note" hint={isAndroid() ? 'Also on your home screen, side button and lock screen' : 'One line, straight into tasks or notes'}>
+          <Link className={ui.btn} to="/quick-note">
+            Open
+          </Link>
+        </Row>
       </Group>
 
       <AccountGroup />

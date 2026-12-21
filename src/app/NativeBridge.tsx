@@ -11,6 +11,7 @@ import { dayStart } from '../rules/day';
 import { readingDue } from '../rules/health';
 import { habitCompletion } from '../rules/habits';
 import { planDay, planReminders, type SpecialDayLike } from '../rules/notify';
+import { partnerName } from '../rules/partner';
 import { PANEL_HABIT_ORDER, pinnedTask, tasksInNextOrder } from '../rules/panel';
 import { firstOpenStep } from '../rules/steps';
 import { backgroundReading, healthStatus, readTodaySteps, requestHealthAccess, scheduleBackgroundSteps } from '../platform/health';
@@ -188,7 +189,7 @@ function useNotificationSchedule() {
       now: t,
       days: SPECIAL_DAYS,
       quiet: settings.quietHours,
-      text: { partnerName: 'Coony', when: (d) => (d === 0 ? 'Today.' : d === 1 ? 'Tomorrow.' : `In ${d} days.`) },
+      text: { partnerName: partnerName(settings.partnerName), when: (d) => (d === 0 ? 'Today.' : d === 1 ? 'Tomorrow.' : `In ${d} days.`) },
     });
     return [...daily, ...reminders].sort((a, b) => a.at - b.at);
     // eslint-disable-next-line react-hooks/exhaustive-deps

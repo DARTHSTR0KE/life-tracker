@@ -20,12 +20,12 @@ Migration: `supabase/migrations/20261218000000_phase2_sync.sql` (applied with th
 
 | Table | Key columns |
 |---|---|
-| `profiles` | `user_id` (pk), `settings jsonb` (theme, quiet hours, work hours, rollover time, nudge style, targets, reduce motion, sounds, treat factor, year book goal, `nowPin` `{taskId, at}` or null: the task you pinned as NOW on the panel and Today) |
+| `profiles` | `user_id` (pk), `settings jsonb` (theme, quiet hours, work hours, rollover time, nudge style, targets, reduce motion, sounds, treat factor, year book goal, `partnerName` (default "Coony"), `nowPin` `{taskId, at}` or null: the task you pinned as NOW on the panel and Today) |
 | `habit_days` | `day date` (unique per user), `steps int`, `steps_source text` ('health_connect' \| 'manual'), `steps_synced_at timestamptz`, `pushups_done bool`, `plank_done bool`, `pages_read int`, `status text` ('open' \| 'done' \| 'full' \| 'frozen' \| 'missed' \| 'repaired'), `field_at jsonb` (per-habit change time, for the field-by-field merge) |
 | `tasks` | `list text` ('work' \| 'personal'), `quadrant smallint` (1–4), `title text`, `estimate_min int`, `due_date date`, `status text` ('open' \| 'done' \| 'parked'), `sort_order real`, `completed_at timestamptz`, `actual_min int` |
 | `task_steps` | `task_id uuid`, `title text`, `done bool`, `sort_order real`, `est_min int null` (optional rough time per step: 2/5/10/15/25; added in Phase 1b, local Dexie schema v2) |
 | `brain_dump` | `text text`, `sorted_at timestamptz` (null = unsorted) |
-| `focus_sessions` | `task_id uuid null`, `started_at`, `planned_min int`, `actual_min int`, `completed bool` |
+| `focus_sessions` | `task_id uuid null`, `started_at`, `planned_min int` (+10 min adds 10), `actual_min int` (set on stop: wall time, at most 30 min past the planned end; null while running), `completed bool`. These are the time tracking: time per task / day / week is summed from them (`src/rules/time.ts`, a session counts on the app day it started) |
 | `books` | `title`, `author`, `isbn`, `ol_key`, `cover_url`, `pages_total int`, `status` ('want' \| 'reading' \| 'finished'), `current_page int`, `started_at`, `finished_at` |
 | `reading_logs` | `book_id`, `day date`, `pages int` |
 | `games` | `igdb_id int`, `title`, `cover_url`, `platform text` default 'PS5', `hltb_main_hours numeric`, `est_hours numeric`, `status` ('backlog' \| 'playing' \| 'finished'), `hours_logged numeric`, `finished_at` |
@@ -35,6 +35,7 @@ Migration: `supabase/migrations/20261218000000_phase2_sync.sql` (applied with th
 | `rewards` | `name`, `cost int`, `active bool`, `sort_order real` |
 | `redemptions` | `reward_id`, `cost int`, `claimed_at` |
 | `achievements` | `code text`, `unlocked_at`; unique (`user_id`, `code`) |
+| `partner_notes` | `category text` ('likes' \| 'loves' \| 'enjoys' \| 'gifts' \| 'notes'), `text text`. Phase 4b; migration `20261221000000_phase4b_partner_notes.sql`; local Dexie schema v4 |
 
 ## Row Level Security (every table)
 ```sql

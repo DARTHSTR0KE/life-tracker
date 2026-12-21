@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Long-press the app icon: "Quick note" (drag it to the home screen to pin it). -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="quick_note"
+        android:enabled="true"
+        android:icon="@mipmap/ic_quicknote"
+        android:shortcutShortLabel="@string/quick_note"
+        android:shortcutLongLabel="@string/quick_note_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.lifetracker.app"
+            android:targetClass="com.lifetracker.app.QuickNoteActivity" />
+    </shortcut>
+</shortcuts>

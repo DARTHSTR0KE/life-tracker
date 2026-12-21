@@ -85,6 +85,21 @@ export const RULES = {
     switchMax: 8,
     /** Timer chips on NOW when a task has no estimate (min). */
     timerChips: [10, 25, 45],
+    /** Steps of the NOW task listed with tick boxes on the expanded panel (the rest scroll). */
+    stepsShown: 8,
+  },
+
+  /** Time tracking (Phase 4b): focus sessions per task. */
+  time: {
+    /** A timer left running is counted at most this long past its planned end. */
+    overrunMaxMin: 30,
+    /** Weeks start on Monday. */
+    weekStartsOn: 1,
+  },
+
+  /** Adding from the brain dump / Quick note without picking a box. */
+  capture: {
+    defaultQuadrant: 4,
   },
 } as const;
 

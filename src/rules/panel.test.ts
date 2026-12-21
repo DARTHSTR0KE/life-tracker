@@ -8,6 +8,7 @@ import {
   isQuietHours,
   nudgeAllowed,
   PANEL_SIZE,
+  panelSteps,
   panelPlan,
   panelTransition,
   pinIsStale,
@@ -261,13 +262,13 @@ describe('panel mode change', () => {
   const resizes = (steps: ReturnType<typeof panelTransition>) => steps.filter((s) => s.kind === 'resize');
 
   it('has two fixed sizes', () => {
-    expect(PANEL_SIZE.expanded).toEqual({ width: 320, height: 520 });
-    expect(PANEL_SIZE.pill).toEqual({ width: 320, height: 56 });
+    expect(PANEL_SIZE.expanded).toEqual({ width: 360, height: 640 });
+    expect(PANEL_SIZE.pill).toEqual({ width: 360, height: 56 });
   });
 
   it('Ctrl+Shift+Space from the pill: grow once to expanded, draw expanded, then focus brain dump', () => {
     expect(panelTransition('pill', 'pill', { capture: true })).toEqual([
-      { kind: 'resize', width: 320, height: 520 },
+      { kind: 'resize', width: 360, height: 640 },
       { kind: 'mode', mode: 'expanded' },
       { kind: 'focusCapture' },
     ]);
@@ -280,7 +281,7 @@ describe('panel mode change', () => {
   it('shrinking draws the pill first, then shrinks the window once', () => {
     expect(panelTransition('expanded', 'pill')).toEqual([
       { kind: 'mode', mode: 'pill' },
-      { kind: 'resize', width: 320, height: 56 },
+      { kind: 'resize', width: 360, height: 56 },
     ]);
   });
 
@@ -303,5 +304,28 @@ describe('panel mode change', () => {
           expect(r.length).toBeLessThanOrEqual(1);
           r.forEach((s) => expect([PANEL_SIZE.expanded, PANEL_SIZE.pill]).toContainEqual({ width: s.width, height: s.height }));
         }
+  });
+});
+
+describe('panelSteps (steps of NOW on the panel)', () => {
+  const st = (i: number, done = false) => ({ id: `s${i}`, task_id: 't', title: `Step ${i}`, done, sort_order: i, deleted_at: null });
+
+  it('lists every step in order, done ones too, with progress', () => {
+    const r = panelSteps([st(2), st(0, true), st(1), { ...st(9), task_id: 'other' }, { ...st(3), deleted_at: 'x' }], 't');
+    expect(r.shown.map((s) => s.id)).toEqual(['s0', 's1', 's2']);
+    expect(r).toMatchObject({ done: 1, total: 3, more: 0 });
+  });
+
+  it('caps a long list and keeps the first open step in view', () => {
+    const steps = Array.from({ length: 12 }, (_, i) => st(i, i < 9));
+    const r = panelSteps(steps, 't', 8);
+    expect(r.shown).toHaveLength(8);
+    expect(r.shown.map((s) => s.id)).toContain('s9');
+    expect(r.more).toBe(4);
+  });
+
+  it('all done: shows the end of the list', () => {
+    const r = panelSteps(Array.from({ length: 10 }, (_, i) => st(i, true)), 't', 8);
+    expect(r.shown.at(-1)?.id).toBe('s9');
   });
 });

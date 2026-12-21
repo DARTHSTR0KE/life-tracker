@@ -13,12 +13,17 @@ import { useBoot } from './useBoot';
 import { PanelScreen } from './panel/PanelScreen';
 import { DesktopBridge } from './DesktopBridge';
 import { NativeBridge } from './NativeBridge';
+import { PartnerScreen } from './PartnerScreen';
+import { QuickNoteScreen } from './QuickNoteScreen';
+import { TimeScreen } from './TimeScreen';
 
 export function AppRoutes() {
   return (
     <Routes>
       {/* Desktop floating panel (Windows app window "panel"; also opens in a browser). */}
       <Route path="panel" element={<PanelScreen />} />
+      {/* Android Quick note (launcher entry, shortcut, side button, assistant): full screen. */}
+      <Route path="quick-note" element={<QuickNoteScreen />} />
       <Route element={<AppShell />}>
         <Route index element={<TodayScreen />} />
         <Route path="books" element={<BooksScreen />} />
@@ -29,6 +34,8 @@ export function AppRoutes() {
         <Route path="shop" element={<ShopScreen />} />
         <Route path="achievements" element={<AchievementsScreen />} />
         <Route path="settings" element={<SettingsScreen />} />
+        <Route path="time" element={<TimeScreen />} />
+        <Route path="partner" element={<PartnerScreen />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>

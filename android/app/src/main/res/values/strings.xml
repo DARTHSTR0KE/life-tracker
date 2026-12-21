@@ -4,4 +4,6 @@
     <string name="title_activity_main">Life Tracker</string>
     <string name="package_name">com.lifetracker.app</string>
     <string name="custom_url_scheme">com.lifetracker.app</string>
+    <string name="quick_note">Quick note</string>
+    <string name="quick_note_long">Quick note: add a task or a note</string>
 </resources>
