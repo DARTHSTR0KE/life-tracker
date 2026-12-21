@@ -115,6 +115,17 @@ export interface Vocabulary {
     /** Task sheet (main app). */
     doThisNow: string;
   };
+  /** Box picker after typing into the brain dump / Quick note (Phase 4b). */
+  capture: {
+    pickTitle: string;
+    save: string;
+    skip: string;
+    saved: string;
+    savedNote: string;
+    full: string;
+  };
+  /** Time tracked per task (Phase 4b). */
+  time: { title: string; total: string; none: string };
 }
 
 export const vocabulary: Record<ThemeId, Vocabulary> = {
@@ -234,6 +245,15 @@ export const vocabulary: Record<ThemeId, Vocabulary> = {
       back: 'Back',
       doThisNow: 'Do this now',
     },
+    capture: {
+      pickTitle: 'Which box?',
+      save: 'Save job',
+      skip: 'Skip · {box}',
+      saved: 'Saved to {box}',
+      savedNote: '{box} is full · kept in Brain dump',
+      full: '{box} is full. Pick another box.',
+    },
+    time: { title: 'Time on the clock', total: '{t} on the clock', none: 'No timers yet. Start one from a job or the panel.' },
   },
   firstlight: {
     themeName: 'First Light',
@@ -351,6 +371,15 @@ export const vocabulary: Record<ThemeId, Vocabulary> = {
       back: 'Back',
       doThisNow: 'Make this the active operation',
     },
+    capture: {
+      pickTitle: 'Which tray?',
+      save: 'File operation',
+      skip: 'Skip · {box}',
+      saved: 'Filed to {box}',
+      savedNote: '{box} is full · kept in field notes',
+      full: '{box} is full. Pick another tray.',
+    },
+    time: { title: 'Time logged', total: '{t} logged', none: 'Nothing logged yet. Start the clock from an operation or the panel.' },
   },
 };
 

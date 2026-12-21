@@ -1,5 +1,6 @@
 import { invoke, isTauri } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
+import { getCurrentWindow } from '@tauri-apps/api/window';
 
 /**
  * Adapter for the Windows app (Tauri v2, src-tauri/). Everything here is a no-op, or falls back to
@@ -45,6 +46,33 @@ export function onDesktopEvent<T = unknown>(name: DesktopEvent, cb: (payload: T)
  */
 export async function setPanelWindowSize(size: { width: number; height: number }): Promise<void> {
   if (isTauri()) await invoke('panel_resize', { width: size.width, height: size.height });
+}
+
+/**
+ * Drag the frameless panel by its header (or the pill). Pressing alone does nothing, so double
+ * click (expand / shrink) and the buttons keep working; once the pointer moves a few px with
+ * the button held, Windows takes over the move. We call the window API ourselves rather than
+ * rely on `data-tauri-drag-region`, which did not move the unfocused, always-on-top panel. The
+ * position is remembered by the Rust side (window-state plugin, saved after each move).
+ */
+export function startPanelDrag(e: { button: number; clientX: number; clientY: number; target: EventTarget | null }): void {
+  if (!isTauri() || e.button !== 0) return;
+  if (e.target instanceof Element && e.target.closest('button, input, textarea, a, [role="checkbox"]')) return;
+  const x0 = e.clientX;
+  const y0 = e.clientY;
+  const stop = () => {
+    window.removeEventListener('pointermove', move);
+    window.removeEventListener('pointerup', stop);
+    window.removeEventListener('pointercancel', stop);
+  };
+  const move = (m: PointerEvent) => {
+    if (Math.abs(m.clientX - x0) + Math.abs(m.clientY - y0) < 4) return;
+    stop();
+    void getCurrentWindow().startDragging().catch(() => {});
+  };
+  window.addEventListener('pointermove', move);
+  window.addEventListener('pointerup', stop);
+  window.addEventListener('pointercancel', stop);
 }
 
 /** × on the panel: hide it; the pill comes back after `minutes` (Rust timer, survives a sleeping webview). */

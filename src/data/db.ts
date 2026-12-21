@@ -3,6 +3,7 @@ import type { Quadrant } from '../rules/config';
 import type { DayStatus } from '../rules/streak';
 import type { TaskList, TaskStatus } from '../rules/tasks';
 import type { LedgerEntry } from '../rules/types';
+import type { PartnerGroup } from '../rules/partner';
 import type { Settings } from './settings';
 import { ledgerKey } from '../rules/ledger';
 import { RULES } from '../rules/config';
@@ -62,6 +63,12 @@ export interface TaskStep extends Row {
 export interface BrainDumpNote extends Row {
   text: string;
   sorted_at: string | null;
+}
+
+/** A note about your partner (Phase 4b): likes, loves, enjoys, gift ideas or a free note. */
+export interface PartnerNote extends Row {
+  category: PartnerGroup;
+  text: string;
 }
 
 export interface FocusSession extends Row {
@@ -158,6 +165,7 @@ export class LifeDb extends Dexie {
   rewards!: EntityTable<Reward, 'id'>;
   redemptions!: EntityTable<Redemption, 'id'>;
   achievements!: EntityTable<Achievement, 'id'>;
+  partner_notes!: EntityTable<PartnerNote, 'id'>;
   meta!: EntityTable<Meta, 'key'>;
 
   constructor(name = 'life-tracker') {
@@ -248,6 +256,8 @@ export class LifeDb extends Dexie {
           });
         }
       });
+    // v4 (Phase 4b): notes about your partner.
+    this.version(4).stores({ partner_notes: 'id, category, _dirty' });
     installTracking(this);
   }
 }

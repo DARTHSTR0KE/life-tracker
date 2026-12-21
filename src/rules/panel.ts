@@ -262,9 +262,24 @@ export function switchChoices<T extends TaskLike & { title: string }, S extends 
 
 /** The panel window's two fixed sizes (logical px). The window never follows its content. */
 export const PANEL_SIZE = {
-  expanded: { width: 320, height: 520 },
-  pill: { width: 320, height: 56 },
+  expanded: { width: 360, height: 640 },
+  pill: { width: 360, height: 56 },
 } as const;
+
+/**
+ * The NOW task's steps as the panel lists them (Phase 4b): in order, done ones included so you
+ * see progress, at most `max` shown; `more` is how many are left out.
+ */
+export function panelSteps<S extends StepLike>(steps: readonly S[], taskId: string, max: number = RULES.panel.stepsShown): { shown: S[]; done: number; total: number; more: number } {
+  const all = orderedSteps(steps, taskId);
+  const done = all.filter((s) => s.done).length;
+  if (all.length <= max) return { shown: all, done, total: all.length, more: 0 };
+  // Keep the first open step in view: start the window a step before it when the list is long.
+  const open = all.findIndex((s) => !s.done);
+  const firstOpen = open < 0 ? all.length - 1 : open;
+  const start = Math.min(Math.max(0, firstOpen - 1), all.length - max);
+  return { shown: all.slice(start, start + max), done, total: all.length, more: all.length - max };
+}
 
 export type PanelMode = keyof typeof PANEL_SIZE;
 

@@ -4,7 +4,10 @@ import { BoxPicker } from '../components/BoxPicker';
 import { Sheet } from '../components/Sheet';
 import { StepsEditor } from '../components/StepsEditor';
 import ui from '../components/ui.module.css';
-import { useSettings, useSteps, useTask, useTodayKey } from '../data/hooks';
+import { Link } from 'react-router-dom';
+import { useFocusSessions, useNow, useSettings, useSteps, useTask, useTodayKey } from '../data/hooks';
+import { formatDuration } from '../rules/panel';
+import { taskMinutes } from '../rules/time';
 import {
   addStep,
   BoxFullError,
@@ -37,6 +40,9 @@ export function TaskSheet({ taskId, onClose, focusSteps = false }: { taskId: str
   const [message, setMessage] = useState<string | null>(null);
   const stepsRef = useRef<HTMLDivElement>(null);
   const ready = !!task;
+  const now = useNow(30_000);
+  const sessions = useFocusSessions();
+  const focused = taskId ? taskMinutes(sessions, taskId, now) : 0;
 
   // Opened from the panel's "Break it up": jump to the steps and put the cursor in the next-step row.
   useEffect(() => {
@@ -70,8 +76,12 @@ export function TaskSheet({ taskId, onClose, focusSteps = false }: { taskId: str
       <p className={s.meta}>
         {v.boxes[task.quadrant - 1]} · {task.list === 'work' ? 'Work' : 'Personal'} · {dueLabel(task.due_date, today)}
         {task.estimate_min ? ` · ${estimateLabel(task.estimate_min)}` : ''}
-        {task.actual_min ? ` · ${task.actual_min} min focused` : ''}
       </p>
+      {focused > 0 && (
+        <p className={s.meta}>
+          <Link to="/time">{fill(v.time.total, { t: formatDuration(focused) })}</Link>
+        </p>
+      )}
 
       {task.status === 'open' && (
         <div className={s.sheetActions}>

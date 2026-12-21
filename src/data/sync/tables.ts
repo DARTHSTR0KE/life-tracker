@@ -15,6 +15,7 @@ export const SYNCED_TABLES = [
   'rewards',
   'redemptions',
   'achievements',
+  'partner_notes',
 ] as const;
 
 export type SyncedTable = (typeof SYNCED_TABLES)[number];
@@ -44,6 +45,7 @@ export const TIMESTAMP_COLUMNS: Record<SyncedTable, readonly string[]> = {
   rewards: BASE_TS,
   redemptions: [...BASE_TS, 'claimed_at'],
   achievements: [...BASE_TS, 'unlocked_at'],
+  partner_notes: BASE_TS,
 };
 
 /** numeric columns PostgREST may send as strings. */
