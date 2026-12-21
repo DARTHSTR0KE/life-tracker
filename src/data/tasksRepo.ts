@@ -3,6 +3,8 @@ import { dayKey } from '../rules/day';
 import { baseRefId, grantOnce, reconcileAwards } from '../rules/ledger';
 import { xpMultiplier } from '../rules/levels';
 import { orderedSteps, sortOrdersFor, type StepLike } from '../rules/steps';
+import { captureTarget, cleanCapture, type CaptureChoice, type CaptureResult } from '../rules/capture';
+import { stoppedMinutes } from '../rules/time';
 import { canAddToBox, deskClearAward, stepAward, taskAward, type TaskLike, type TaskList } from '../rules/tasks';
 import { checkAchievements } from './achievementsRepo';
 import { appendLedger, getInventory, getSettings, newRow, now, today, touched, updateSettings } from './base';
@@ -193,7 +195,10 @@ export async function toggleStep(stepId: string): Promise<Outcome> {
   });
 }
 
-/** Focus timer sessions; actual minutes feed the estimate-vs-actual stats later. */
+/**
+ * Focus timer sessions: every start, +10 min and stop is recorded, and they make up the time
+ * tracked per task (rules/time.ts). Starting a new one stops any that is still running.
+ */
 export async function startFocus(taskId: string | null, plannedMin: number): Promise<string> {
   const open = await db.focus_sessions.filter((f) => f.actual_min === null && !f.deleted_at).toArray();
   for (const f of open) await finishFocus(f.id, false);
@@ -206,7 +211,7 @@ export async function finishFocus(sessionId: string, completed: boolean): Promis
   await db.transaction('rw', [db.focus_sessions, db.tasks], async () => {
     const f = await db.focus_sessions.get(sessionId);
     if (!f || f.actual_min !== null) return;
-    const actual = Math.max(0, Math.round((now().getTime() - Date.parse(f.started_at)) / 60_000));
+    const actual = stoppedMinutes(f, now());
     await db.focus_sessions.update(sessionId, touched({ actual_min: actual, completed }));
     if (f.task_id) {
       const t = await db.tasks.get(f.task_id);
@@ -228,4 +233,24 @@ export async function addNote(text: string): Promise<void> {
 
 export async function deleteNote(id: string): Promise<void> {
   await db.brain_dump.update(id, touched({ deleted_at: now().toISOString() }));
+}
+
+/**
+ * Save a line typed into the brain dump (panel, phone) or Quick note as a task, after the box
+ * picker. `picked.quadrant` null = skipped: Park it. If the box you picked is full nothing is
+ * saved (`full`, pick another); if Park it is full on a skip, the line is kept as a brain-dump
+ * note instead, so nothing typed is lost.
+ */
+export async function captureTask(
+  text: string,
+  picked: { quadrant: Quadrant | null; list: TaskList | null },
+  defaults: CaptureChoice,
+): Promise<CaptureResult | null> {
+  const title = cleanCapture(text);
+  if (!title) return null;
+  const like = await asLike();
+  const target = captureTarget(picked, defaults, (list, q) => canAddToBox(like, list, q));
+  if (target.kind === 'task') await addTask({ title, list: target.list, quadrant: target.quadrant, estimate_min: null, due_date: null, steps: [] });
+  else if (target.kind === 'note') await addNote(title);
+  return target;
 }

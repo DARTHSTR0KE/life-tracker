@@ -1,5 +1,6 @@
 import { RULES } from '../rules/config';
 import type { NowPin } from '../rules/panel';
+import { DEFAULT_PARTNER_NAME } from '../rules/partner';
 import type { ThemeId } from '../theme/vocabulary';
 
 export type NudgeStyle = 'gentle' | 'normal' | 'persistent';
@@ -19,6 +20,8 @@ export interface Settings {
   yearBookGoal: number;
   /** The task you chose as NOW (panel and Today). Lives here so it syncs with the profile. */
   nowPin: NowPin | null;
+  /** Partner's name, used for notes, special days and notifications (blank → Coony). */
+  partnerName: string;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -35,6 +38,7 @@ export const DEFAULT_SETTINGS: Settings = {
   treatFactor: RULES.treatFactor,
   yearBookGoal: 12,
   nowPin: null,
+  partnerName: DEFAULT_PARTNER_NAME,
 };
 
 export function withDefaults(s: Partial<Settings> | undefined): Settings {

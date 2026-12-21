@@ -1,6 +1,6 @@
 /*
  * Desktop floating panel (Phone in hand): a phone-sized notification stack.
- * Two fixed sizes (PANEL_SIZE in rules/panel.ts): expanded 320×520, pill 320×56. In the Windows
+ * Two fixed sizes (PANEL_SIZE in rules/panel.ts): expanded 360×640, pill 360×56. In the Windows
  * app the window is exactly that size and the panel fills it; it never resizes to its content.
  * Vice Nights: rounded, sunset only on the NOW card and Done. First Light: square, 1 px rules, gold.
  */
@@ -44,8 +44,8 @@
 }
 
 .panel {
-  width: 320px;
-  height: 520px;
+  width: 360px;
+  height: 640px;
   box-sizing: border-box;
   overflow: hidden;
   display: flex;
@@ -685,9 +685,9 @@
   background: var(--accent);
 }
 
-/* The pill: ≈320×56. */
+/* The pill: ≈360×56. */
 .pill {
-  width: 320px;
+  width: 360px;
   height: 56px;
   box-sizing: border-box;
   display: flex;
@@ -773,4 +773,65 @@
   :global(html:not([data-reduce-motion='true'])) .workFill {
     transition: stroke-dasharray 0.4s ease, width 0.4s ease;
   }
+}
+
+/* Steps of NOW with tick boxes (Phase 4b). */
+.steps {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+}
+
+.stepRow {
+  width: 100%;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.stepBox {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid var(--text-muted);
+  border-radius: 6px;
+  color: var(--primary-ink, var(--bg));
+}
+
+.stepDone .stepBox {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.stepTitle {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stepDone .stepTitle {
+  color: var(--text-muted);
+  text-decoration: line-through;
+}
+
+/* Box picker after the brain dump (Phase 4b). */
+.picker {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }

@@ -4,24 +4,45 @@ import { Trash2 } from 'lucide-react';
 import { Sheet } from '../components/Sheet';
 import ui from '../components/ui.module.css';
 import { useNotes } from '../data/hooks';
-import { addNote, deleteNote } from '../data/tasksRepo';
+import { deleteNote } from '../data/tasksRepo';
+import { CapturePicker } from '../components/CapturePicker';
+import { cleanCapture } from '../rules/capture';
 import { useVocab } from '../theme/themeStore';
 import s from './tasks.module.css';
 
-/** Capture instantly, sort later: a note becomes a task (via New task) or is deleted. Never blocked by the cap. */
+/**
+ * Capture, then pick a box (Phase 4b): type a line, then the 2×2 box picker and Work/Personal
+ * save it as a task (skipping parks it). Older unsorted notes are listed below to sort.
+ */
 export function BrainDumpSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const v = useVocab();
   const notes = useNotes();
   const navigate = useNavigate();
   const [text, setText] = useState('');
+  const [picking, setPicking] = useState<string | null>(null);
+  const [flash, setFlash] = useState<string | null>(null);
   return (
     <Sheet open={open} title={v.brainDump} onClose={onClose}>
+      {picking ? (
+        <CapturePicker
+          key={picking}
+          text={picking}
+          onSaved={(msg) => {
+            setPicking(null);
+            setText('');
+            setFlash(msg);
+          }}
+        />
+      ) : (
       <form
         className={ui.stack}
-        onSubmit={async (e) => {
+        onSubmit={(e) => {
           e.preventDefault();
-          await addNote(text);
-          setText('');
+          const t = cleanCapture(text);
+          if (t) {
+            setFlash(null);
+            setPicking(t);
+          }
         }}
       >
         <textarea
@@ -33,9 +54,15 @@ export function BrainDumpSheet({ open, onClose }: { open: boolean; onClose: () =
           aria-label={v.brainDump}
         />
         <button type="submit" className={`${ui.btn} ${ui.primary}`} disabled={!text.trim()}>
-          Save note
+          Next · pick a box
         </button>
+        {flash && (
+          <p className={ui.faint} role="status">
+            {flash}
+          </p>
+        )}
       </form>
+      )}
       {notes.length > 0 && <span className={ui.label}>Sort · {notes.length} unsorted</span>}
       <ul className={s.notes}>
         {notes.map((n) => (

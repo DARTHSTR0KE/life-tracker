@@ -272,3 +272,7 @@
   border-radius: var(--radius-tile);
   color: var(--text-faint);
 }
+
+.nameInput {
+  width: 140px;
+}

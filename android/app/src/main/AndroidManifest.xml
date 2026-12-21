@@ -23,6 +23,11 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
+            <!-- Long-press the icon: "Quick note" (res/xml/shortcuts.xml). -->
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+
             <!-- Deep links: lifetracker://capture, lifetracker://tasks?task=… (widgets use these in Phase 5) -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
@@ -31,6 +36,32 @@
                 <data android:scheme="lifetracker" />
             </intent-filter>
 
+        </activity>
+
+        <!--
+          Quick note (Phase 4b): its own launcher entry, so Samsung's side-button "Open app" and
+          lock-screen shortcut can pick it, and the digital-assistant entry (ASSIST), so holding
+          the side button opens it once Life Tracker is the default digital assistant app.
+          A trampoline: opens MainActivity at lifetracker://quick-note and finishes.
+        -->
+        <activity
+            android:name=".QuickNoteActivity"
+            android:label="@string/quick_note"
+            android:icon="@mipmap/ic_quicknote"
+            android:roundIcon="@mipmap/ic_quicknote"
+            android:theme="@style/AppTheme.Invisible"
+            android:taskAffinity=""
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.ASSIST" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
         </activity>
 
         <provider

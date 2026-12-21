@@ -9,12 +9,14 @@ import { readPages } from '../../data/booksRepo';
 import { updateToday } from '../../data/habitsRepo';
 import { useActiveFocus, useAllSteps, useCurrentBook, useHabitDay, useNow, useSettings, useTasks, useTodayKey } from '../../data/hooks';
 import { db } from '../../data/db';
-import { addNote, completeTask, extendFocus, finishFocus, pinNow, startFocus, toggleStep } from '../../data/tasksRepo';
+import { completeTask, extendFocus, finishFocus, pinNow, startFocus, toggleStep } from '../../data/tasksRepo';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { RULES } from '../../rules/config';
 import { habitCompletion, type HabitId } from '../../rules/habits';
-import { breakStatus, continuousFocusMin, focusRunStart, formatDuration, PANEL_SIZE, panelPlan, panelTransition, switchChoices, workDay } from '../../rules/panel';
-import { hidePanelFor, onDesktopEvent, openInMain, openStepsEditor, setPanelWindowSize, type PanelMode } from '../../platform/desktop';
+import { breakStatus, continuousFocusMin, focusRunStart, formatDuration, PANEL_SIZE, panelPlan, panelSteps, panelTransition, switchChoices, workDay } from '../../rules/panel';
+import { hidePanelFor, onDesktopEvent, openInMain, openStepsEditor, setPanelWindowSize, startPanelDrag, type PanelMode } from '../../platform/desktop';
+import { CapturePicker } from '../../components/CapturePicker';
+import { cleanCapture } from '../../rules/capture';
 import { pauseNudges } from '../../platform/nudgeLog';
 import { useThemeStore, useVocab } from '../../theme/themeStore';
 import { fill } from '../../theme/vocabulary';
@@ -70,7 +72,8 @@ export function PanelScreen() {
   const [mode, setMode] = useState<PanelMode>(readMode);
   const [note, setNote] = useState('');
   const [switching, setSwitching] = useState(false);
-  const [captured, setCaptured] = useState(false);
+  const [captured, setCaptured] = useState<string | null>(null);
+  const [picking, setPicking] = useState<string | null>(null);
   const [breakDismissedAt, setBreakDismissedAt] = useState<number | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -186,13 +189,20 @@ export function PanelScreen() {
     if (!focusOnNow) await startFocus(nowTask?.id ?? null, settings.focusMin);
   };
 
-  const saveNote = async () => {
-    if (!note.trim()) return;
-    await addNote(note);
-    setNote('');
-    setCaptured(true);
-    setTimeout(() => setCaptured(false), CAPTURE_FLASH_MS);
+  /** Brain dump: Enter opens the box picker (Phase 4b); the line is saved as a task from there. */
+  const saveNote = () => {
+    const t = cleanCapture(note);
+    if (!t) return;
+    setSwitching(false);
+    setPicking(t);
   };
+  const onCaptured = (message: string) => {
+    setPicking(null);
+    setNote('');
+    setCaptured(message);
+    setTimeout(() => setCaptured(null), CAPTURE_FLASH_MS);
+  };
+  const nowSteps = nowTask ? panelSteps(steps, nowTask.id) : null;
 
   const boxName = nowTask ? v.boxes[nowTask.quadrant - 1] : v.habits;
   const sub =
@@ -224,11 +234,11 @@ export function PanelScreen() {
   if (mode === 'pill') {
     return (
       <div className={s.stage}>
-        <div className={s.pill} data-tauri-drag-region onDoubleClick={() => changeMode('expanded')}>
-          <span className={s.pillAvatar} aria-hidden data-tauri-drag-region>
+        <div className={s.pill} onPointerDown={startPanelDrag} onDoubleClick={() => changeMode('expanded')}>
+          <span className={s.pillAvatar} aria-hidden>
             <PixelCharacter character={character} scale={2} />
           </span>
-          <span className={s.pillTitle} data-tauri-drag-region title={nowTitle}>
+          <span className={s.pillTitle} title={nowTitle}>
             {nowTitle || v.panel.clear}
           </span>
           <span className={s.pillTime} role="timer" aria-label={left !== null ? `${mmss(left)} left` : 'No timer running'}>
@@ -250,8 +260,8 @@ export function PanelScreen() {
   return (
     <div className={s.stage}>
       <main className={s.panel} aria-label="Floating panel">
-        <header className={s.head} data-tauri-drag-region onDoubleClick={() => changeMode('pill')}>
-          <span className={s.headLabel} data-tauri-drag-region>
+        <header className={s.head} onPointerDown={startPanelDrag} onDoubleClick={() => changeMode('pill')}>
+          <span className={s.headLabel}>
             {v.panel.header}
           </span>
           <button type="button" className={s.iconBtn} onClick={() => changeMode('pill')} aria-label="Shrink to a pill">
@@ -289,7 +299,14 @@ export function PanelScreen() {
             </div>
           </section>
 
-          {switching ? (
+          {picking ? (
+            <section className={s.picker} aria-label={v.capture.pickTitle}>
+              <CapturePicker key={picking} text={picking} compact onSaved={onCaptured} />
+              <button type="button" className={s.linkBtn} onClick={() => setPicking(null)}>
+                {v.panel.back}
+              </button>
+            </section>
+          ) : switching ? (
             <section className={s.switcher} aria-label={v.panel.switchTitle}>
               <div className={s.switchHead}>
                 <h2 className={s.sectionLabel}>{v.panel.switchTitle}</h2>
@@ -393,6 +410,38 @@ export function PanelScreen() {
               </div>
             )}
 
+            {nowTask && nowSteps && nowSteps.total > 0 && (
+              <section className={s.steps} aria-label={`${v.stepsLabel}: ${nowTask.title}`}>
+                <h2 className={s.sectionLabel}>
+                  {v.stepsLabel} · {nowSteps.done}/{nowSteps.total}
+                </h2>
+                <ul className={s.list}>
+                  {nowSteps.shown.map((st) => (
+                    <li key={st.id}>
+                      <button
+                        type="button"
+                        role="checkbox"
+                        aria-checked={st.done}
+                        className={`${s.stepRow} ${st.done ? s.stepDone : ''}`}
+                        onClick={async () => report(await toggleStep(st.id))}
+                      >
+                        <span className={s.stepBox} aria-hidden>
+                          {st.done && <Check size={14} strokeWidth={3} />}
+                        </span>
+                        <span className={s.stepTitle}>{st.title}</span>
+                        {st.est_min ? <span className={s.rowValue}>{st.est_min} min</span> : null}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+                {nowSteps.more > 0 && (
+                  <button type="button" className={s.linkBtn} onClick={() => void openStepsEditor(nowTask.id)}>
+                    +{nowSteps.more} more
+                  </button>
+                )}
+              </section>
+            )}
+
             {plan.upNext.length > 0 && (
               <section className={s.upNext} aria-label={v.panel.upNext}>
                 <h2 className={s.sectionLabel}>{fill(v.panel.upNextMore, { n: plan.upNext.length })}</h2>
@@ -427,7 +476,7 @@ export function PanelScreen() {
             className={s.captureInput}
             value={note}
             onChange={(e) => setNote(e.target.value)}
-            placeholder={captured ? v.panel.captured : v.panel.capture}
+            placeholder={captured ?? v.panel.capture}
             aria-label={v.brainDump}
             enterKeyHint="done"
           />

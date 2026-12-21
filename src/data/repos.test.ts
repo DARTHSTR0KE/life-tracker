@@ -3,7 +3,8 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { db, ME } from './db';
 import { ensureSeeded, getInventory, getSettings, pointsBalance, setClock } from './base';
 import { applyHealthSteps, settleDays, updateToday } from './habitsRepo';
-import { addTask, BoxFullError, completeTask, deleteTask, parkTask, pinNow, toggleStep, addStep, updateStep, reorderSteps, deleteStep } from './tasksRepo';
+import { addTask, BoxFullError, captureTask, completeTask, deleteTask, extendFocus, finishFocus, parkTask, pinNow, startFocus, toggleStep, addStep, updateStep, reorderSteps, deleteStep } from './tasksRepo';
+import { addPartnerNote, deletePartnerNote, updatePartnerNote } from './partnerRepo';
 import { addBook, currentBook, finishBook, readPages, restorePages, setPage, startReading } from './booksRepo';
 import { firstOpenStep } from '../rules/steps';
 import { buyPowerUp, claimReward, NotEnoughPointsError } from './shopRepo';
@@ -297,5 +298,68 @@ describe('pinned NOW', () => {
     await pinNow(d.id);
     await deleteTask(d.id);
     expect((await getSettings()).nowPin).toBeNull();
+  });
+});
+
+describe('capture with the box picker (Phase 4b)', () => {
+  const defaults = { quadrant: 4 as const, list: 'work' as const };
+
+  it('saves a task in the box and list you picked', async () => {
+    expect(await captureTask('  Book the venue  ', { quadrant: 1, list: 'personal' }, defaults)).toEqual({ kind: 'task', quadrant: 1, list: 'personal' });
+    const t = (await db.tasks.toArray())[0];
+    expect(t).toMatchObject({ title: 'Book the venue', quadrant: 1, list: 'personal', status: 'open' });
+  });
+
+  it('skipped: Park it in the default list', async () => {
+    await captureTask('Read about sourdough', { quadrant: null, list: null }, defaults);
+    expect((await db.tasks.toArray())[0]).toMatchObject({ quadrant: 4, list: 'work' });
+  });
+
+  it('a full box you picked: nothing saved; a full Park it on skip: kept as a brain-dump note', async () => {
+    for (let i = 0; i < 5; i++) await addTask({ title: `p${i}`, list: 'work', quadrant: 4, estimate_min: null, due_date: null, steps: [] });
+    expect(await captureTask('one more', { quadrant: 4, list: 'work' }, defaults)).toMatchObject({ kind: 'full' });
+    expect(await db.tasks.count()).toBe(5);
+    expect(await captureTask('one more', { quadrant: null, list: null }, defaults)).toEqual({ kind: 'note' });
+    expect((await db.brain_dump.toArray()).map((n) => n.text)).toEqual(['one more']);
+  });
+
+  it('blank text saves nothing', async () => {
+    expect(await captureTask('   ', { quadrant: 1, list: 'work' }, defaults)).toBeNull();
+    expect(await db.tasks.count()).toBe(0);
+  });
+});
+
+describe('time tracking (Phase 4b)', () => {
+  it('records start, +10 min and stop; the task keeps its total', async () => {
+    const t = await addTask({ title: 'Report', list: 'work', quadrant: 1, estimate_min: null, due_date: null, steps: [] });
+    const id = await startFocus(t.id, 25);
+    at('2026-12-17T04:55:00Z');
+    await extendFocus(id, 10);
+    at('2026-12-17T05:05:00Z');
+    await finishFocus(id, true);
+    expect(await db.focus_sessions.get(id)).toMatchObject({ planned_min: 35, actual_min: 35, completed: true });
+    expect((await db.tasks.get(t.id))?.actual_min).toBe(35);
+  });
+
+  it('a forgotten timer counts at most 30 min past its planned end', async () => {
+    const id = await startFocus(null, 25);
+    at('2026-12-17T12:00:00Z');
+    await finishFocus(id, false);
+    expect((await db.focus_sessions.get(id))?.actual_min).toBe(55);
+  });
+});
+
+describe('partner notes (Phase 4b)', () => {
+  it('add, edit, move, delete; blank text deletes', async () => {
+    const n = await addPartnerNote('likes', '  Filter coffee ');
+    expect(n).toMatchObject({ category: 'likes', text: 'Filter coffee', deleted_at: null });
+    await updatePartnerNote(n!.id, { text: 'Strong filter coffee', category: 'loves' });
+    expect(await db.partner_notes.get(n!.id)).toMatchObject({ text: 'Strong filter coffee', category: 'loves', _dirty: 1 });
+    await updatePartnerNote(n!.id, { text: '  ' });
+    expect((await db.partner_notes.get(n!.id))?.deleted_at).toBeTruthy();
+    expect(await addPartnerNote('gifts', ' ')).toBeNull();
+    const m = await addPartnerNote('gifts', 'Kindle');
+    await deletePartnerNote(m!.id);
+    expect((await db.partner_notes.get(m!.id))?.deleted_at).toBeTruthy();
   });
 });
