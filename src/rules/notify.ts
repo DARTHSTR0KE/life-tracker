@@ -143,8 +143,10 @@ export interface DayPlanInput {
   style: NudgeStyleId;
   workHours: { start: string; end: string };
   quiet: { start: string; end: string };
-  /** "Pause nudges" until this moment (ms), if any. */
+  /** "Pause nudges" (or a started movie night) until this moment (ms), if any. */
   pausedUntil?: number | null;
+  /** A date day: no nudges and no bedtime nudge all day (Phase 7). */
+  quietDay?: boolean;
   /** Habits done today (0–4). */
   habitsDone: number;
   /** Title of the top open work task, if any (work-hour nudges are about it). */
@@ -184,7 +186,7 @@ export function planDay(i: DayPlanInput): PlannedNotification[] {
   }
 
   for (const s of nudgeSlots({ day: i.day, style: i.style, workHours: i.workHours, quiet: i.quiet, rolloverMin: i.rolloverMin })) {
-    if (s.at <= i.now) continue;
+    if (s.at <= i.now || i.quietDay) continue;
     if (i.pausedUntil && s.at < i.pausedUntil) continue;
     const subject = s.window === 'work' ? i.topWorkTask : i.nextHabit;
     if (!subject) continue;
@@ -195,7 +197,8 @@ export function planDay(i: DayPlanInput): PlannedNotification[] {
   const bedtimeAt = istAt(i.day, RULES.notifications.bedtime);
   const dayEnd = dayStart(addDays(i.day, 1), i.rolloverMin).getTime();
   const needsBedtime = i.habitsDone < RULES.streak.doneThreshold || i.gameRunning;
-  if (needsBedtime && bedtimeAt > i.now && bedtimeAt < dayEnd) {
+  const bedtimePaused = i.quietDay || (i.pausedUntil != null && bedtimeAt < i.pausedUntil);
+  if (needsBedtime && !bedtimePaused && bedtimeAt > i.now && bedtimeAt < dayEnd) {
     out.push(make(`bedtime:${i.day}`, 'bedtime', bedtimeAt, i.text.appName, i.text.bedtime, '/'));
   }
   return out.sort((a, b) => a.at - b.at);
@@ -298,6 +301,8 @@ export interface ReminderText {
   partnerName: string;
   /** "Tomorrow", "In 7 days", "Today" lines. */
   when: (daysBefore: number) => string;
+  /** The title for one occurrence (anniversaries count years); default fills {partner}. */
+  title?: (d: SpecialDayLike, date: string) => string;
 }
 
 /**
@@ -311,6 +316,8 @@ export function planReminders(input: {
   quiet: { start: string; end: string };
   text: ReminderText;
   aheadDays?: number;
+  /** A started movie night pauses reminders until then (ms); the birthday-eve one still rings. */
+  pausedUntil?: number | null;
 }): PlannedNotification[] {
   const ahead = input.aheadDays ?? RULES.notifications.planAheadDays;
   const today = istDate(input.now);
@@ -321,16 +328,19 @@ export function planReminders(input: {
   const out: PlannedNotification[] = [];
   for (const d of input.days) {
     if (d.deleted_at) continue;
-    const title = d.title.replace(/\{partner\}/g, input.text.partnerName);
     for (const date of occurrences(d, today, until)) {
+      const title = input.text.title ? input.text.title(d, date) : d.title.replace(/\{partner\}/g, input.text.partnerName);
       for (const r of d.reminders ?? DEFAULT_REMINDERS[d.kind]) {
         if (r.onlyIfPlanNotFinal && d.plan_final) continue;
         const at = istAt(addDays(date, -r.daysBefore), r.time);
         if (at <= input.now || at > horizon) continue;
         const birthdayEve = d.kind === 'birthday' && r.daysBefore === 1 && r.time === RULES.notifications.birthdayEveTime;
         if (!allowedInQuietHours(at, input.quiet, { kind: 'reminder', birthdayEve })) continue;
+        if (input.pausedUntil && at < input.pausedUntil && !birthdayEve) continue;
         const body = [input.text.when(r.daysBefore), r.note].filter(Boolean).join(' ');
-        out.push(make(`reminder:${d.id}:${date}:${r.daysBefore}:${r.time}`, 'reminder', at, title, body, '/'));
+        // A date day's day-before reminders open its plan screen.
+        const route = d.kind === 'date_day' && r.daysBefore >= 1 ? `/special/${d.id}/plan` : d.kind === 'date_day' || d.kind === 'movie_night' ? '/' : '/special';
+        out.push(make(`reminder:${d.id}:${date}:${r.daysBefore}:${r.time}`, 'reminder', at, title, body, route));
       }
     }
   }

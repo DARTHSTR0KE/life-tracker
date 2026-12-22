@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { dayKey, istClock } from '../rules/day';
+import { seedSpecialDays } from '../data/specialDaysRepo';
 import { ensureSeeded, getSettings, now, updateSettings } from '../data/base';
 import { settleDays } from '../data/habitsRepo';
 import { useThemeStore } from '../theme/themeStore';
@@ -33,6 +34,7 @@ export function useBoot(): void {
     let cancelled = false;
     const run = async (firstOpenCheck: boolean) => {
       await ensureSeeded();
+      await seedSpecialDays();
       const out = await settleDays();
       if (cancelled) return;
       report({ ...out, moment: null });

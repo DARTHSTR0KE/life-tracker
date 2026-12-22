@@ -8,6 +8,7 @@ import { buyPowerUp, claimReward } from '../shopRepo';
 import { addNote, finishFocus, startFocus, completeTask } from '../tasksRepo';
 import { finishBook } from '../booksRepo';
 import { addPartnerNote } from '../partnerRepo';
+import { addSpecialDay, seedSpecialDays, startMovieNight } from '../specialDaysRepo';
 import { ids } from './ids';
 import { toRemote } from './engine';
 import { SYNCED_TABLES } from './tables';
@@ -26,6 +27,7 @@ const REMOTE_COLUMNS: Record<string, string> = {
   habit_days: 'created_at,day,deleted_at,field_at,id,pages_read,plank_done,pushups_done,server_at,status,steps,steps_source,steps_synced_at,updated_at,user_id',
   inventory: 'created_at,deleted_at,double_xp_until,freeze_slots,freezes_held,id,server_at,updated_at,user_id',
   partner_notes: 'category,created_at,deleted_at,id,server_at,text,updated_at,user_id',
+  special_days: 'all_day,created_at,date,day,deleted_at,film,group,id,kind,month,plan,plan_final,reminders,repeat_yearly,server_at,since_year,started_at,time,title,updated_at,user_id,with_name',
   ledger: 'created_at,day,deleted_at,id,kind,note,pts_delta,ref_id,ref_type,server_at,ts,updated_at,user_id,xp_delta',
   profiles: 'created_at,deleted_at,id,server_at,settings,updated_at,user_id',
   reading_logs: 'book_id,created_at,day,deleted_at,id,pages,server_at,updated_at,user_id',
@@ -48,6 +50,9 @@ describe('rows sent to Supabase match its tables', () => {
     await claimReward(ids.reward('Good food order'));
     await addNote('Call the plumber');
     await addPartnerNote('gifts', 'Polaroid camera');
+    await seedSpecialDays();
+    await addSpecialDay({ kind: 'date_day', title: 'Date day', date: '2026-12-27' });
+    await startMovieNight((await addSpecialDay({ kind: 'movie_night', title: 'Movie', date: '2026-12-29', film: 'Film' })).id);
     const task = (await db.tasks.toArray())[0];
     await finishFocus(await startFocus(task.id, 25), true);
     await completeTask(task.id);

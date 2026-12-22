@@ -3,6 +3,8 @@ import { breakLines, linesFor, pickLine } from '../../content/messages';
 import type { Settings } from '../../data/settings';
 import { isQuietHours, nudgeAllowed, type PanelNow, type WorkDay } from '../../rules/panel';
 import { isDesktop, notify } from '../../platform/desktop';
+import { useSpecialDays } from '../../data/hooks';
+import { flagsFor, movieNightPause } from '../../rules/specialDays';
 import { pausedUntil, recordNudge, sentOn } from '../../platform/nudgeLog';
 import { useThemeStore, useVocab } from '../../theme/themeStore';
 
@@ -34,6 +36,10 @@ export function usePanelNudges(i: Input): void {
   // No nudge in the first minutes after the panel opens: it is on screen already.
   const openedAt = useRef(Date.now());
   const minute = Math.floor(i.now.getTime() / 60_000);
+  // Date days: no nudges all day. Movie nights: none for 3 hours after "Start movie night".
+  const specialDays = useSpecialDays();
+  const quietDay = flagsFor(specialDays, i.day).dateDay;
+  const moviePause = movieNightPause(specialDays, i.now.getTime());
 
   useEffect(() => {
     if (!isDesktop()) return;
@@ -49,6 +55,7 @@ export function usePanelNudges(i: Input): void {
       return;
     }
 
+    if (quietDay) return;
     if (!i.item || t.getTime() - openedAt.current < OPEN_GRACE_MIN * 60_000) return;
     const fits = i.item.kind === 'task' ? i.work.phase === 'during' : i.work.phase === 'after';
     if (!fits) return;
@@ -57,7 +64,7 @@ export function usePanelNudges(i: Input): void {
       style: i.settings.nudgeStyle,
       sentToday: sentOn(i.day),
       quiet: i.settings.quietHours,
-      pausedUntil: pausedUntil(),
+      pausedUntil: Math.max(pausedUntil() ?? 0, moviePause ?? 0) || null,
     });
     if (!ok) return;
     const p = pickLine(linesFor(theme, 'nudge'), [], { task: i.stepTitle ?? i.title, streak: '' });

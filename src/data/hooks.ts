@@ -5,7 +5,7 @@ import { habitsDoneCount } from '../rules/habits';
 import { levelProgress } from '../rules/levels';
 import { bestStreak, currentStreak, repairableDay } from '../rules/streak';
 import { now } from './base';
-import { db, ME, type HabitDay, type Inventory } from './db';
+import { db, ME, type HabitDay, type Inventory, type SpecialDay } from './db';
 import { DEFAULT_SETTINGS, withDefaults, type Settings } from './settings';
 
 /** Re-renders every `ms` so time-based labels stay fresh. */
@@ -143,6 +143,15 @@ export function useFocusSessions() {
 export function useAllTaskTitles(): Map<string, string> {
   const rows = useLiveQuery(() => db.tasks.toArray(), [], []);
   return new Map(rows.map((t) => [t.id, t.title]));
+}
+
+/** Every special day that isn't deleted (Phase 7). */
+export function useSpecialDays() {
+  return useLiveQuery(() => db.special_days.filter((d) => !d.deleted_at).toArray(), [], [] as SpecialDay[]);
+}
+
+export function useSpecialDay(id: string | undefined) {
+  return useLiveQuery(() => (id ? db.special_days.get(id) : undefined), [id]);
 }
 
 export function usePartnerNotes() {

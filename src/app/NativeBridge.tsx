@@ -5,11 +5,12 @@ import { linesFor } from '../content/messages';
 import { getSettings, now, today } from '../data/base';
 import { db } from '../data/db';
 import { applyHealthSteps } from '../data/habitsRepo';
-import { useAllSteps, useHabitDay, useNow, useSettings, useStreakInfo, useTasks, useTodayKey } from '../data/hooks';
+import { useAllSteps, useHabitDay, useNow, useSettings, useSpecialDays, useStreakInfo, useTasks, useTodayKey } from '../data/hooks';
 import { RULES } from '../rules/config';
 import { readingDue, stepsRange } from '../rules/health';
 import { habitCompletion } from '../rules/habits';
-import { planDay, planReminders, type SpecialDayLike } from '../rules/notify';
+import { planDay, planReminders } from '../rules/notify';
+import { flagsFor, movieNightPause, titleOn } from '../rules/specialDays';
 import { partnerName } from '../rules/partner';
 import { PANEL_HABIT_ORDER, pinnedTask, tasksInNextOrder } from '../rules/panel';
 import { firstOpenStep } from '../rules/steps';
@@ -36,10 +37,12 @@ export function NativeBridge() {
   return <AndroidBridge />;
 }
 
+/** The later of two pauses (ms), or null. */
+const maxPause = (a: number | null, b: number | null) => (a == null ? b : b == null ? a : Math.max(a, b));
+
 const FIRST_RUN_KEY = 'lt-android-permissions-asked';
 
 /** Special days (Phase 7) plug in here; until then there are none to remind about. */
-const SPECIAL_DAYS: SpecialDayLike[] = [];
 
 function AndroidBridge() {
   const navigate = useNavigate();
@@ -159,9 +162,11 @@ function useNotificationSchedule() {
   const v = useVocab();
   // Rebuild at least every 15 minutes (so past nudges drop off and "paused" ends).
   const tick = useNow(15 * 60_000);
+  const specialDays = useSpecialDays();
 
   const plan = useMemo(() => {
     const t = now().getTime();
+    const partner = partnerName(settings.partnerName);
     const habits = row ?? { steps: 0, pushups_done: false, plank_done: false, pages_read: 0 };
     const done = habitCompletion(habits, settings.targets);
     const nextHabitId = PANEL_HABIT_ORDER.find((h) => !done[h]);
@@ -180,7 +185,8 @@ function useNotificationSchedule() {
       style: settings.nudgeStyle,
       workHours: settings.workHours,
       quiet: settings.quietHours,
-      pausedUntil: pausedUntil(),
+      pausedUntil: maxPause(pausedUntil(), movieNightPause(specialDays, t)),
+      quietDay: flagsFor(specialDays, day).dateDay,
       habitsDone: Object.values(done).filter(Boolean).length,
       topWorkTask: topWorkTitle,
       nextHabit: nextHabitId ? v.habitShort[nextHabitId] : null,
@@ -194,13 +200,18 @@ function useNotificationSchedule() {
     });
     const reminders = planReminders({
       now: t,
-      days: SPECIAL_DAYS,
+      days: specialDays,
       quiet: settings.quietHours,
-      text: { partnerName: partnerName(settings.partnerName), when: (d) => (d === 0 ? 'Today.' : d === 1 ? 'Tomorrow.' : `In ${d} days.`) },
+      pausedUntil: movieNightPause(specialDays, t),
+      text: {
+        partnerName: partner,
+        when: (d) => (d === 0 ? 'Today.' : d === 1 ? 'Tomorrow.' : `In ${d} days.`),
+        title: (d, date) => titleOn(d, date, partner),
+      },
     });
     return [...daily, ...reminders].sort((a, b) => a.at - b.at);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [settings, day, row, tasks, steps, streak, gameRunning, theme, v, tick]);
+  }, [settings, day, row, tasks, steps, streak, gameRunning, theme, v, tick, specialDays]);
 
   // Debounced: a burst of edits rebuilds the schedule once.
   useEffect(() => {

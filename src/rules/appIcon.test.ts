@@ -107,6 +107,8 @@ describe('occasions', () => {
     expect(iconFor(at({ day: '2026-12-25', settings: { festivals: ['xmas'] } }))).toBe('xmas-skyline');
     expect(iconFor(at({ day: '2026-11-08', settings: { festivals: ['diwali'] } }))).toBe('diwali-skyline');
     expect(iconFor(at({ day: '2027-03-22', settings: { festivals: ['holi'] } }))).toBe('holi-skyline');
+    expect(iconFor(at({ day: '2027-03-23', settings: { festivals: ['holi'] } }))).toBe('holi-skyline');
+    expect(festivalOn('2027-03-21')).toBeNull();
   });
 
   it('festival dates: Christmas 24–25 Dec, New Year 31 Dec–1 Jan, Diwali and Holi from the table', () => {

@@ -86,6 +86,16 @@ describe('planDay', () => {
     ...over,
   });
 
+  it('a date day has no nudges and no bedtime nudge, but keeps the morning line', () => {
+    const plan = planDay(input({ quietDay: true }));
+    expect(plan.map((p) => p.kind)).toEqual(['morning']);
+  });
+
+  it('a movie night pause skips the bedtime nudge inside it', () => {
+    const plan = planDay(input({ now: istAt('2026-12-19', '21:00'), pausedUntil: istAt('2026-12-20', '00:00') }));
+    expect(plan.some((p) => p.kind === 'bedtime')).toBe(false);
+  });
+
   it('schedules tomorrow morning at 08:30 once today’s has passed', () => {
     const plan = planDay(input());
     const morning = plan.filter((p) => p.kind === 'morning');
@@ -187,5 +197,24 @@ describe('special-day reminders', () => {
 
   it('skips deleted days', () => {
     expect(planReminders({ now: istAt('2027-01-01', '12:00'), days: [{ ...bday, deleted_at: 'x' }], quiet, text })).toEqual([]);
+  });
+
+  it('a started movie night pauses reminders, except the birthday-eve one', () => {
+    const movie: SpecialDayLike = { id: 'm', kind: 'movie_night', date: '2027-01-10', title: 'Movie night' };
+    const all = planReminders({ now: istAt('2027-01-09', '12:00'), days: [bday, movie], quiet, text, pausedUntil: istAt('2027-01-10', '18:00') });
+    // 23:30 birthday eve still rings; the 09:00 birthday and 17:00 movie reminders are paused.
+    expect(all.map((p) => hm(p.at))).toEqual(['23:30']);
+  });
+
+  it('a date day’s day-before reminder opens its plan', () => {
+    const date: SpecialDayLike = { id: 'd', kind: 'date_day', date: '2026-12-27', title: 'Date day' };
+    const plan = planReminders({ now: istAt('2026-12-19', '12:00'), days: [date], quiet, text });
+    expect(plan[0].route).toBe('/special/d/plan');
+    expect(plan[2].route).toBe('/');
+  });
+
+  it('uses the per-occurrence title when given', () => {
+    const plan = planReminders({ now: istAt('2027-01-01', '12:00'), days: [bday], quiet, text: { ...text, title: (_d, date) => `T ${date}` } });
+    expect(plan[0].title).toBe('T 2027-01-10');
   });
 });

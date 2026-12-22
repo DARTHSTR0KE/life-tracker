@@ -4,6 +4,7 @@ import type { DayStatus } from '../rules/streak';
 import type { TaskList, TaskStatus } from '../rules/tasks';
 import type { LedgerEntry } from '../rules/types';
 import type { PartnerGroup } from '../rules/partner';
+import type { ReminderSpec, SpecialKind } from '../rules/notify';
 import type { Settings } from './settings';
 import { ledgerKey } from '../rules/ledger';
 import { RULES } from '../rules/config';
@@ -69,6 +70,42 @@ export interface BrainDumpNote extends Row {
 export interface PartnerNote extends Row {
   category: PartnerGroup;
   text: string;
+}
+
+/** One stop of a date day's plan ("11:00 Brunch at the café"). */
+export interface PlanStop {
+  id: string;
+  /** "HH:MM", or null when not timed yet. */
+  time: string | null;
+  title: string;
+  place: string;
+  /** For a film: tickets booked (null when it doesn't apply). */
+  tickets?: boolean | null;
+}
+
+/** A special day (Phase 7, docs/FEATURE-SPECIAL-DAYS.md). Changes no points or streaks. */
+export interface SpecialDay extends Row {
+  kind: SpecialKind;
+  group: 'partner' | 'family' | 'friend' | 'anniversary' | null;
+  /** One-off date, or null for yearly days (month + day). */
+  date: string | null;
+  month: number | null;
+  day: number | null;
+  since_year: number | null;
+  repeat_yearly: boolean;
+  all_day: boolean;
+  /** "HH:MM" (movie nights). */
+  time: string | null;
+  /** "{partner}" is replaced by the partner's name. */
+  title: string;
+  /** Who with; null means the partner. */
+  with_name: string | null;
+  film: string | null;
+  /** null = the kind's default reminders. */
+  reminders: ReminderSpec[] | null;
+  plan: PlanStop[];
+  plan_final: boolean;
+  started_at: string | null;
 }
 
 export interface FocusSession extends Row {
@@ -166,6 +203,7 @@ export class LifeDb extends Dexie {
   redemptions!: EntityTable<Redemption, 'id'>;
   achievements!: EntityTable<Achievement, 'id'>;
   partner_notes!: EntityTable<PartnerNote, 'id'>;
+  special_days!: EntityTable<SpecialDay, 'id'>;
   meta!: EntityTable<Meta, 'key'>;
 
   constructor(name = 'life-tracker') {
@@ -258,6 +296,8 @@ export class LifeDb extends Dexie {
       });
     // v4 (Phase 4b): notes about your partner.
     this.version(4).stores({ partner_notes: 'id, category, _dirty' });
+    // v5 (Phase 7): special days.
+    this.version(5).stores({ special_days: 'id, kind, date, _dirty' });
     installTracking(this);
   }
 }

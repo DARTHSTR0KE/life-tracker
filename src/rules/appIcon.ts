@@ -71,7 +71,7 @@ export function withIconDefaults(s: Partial<AppIconSettings> | undefined): AppIc
 export const FESTIVAL_DATES: Record<'diwali' | 'holi', string[]> = {
   diwali: ['2026-11-08', '2027-10-29', '2028-10-17', '2029-11-05', '2030-10-26'],
   // Sources differ by a day, so both Holika Dahan and Rangwali Holi show the icon.
-  holi: ['2026-03-03', '2026-03-04', '2027-03-21', '2027-03-22', '2028-03-10', '2028-03-11', '2029-02-28', '2029-03-01', '2030-03-19', '2030-03-20'],
+  holi: ['2026-03-03', '2026-03-04', '2027-03-22', '2027-03-23', '2028-03-10', '2028-03-11', '2029-02-28', '2029-03-01', '2030-03-19', '2030-03-20'],
 };
 
 /**
