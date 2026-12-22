@@ -64,20 +64,23 @@ freeze on date days), add it to `docs/RULES.md` first.
 ## Data
 
 Table `special_days` (Dexie + Supabase, same sync rules as other tables): `id, user_id, kind,
-group, date or month/day, since_year, repeat_yearly, all_day, time, title, with_name, look,
-custom_image_ref (device only, never synced), reminders (json), plan (json list of stops),
-plan_final, created_at, updated_at, deleted_at`. Seed from `seed/special-days.json` on first
-run if the table is empty. Add the table to `docs/DATA-MODEL.md` when built.
+group, date or month/day, since_year, repeat_yearly, all_day, time, title, with_name, film,
+reminders (json), plan (json list of stops), plan_final, started_at, created_at, updated_at,
+deleted_at`. Seed from `seed/special-days.json` on first run if the table is empty. See
+`docs/DATA-MODEL.md`. (The planned `look` and `custom_image_ref` columns were dropped: the v2
+characters fix the partner per theme, Mia, Noor, Zara and Rose.)
 
 ## Built so far
 
 - Phase 4: reminder plumbing in `src/rules/notify.ts`: `planReminders` (yearly and one-off days, `DEFAULT_REMINDERS` per kind, "only if the plan isn't final", the 23:30 birthday-eve quiet-hours exception), `remindersFromSeed` (reads `seed/special-days.json`'s reminder format) and `occurrences`. `src/app/NativeBridge.tsx` already passes a special-days list (empty until Phase 7 adds the table) into the phone's notification schedule.
 
+- Phase 7 (Dec 2026): the table, sync and seed import (`src/data/specialDaysRepo.ts`); Settings → Special days (list by month from today, partner's name, add/edit/delete with Undo, a quick "+" on Today); the plan screen (`/special/:id/plan`: timed stops, tickets booked, add/remove stops, Plan's final, clear the day with Undo); Today's date-day home and movie-night card; the couple on Today, the desktop panel and three widgets (Date day 4×2, Movie night 2×2 with a live countdown, Days together 2×1); random cute moments; occasion app icons. Rules in `docs/RULES.md` "Special days". Special days give no points.
+
 ## Done when
 
-- [ ] Rohit's 20 days from the seed show in the list, in date order from today, yearly ones repeating.
-- [ ] Date day: day-before reminders fire at 18:00 (and 21:00 if not final); "Clear the day" moves that day's jobs.
-- [ ] The plan screen saves stops and "Plan's final" stops the 21:00 nudge.
-- [ ] Movie nights can be added with their own reminders.
-- [ ] On the day, the couple shows on Today, widgets and the panel; taps cycle the four scenes.
-- [ ] Reduce motion: still frames, no hearts, flashes or chases.
+- [x] Rohit's 20 days from the seed show in the list, in date order from today, yearly ones repeating.
+- [x] Date day: day-before reminders fire at 18:00 (and 21:00 if not final); "Clear the day" moves that day's jobs.
+- [x] The plan screen saves stops and "Plan's final" stops the 21:00 nudge.
+- [x] Movie nights can be added with their own reminders.
+- [x] On the day, the couple shows on Today, widgets and the panel; taps cycle the four scenes.
+- [x] Reduce motion: still frames, no hearts, flashes or chases.

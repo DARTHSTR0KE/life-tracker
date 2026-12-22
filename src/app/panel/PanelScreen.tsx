@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { Check, ChevronUp, Minus, Plus, X } from 'lucide-react';
 import { Character } from '../../components/Character';
+import { PanelCouple } from '../SpecialHome';
 import { breakLines, linesFor, pickLine } from '../../content/messages';
 import { CAST } from '../../characters/cast';
 import { ensureSeeded } from '../../data/base';
@@ -273,6 +274,7 @@ export function PanelScreen() {
         </header>
 
         <div className={s.scroll}>
+          <PanelCouple />
           <section className={s.message} aria-label={`${v.characterName}: ${line}`}>
             <span className={s.character}>
               <Character id={character} pose={showBreak ? 'hold' : 'idle'} prop="mug" size={84} />

@@ -36,6 +36,7 @@ Migration: `supabase/migrations/20261218000000_phase2_sync.sql` (applied with th
 | `redemptions` | `reward_id`, `cost int`, `claimed_at` |
 | `achievements` | `code text`, `unlocked_at`; unique (`user_id`, `code`) |
 | `partner_notes` | `category text` ('likes' \| 'loves' \| 'enjoys' \| 'gifts' \| 'notes'), `text text`. Phase 4b; migration `20261221000000_phase4b_partner_notes.sql`; local Dexie schema v4 |
+| `special_days` | `kind text` ('date_day' \| 'movie_night' \| 'birthday' \| 'anniversary' \| 'other'), `group text` ('partner' \| 'family' \| 'friend' \| 'anniversary', null), `date date` (one-off) or `month`/`day` smallint (yearly), `since_year int`, `repeat_yearly bool`, `all_day bool`, `time text` (movie night start, 'HH:MM'), `title text` (`{partner}` is filled from Settings), `with_name text`, `film text`, `reminders jsonb` (null = the kind's defaults), `plan jsonb` (stops `{id, time, title, place, tickets}`), `plan_final bool`, `started_at timestamptz` (movie night started). Phase 7; migration `20261222000000_phase7_special_days.sql`; local Dexie schema v5. Seeded on first run from `seed/special-days.json` with stable ids (seed timestamps, so real edits win) |
 
 ## Row Level Security (every table)
 ```sql

@@ -281,3 +281,21 @@ export function CuteMoments({ blocked, habitsDone }: { blocked: boolean; habitsD
     </button>
   );
 }
+
+/** The desktop panel on date days and movie nights: the couple, tap for the next scene. */
+export function PanelCouple() {
+  const theme = useThemeStore((st) => st.theme);
+  const settings = useSettings();
+  const partner = partnerName(settings.partnerName);
+  const today = useTodayKey();
+  const { dateDay, movie } = useSpecialToday();
+  const [n, setN] = useState(0);
+  const day = dateDay ?? movie;
+  if (!day) return null;
+  const scene: Scene = movie && !dateDay ? 'movie' : DATE_CYCLE[n % DATE_CYCLE.length];
+  return (
+    <button type="button" className={s.sceneBtn} onClick={() => setN(n + 1)} aria-label={`${titleOn(day, today, partner)}. Tap for the next couple scene`}>
+      <CoupleScene theme={theme} scene={scene} partnerName={partner} label={titleOn(day, today, partner)} size={110} height={140} />
+    </button>
+  );
+}
