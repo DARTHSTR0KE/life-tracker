@@ -39,8 +39,9 @@ function Row({ label, hint, children }: { label: string; hint?: string; children
 }
 
 function ago(iso: string | null | undefined, now: Date): string {
-  if (!iso) return '';
-  const min = Math.round((now.getTime() - new Date(iso).getTime()) / 60_000);
+  const at = iso ? Date.parse(iso) : NaN;
+  if (Number.isNaN(at)) return '';
+  const min = Math.round((now.getTime() - at) / 60_000);
   return min < 1 ? 'just now' : min === 1 ? '1 min ago' : min < 120 ? `${min} min ago` : `${Math.round(min / 60)} h ago`;
 }
 
@@ -95,10 +96,21 @@ export function HealthRows() {
 
 const TIME = new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false });
 
-function when(v: string | number | null | undefined, now: Date): string {
-  if (v === null || v === undefined) return 'Never';
-  const iso = typeof v === 'number' ? new Date(v).toISOString() : v;
-  return `${TIME.format(new Date(iso))} (${ago(iso, now)})`;
+/** A moment in words, or null if it isn't one: formatting an invalid date throws and takes the screen with it. */
+function moment(v: string | number | null | undefined): { iso: string; text: string } | null {
+  const d = new Date(v ?? NaN);
+  return Number.isNaN(d.getTime()) ? null : { iso: d.toISOString(), text: TIME.format(d) };
+}
+
+export function when(v: string | number | null | undefined, now: Date): string {
+  const m = moment(v);
+  return m ? `${m.text} (${ago(m.iso, now)})` : 'Never';
+}
+
+export function rangeLine(range: { start: string; end: string } | null): string {
+  const a = moment(range?.start);
+  const b = moment(range?.end);
+  return a && b ? `${a.text} → ${b.text}` : '—';
 }
 
 function permissionLine(status: HealthStatus | null): string {
@@ -150,7 +162,6 @@ export function StepsCheckRow({ status, onStatus }: { status: HealthStatus | nul
     }
   };
 
-  const range = check.range ? `${TIME.format(new Date(check.range.start))} → ${TIME.format(new Date(check.range.end))}` : '—';
   const items: [string, string][] = [
     ['Permission', permissionLine(status)],
     ['Last read', when(check.readAt, now)],
@@ -158,7 +169,7 @@ export function StepsCheckRow({ status, onStatus }: { status: HealthStatus | nul
     ['Health Connect today (from 00:00)', check.noRecords ? 'No step records' : check.raw === null ? '—' : check.raw.toLocaleString('en-IN')],
     ['Apps that wrote steps today', sourcesLine(sources)],
     ['Newest step record ended', newestLine(sources, now)],
-    ['Range read', range],
+    ['Range read', rangeLine(check.range)],
     ['Direct read (same range)', direct ? (direct.noRecords ? 'No step records' : direct.steps === null ? `Failed: ${direct.error ?? 'no value'}` : direct.steps.toLocaleString('en-IN')) : 'Tap Check now'],
     ['Background job', bg ? (bg.readAt ? `${bg.noRecords ? 'No step records' : (bg.steps ?? 0).toLocaleString('en-IN')} at ${when(bg.readAt, now)}` : 'Has not run yet') : 'Tap Check now'],
     ['Background error', bg?.error ? `${bg.error}${bg.errorAt ? `, ${when(bg.errorAt, now)}` : ''}` : 'None'],

@@ -58,7 +58,7 @@ export function createStepsReader<O>(deps: StepsReaderDeps<O>, timeoutMs = HEALT
       try {
         await withTimeout(once(t), timeoutMs, 'steps read');
       } catch (e) {
-        deps.record(t, 'granted', { steps: null, noRecords: false, start: '', end: '', error: e instanceof Error ? e.message : String(e) });
+        deps.record(t, 'granted', { steps: null, noRecords: false, start: null, end: null, error: e instanceof Error ? e.message : String(e) });
       } finally {
         busy = false;
       }
