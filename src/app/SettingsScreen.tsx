@@ -12,6 +12,7 @@ import type { NudgeStyle } from '../data/settings';
 import { useVocab } from '../theme/themeStore';
 import { AccountGroup } from './AccountGroup';
 import { AppIconGroup } from './AppIconGroup';
+import { APP_ICON_SWITCHING } from '../rules/appIcon';
 import { autostartEnabled, isDesktop, setAutostart, showPanel } from '../platform/desktop';
 import { HealthRows, NotificationRow } from './PhoneGroup';
 import { isAndroid } from '../platform/native';
@@ -105,8 +106,13 @@ export function SettingsScreen() {
       <ScreenHeader title={v.titles.settings} backTo="/shop" />
       <Group label="Look">
         <ThemePicker />
-        <h3 className={s.groupLabel}>App icon</h3>
-        <AppIconGroup />
+        {/* One fixed icon for now; the picker comes back with the final icons. */}
+        {APP_ICON_SWITCHING && (
+          <>
+            <h3 className={s.groupLabel}>App icon</h3>
+            <AppIconGroup />
+          </>
+        )}
       </Group>
 
       <Group label={"Focus & nudges"}>

@@ -2,6 +2,8 @@ import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { addDays } from './day';
 import {
+  APP_ICON_SWITCHING,
+  appIconNow,
   ALL_ICONS,
   DEFAULT_APP_ICON,
   DEFAULT_ICON,
@@ -210,5 +212,14 @@ describe('special days in the plan', () => {
     );
     expect(plan.at(-1)!.id).toBe('couple-vice');
     expect(plan[0].id).not.toBe('couple-vice');
+  });
+});
+
+describe('one fixed icon for now', () => {
+  it('shows the Vice Nights everyday ring whatever the theme, setting or special day', () => {
+    expect(APP_ICON_SWITCHING).toBe(false);
+    expect(appIconNow(at())).toBe('ring-vice');
+    expect(appIconNow(at({ theme: 'frontier', settings: { style: 'companion' } }))).toBe('ring-vice');
+    expect(appIconNow(at({ special: { dateDay: true, movieNight: true } }))).toBe('ring-vice');
   });
 });

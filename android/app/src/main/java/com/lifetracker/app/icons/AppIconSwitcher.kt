@@ -4,46 +4,47 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
 
-/** Enables one launcher alias and disables the rest (DONT_KILL_APP), following the saved plan. */
+/**
+ * One fixed app icon for now: the Vice Nights everyday ring. Icon switching is off.
+ * Phones that were on another icon (from the earlier switching) are moved back to the default
+ * while the app is closed, turning the default on before the others go off.
+ */
 object AppIconSwitcher {
     private const val PREFS = "lt-appicon"
-    private const val PLAN = "plan"
-    private const val CURRENT = "current"
-    private const val LAST_DAY = "lastSwitchDay"
 
     /** True while an activity of the app is on screen (MainActivity onResume/onPause). */
     @Volatile var foreground = false
 
-    private fun prefs(c: Context) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    fun current(c: Context): String = AppIconPlan.DEFAULT_ID
 
-    fun savePlan(c: Context, json: String) = prefs(c).edit().putString(PLAN, json).apply()
-
-    fun current(c: Context): String = prefs(c).getString(CURRENT, null) ?: AppIconPlan.DEFAULT_ID
-
-    /** Apply the plan if it's time. Safe to call from the worker and from onStop. Returns the switched-to id. */
+    /** Safe to call from the worker and from onStop. Returns true when something changed. */
     @Synchronized
-    fun applyIfDue(c: Context, nowMs: Long = System.currentTimeMillis()): String? {
-        val p = prefs(c)
-        val target = AppIconPlan.target(AppIconPlan.parse(p.getString(PLAN, null)), nowMs)
-        val today = AppIconPlan.day(nowMs)
-        if (!AppIconPlan.shouldSwitch(current(c), target, p.getString(LAST_DAY, null), today, foreground)) return null
-        if (!switchTo(c, target!!)) return null
-        p.edit().putString(CURRENT, target).putString(LAST_DAY, today).apply()
-        return target
-    }
-
-    private fun switchTo(c: Context, id: String): Boolean {
+    fun ensureDefault(c: Context): Boolean {
+        if (foreground) return false
         val pm = c.packageManager
-        val wanted = ComponentName(c, AppIconPlan.aliasClass(c.packageName, id))
         return try {
-            // Turn the new one on first, so there is never a moment with no launcher entry.
-            pm.setComponentEnabledSetting(wanted, PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP)
             val info = pm.getPackageInfo(c.packageName, PackageManager.GET_ACTIVITIES or PackageManager.MATCH_DISABLED_COMPONENTS)
-            for (a in info.activities.orEmpty()) {
-                if (a.targetActivity == null || !a.name.startsWith("${c.packageName}.icon.") || a.name == wanted.className) continue
-                pm.setComponentEnabledSetting(ComponentName(c, a.name), PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP)
+            val aliases = info.activities.orEmpty()
+                .filter { it.targetActivity != null && it.name.startsWith("${c.packageName}.icon.") }
+                .associate { a ->
+                    val state = pm.getComponentEnabledSetting(ComponentName(c, a.name))
+                    val on = when (state) {
+                        PackageManager.COMPONENT_ENABLED_STATE_ENABLED -> true
+                        PackageManager.COMPONENT_ENABLED_STATE_DEFAULT -> a.enabled
+                        else -> false
+                    }
+                    a.name to on
+                }
+            val changes = AppIconPlan.backToDefault(c.packageName, aliases)
+            for (name in changes.enable) {
+                pm.setComponentEnabledSetting(ComponentName(c, name), PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP)
             }
-            true
+            for (name in changes.disable) {
+                pm.setComponentEnabledSetting(ComponentName(c, name), PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP)
+            }
+            // The old plan is no longer used.
+            c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().clear().apply()
+            changes.enable.isNotEmpty() || changes.disable.isNotEmpty()
         } catch (e: Exception) {
             false
         }

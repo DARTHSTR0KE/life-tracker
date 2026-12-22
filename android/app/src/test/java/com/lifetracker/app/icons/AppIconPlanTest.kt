@@ -46,4 +46,25 @@ class AppIconPlanTest {
         assertEquals(1, AppIconPlan.parse("""{"entries":[{"fromMs":1,"id":"newyear-vice-2028"}]}""").size)
         assertTrue(AppIconPlan.isOccasion("newyear-vice-2028"))
     }
+
+    private val pkg = "com.lifetracker.app"
+    private val ring = "$pkg.icon.RingVice"
+
+    @Test fun aPhoneOnAnotherIconMovesBackToTheDefault() {
+        val c = AppIconPlan.backToDefault(pkg, mapOf(ring to false, "$pkg.icon.DateFirstlight" to true, "$pkg.icon.StreakVice" to false))
+        // The default goes on first, so there is never a moment with no icon; then the rest go off.
+        assertEquals(listOf(ring), c.enable)
+        assertEquals(listOf("$pkg.icon.DateFirstlight"), c.disable)
+    }
+
+    @Test fun aPhoneWithTwoIconsKeepsOnlyTheDefault() {
+        val c = AppIconPlan.backToDefault(pkg, mapOf(ring to true, "$pkg.icon.HoliVice" to true))
+        assertEquals(emptyList<String>(), c.enable)
+        assertEquals(listOf("$pkg.icon.HoliVice"), c.disable)
+    }
+
+    @Test fun aPhoneAlreadyOnTheDefaultChangesNothing() {
+        val c = AppIconPlan.backToDefault(pkg, mapOf(ring to true, "$pkg.icon.HoliVice" to false))
+        assertTrue(c.enable.isEmpty() && c.disable.isEmpty())
+    }
 }

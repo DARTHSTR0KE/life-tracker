@@ -15,7 +15,7 @@ import java.util.concurrent.TimeUnit
 class WidgetRefreshWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         Widgets.updateAll(applicationContext)
-        com.lifetracker.app.icons.AppIconSwitcher.applyIfDue(applicationContext)
+        com.lifetracker.app.icons.AppIconSwitcher.ensureDefault(applicationContext)
         return Result.success()
     }
 

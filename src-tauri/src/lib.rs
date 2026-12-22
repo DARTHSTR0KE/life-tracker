@@ -127,8 +127,8 @@ fn hide_panel_for(app: AppHandle, minutes: u64) -> Result<(), String> {
 }
 
 /// Open a route in the main window (the panel's "Break it up" opens the task's steps editor).
-/// Settings → App icon on Windows: the windows (title bar and taskbar) and the tray follow the
-/// chosen icon. The installer and shortcut icon stay the everyday ring (docs/FEATURE-APP-ICONS.md).
+/// Sets the window (title bar and taskbar) and tray icon. For now the app always sends the fixed
+/// everyday ring, the same picture as the installer and shortcut (docs/FEATURE-APP-ICONS.md).
 #[tauri::command]
 fn set_app_icon(app: AppHandle, png: Vec<u8>) -> Result<(), String> {
     let icon = tauri::image::Image::from_bytes(&png).map_err(|e| e.to_string())?;

@@ -51,4 +51,18 @@ object AppIconPlan {
     /** "newyear-vice-2028" → "com.lifetracker.app.icon.NewyearVice2028". */
     fun aliasClass(packageName: String, id: String): String =
         "$packageName.icon." + id.split('-').joinToString("") { it.replaceFirstChar(Char::uppercase) }
+
+    data class Changes(val enable: List<String>, val disable: List<String>)
+
+    /**
+     * One fixed icon for now (the Vice Nights everyday ring). Given each launcher alias and
+     * whether it is on, the changes that leave exactly the default on. Turn `enable` on first,
+     * then `disable` off, so the phone never shows two icons for long or none at all.
+     */
+    fun backToDefault(packageName: String, enabled: Map<String, Boolean>): Changes {
+        val default = aliasClass(packageName, DEFAULT_ID)
+        val enable = if (enabled[default] == true) emptyList() else listOf(default)
+        val disable = enabled.filter { (name, on) -> on && name != default }.keys.sorted()
+        return Changes(enable, disable)
+    }
 }

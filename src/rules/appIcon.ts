@@ -239,3 +239,14 @@ export function iconPlan(i: IconInput, dayStartMs: (day: string) => number): Pla
   entries.push({ fromMs: startMs, id: iconAsset(iconFor({ ...i, day: tomorrow, now: startMs, special: i.specialTomorrow ?? {} }), tomorrow) });
   return entries;
 }
+
+/**
+ * Icon switching is off for now: one fixed icon (the Vice Nights everyday ring) on Android,
+ * Windows and the web, and the picker in Settings is hidden. The final icon comes later.
+ */
+export const APP_ICON_SWITCHING = false;
+
+/** The icon to show now: the fixed default while switching is off. */
+export function appIconNow(i: IconInput): string {
+  return APP_ICON_SWITCHING ? iconAsset(iconFor(i), i.day) : DEFAULT_ICON;
+}
