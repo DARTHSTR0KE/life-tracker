@@ -8,6 +8,9 @@ import {
   EVERYDAY_ICONS,
   dailyIcon,
   iconPlan,
+  iconAsset,
+  newYearOf,
+  ALL_ASSETS,
   festivalOn,
   iconFor,
   isOccasionIcon,
@@ -158,5 +161,40 @@ describe('the plan handed to Android', () => {
   it('Christmas Eve plans Christmas Day for tomorrow', () => {
     const plan = iconPlan(at({ day: '2026-12-24', settings: { festivals: ['xmas'] } }), start);
     expect(plan.map((e) => e.id)).toEqual(['xmas-skyline', 'xmas-skyline']);
+  });
+});
+
+describe('festival fixes (Dec 2026)', () => {
+  it('Diwali 2029 is 5 November', () => {
+    expect(festivalOn('2029-11-05')).toBe('diwali');
+  });
+
+  it('Holi shows on both Holika Dahan and Rangwali Holi', () => {
+    for (const d of ['2028-03-10', '2028-03-11', '2029-02-28', '2029-03-01', '2030-03-19', '2030-03-20']) expect(festivalOn(d), d).toBe('holi');
+    expect(festivalOn('2028-03-12')).toBeNull();
+  });
+
+  it('the New Year icon shows the year it welcomes', () => {
+    expect(newYearOf('2027-12-31')).toBe(2028);
+    expect(newYearOf('2028-01-01')).toBe(2028);
+    expect(iconAsset('newyear-vice', '2027-12-31')).toBe('newyear-vice-2028');
+    expect(iconAsset('newyear-vice', '2028-01-01')).toBe('newyear-vice-2028');
+    expect(iconAsset('ring-vice', '2028-01-01')).toBe('ring-vice');
+    // The picker previews the coming New Year.
+    expect(iconAsset('newyear-vice', '2026-12-22', true)).toBe('newyear-vice-2027');
+    expect(iconAsset('newyear-vice', '2027-06-01', true)).toBe('newyear-vice-2028');
+    expect(ALL_ASSETS).toContain('newyear-frontier-2031');
+    expect(ALL_ASSETS).not.toContain('newyear-frontier');
+  });
+
+  it('skips New Year once the drawn years run out', () => {
+    expect(festivalOn('2031-01-01')).toBe('newyear');
+    expect(festivalOn('2031-12-31')).toBeNull();
+  });
+
+  it('hands Android the per-year picture', () => {
+    const start = (d: string) => Date.parse(`${d}T00:00:00+05:30`);
+    const plan = iconPlan(at({ day: '2027-12-31', settings: { festivals: ['newyear'] } }), start);
+    expect(plan.map((e) => e.id)).toEqual(['newyear-skyline-2028', 'newyear-skyline-2028']);
   });
 });

@@ -70,8 +70,38 @@ export function withIconDefaults(s: Partial<AppIconSettings> | undefined): AppIc
  */
 export const FESTIVAL_DATES: Record<'diwali' | 'holi', string[]> = {
   diwali: ['2026-11-08', '2027-10-29', '2028-10-17', '2029-11-05', '2030-10-26'],
-  holi: ['2026-03-04', '2027-03-22', '2028-03-11', '2029-03-01', '2030-03-20'],
+  // Sources differ by a day, so both Holika Dahan and Rangwali Holi show the icon.
+  holi: ['2026-03-03', '2026-03-04', '2027-03-21', '2027-03-22', '2028-03-10', '2028-03-11', '2029-02-28', '2029-03-01', '2030-03-19', '2030-03-20'],
 };
+
+/**
+ * The New Year icon shows the year it welcomes (31 Dec 2027 and 1 Jan 2028 → "2028"). Android can
+ * only show pictures drawn in advance, so npm run icons:art draws one per year in this list; add
+ * years when it runs out (after that the New Year icon is skipped, like a festival table).
+ */
+export const NEW_YEAR_YEARS = [2027, 2028, 2029, 2030, 2031];
+
+/** The year a New Year day welcomes. */
+export const newYearOf = (day: string): number => Number(day.slice(0, 4)) + (day.slice(5, 7) === '12' ? 1 : 0);
+
+/** The year the next (or current) New Year icon will show, for previews. */
+function upcomingNewYear(day: string): number {
+  const y = day.slice(5) === '01-01' ? Number(day.slice(0, 4)) : Number(day.slice(0, 4)) + 1;
+  return Math.min(Math.max(y, NEW_YEAR_YEARS[0]), NEW_YEAR_YEARS[NEW_YEAR_YEARS.length - 1]);
+}
+
+/**
+ * The picture to show for an icon: the id itself, except New Year, which has one picture per year
+ * ("newyear-vice-2028"). Files: public/app-icons/<asset>.png, Android alias .icon.NewyearVice2028.
+ */
+export function iconAsset(id: IconId, day: string, preview = false): string {
+  if (!id.startsWith('newyear-')) return id;
+  const y = preview ? upcomingNewYear(day) : newYearOf(day);
+  return `${id}-${NEW_YEAR_YEARS.includes(y) ? y : upcomingNewYear(day)}`;
+}
+
+/** Every picture the app ships (what npm run icons:art draws). */
+export const ALL_ASSETS: string[] = ALL_ICONS.flatMap((id) => (id.startsWith('newyear-') ? NEW_YEAR_YEARS.map((y) => `${id}-${y}`) : [id]));
 
 /** Wedding and relationship anniversaries (MM-DD). */
 export const ANNIVERSARIES = ['05-17', '10-18'];
@@ -104,7 +134,7 @@ export function festivalOn(day: string): Festival | null {
   if (FESTIVAL_DATES.diwali.includes(day)) return 'diwali';
   if (FESTIVAL_DATES.holi.includes(day)) return 'holi';
   if (md === '12-24' || md === '12-25') return 'xmas';
-  if (md === '12-31' || md === '01-01') return 'newyear';
+  if ((md === '12-31' || md === '01-01') && NEW_YEAR_YEARS.includes(newYearOf(day))) return 'newyear';
   return null;
 }
 
@@ -184,7 +214,8 @@ export const isOccasionIcon = (id: IconId) => (OCCASION_STYLES as readonly strin
 
 export interface PlanEntry {
   fromMs: number;
-  id: IconId;
+  /** The picture (see iconAsset), e.g. "ring-vice" or "newyear-skyline-2028". */
+  id: string;
 }
 
 /**
@@ -195,14 +226,14 @@ export interface PlanEntry {
  */
 export function iconPlan(i: IconInput, dayStartMs: (day: string) => number): PlanEntry[] {
   const nowMs = new Date(i.now).getTime();
-  const entries: PlanEntry[] = [{ fromMs: 0, id: iconFor(i) }];
+  const entries: PlanEntry[] = [{ fromMs: 0, id: iconAsset(iconFor(i), i.day) }];
   const movieMs = dayStartMs(i.day) + MOVIE_FROM_MIN * 60_000;
   if (movieMs > nowMs) {
-    const later = iconFor({ ...i, now: movieMs });
+    const later = iconAsset(iconFor({ ...i, now: movieMs }), i.day);
     if (later !== entries[0].id) entries.push({ fromMs: movieMs, id: later });
   }
   const tomorrow = addDays(i.day, 1);
   const startMs = dayStartMs(tomorrow);
-  entries.push({ fromMs: startMs, id: iconFor({ ...i, day: tomorrow, now: startMs, special: {} }) });
+  entries.push({ fromMs: startMs, id: iconAsset(iconFor({ ...i, day: tomorrow, now: startMs, special: {} }), tomorrow) });
   return entries;
 }

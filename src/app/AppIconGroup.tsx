@@ -6,6 +6,7 @@ import {
   EVERYDAY_STYLES,
   FESTIVALS,
   OCCASION_STYLES,
+  iconAsset,
   iconFor,
   iconId,
   type AppIconSettings,
@@ -86,7 +87,7 @@ export function AppIconGroup() {
               aria-label={label(id)}
               {...(ic.mode === 'daily' ? { role: 'checkbox', 'aria-checked': on } : { 'aria-pressed': on })}
             >
-              <img src={iconUrl(id)} alt="" loading="lazy" width={64} height={64} />
+              <img src={iconUrl(iconAsset(id, day, true))} alt="" loading="lazy" width={64} height={64} />
               {ic.mode === 'daily' && on && (
                 <span className={a.tick} aria-hidden>
                   ✓
@@ -102,7 +103,7 @@ export function AppIconGroup() {
   return (
     <>
       <div className={a.now}>
-        <img src={iconUrl(today)} alt="" width={56} height={56} />
+        <img src={iconUrl(iconAsset(today, day))} alt="" width={56} height={56} />
         <div>
           <div>App icon today</div>
           <div className={ui.faint}>{label(today)}</div>

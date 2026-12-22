@@ -13,7 +13,7 @@ object AppIconPlan {
     const val DEFAULT_ID = "ring-vice"
     private val OCCASIONS = setOf("date", "couple", "movie", "bday", "friend", "anniv", "streak", "diwali", "holi", "xmas", "newyear")
     private val INDIA: ZoneId = ZoneId.of("Asia/Kolkata")
-    private val ID = Regex("^[a-z]+-(vice|firstlight|skyline|frontier)$")
+    private val ID = Regex("^[a-z]+-(vice|firstlight|skyline|frontier)(-\\d{4})?$")
 
     data class Entry(val fromMs: Long, val id: String)
 
@@ -48,6 +48,7 @@ object AppIconPlan {
     }
 
     /** "ring-vice" → "com.lifetracker.app.icon.RingVice" (the aliases npm run icons:art writes). */
+    /** "newyear-vice-2028" → "com.lifetracker.app.icon.NewyearVice2028". */
     fun aliasClass(packageName: String, id: String): String =
         "$packageName.icon." + id.split('-').joinToString("") { it.replaceFirstChar(Char::uppercase) }
 }

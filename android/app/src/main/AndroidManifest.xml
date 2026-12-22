@@ -765,10 +765,10 @@
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity-alias>
         <activity-alias
-            android:name=".icon.NewyearVice"
+            android:name=".icon.NewyearVice2027"
             android:targetActivity=".MainActivity"
-            android:icon="@mipmap/appicon_newyear_vice"
-            android:roundIcon="@mipmap/appicon_newyear_vice"
+            android:icon="@mipmap/appicon_newyear_vice_2027"
+            android:roundIcon="@mipmap/appicon_newyear_vice_2027"
             android:label="@string/app_name"
             android:enabled="false"
             android:exported="true">
@@ -779,10 +779,10 @@
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity-alias>
         <activity-alias
-            android:name=".icon.NewyearFirstlight"
+            android:name=".icon.NewyearVice2028"
             android:targetActivity=".MainActivity"
-            android:icon="@mipmap/appicon_newyear_firstlight"
-            android:roundIcon="@mipmap/appicon_newyear_firstlight"
+            android:icon="@mipmap/appicon_newyear_vice_2028"
+            android:roundIcon="@mipmap/appicon_newyear_vice_2028"
             android:label="@string/app_name"
             android:enabled="false"
             android:exported="true">
@@ -793,10 +793,10 @@
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity-alias>
         <activity-alias
-            android:name=".icon.NewyearSkyline"
+            android:name=".icon.NewyearVice2029"
             android:targetActivity=".MainActivity"
-            android:icon="@mipmap/appicon_newyear_skyline"
-            android:roundIcon="@mipmap/appicon_newyear_skyline"
+            android:icon="@mipmap/appicon_newyear_vice_2029"
+            android:roundIcon="@mipmap/appicon_newyear_vice_2029"
             android:label="@string/app_name"
             android:enabled="false"
             android:exported="true">
@@ -807,10 +807,234 @@
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity-alias>
         <activity-alias
-            android:name=".icon.NewyearFrontier"
+            android:name=".icon.NewyearVice2030"
             android:targetActivity=".MainActivity"
-            android:icon="@mipmap/appicon_newyear_frontier"
-            android:roundIcon="@mipmap/appicon_newyear_frontier"
+            android:icon="@mipmap/appicon_newyear_vice_2030"
+            android:roundIcon="@mipmap/appicon_newyear_vice_2030"
+            android:label="@string/app_name"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.NewyearVice2031"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/appicon_newyear_vice_2031"
+            android:roundIcon="@mipmap/appicon_newyear_vice_2031"
+            android:label="@string/app_name"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.NewyearFirstlight2027"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/appicon_newyear_firstlight_2027"
+            android:roundIcon="@mipmap/appicon_newyear_firstlight_2027"
+            android:label="@string/app_name"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.NewyearFirstlight2028"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/appicon_newyear_firstlight_2028"
+            android:roundIcon="@mipmap/appicon_newyear_firstlight_2028"
+            android:label="@string/app_name"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.NewyearFirstlight2029"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/appicon_newyear_firstlight_2029"
+            android:roundIcon="@mipmap/appicon_newyear_firstlight_2029"
+            android:label="@string/app_name"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.NewyearFirstlight2030"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/appicon_newyear_firstlight_2030"
+            android:roundIcon="@mipmap/appicon_newyear_firstlight_2030"
+            android:label="@string/app_name"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.NewyearFirstlight2031"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/appicon_newyear_firstlight_2031"
+            android:roundIcon="@mipmap/appicon_newyear_firstlight_2031"
+            android:label="@string/app_name"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.NewyearSkyline2027"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/appicon_newyear_skyline_2027"
+            android:roundIcon="@mipmap/appicon_newyear_skyline_2027"
+            android:label="@string/app_name"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.NewyearSkyline2028"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/appicon_newyear_skyline_2028"
+            android:roundIcon="@mipmap/appicon_newyear_skyline_2028"
+            android:label="@string/app_name"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.NewyearSkyline2029"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/appicon_newyear_skyline_2029"
+            android:roundIcon="@mipmap/appicon_newyear_skyline_2029"
+            android:label="@string/app_name"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.NewyearSkyline2030"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/appicon_newyear_skyline_2030"
+            android:roundIcon="@mipmap/appicon_newyear_skyline_2030"
+            android:label="@string/app_name"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.NewyearSkyline2031"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/appicon_newyear_skyline_2031"
+            android:roundIcon="@mipmap/appicon_newyear_skyline_2031"
+            android:label="@string/app_name"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.NewyearFrontier2027"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/appicon_newyear_frontier_2027"
+            android:roundIcon="@mipmap/appicon_newyear_frontier_2027"
+            android:label="@string/app_name"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.NewyearFrontier2028"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/appicon_newyear_frontier_2028"
+            android:roundIcon="@mipmap/appicon_newyear_frontier_2028"
+            android:label="@string/app_name"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.NewyearFrontier2029"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/appicon_newyear_frontier_2029"
+            android:roundIcon="@mipmap/appicon_newyear_frontier_2029"
+            android:label="@string/app_name"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.NewyearFrontier2030"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/appicon_newyear_frontier_2030"
+            android:roundIcon="@mipmap/appicon_newyear_frontier_2030"
+            android:label="@string/app_name"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.NewyearFrontier2031"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/appicon_newyear_frontier_2031"
+            android:roundIcon="@mipmap/appicon_newyear_frontier_2031"
             android:label="@string/app_name"
             android:enabled="false"
             android:exported="true">

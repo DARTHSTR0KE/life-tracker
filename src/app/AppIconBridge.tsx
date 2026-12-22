@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from 'react';
 import { useNow, useSettings, useStreakInfo, useTodayKey } from '../data/hooks';
-import { iconFor, iconPlan } from '../rules/appIcon';
+import { iconAsset, iconFor, iconPlan } from '../rules/appIcon';
 import { dayStart } from '../rules/day';
 import { isPanelWindow } from '../platform/desktop';
 import { isAndroid, sendAndroidPlan, setDesktopIcon, setFavicon } from '../platform/appIcon';
@@ -23,7 +23,7 @@ export function AppIconBridge() {
     () => ({ now: minute * 60_000, day, theme, settings: settings.appIcon, streak, special: {} }),
     [minute, day, theme, settings.appIcon, streak],
   );
-  const id = iconFor(input);
+  const id = iconAsset(iconFor(input), day);
 
   useEffect(() => {
     if (isPanelWindow()) return;

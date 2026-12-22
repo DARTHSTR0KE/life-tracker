@@ -42,6 +42,8 @@ class AppIconPlanTest {
 
     @Test fun aliasNamesMatchTheManifest() {
         assertEquals("com.lifetracker.app.icon.RingVice", AppIconPlan.aliasClass("com.lifetracker.app", "ring-vice"))
-        assertEquals("com.lifetracker.app.icon.NewyearFirstlight", AppIconPlan.aliasClass("com.lifetracker.app", "newyear-firstlight"))
+        assertEquals("com.lifetracker.app.icon.NewyearFirstlight2028", AppIconPlan.aliasClass("com.lifetracker.app", "newyear-firstlight-2028"))
+        assertEquals(1, AppIconPlan.parse("""{"entries":[{"fromMs":1,"id":"newyear-vice-2028"}]}""").size)
+        assertTrue(AppIconPlan.isOccasion("newyear-vice-2028"))
     }
 }
