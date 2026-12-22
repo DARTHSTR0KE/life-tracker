@@ -112,7 +112,7 @@ describe('Add or find anything', () => {
     fireEvent.change(box, { target: { value: 'quiet hours' } });
     fireEvent.keyDown(box, { key: 'Enter' });
     expect(await screen.findByRole('region', { name: 'My day' })).toBeTruthy();
-    expect(screen.getByRole('slider', { name: 'I sleep' })).toBeTruthy();
+    expect(await screen.findByRole('slider', { name: 'I sleep' })).toBeTruthy();
   });
 });
 
