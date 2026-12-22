@@ -11,6 +11,7 @@ import './theme/tokens.css';
 import './theme/base.css';
 import { App } from './app/App';
 import { applyTheme, useThemeStore } from './theme/themeStore';
+import { warmUp } from './data/reads';
 import { bootSync, relayLocalWrites } from './data/sync/syncStore';
 import { isDesktop, isPanelWindow } from './platform/desktop';
 
@@ -22,10 +23,13 @@ applyTheme(useThemeStore.getState().theme);
 if (isDesktop() && isPanelWindow()) relayLocalWrites();
 else bootSync();
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
+const root = createRoot(document.getElementById('root')!);
+void warmUp().then(() =>
+  root.render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  ),
 );
 
 if (import.meta.env.DEV) {

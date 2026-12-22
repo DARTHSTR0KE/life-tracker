@@ -20,6 +20,9 @@ async function start(page: Page, theme: string, demo: { timer?: boolean } | null
   await page.goto('/');
   await page.waitForFunction(() => !!(window as unknown as Partial<Lt>).__lt?.seedDemo);
   await page.evaluate((o) => (window as unknown as Lt).__lt.seedDemo(o), demo);
+  // Seeding celebrates and unlocks things: a fresh load shows the day as you would open it.
+  await page.goto('/?seeded');
+  await page.waitForFunction(() => !!(window as unknown as Partial<Lt>).__lt?.db);
 }
 async function shoot(page: Page, name: string) {
   await page.evaluate(() => document.fonts.ready);

@@ -1,11 +1,10 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useState } from 'react';
 import { dayKey } from '../rules/day';
-import { habitsDoneCount } from '../rules/habits';
-import { bestStreak, currentStreak, repairableDay } from '../rules/streak';
 import { now } from './base';
 import { db, ME, type HabitDay, type Inventory, type Plan, type SpecialDay, type Task } from './db';
-import { DEFAULT_SETTINGS, withDefaults, type Settings } from './settings';
+import { kept, type Read, type Reads } from './reads';
+import { DEFAULT_SETTINGS, type Settings } from './settings';
 
 /** Re-renders every `ms` so time-based labels stay fresh. */
 export function useNow(ms = 30_000): Date {
@@ -17,8 +16,14 @@ export function useNow(ms = 30_000): Date {
   return t;
 }
 
+/** A live read that starts from what it said last time, so screens don't flash their empty state. */
+function useKept<K extends keyof Reads, F>(name: K, args: Parameters<Reads[K]>, first: F): Read<K> | F {
+  const { run, last } = kept(name, args);
+  return useLiveQuery(run, args, last === undefined ? first : last);
+}
+
 export function useSettings(): Settings {
-  return useLiveQuery(async () => withDefaults((await db.profiles.get(ME))?.settings), [], DEFAULT_SETTINGS);
+  return useKept('settings', [], DEFAULT_SETTINGS);
 }
 
 export function useTodayKey(): string {
@@ -27,26 +32,11 @@ export function useTodayKey(): string {
 }
 
 export function useHabitDay(day: string): HabitDay | undefined {
-  return useLiveQuery(() => db.habit_days.where('day').equals(day).first(), [day]);
+  return useKept('habitDay', [day], undefined);
 }
 
-export function useBalances(): { xp: number; pts: number; weekPts: number; loading?: boolean } {
-  return useLiveQuery(
-    async () => {
-      let xp = 0;
-      let pts = 0;
-      let weekPts = 0;
-      const weekAgo = new Date(now().getTime() - 7 * 86_400_000).toISOString();
-      await db.ledger.each((r) => {
-        xp += r.xp_delta;
-        pts += r.pts_delta;
-        if (r.ts >= weekAgo && r.pts_delta > 0) weekPts += r.pts_delta;
-      });
-      return { xp, pts, weekPts };
-    },
-    [],
-    { xp: 0, pts: 0, weekPts: 0, loading: true },
-  );
+export function useBalances(): { xp: number; pts: number; weekPts: number } {
+  return useKept('balances', [], { xp: 0, pts: 0, weekPts: 0 });
 }
 
 export function useInventory(): Inventory | undefined {
@@ -54,25 +44,12 @@ export function useInventory(): Inventory | undefined {
 }
 
 export function useStreakInfo(day: string): { streak: number; best: number; doneCount: number; repairable: string | null } {
-  const settings = useSettings();
-  return useLiveQuery(
-    async () => {
-      const days = await db.habit_days.toArray();
-      const records = days.filter((d) => d.status !== 'open').map((d) => ({ day: d.day, status: d.status }));
-      const todayRow = days.find((d) => d.day === day);
-      const doneCount = todayRow ? habitsDoneCount(todayRow, settings.targets) : 0;
-      const streak = currentStreak(records, day, doneCount);
-      return { streak, best: bestStreak(records, streak), doneCount, repairable: repairableDay(records, day) };
-    },
-    [day, settings.targets.steps, settings.targets.pages],
-    { streak: 0, best: 0, doneCount: 0, repairable: null },
-  );
+  const { targets } = useSettings();
+  return useKept('streak', [day, targets.steps, targets.pages], { streak: 0, best: 0, doneCount: 0, repairable: null });
 }
 
-/** What useTasks gives until the first read is back, so a screen can tell "not yet" from "none". */
-export const NOT_YET: Task[] = [];
 export function useTasks(): Task[] {
-  return useLiveQuery(() => db.tasks.filter((t) => !t.deleted_at).toArray(), [], NOT_YET);
+  return useKept('tasks', [], []);
 }
 
 const gone = <T extends { deleted_at?: string | null }>(row: T | null | undefined): T | null => (row && !row.deleted_at ? row : null);
@@ -90,15 +67,15 @@ export function useSteps(taskId: string | null) {
 }
 
 export function useAllSteps() {
-  return useLiveQuery(() => db.task_steps.filter((s) => !s.deleted_at).toArray(), [], []);
+  return useKept('steps', [], []);
 }
 
 export function useNotes() {
-  return useLiveQuery(() => db.brain_dump.filter((n) => !n.deleted_at && !n.sorted_at).toArray(), [], []);
+  return useKept('notes', [], []);
 }
 
 export function useRewards() {
-  return useLiveQuery(async () => (await db.rewards.filter((r) => !r.deleted_at).toArray()).sort((a, b) => a.cost - b.cost), [], []);
+  return useKept('rewards', [], []);
 }
 
 export function useLastRedemption() {
@@ -112,25 +89,20 @@ export function useLastRedemption() {
 }
 
 export function useUnlocked(): Set<string> {
-  const rows = useLiveQuery(() => db.achievements.toArray(), [], []);
+  const rows = useKept('achievements', [], []);
   return new Set(rows.map((r) => r.code));
 }
 
 export function useActiveFocus() {
-  return useLiveQuery(async () => {
-    const f = await db.focus_sessions.filter((s) => s.actual_min === null && !s.deleted_at).first();
-    if (!f) return null;
-    const task = f.task_id ? await db.tasks.get(f.task_id) : undefined;
-    return { ...f, title: task?.title ?? 'Focus' };
-  }, []);
+  return useKept('focus', [], undefined);
 }
 
 export function useBooks() {
-  return useLiveQuery(() => db.books.filter((b) => !b.deleted_at).toArray(), [], []);
+  return useKept('books', [], []);
 }
 
 export function useCurrentBook() {
-  return useLiveQuery(() => db.books.where('status').equals('reading').filter((b) => !b.deleted_at).first(), []);
+  return useKept('currentBook', [], undefined);
 }
 
 /** When pages were last logged today, for "he is reading". */
@@ -164,7 +136,7 @@ const NO_DAYS: SpecialDay[] = [];
 
 /** Undefined while loading, so screens don't flash their empty state. */
 export function useSpecialDaysLoading() {
-  return useLiveQuery(() => db.special_days.filter((d) => !d.deleted_at).toArray(), []);
+  return useKept('specialDays', [], undefined);
 }
 
 /** undefined while it loads, null when there is no such day. */
@@ -173,26 +145,26 @@ export function useSpecialDay(id: string | undefined) {
 }
 
 export function usePartnerNotes() {
-  return useLiveQuery(() => db.partner_notes.filter((n) => !n.deleted_at).toArray(), [], []);
+  return useKept('partnerNotes', [], []);
 }
 
 export function useGames() {
-  return useLiveQuery(() => db.games.filter((g) => !g.deleted_at).toArray(), [], []);
+  return useKept('games', [], []);
 }
 
 /** Codes of the little secrets found so far. */
 export function useSecrets(): Set<string> {
-  const rows = useLiveQuery(() => db.secrets.toArray(), [], []);
+  const rows = useKept('secrets', [], []);
   return new Set(rows.map((r) => r.code));
 }
 
 /** The game session timer that is running, if any. */
 export function useRunningSession() {
-  return useLiveQuery(() => db.game_sessions.filter((s) => !s.deleted_at && !s.ended_at).first(), []);
+  return useKept('session', [], undefined);
 }
 
 const NO_PLANS: Plan[] = [];
 /** Plans (trips and events), not deleted. */
 export function usePlans(): Plan[] {
-  return useLiveQuery(() => db.plans.filter((p) => !p.deleted_at).toArray(), []) ?? NO_PLANS;
+  return useKept('plans', [], undefined) ?? NO_PLANS;
 }
