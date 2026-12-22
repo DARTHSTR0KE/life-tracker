@@ -1,3 +1,8 @@
+# Update 22 Dec 2026: Phase 8, the final look
+
+Runs after the Phase 7 fixes. Spec and "Done when" list: `docs/DESIGN-FINAL.md`. Pictures and drawings: `design/final/`.
+It replaces the look, layout, characters, icons and widgets of all earlier phases, removes Frontier, and changes no points rules.
+
 # Update 21 Dec 2026: four themes and new characters
 
 Read `docs/DESIGN-THEMES-V2.md` and `docs/FEATURE-CHARACTERS-V2.md`. They change the plan below:
