@@ -62,12 +62,12 @@ describe('widget snapshot', () => {
     expect(coverFile('https://a/x.jpg')).toBe(coverFile('https://a/x.jpg'));
     expect(coverFile('https://a/x.jpg')).not.toBe(coverFile('https://a/y.jpg'));
     expect(over.game?.cover).toBeNull();
-    expect(s.character).toEqual({ id: 'rio', pose: 'idle' });
+    expect(s.character).toEqual({ id: 'ro', pose: 'idle' });
   });
 
   it('NOW is the top task with its next step; open habits follow, never more than four', () => {
     const q = widgetQueue(input());
-    expect(q[0]).toMatchObject({ kind: 'task', id: 'a', sub: 'Next step: open last month’s proposal, 2 min', eyebrow: 'Now, from Do first' });
+    expect(q[0]).toMatchObject({ kind: 'task', id: 'a', sub: 'Next step: open last month’s proposal, 2 min', eyebrow: 'Now, from Matters today' });
     expect(q.slice(1, 3).map((x) => [x.kind, x.id])).toEqual([
       ['habit', 'plank'],
       ['open', 'books'],

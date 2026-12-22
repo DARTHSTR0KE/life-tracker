@@ -1,26 +1,13 @@
-import type { Pose, PropId } from '../characters/draw';
 import { addDays } from './day';
 import { HABITS, habitCompletion, type HabitId, type HabitState, type HabitTargets } from './habits';
 import { isQuietHours } from './panel';
 import type { DayStatus } from './streak';
 
 /**
- * Character moments (docs/FEATURE-CHARACTERS-V2.md, Moment1–8; date-day scenes wait for Phase 7).
- * Pure rules: which moment fires, which pose it uses, which lines and how long it stays.
+ * Ro's moments: which one fires, which lines it speaks and how long it stays.
  * Every moment can be skipped with a tap; none of them ever blames.
  */
 export type CharacterMoment = 'greeting' | 'habit_done' | 'task_cleared' | 'break' | 'pages' | 'achievement' | 'quiet' | 'welcome_back';
-
-export const MOMENT_POSE: Record<CharacterMoment, { pose: Pose; prop?: PropId }> = {
-  greeting: { pose: 'wave' },
-  habit_done: { pose: 'cheer' },
-  task_cleared: { pose: 'cheer' },
-  break: { pose: 'hold', prop: 'mug' },
-  pages: { pose: 'hold', prop: 'book' },
-  achievement: { pose: 'hold', prop: 'trophy' },
-  quiet: { pose: 'sleep' },
-  welcome_back: { pose: 'wave' },
-};
 
 /** Which group of lines in docs/messages.json each moment speaks from. */
 export const MOMENT_LINES: Record<CharacterMoment, string> = {
@@ -34,12 +21,8 @@ export const MOMENT_LINES: Record<CharacterMoment, string> = {
   welcome_back: 'welcome_back',
 };
 
-/** Moments that close themselves (ms). The rest wait for a tap. */
-export const AUTO_CLOSE_MS: Partial<Record<CharacterMoment, number>> = {
-  habit_done: 3000,
-  task_cleared: 5000,
-  pages: 4000,
-};
+/** The card for what just happened closes itself after this long. */
+export const TOAST_MS = 6000;
 
 export interface OpeningInput {
   /** App day of the last open (null on a first install). */

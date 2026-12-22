@@ -39,7 +39,7 @@ export function titleOn(d: SpecialDayData, date: string, partner: string): strin
   if (!n) return title;
   const years = `${n} ${n === 1 ? 'year' : 'years'}`;
   const m = /^Anniversary:\s*(.+)$/i.exec(title) ?? /^The day we\s+(.+)$/i.exec(title);
-  return m ? `${years} since we ${m[1]}` : `${title} · ${years}`;
+  return m ? `${years} since we ${m[1]}` : `${title}, ${years}`;
 }
 
 export interface Upcoming<T extends SpecialDayData = SpecialDayData> {
@@ -168,6 +168,7 @@ export interface SeedRowFields {
   plan: [];
   plan_final: false;
   started_at: null;
+  apart: false;
 }
 
 const GROUPS: readonly string[] = ['partner', 'family', 'friend', 'anniversary'];
@@ -192,6 +193,7 @@ export function seedRows(seed: { days: readonly SeedDay[] }): SeedRowFields[] {
     plan: [],
     plan_final: false,
     started_at: null,
+    apart: false,
   }));
 }
 

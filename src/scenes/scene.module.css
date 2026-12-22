@@ -1,0 +1,47 @@
+/* --u is one scene unit in px, --w the width of the scene in units. Only transform and opacity move. */
+.scene { position: absolute; inset: 0; overflow: hidden; contain: strict; }
+.layer { position: absolute; left: 0; top: 0; display: block; pointer-events: none; overflow: visible; }
+.secret { pointer-events: auto; cursor: pointer; }
+.secret svg, svg.secret { pointer-events: auto; }
+.moving { will-change: transform; }
+
+.far { animation: slide 140s linear infinite; }
+.mid { animation: slide 46s linear infinite; }
+.near { animation: slide 13s linear infinite; }
+@keyframes slide { to { transform: translate3d(calc(var(--u) * -900), 0, 0); } }
+
+/* The walk: four pictures side by side behind a small window. */
+.walk { position: absolute; overflow: hidden; }
+.strip { display: flex; width: 400%; height: 100%; animation: strip 0.72s steps(4) infinite; will-change: transform; }
+.strip svg { flex: none; width: 25%; height: 100%; display: block; }
+@keyframes strip { to { transform: translate3d(-100%, 0, 0); } }
+
+/* Crossing the scene. At rest (Reduce motion) they are out of sight, except a secret. */
+.ltr, .rtl { transform: translate3d(calc(var(--u) * -900), 0, 0); }
+.ltr { animation: ltr 14s linear infinite; }
+.rtl { animation: rtl 11s linear infinite; }
+.ltr.secret, .rtl.secret { transform: translate3d(calc(var(--u) * var(--w) * 0.12), 0, 0); }
+@keyframes ltr { from { transform: translate3d(calc(var(--u) * -260), 0, 0); } to { transform: translate3d(calc(var(--u) * (var(--w) + 60)), 0, 0); } }
+@keyframes rtl { from { transform: translate3d(calc(var(--u) * (var(--w) + 60)), 0, 0); } to { transform: translate3d(calc(var(--u) * -340), 0, 0); } }
+
+.bob { animation: bob 2.4s ease-in-out infinite; }
+@keyframes bob { 50% { transform: translate3d(0, calc(var(--u) * -5), 0); } }
+.sway { transform-origin: 50% 100%; animation: sway 3s ease-in-out infinite; }
+.hang { transform-origin: 50% 0; animation: sway 3.6s ease-in-out infinite; }
+@keyframes sway { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
+
+.blink { animation: blink 2.2s linear infinite; }
+@keyframes blink { 0%, 60% { opacity: 1; } 70%, 90% { opacity: 0.35; } }
+.flick { animation: flick 2.6s ease-in-out infinite; }
+@keyframes flick { 0%, 100% { opacity: 0.5; } 30% { opacity: 0.85; } 45% { opacity: 0.6; } 70% { opacity: 0.95; } }
+.rise { animation: rise 3s ease-out infinite; }
+@keyframes rise { from { transform: translate3d(0, calc(var(--u) * 26), 0); opacity: 0; } 30% { opacity: 1; } to { transform: translate3d(0, calc(var(--u) * -40), 0); opacity: 0; } }
+.drop { animation: drop 7s ease-in-out infinite; }
+@keyframes drop { 0%, 100% { transform: translate3d(0, calc(var(--u) * -34), 0); } 45%, 60% { transform: none; } }
+.scan { transform: translate3d(calc(var(--u) * -200), 0, 0); animation: scan 6s linear infinite; }
+@keyframes scan { 0% { transform: translate3d(calc(var(--u) * -120), 0, 0); } 60%, 100% { transform: translate3d(calc(var(--u) * (var(--w) + 120)), 0, 0); } }
+.peek { animation: peek 11s ease-in-out infinite; }
+@keyframes peek { 0%, 62%, 100% { transform: translate3d(calc(var(--u) * 150), 0, 0); } 70%, 92% { transform: none; } }
+
+/* Settled: nobody is looking, or the battery is low. */
+:global([data-still]) .layer, :global([data-still]) .strip { animation-play-state: paused; }

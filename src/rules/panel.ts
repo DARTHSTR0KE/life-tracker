@@ -260,11 +260,18 @@ export function switchChoices<T extends TaskLike & { title: string }, S extends 
     .map((task) => ({ task, step: orderedSteps(steps, task.id).find((s) => !s.done) ?? null }));
 }
 
-/** The panel window's two fixed sizes (logical px). The window never follows its content. */
+/** The panel window's largest open size and its one-line size (logical px). */
 export const PANEL_SIZE = {
   expanded: { width: 360, height: 640 },
   pill: { width: 360, height: 56 },
 } as const;
+
+/** How tall the open panel is for what it shows (logical px), up to its largest size. */
+export function panelHeight(p: { item: boolean; steps: number; more: boolean; next: number; message: boolean; buttons: boolean; open: boolean }): number {
+  if (p.open) return PANEL_SIZE.expanded.height;
+  const px = 150 + 12 + (p.item ? 186 : 44) + p.steps * 36 + (p.more ? 32 : 0) + (p.steps ? 8 : 0) + p.next * 52 + (p.message ? 76 : 0) + (p.buttons ? 32 : 0) + 56 + 30;
+  return Math.min(PANEL_SIZE.expanded.height, px);
+}
 
 /**
  * The NOW task's steps as the panel lists them (Phase 4b): in order, done ones included so you
@@ -304,4 +311,13 @@ export function panelTransition(from: PanelMode, to: PanelMode, opts: { capture?
   }
   if (opts.capture) steps.push({ kind: 'focusCapture' });
   return steps;
+}
+
+/** Milliseconds left on a running timer; negative once it is over. */
+export const endedMsLeft = (startedAt: string, plannedMin: number, now: Date | number): number => Date.parse(startedAt) + plannedMin * 60_000 - Number(now);
+
+/** "17:04" */
+export function mmss(ms: number): string {
+  const s = Math.max(0, Math.round(ms / 1000));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }

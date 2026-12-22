@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AUTO_CLOSE_MS, MOMENT_LINES, MOMENT_POSE, newlyDone, openingMoment } from './moments';
+import { MOMENT_LINES, newlyDone, openingMoment } from './moments';
 
 const quiet = { start: '22:30', end: '07:30' };
 const base = { today: '2026-12-18', quiet, yesterday: 'done' as const };
@@ -39,12 +39,8 @@ describe('newlyDone', () => {
   });
 });
 
-describe('moment table', () => {
-  it('gives every moment a pose and lines; the habit sheet closes after 3 s', () => {
-    expect(MOMENT_POSE.break).toEqual({ pose: 'hold', prop: 'mug' });
-    expect(MOMENT_POSE.achievement.prop).toBe('trophy');
-    expect(MOMENT_POSE.quiet.pose).toBe('sleep');
+describe('moment lines', () => {
+  it('every moment speaks from a group of lines', () => {
     expect(Object.keys(MOMENT_LINES)).toHaveLength(8);
-    expect(AUTO_CLOSE_MS.habit_done).toBe(3000);
   });
 });

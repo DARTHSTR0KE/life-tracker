@@ -1,4 +1,3 @@
-import { CAST } from '../characters/cast';
 import type { WidgetPalette } from '../theme/widgetPalette';
 import { fill, type ThemeId, type Vocabulary } from '../theme/vocabulary';
 import { coupleWidgets, type CoupleWidgets } from './coupleWidgets';
@@ -259,7 +258,7 @@ export function buildWidgetSnapshot(i: WidgetInput): WidgetSnapshot {
   const stepsLeft = Math.max(0, i.targets.steps - i.habits.steps);
   const gameHours = i.game ? (i.game.hltb_main_hours ?? i.game.est_hours ?? 0) : 0;
   const focusEnds = i.focus ? new Date(i.focus.started_at).getTime() + i.focus.planned_min * 60_000 : 0;
-  const cast = CAST[i.theme];
+  const cast = { companion: 'ro', partner: 'ar' };
 
   return {
     v: WIDGET_SNAPSHOT_VERSION,

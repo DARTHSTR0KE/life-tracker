@@ -44,7 +44,7 @@ export function planWhen(p: PlanLike): string {
     const b = dm(p.end_date);
     when = a.m === b.m && p.start_date.slice(0, 4) === p.end_date.slice(0, 4) ? `${a.d}–${b.d} ${a.m}` : `${a.d} ${a.m} – ${b.d} ${b.m}`;
   }
-  return [when, p.time ? clock12(p.time) : null, p.place?.trim() || null].filter(Boolean).join(' · ');
+  return [when, p.time ? clock12(p.time) : null, p.place?.trim() || null].filter(Boolean).join(', ');
 }
 
 /** The weeks of a month ('YYYY-MM'), Monday first; days outside the month are null. */

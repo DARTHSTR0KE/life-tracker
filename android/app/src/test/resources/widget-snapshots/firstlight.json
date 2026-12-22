@@ -3,24 +3,20 @@
   "updatedAt": "2026-12-18T05:30:00.000Z",
   "day": "2026-12-18",
   "theme": "firstlight",
-  "look": "sharp",
+  "look": "soft",
   "palette": {
-    "bg": "#FF0E0B09",
-    "card": "#FF1C1916",
-    "card2": "#FF29241F",
-    "text": "#FFF1ECE4",
-    "muted": "#FFABA296",
-    "faint": "#FF8F877C",
+    "bg": "#FF14100C",
+    "card": "#FF231C15",
+    "card2": "#FF3A3026",
+    "text": "#FFF4EEE4",
+    "muted": "#FFCFC0AA",
     "accent": "#FFE7A85A",
-    "header": "#FFE7A85A",
+    "ink": "#FF1A120A",
     "points": "#FFE7A85A",
-    "primary": "#FF2A231C",
-    "primaryInk": "#FFE7A85A",
-    "primaryBorder": "#FFE7A85A",
-    "rule": "#FF2B2621"
+    "done": "#FF9CC9A6"
   },
   "character": {
-    "id": "ash",
+    "id": "ro",
     "pose": "idle"
   },
   "lines": [
@@ -32,12 +28,12 @@
   ],
   "date": "Fri 18 Dec",
   "streak": 23,
-  "streakLabel": "days under cover",
+  "streakLabel": "days in a row",
   "money": "1,840 CR",
   "level": 8,
-  "levelLabel": "Clearance 8",
+  "levelLabel": "Level 8",
   "xpProgress": 0.3,
-  "xpLine": "700 XP to clearance 9",
+  "xpLine": "700 XP to level 9",
   "habits": [
     {
       "id": "walk",
@@ -73,45 +69,45 @@
     "kind": "task",
     "id": "t1",
     "title": "Send proposal draft",
-    "sub": "Next phase: open last month’s proposal, 2 min",
-    "eyebrow": "Now, from Priority"
+    "sub": "Next step: open last month’s proposal, 2 min",
+    "eyebrow": "Now, from Matters today"
   },
   "upNext": [
     {
       "kind": "task",
       "id": "t1",
       "title": "Send proposal draft",
-      "sub": "Next phase: open last month’s proposal, 2 min",
-      "eyebrow": "Now, from Priority"
+      "sub": "Next step: open last month’s proposal, 2 min",
+      "eyebrow": "Now, from Matters today"
     },
     {
       "kind": "habit",
       "id": "pushups",
       "title": "Push-ups",
-      "sub": "Objectives",
-      "eyebrow": "Objectives"
+      "sub": "Every day",
+      "eyebrow": "Every day"
     },
     {
       "kind": "open",
       "id": "books",
       "title": "Read",
-      "sub": "6 more clears the objective.",
-      "eyebrow": "Objectives"
+      "sub": "6 more ticks the habit.",
+      "eyebrow": "Every day"
     },
     {
       "kind": "task",
       "id": "t2",
       "title": "Book the plumber",
-      "sub": "Delegate",
-      "eyebrow": "Now, from Delegate"
+      "sub": "Quick ones",
+      "eyebrow": "Now, from Quick ones"
     }
   ],
   "doFirst": {
-    "label": "Priority",
+    "label": "Matters today",
     "line": "1 of 1 open, next: Send proposal draft"
   },
   "book": {
-    "label": "Intel",
+    "label": "Reading",
     "title": "The Long Walk Home",
     "line": "p. 142 of 320",
     "progress": 0.44375,
@@ -119,7 +115,7 @@
     "coverUrl": null
   },
   "game": {
-    "label": "Ops",
+    "label": "Playing",
     "title": "Harbour Lights",
     "line": "71%",
     "progress": 0.7100000000000001,
@@ -188,29 +184,29 @@
   "timer": {
     "endsAt": 1797572700000,
     "title": "Send proposal draft",
-    "label": "Op running",
+    "label": "Focus",
     "sessionId": "f1"
   },
   "words": {
-    "done": "Cleared",
+    "done": "Done",
     "later": "Later",
     "stop": "Stop",
-    "startFocus": "Begin timer",
-    "idle": "No op running",
+    "startFocus": "Start focus",
+    "idle": "No timer running",
     "yourDay": "Your day",
-    "habitsTitle": "Objectives",
+    "habitsTitle": "Every day",
     "thisWeek": "This week",
     "todayOf": "Today: 1 of 4",
     "weekNote": "Filled: all four. Outline: three, streak kept.",
-    "upNextLabel": "Next objective",
-    "upNextOf": "Next objective, {i} of {n}",
-    "brainDump": "Field notes",
-    "dumpLine": "Something came up? Log it, sort it later.",
+    "upNextLabel": "Up next",
+    "upNextOf": "Up next, {i} of {n}",
+    "brainDump": "Quick add",
+    "dumpLine": "Got a thought? Add it, sort it later.",
     "tapToLog": "Tap to log pages or time",
     "ofTarget": "of 10k",
     "focusLeft": "{t} left",
     "stepsToGo": "{n} steps to go",
-    "stepsDone": "Walk confirmed",
+    "stepsDone": "Walk done",
     "allClear": "All clear"
   }
 }

@@ -1,7 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { momentLines, linesFor } from '../content/messages';
-import { LAYOUT } from '../theme/layout';
 import { THEMES, vocabulary, type ThemeId } from '../theme/vocabulary';
 import { widgetPalette } from '../theme/widgetPalette';
 import { buildWidgetSnapshot } from './widgets';
@@ -25,7 +24,7 @@ function fixture(theme: ThemeId): string {
   const now = new Date('2026-12-18T05:30:00Z'); // Fri 11:00 IST
   const snap = buildWidgetSnapshot({
     theme,
-    look: LAYOUT[theme].look,
+    look: 'soft',
     palette: widgetPalette(theme),
     v: vocabulary[theme],
     now,

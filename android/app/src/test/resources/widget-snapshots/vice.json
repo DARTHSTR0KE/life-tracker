@@ -5,22 +5,18 @@
   "theme": "vice",
   "look": "soft",
   "palette": {
-    "bg": "#FF111222",
-    "card": "#FF18182D",
-    "card2": "#FF252644",
-    "text": "#FFFFF1DC",
-    "muted": "#FFF1B7BB",
-    "faint": "#FFB586C3",
-    "accent": "#FFE9639B",
-    "header": "#FFE9639B",
-    "points": "#FFFFA948",
-    "primary": "#FFE9639B",
-    "primaryInk": "#FF1D002E",
-    "primaryBorder": "#FFE9639B",
-    "rule": "#FF252644"
+    "bg": "#FF150F2B",
+    "card": "#FF231B45",
+    "card2": "#FF352A62",
+    "text": "#FFFFF4E6",
+    "muted": "#FFC6BCE3",
+    "accent": "#FFFF6AA2",
+    "ink": "#FF22002B",
+    "points": "#FFFFB14E",
+    "done": "#FF5BE3B4"
   },
   "character": {
-    "id": "rio",
+    "id": "ro",
     "pose": "idle"
   },
   "lines": [
@@ -74,7 +70,7 @@
     "id": "t1",
     "title": "Send proposal draft",
     "sub": "Next step: open last month’s proposal, 2 min",
-    "eyebrow": "Now, from Do first"
+    "eyebrow": "Now, from Matters today"
   },
   "upNext": [
     {
@@ -82,32 +78,32 @@
       "id": "t1",
       "title": "Send proposal draft",
       "sub": "Next step: open last month’s proposal, 2 min",
-      "eyebrow": "Now, from Do first"
+      "eyebrow": "Now, from Matters today"
     },
     {
       "kind": "habit",
       "id": "pushups",
       "title": "Push-ups",
-      "sub": "Missions",
-      "eyebrow": "Missions"
+      "sub": "Every day",
+      "eyebrow": "Every day"
     },
     {
       "kind": "open",
       "id": "books",
       "title": "Read",
       "sub": "6 more ticks the habit.",
-      "eyebrow": "Missions"
+      "eyebrow": "Every day"
     },
     {
       "kind": "task",
       "id": "t2",
       "title": "Book the plumber",
-      "sub": "Quick hit",
-      "eyebrow": "Now, from Quick hit"
+      "sub": "Quick ones",
+      "eyebrow": "Now, from Quick ones"
     }
   ],
   "doFirst": {
-    "label": "Do first",
+    "label": "Matters today",
     "line": "1 of 1 open, next: Send proposal draft"
   },
   "book": {
@@ -188,7 +184,7 @@
   "timer": {
     "endsAt": 1797572700000,
     "title": "Send proposal draft",
-    "label": "Focus run",
+    "label": "Focus",
     "sessionId": "f1"
   },
   "words": {
@@ -198,14 +194,14 @@
     "startFocus": "Start focus",
     "idle": "No timer running",
     "yourDay": "Your day",
-    "habitsTitle": "Today's jobs",
+    "habitsTitle": "Every day",
     "thisWeek": "This week",
     "todayOf": "Today: 1 of 4",
     "weekNote": "Filled: all four. Outline: three, streak kept.",
     "upNextLabel": "Up next",
     "upNextOf": "Up next, {i} of {n}",
-    "brainDump": "Brain dump",
-    "dumpLine": "Got a thought? Drop it, sort it later.",
+    "brainDump": "Quick add",
+    "dumpLine": "Got a thought? Add it, sort it later.",
     "tapToLog": "Tap to log pages or time",
     "ofTarget": "of 10k",
     "focusLeft": "{t} left",

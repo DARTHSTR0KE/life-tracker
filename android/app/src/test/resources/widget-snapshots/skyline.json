@@ -3,24 +3,20 @@
   "updatedAt": "2026-12-18T05:30:00.000Z",
   "day": "2026-12-18",
   "theme": "skyline",
-  "look": "sharp",
+  "look": "soft",
   "palette": {
-    "bg": "#FF0A1A22",
-    "card": "#FF10303A",
-    "card2": "#FF174250",
+    "bg": "#FF071A23",
+    "card": "#FF0F2F3C",
+    "card2": "#FF1B4A5B",
     "text": "#FFEAFBFF",
-    "muted": "#FF9CC3CD",
-    "faint": "#FF86ADB8",
+    "muted": "#FFA9D2DD",
     "accent": "#FF32D2EE",
-    "header": "#FFD3283F",
-    "points": "#FFF2C230",
-    "primary": "#FF32D2EE",
-    "primaryInk": "#FF04202A",
-    "primaryBorder": "#FF32D2EE",
-    "rule": "#FF1D4B58"
+    "ink": "#FF04161C",
+    "points": "#FFFF8C99",
+    "done": "#FF7BE8B0"
   },
   "character": {
-    "id": "kai",
+    "id": "ro",
     "pose": "idle"
   },
   "lines": [
@@ -32,12 +28,12 @@
   ],
   "date": "Fri 18 Dec",
   "streak": 23,
-  "streakLabel": "nights on patrol",
+  "streakLabel": "days in a row",
   "money": "1,840 tokens",
   "level": 8,
-  "levelLabel": "Rank 8",
+  "levelLabel": "Level 8",
   "xpProgress": 0.3,
-  "xpLine": "700 XP to rank 9",
+  "xpLine": "700 XP to level 9",
   "habits": [
     {
       "id": "walk",
@@ -65,7 +61,7 @@
     }
   ],
   "habitsDone": 1,
-  "habitsLine": "Tonight: 1 of 4",
+  "habitsLine": "Today: 1 of 4",
   "steps": 6412,
   "stepsTarget": 10000,
   "stepsLine": "3,588 steps to go",
@@ -74,7 +70,7 @@
     "id": "t1",
     "title": "Send proposal draft",
     "sub": "Next step: open last month’s proposal, 2 min",
-    "eyebrow": "Now, from Emergency"
+    "eyebrow": "Now, from Matters today"
   },
   "upNext": [
     {
@@ -82,32 +78,32 @@
       "id": "t1",
       "title": "Send proposal draft",
       "sub": "Next step: open last month’s proposal, 2 min",
-      "eyebrow": "Now, from Emergency"
+      "eyebrow": "Now, from Matters today"
     },
     {
       "kind": "habit",
       "id": "pushups",
       "title": "Push-ups",
-      "sub": "Rounds",
-      "eyebrow": "Rounds"
+      "sub": "Every day",
+      "eyebrow": "Every day"
     },
     {
       "kind": "open",
       "id": "books",
       "title": "Read",
-      "sub": "6 more ticks the round.",
-      "eyebrow": "Rounds"
+      "sub": "6 more ticks the habit.",
+      "eyebrow": "Every day"
     },
     {
       "kind": "task",
       "id": "t2",
       "title": "Book the plumber",
-      "sub": "Quick save",
-      "eyebrow": "Now, from Quick save"
+      "sub": "Quick ones",
+      "eyebrow": "Now, from Quick ones"
     }
   ],
   "doFirst": {
-    "label": "Emergency",
+    "label": "Matters today",
     "line": "1 of 1 open, next: Send proposal draft"
   },
   "book": {
@@ -119,7 +115,7 @@
     "coverUrl": null
   },
   "game": {
-    "label": "Games",
+    "label": "Playing",
     "title": "Harbour Lights",
     "line": "71%",
     "progress": 0.7100000000000001,
@@ -188,7 +184,7 @@
   "timer": {
     "endsAt": 1797572700000,
     "title": "Send proposal draft",
-    "label": "On the case",
+    "label": "Focus",
     "sessionId": "f1"
   },
   "words": {
@@ -197,20 +193,20 @@
     "stop": "Stop",
     "startFocus": "Start focus",
     "idle": "No timer running",
-    "yourDay": "Your night",
-    "habitsTitle": "Rounds",
+    "yourDay": "Your day",
+    "habitsTitle": "Every day",
     "thisWeek": "This week",
-    "todayOf": "Tonight: 1 of 4",
-    "weekNote": "Filled: all four. Outline: three, run kept.",
-    "upNextLabel": "Next case",
-    "upNextOf": "Next case, {i} of {n}",
-    "brainDump": "Tip line",
-    "dumpLine": "Got a tip? Drop it, sort it later.",
+    "todayOf": "Today: 1 of 4",
+    "weekNote": "Filled: all four. Outline: three, streak kept.",
+    "upNextLabel": "Up next",
+    "upNextOf": "Up next, {i} of {n}",
+    "brainDump": "Quick add",
+    "dumpLine": "Got a thought? Add it, sort it later.",
     "tapToLog": "Tap to log pages or time",
     "ofTarget": "of 10k",
     "focusLeft": "{t} left",
     "stepsToGo": "{n} steps to go",
-    "stepsDone": "Patrol walked",
+    "stepsDone": "Walk done",
     "allClear": "All clear"
   }
 }

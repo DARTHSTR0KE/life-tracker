@@ -21,9 +21,9 @@ describe('plans', () => {
   });
 
   it('when words', () => {
-    expect(planWhen(plan({ end_date: '2027-03-24', time: '09:00', place: 'Goa' }))).toBe('22–24 Mar · 9 am · Goa');
+    expect(planWhen(plan({ end_date: '2027-03-24', time: '09:00', place: 'Goa' }))).toBe('22–24 Mar, 9 am, Goa');
     expect(planWhen(plan({ start_date: '2027-03-30', end_date: '2027-04-02' }))).toBe('30 Mar – 2 Apr');
-    expect(planWhen(plan({ time: '19:30' }))).toBe('22 Mar · 7:30 pm');
+    expect(planWhen(plan({ time: '19:30' }))).toBe('22 Mar, 7:30 pm');
   });
 
   it('month grid starts on Monday and pads the weeks', () => {

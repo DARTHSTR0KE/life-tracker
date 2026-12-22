@@ -1,25 +1,6 @@
 import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { addDays } from './day';
-import {
-  APP_ICON_SWITCHING,
-  appIconNow,
-  ALL_ICONS,
-  DEFAULT_APP_ICON,
-  DEFAULT_ICON,
-  EVERYDAY_ICONS,
-  dailyIcon,
-  iconPlan,
-  iconAsset,
-  newYearOf,
-  ALL_ASSETS,
-  festivalOn,
-  iconFor,
-  isOccasionIcon,
-  withIconDefaults,
-  type AppIconSettings,
-  type IconInput,
-} from './appIcon';
+import { ALL_ICONS, DEFAULT_APP_ICON, festivalOn, iconFor, iconPlan, withIconDefaults, type AppIconSettings, type IconInput } from './appIcon';
 
 const at = (over: Omit<Partial<IconInput>, 'settings'> & { settings?: Partial<AppIconSettings> } = {}): IconInput => ({
   now: '2026-12-18T05:30:00Z', // 11:00 IST
@@ -29,197 +10,96 @@ const at = (over: Omit<Partial<IconInput>, 'settings'> & { settings?: Partial<Ap
   ...over,
   settings: { ...DEFAULT_APP_ICON, ...over.settings },
 });
+const start = (d: string) => Date.parse(`${d}T00:00:00+05:30`);
 
 describe('app icon ids', () => {
-  it('has every icon drawn in design/app-icons/svg (14 styles × 4 themes) plus the monochrome layer', () => {
-    expect(ALL_ICONS).toHaveLength(56);
-    for (const id of ALL_ICONS) expect(existsSync(`design/app-icons/svg/${id}.svg`), id).toBe(true);
-    expect(existsSync('design/app-icons/svg/monochrome.svg')).toBe(true);
-    expect(EVERYDAY_ICONS).toHaveLength(12);
+  it('has the 27 icons drawn in design/final/icons/phone', () => {
+    expect(ALL_ICONS).toHaveLength(27);
+    for (const id of ALL_ICONS) expect(existsSync(`design/final/icons/phone/foreground-${id}.svg`), id).toBe(true);
   });
 });
 
 describe('choosing', () => {
-  it('follows the theme by default with the ring', () => {
-    expect(iconFor(at())).toBe('ring-skyline');
-    expect(iconFor(at({ theme: 'frontier', settings: { style: 'companion' } }))).toBe('companion-frontier');
+  it('follows the theme on an ordinary day', () => {
+    expect(iconFor(at())).toBe('skyline');
+    expect(iconFor(at({ theme: 'firstlight' }))).toBe('firstlight');
   });
 
-  it('keeps one icon when picked, whatever the theme', () => {
-    expect(iconFor(at({ settings: { mode: 'fixed', fixed: 'monogram-vice' } }))).toBe('monogram-vice');
+  it('stays Vice Nights when it does not follow the theme', () => {
+    expect(iconFor(at({ settings: { followTheme: false } }))).toBe('vice');
+    expect(iconFor(at({ special: { dateDay: true }, settings: { followTheme: false } }))).toBe('vice-date');
   });
 
-  it('surprise me daily picks from the ticked mix, the same answer for the same day', () => {
-    const mix = ['ring-vice', 'companion-skyline', 'monogram-frontier'] as const;
-    const s = { mode: 'daily' as const, mix: [...mix] };
-    const pick = iconFor(at({ settings: s }));
-    expect(mix).toContain(pick);
-    expect(iconFor(at({ settings: s }))).toBe(pick);
-  });
-
-  it('never shows the same icon two days running, over a whole year', () => {
-    for (const mix of [['ring-vice', 'ring-skyline'], EVERYDAY_ICONS] as const) {
-      let day = '2026-01-01';
-      let prev = dailyIcon(addDays(day, -1), mix);
-      const seen = new Set<string>();
-      for (let i = 0; i < 366; i++) {
-        const pick = dailyIcon(day, mix);
-        expect(pick, day).not.toBe(prev);
-        seen.add(pick);
-        prev = pick;
-        day = addDays(day, 1);
-      }
-      expect(seen.size).toBe(mix.length);
-    }
-  });
-
-  it('an empty mix falls back to the default; a mix of one keeps it', () => {
-    expect(dailyIcon('2026-12-18', [])).toBe(DEFAULT_ICON);
-    expect(dailyIcon('2026-12-18', ['holi-vice'])).toBe('holi-vice');
+  it('keeps the everyday icon when special days are off', () => {
+    expect(iconFor(at({ special: { dateDay: true }, settings: { specialDays: false } }))).toBe('skyline');
   });
 });
 
-describe('occasions', () => {
-  it('a date day wins over the daily or picked icon, as couple or just the heart', () => {
-    expect(iconFor(at({ special: { dateDay: true } }))).toBe('couple-skyline');
-    expect(iconFor(at({ special: { dateDay: true }, settings: { dateIcon: 'date' } }))).toBe('date-skyline');
-    expect(iconFor(at({ special: { dateDay: true }, settings: { mode: 'daily' } }))).toBe('couple-skyline');
-  });
-
-  it('a kept icon keeps its own theme for occasions', () => {
-    expect(iconFor(at({ special: { dateDay: true }, settings: { mode: 'fixed', fixed: 'monogram-firstlight' } }))).toBe('couple-firstlight');
-  });
-
+describe('special days', () => {
   it('movie night shows from 17:00 India time', () => {
-    expect(iconFor(at({ special: { movieNight: true }, now: '2026-12-18T11:29:00Z' }))).toBe('ring-skyline'); // 16:59
-    expect(iconFor(at({ special: { movieNight: true }, now: '2026-12-18T11:30:00Z' }))).toBe('movie-skyline'); // 17:00
+    expect(iconFor(at({ special: { movieNight: true }, now: '2026-12-18T11:29:00Z' }))).toBe('skyline'); // 16:59
+    expect(iconFor(at({ special: { movieNight: true }, now: '2026-12-18T11:30:00Z' }))).toBe('skyline-movie'); // 17:00
   });
 
   it('birthdays, anniversaries and streak milestones', () => {
-    expect(iconFor(at({ special: { partnerBirthday: true } }))).toBe('bday-skyline');
-    expect(iconFor(at({ special: { friendBirthday: true } }))).toBe('friend-skyline');
-    expect(iconFor(at({ day: '2027-05-17' }))).toBe('anniv-skyline');
-    expect(iconFor(at({ day: '2027-10-18' }))).toBe('anniv-skyline');
-    for (const n of [100, 200, 365]) expect(iconFor(at({ streak: n }))).toBe('streak-skyline');
-    expect(iconFor(at({ streak: 101 }))).toBe('ring-skyline');
+    expect(iconFor(at({ special: { partnerBirthday: true } }))).toBe('skyline-birthday');
+    expect(iconFor(at({ special: { friendBirthday: true } }))).toBe('skyline-birthday');
+    expect(iconFor(at({ day: '2027-05-17' }))).toBe('skyline-date');
+    expect(iconFor(at({ day: '2027-10-18' }))).toBe('skyline-date');
+    for (const n of [100, 200, 365]) expect(iconFor(at({ streak: n }))).toBe('skyline-milestone');
+    expect(iconFor(at({ streak: 101 }))).toBe('skyline');
   });
 
-  it('festivals show only when ticked', () => {
-    expect(iconFor(at({ day: '2026-12-25' }))).toBe('ring-skyline');
-    expect(iconFor(at({ day: '2026-12-25', settings: { festivals: ['xmas'] } }))).toBe('xmas-skyline');
-    expect(iconFor(at({ day: '2026-11-08', settings: { festivals: ['diwali'] } }))).toBe('diwali-skyline');
-    expect(iconFor(at({ day: '2027-03-22', settings: { festivals: ['holi'] } }))).toBe('holi-skyline');
-    expect(iconFor(at({ day: '2027-03-23', settings: { festivals: ['holi'] } }))).toBe('holi-skyline');
-    expect(festivalOn('2027-03-21')).toBeNull();
+  it('festivals: Christmas 24–25 Dec, New Year 31 Dec–1 Jan, Diwali and Holi from the table', () => {
+    const on: [string, string | null][] = [
+      ['2026-12-23', null], ['2026-12-24', 'christmas'], ['2026-12-25', 'christmas'], ['2026-12-26', null],
+      ['2026-12-31', 'newyear'], ['2027-01-01', 'newyear'], ['2027-01-02', null],
+      ['2026-11-08', 'diwali'], ['2027-10-29', 'diwali'], ['2029-11-05', 'diwali'],
+      ['2027-03-21', null], ['2027-03-22', 'holi'], ['2027-03-23', 'holi'], ['2028-03-12', null],
+    ];
+    for (const [d, f] of on) expect(festivalOn(d), d).toBe(f);
+    expect(iconFor(at({ day: '2026-12-25' }))).toBe('skyline-christmas');
+    expect(iconFor(at({ day: '2026-12-26' }))).toBe('skyline');
   });
 
-  it('festival dates: Christmas 24–25 Dec, New Year 31 Dec–1 Jan, Diwali and Holi from the table', () => {
-    expect(festivalOn('2026-12-24')).toBe('xmas');
-    expect(festivalOn('2026-12-26')).toBeNull();
-    expect(festivalOn('2026-12-31')).toBe('newyear');
-    expect(festivalOn('2027-01-01')).toBe('newyear');
-    expect(festivalOn('2027-01-02')).toBeNull();
-    expect(festivalOn('2027-10-29')).toBe('diwali');
-  });
-
-  it('the next day goes back to the everyday icon', () => {
-    expect(iconFor(at({ day: '2026-12-26', settings: { festivals: ['xmas'] } }))).toBe('ring-skyline');
-  });
-
-  it('turning occasion icons off keeps the everyday icon', () => {
-    expect(iconFor(at({ special: { dateDay: true }, settings: { occasions: false } }))).toBe('ring-skyline');
-  });
-
-  it('knows which icons are occasions', () => {
-    expect(isOccasionIcon('movie-vice')).toBe(true);
-    expect(isOccasionIcon('companion-vice')).toBe(false);
+  it('when several match: date, movie, birthdays, anniversary, milestone, festival', () => {
+    const all = { dateDay: true, movieNight: true, partnerBirthday: true, friendBirthday: true };
+    const evening = '2027-05-17T14:00:00Z';
+    const base = { day: '2027-05-17', now: evening, streak: 100 };
+    expect(iconFor(at({ ...base, special: all }))).toBe('skyline-date');
+    expect(iconFor(at({ ...base, special: { ...all, dateDay: false } }))).toBe('skyline-movie');
+    expect(iconFor(at({ ...base, special: { partnerBirthday: true } }))).toBe('skyline-birthday');
+    expect(iconFor(at(base))).toBe('skyline-date'); // the anniversary
+    expect(iconFor(at({ day: '2026-12-25', streak: 100 }))).toBe('skyline-milestone');
   });
 });
 
 describe('settings', () => {
-  it('fills defaults and drops unknown icons from synced settings', () => {
-    expect(withIconDefaults(undefined)).toEqual(DEFAULT_APP_ICON);
-    const s = withIconDefaults({ fixed: 'nope' as never, mix: ['ring-vice', 'x' as never], festivals: ['xmas', 'eid' as never] });
-    expect(s.fixed).toBe(DEFAULT_ICON);
-    expect(s.mix).toEqual(['ring-vice']);
-    expect(s.festivals).toEqual(['xmas']);
-    expect(DEFAULT_APP_ICON).toMatchObject({ mode: 'theme', occasions: true, festivals: [] });
+  it('is on for both by default, and drops the old picker’s settings', () => {
+    expect(withIconDefaults(undefined)).toEqual({ followTheme: true, specialDays: true });
+    expect(withIconDefaults({ mode: 'fixed', fixed: 'ring-frontier', mix: [], festivals: ['xmas'], occasions: true })).toEqual({ followTheme: true, specialDays: true });
+    expect(withIconDefaults({ occasions: false })).toEqual({ followTheme: true, specialDays: false });
+    expect(withIconDefaults({ followTheme: false, specialDays: false })).toEqual({ followTheme: false, specialDays: false });
+    expect(withIconDefaults('x')).toEqual(DEFAULT_APP_ICON);
   });
 });
 
 describe('the plan handed to Android', () => {
-  const start = (d: string) => Date.parse(`${d}T00:00:00+05:30`);
   it('is today’s icon now and tomorrow’s from midnight', () => {
-    const plan = iconPlan(at({ settings: { mode: 'daily' } }), start);
-    expect(plan).toHaveLength(2);
-    expect(plan[0]).toEqual({ fromMs: 0, id: dailyIcon('2026-12-18', EVERYDAY_ICONS) });
-    expect(plan[1]).toEqual({ fromMs: start('2026-12-19'), id: dailyIcon('2026-12-19', EVERYDAY_ICONS) });
+    expect(iconPlan(at(), start)).toEqual([
+      { fromMs: 0, id: 'skyline' },
+      { fromMs: start('2026-12-19'), id: 'skyline' },
+    ]);
   });
 
   it('adds movie night at 17:00, then back to everyday tomorrow', () => {
     const plan = iconPlan(at({ special: { movieNight: true } }), start);
-    expect(plan.map((e) => e.id)).toEqual(['ring-skyline', 'movie-skyline', 'ring-skyline']);
+    expect(plan.map((e) => e.id)).toEqual(['skyline', 'skyline-movie', 'skyline']);
     expect(plan[1].fromMs).toBe(start('2026-12-18') + 17 * 3_600_000);
   });
 
-  it('Christmas Eve plans Christmas Day for tomorrow', () => {
-    const plan = iconPlan(at({ day: '2026-12-24', settings: { festivals: ['xmas'] } }), start);
-    expect(plan.map((e) => e.id)).toEqual(['xmas-skyline', 'xmas-skyline']);
-  });
-});
-
-describe('festival fixes (Dec 2026)', () => {
-  it('Diwali 2029 is 5 November', () => {
-    expect(festivalOn('2029-11-05')).toBe('diwali');
-  });
-
-  it('Holi shows on both Holika Dahan and Rangwali Holi', () => {
-    for (const d of ['2028-03-10', '2028-03-11', '2029-02-28', '2029-03-01', '2030-03-19', '2030-03-20']) expect(festivalOn(d), d).toBe('holi');
-    expect(festivalOn('2028-03-12')).toBeNull();
-  });
-
-  it('the New Year icon shows the year it welcomes', () => {
-    expect(newYearOf('2027-12-31')).toBe(2028);
-    expect(newYearOf('2028-01-01')).toBe(2028);
-    expect(iconAsset('newyear-vice', '2027-12-31')).toBe('newyear-vice-2028');
-    expect(iconAsset('newyear-vice', '2028-01-01')).toBe('newyear-vice-2028');
-    expect(iconAsset('ring-vice', '2028-01-01')).toBe('ring-vice');
-    // The picker previews the coming New Year.
-    expect(iconAsset('newyear-vice', '2026-12-22', true)).toBe('newyear-vice-2027');
-    expect(iconAsset('newyear-vice', '2027-06-01', true)).toBe('newyear-vice-2028');
-    expect(ALL_ASSETS).toContain('newyear-frontier-2031');
-    expect(ALL_ASSETS).not.toContain('newyear-frontier');
-  });
-
-  it('skips New Year once the drawn years run out', () => {
-    expect(festivalOn('2031-01-01')).toBe('newyear');
-    expect(festivalOn('2031-12-31')).toBeNull();
-  });
-
-  it('hands Android the per-year picture', () => {
-    const start = (d: string) => Date.parse(`${d}T00:00:00+05:30`);
-    const plan = iconPlan(at({ day: '2027-12-31', settings: { festivals: ['newyear'] } }), start);
-    expect(plan.map((e) => e.id)).toEqual(['newyear-skyline-2028', 'newyear-skyline-2028']);
-  });
-});
-
-describe('special days in the plan', () => {
-  it('switches to tomorrow’s date-day icon at the start of the day', () => {
-    const settings = withIconDefaults(undefined);
-    const plan = iconPlan(
-      { now: '2026-12-26T10:00:00+05:30', day: '2026-12-26', theme: 'vice', settings, streak: 3, special: {}, specialTomorrow: { dateDay: true } },
-      (d) => new Date(`${d}T00:00:00+05:30`).getTime(),
-    );
-    expect(plan.at(-1)!.id).toBe('couple-vice');
-    expect(plan[0].id).not.toBe('couple-vice');
-  });
-});
-
-describe('one fixed icon for now', () => {
-  it('shows the Vice Nights everyday ring whatever the theme, setting or special day', () => {
-    expect(APP_ICON_SWITCHING).toBe(false);
-    expect(appIconNow(at())).toBe('ring-vice');
-    expect(appIconNow(at({ theme: 'frontier', settings: { style: 'companion' } }))).toBe('ring-vice');
-    expect(appIconNow(at({ special: { dateDay: true, movieNight: true } }))).toBe('ring-vice');
+  it('switches to tomorrow’s date day at the start of the day', () => {
+    const plan = iconPlan(at({ specialTomorrow: { dateDay: true } }), start);
+    expect(plan.map((e) => e.id)).toEqual(['skyline', 'skyline-date']);
   });
 });
