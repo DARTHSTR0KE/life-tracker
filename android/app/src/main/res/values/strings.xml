@@ -19,6 +19,12 @@
     <string name="widget_day_desc">Streak, the four habits, up next, book and game</string>
     <string name="widget_list_label">Your day, listed</string>
     <string name="widget_list_desc">Habits, Do first, book, game and points in rows</string>
+    <string name="widget_dateday_label">Date day</string>
+    <string name="widget_dateday_desc">Date day tomorrow, the plan on the day, the next special day</string>
+    <string name="widget_movie_label">Movie night</string>
+    <string name="widget_movie_desc">Countdown to movie night with your partner</string>
+    <string name="widget_together_label">Days together</string>
+    <string name="widget_together_desc">Days together, with the couple</string>
     <string name="widget_upnext_label">Up next</string>
     <string name="widget_upnext_desc">One thing at a time, with Done and Later</string>
     <string name="widget_week_label">Week strip</string>

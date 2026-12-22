@@ -1074,6 +1074,39 @@
 
         <!-- Home-screen widgets (Phase 5): java/com/lifetracker/app/widgets/ -->
         <receiver
+            android:name=".widgets.DateDayWidgetReceiver"
+            android:label="@string/widget_dateday_label"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_dateday" />
+        </receiver>
+        <receiver
+            android:name=".widgets.MovieNightWidgetReceiver"
+            android:label="@string/widget_movie_label"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_movie" />
+        </receiver>
+        <receiver
+            android:name=".widgets.TogetherWidgetReceiver"
+            android:label="@string/widget_together_label"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_together" />
+        </receiver>
+        <receiver
             android:name=".widgets.LargeWidgetReceiver"
             android:label="@string/widget_large_label"
             android:exported="true">

@@ -123,4 +123,21 @@ class WidgetModelTest {
             assertTrue(s.palette.bg != WidgetModel.DEFAULT_PALETTE.bg || theme == "vice")
         }
     }
+
+    /** The special-day widgets' part of the snapshot (src/rules/coupleWidgets.ts). */
+    @Test fun readsTheCoupleWidgets() {
+        val json = javaClass.classLoader!!.getResource("widget-snapshots/firstlight.json")!!.readText()
+        val c = WidgetModel.parse(json)!!.couple!!
+        assertEquals("firstlight", c.theme)
+        assertEquals("Coony", c.partner)
+        assertEquals(215, c.together)
+        assertEquals("215 days together", c.togetherLine)
+        assertEquals("movie", c.movie.scene)
+        assertTrue((c.movie.startsAt ?: 0L) > 0L)
+        assertEquals(null, c.date.startsAt)
+        assertEquals("couple_firstlight_movie", WidgetModel.coupleArt(c.theme, c.movie.scene))
+        assertEquals("couple_vice_together", WidgetModel.coupleArt("other", "nope"))
+        // Older snapshots without the couple still read.
+        assertEquals(null, WidgetModel.parse("{\"day\":\"2026-12-18\"}")!!.couple)
+    }
 }

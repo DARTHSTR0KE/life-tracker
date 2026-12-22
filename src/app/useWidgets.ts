@@ -3,7 +3,8 @@ import { useEffect, useMemo, useRef } from 'react';
 import { linesFor, momentLines } from '../content/messages';
 import { now } from '../data/base';
 import { db } from '../data/db';
-import { useActiveFocus, useAllSteps, useBalances, useCurrentBook, useHabitDay, useNow, useSettings, useStreakInfo, useTasks, useTodayKey } from '../data/hooks';
+import { useActiveFocus, useAllSteps, useBalances, useCurrentBook, useHabitDay, useNow, useSettings, useSpecialDays, useStreakInfo, useTasks, useTodayKey } from '../data/hooks';
+import { partnerName } from '../rules/partner';
 import { applyWidgetActions } from '../data/widgetActions';
 import { buildWidgetSnapshot } from '../rules/widgets';
 import { clearWidgetActions, pendingWidgetActions, saveWidgetSnapshot } from '../platform/widgets';
@@ -55,6 +56,7 @@ export function useWidgets() {
   const theme = useThemeStore((s) => s.theme);
   const v = useVocab();
   const tick = useNow(15 * 60_000);
+  const specialDays = useSpecialDays();
 
   const snapshot = useMemo(
     () =>
@@ -78,10 +80,11 @@ export function useWidgets() {
         game: game ?? null,
         records,
         focus: focus ? { id: focus.id, started_at: focus.started_at, planned_min: focus.planned_min, title: focus.title } : null,
+        special: { days: specialDays, partner: partnerName(settings.partnerName) },
         lines: { morning: linesFor(theme, 'morning'), nudge: linesFor(theme, 'nudge'), full: linesFor(theme, 'full_day'), quiet: momentLines(theme, 'quiet') },
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [theme, v, day, settings, row, streak, xp, pts, tasks, steps, book, game, records, focus, tick],
+    [theme, v, day, settings, row, streak, xp, pts, tasks, steps, book, game, records, focus, tick, specialDays],
   );
 
   // Debounced: a burst of edits redraws the widgets once.

@@ -159,6 +159,28 @@
       "today": false
     }
   ],
+  "couple": {
+    "date": {
+      "title": "Movie night with Coony",
+      "line": "Today",
+      "scene": "together",
+      "route": "special",
+      "startsAt": null
+    },
+    "movie": {
+      "title": "Movie night · Past Lives",
+      "line": "With Coony at 9 pm",
+      "scene": "movie",
+      "route": "",
+      "startsAt": 1797607800000
+    },
+    "together": {
+      "n": 215,
+      "line": "215 days together"
+    },
+    "theme": "frontier",
+    "partner": "Coony"
+  },
   "timer": {
     "endsAt": 1797572700000,
     "title": "Send proposal draft",

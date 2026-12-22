@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { CAST } from './cast';
 import { characterMarkup } from './draw';
 import manifest from './widgetArt.json';
-import { artHash, WIDGET_ART_IDS, WIDGET_ART_POSES } from './widgetArt';
+import { artHash, COUPLE_ART, COUPLE_ART_SCENES, COUPLE_POSE, coupleMarkup, WIDGET_ART_IDS, WIDGET_ART_POSES } from './widgetArt';
+import { COUPLE_SCENES } from '../rules/coupleWidgets';
 import { WIDGET_POSES } from '../rules/widgets';
 
 const DIR = 'android/app/src/main/res/drawable-nodpi';
@@ -24,6 +25,21 @@ describe('widget character pictures', () => {
       }
       expect(existsSync(`${DIR}/avatar_${id}.png`)).toBe(true);
       expect(hashes[`avatar_${id}`]).toBe(artHash(characterMarkup(id, 'idle')));
+    }
+  });
+});
+
+describe('couple pictures for the special-day widgets', () => {
+  it('match each theme’s couple, every scene, and the current drawing', () => {
+    expect(COUPLE_ART).toEqual(Object.fromEntries(Object.entries(CAST).map(([t, c]) => [t, [c.companion, c.partner]])));
+    expect([...COUPLE_ART_SCENES]).toEqual([...COUPLE_SCENES]);
+    for (const [theme, [a, b]] of Object.entries(COUPLE_ART)) {
+      for (const scene of COUPLE_ART_SCENES) {
+        const name = `couple_${theme}_${scene}`;
+        const { pose, prop } = COUPLE_POSE[scene];
+        expect(existsSync(`${DIR}/${name}.png`), name).toBe(true);
+        expect(hashes[name], name).toBe(artHash(coupleMarkup(characterMarkup(a, pose, prop), characterMarkup(b, pose, prop), scene)));
+      }
     }
   });
 });

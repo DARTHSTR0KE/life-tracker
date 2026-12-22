@@ -1,6 +1,7 @@
 import { CAST } from '../characters/cast';
 import type { WidgetPalette } from '../theme/widgetPalette';
 import { fill, type ThemeId, type Vocabulary } from '../theme/vocabulary';
+import { coupleWidgets, type CoupleWidgets } from './coupleWidgets';
 import { istClock } from './day';
 import { habitCompletion, HABITS, type HabitId, type HabitState, type HabitTargets } from './habits';
 import { levelProgress } from './levels';
@@ -75,6 +76,8 @@ export interface WidgetSnapshot {
   game: { label: string; title: string; line: string; progress: number } | null;
   week: { label: string; mark: WeekMark; today: boolean }[];
   timer: { endsAt: number; title: string; label: string; sessionId: string } | null;
+  /** The special-day widgets (Phase 7): the theme's couple and what the day holds. */
+  couple: CoupleWidgets & { theme: ThemeId; partner: string };
   words: {
     done: string;
     later: string;
@@ -119,6 +122,8 @@ export interface WidgetInput {
   records: readonly { day: string; status: string }[];
   focus: { id: string; started_at: string; planned_min: number; title: string } | null;
   lines: { morning: readonly string[]; nudge: readonly string[]; full: readonly string[]; quiet: readonly string[] };
+  /** Special days and the partner's name (Phase 7). */
+  special?: { days: Parameters<typeof coupleWidgets>[0]; partner: string };
 }
 
 const DATE = new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', weekday: 'short', day: 'numeric', month: 'short' });
@@ -275,6 +280,7 @@ export function buildWidgetSnapshot(i: WidgetInput): WidgetSnapshot {
         }
       : null,
     week: weekStrip(i),
+    couple: { ...coupleWidgets(i.special?.days ?? [], i.day, i.now, i.special?.partner ?? 'Coony'), theme: i.theme, partner: i.special?.partner ?? 'Coony' },
     timer: i.focus && focusEnds > i.now.getTime() ? { endsAt: focusEnds, title: i.focus.title, label: w.focusRun, sessionId: i.focus.id } : null,
     words: {
       done: v.doneState,

@@ -6,7 +6,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { chromium } from '@playwright/test';
 import { characterMarkup, VB_H, VB_W } from '../src/characters/draw.ts';
-import { WIDGET_ART_IDS, WIDGET_ART_POSES, artHash } from '../src/characters/widgetArt.ts';
+import { COUPLE_ART, COUPLE_ART_SCENES, COUPLE_POSE, WIDGET_ART_IDS, WIDGET_ART_POSES, artHash, coupleMarkup, coupleWidth } from '../src/characters/widgetArt.ts';
 
 const OUT = 'android/app/src/main/res/drawable-nodpi';
 // Full figure: 96 dp tall at 3x. Avatar: 48 dp at 3x.
@@ -41,6 +41,17 @@ for (const id of WIDGET_ART_IDS) {
     AV,
   );
   manifest[`avatar_${id}`] = artHash(inner);
+}
+// The couple for the special-day widgets (Phase 7): couple_<theme>_<scene>.png, 96 dp tall at 3x.
+for (const [theme, [a, b]] of Object.entries(COUPLE_ART)) {
+  for (const scene of COUPLE_ART_SCENES) {
+    const { pose, prop } = COUPLE_POSE[scene];
+    const inner = coupleMarkup(characterMarkup(a, pose, prop), characterMarkup(b, pose, prop), scene);
+    const w = coupleWidth(scene);
+    const pw = Math.round((FULL_H * w) / VB_H);
+    await shoot(`couple_${theme}_${scene}`, `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${VB_H}" width="${pw}" height="${FULL_H}" overflow="visible">${STILL}${inner}</svg>`, pw, FULL_H);
+    manifest[`couple_${theme}_${scene}`] = artHash(inner);
+  }
 }
 await browser.close();
 writeFileSync('src/characters/widgetArt.json', JSON.stringify(manifest, null, 2) + '\n');

@@ -5,6 +5,14 @@ import { LAYOUT } from '../theme/layout';
 import { THEMES, vocabulary, type ThemeId } from '../theme/vocabulary';
 import { widgetPalette } from '../theme/widgetPalette';
 import { buildWidgetSnapshot } from './widgets';
+import { seedRows } from './specialDays';
+import seed from '../../seed/special-days.json';
+
+const SPECIAL = [
+  ...seedRows(seed as never).map((r, i) => ({ ...r, id: `s${i}` })),
+  { id: 'mn', kind: 'movie_night' as const, group: null, date: '2026-12-18', month: null, day: null, since_year: null, repeat_yearly: false, title: 'Movie night with {partner}', reminders: null, time: '21:00', film: 'Past Lives', started_at: null },
+  { id: 'dd', kind: 'date_day' as const, group: null, date: '2026-12-20', month: null, day: null, since_year: null, repeat_yearly: false, title: 'Date day with {partner}', reminders: null, plan: [], plan_final: false },
+];
 
 /**
  * One real snapshot per theme, shared with the Android unit tests
@@ -43,6 +51,7 @@ function fixture(theme: ThemeId): string {
       { day: '2026-12-17', status: 'full' },
     ],
     focus: { id: 'f1', started_at: '2026-12-18T05:20:00Z', planned_min: 25, title: 'Send proposal draft' },
+    special: { days: SPECIAL, partner: 'Coony' },
     lines: { morning: linesFor(theme, 'morning'), nudge: linesFor(theme, 'nudge'), full: linesFor(theme, 'full_day'), quiet: momentLines(theme, 'quiet') },
   });
   return JSON.stringify({ ...snap, updatedAt: '2026-12-18T05:30:00.000Z' }, null, 2) + '\n';

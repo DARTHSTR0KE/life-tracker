@@ -55,6 +55,7 @@ object Widgets {
     val all: List<GlanceAppWidget> = listOf(
         LargeWidget(), StepsWidget(), DumpWidget(), TimerWidget(), DayWidget(), ListWidget(),
         UpNextWidget(), WeekWidget(), LevelWidget(), MediaWidget(), StreakWidget(), QuickAddWidget(),
+        DateDayWidget(), MovieNightWidget(), TogetherWidget(),
     )
 
     suspend fun updateAll(context: Context) {
@@ -204,7 +205,7 @@ class TimerWidget : LtWidget() {
 private fun timerParams(id: String) = androidx.glance.action.actionParametersOf(WidgetKeys.KIND to "timer", WidgetKeys.ID to id)
 
 /** A live countdown (Glance can't tick by itself; a Chronometer can). */
-private fun countdown(context: Context, endsAt: Long, colour: Long): RemoteViews {
+internal fun countdown(context: Context, endsAt: Long, colour: Long): RemoteViews {
     val rv = RemoteViews(context.packageName, R.layout.widget_countdown)
     val left = endsAt - System.currentTimeMillis()
     rv.setChronometer(R.id.countdown, SystemClock.elapsedRealtime() + left, null, true)
@@ -491,6 +492,77 @@ class QuickAddWidget : LtWidget() {
     }
 }
 
+// ── Special days (Phase 7): date day 4×2, movie night 2×2, days together 2×1 ───────────────────
+@Composable
+private fun CoupleImage(context: Context, c: Couple?, scene: String, height: androidx.compose.ui.unit.Dp) {
+    val name = WidgetModel.coupleArt(c?.theme ?: "vice", scene)
+    val res = context.resources.getIdentifier(name, "drawable", context.packageName).takeIf { it != 0 } ?: R.drawable.couple_vice_together
+    androidx.glance.Image(
+        provider = androidx.glance.ImageProvider(res),
+        contentDescription = null,
+        contentScale = androidx.glance.layout.ContentScale.Fit,
+        modifier = GlanceModifier.size(height * 1.1f, height),
+    )
+}
+
+class DateDayWidget : LtWidget() {
+    @Composable
+    override fun Draw(context: Context, s: Snapshot, later: Int) {
+        val p = s.palette
+        val c = s.couple
+        val card = c?.date ?: CoupleCard("Special days", "Open the app once", "together", "special", null)
+        Frame(s, openApp(context, card.route.ifEmpty { "today" }), pad = 12.dp) {
+            Row(modifier = GlanceModifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+                CoupleImage(context, c, card.scene, 96.dp)
+                Spacer(GlanceModifier.width(10.dp))
+                Column(modifier = GlanceModifier.defaultWeight()) {
+                    Txt(card.title, p.text, size = 16, bold = true, lines = 2)
+                    Spacer(GlanceModifier.height(4.dp))
+                    Txt(card.line, p.accent, size = 13, bold = true, lines = 2)
+                    Spacer(GlanceModifier.height(4.dp))
+                    Txt(c?.togetherLine ?: "", p.muted, size = 11)
+                }
+            }
+        }
+    }
+}
+
+class MovieNightWidget : LtWidget() {
+    @Composable
+    override fun Draw(context: Context, s: Snapshot, later: Int) {
+        val p = s.palette
+        val c = s.couple
+        val card = c?.movie ?: CoupleCard("Movie night", "Open the app once", "movie", "special", null)
+        val starts = card.startsAt?.takeIf { it > System.currentTimeMillis() }
+        Frame(s, openApp(context, card.route.ifEmpty { "today" }), pad = 10.dp) {
+            Column(modifier = GlanceModifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+                CoupleImage(context, c, "movie", 64.dp)
+                Txt(card.title, p.text, size = 13, bold = true, align = TextAlign.Center)
+                if (starts != null) AndroidRemoteViews(remoteViews = countdown(context, starts, p.points))
+                Txt(card.line, p.muted, size = 11, align = TextAlign.Center, lines = 2)
+            }
+        }
+    }
+}
+
+class TogetherWidget : LtWidget() {
+    @Composable
+    override fun Draw(context: Context, s: Snapshot, later: Int) {
+        val p = s.palette
+        val c = s.couple
+        Frame(s, openApp(context, "special"), pad = 8.dp) {
+            Row(modifier = GlanceModifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+                CoupleImage(context, c, "together", 56.dp)
+                Spacer(GlanceModifier.width(6.dp))
+                Column(modifier = GlanceModifier.defaultWeight()) {
+                    Txt(c?.together?.let { "%,d".format(it) } ?: "♥", p.text, size = 22, bold = true)
+                    Txt(if (c?.together != null) "days together" else (c?.togetherLine ?: ""), p.muted, size = 11, lines = 2)
+                }
+            }
+        }
+    }
+}
+
 // ── Receivers (one per widget, listed in AndroidManifest.xml) ─────────────────────────────────
 class LargeWidgetReceiver : GlanceAppWidgetReceiver() { override val glanceAppWidget: GlanceAppWidget = LargeWidget() }
 class StepsWidgetReceiver : GlanceAppWidgetReceiver() { override val glanceAppWidget: GlanceAppWidget = StepsWidget() }
@@ -504,3 +576,6 @@ class LevelWidgetReceiver : GlanceAppWidgetReceiver() { override val glanceAppWi
 class MediaWidgetReceiver : GlanceAppWidgetReceiver() { override val glanceAppWidget: GlanceAppWidget = MediaWidget() }
 class StreakWidgetReceiver : GlanceAppWidgetReceiver() { override val glanceAppWidget: GlanceAppWidget = StreakWidget() }
 class QuickAddWidgetReceiver : GlanceAppWidgetReceiver() { override val glanceAppWidget: GlanceAppWidget = QuickAddWidget() }
+class DateDayWidgetReceiver : GlanceAppWidgetReceiver() { override val glanceAppWidget: GlanceAppWidget = DateDayWidget() }
+class MovieNightWidgetReceiver : GlanceAppWidgetReceiver() { override val glanceAppWidget: GlanceAppWidget = MovieNightWidget() }
+class TogetherWidgetReceiver : GlanceAppWidgetReceiver() { override val glanceAppWidget: GlanceAppWidget = TogetherWidget() }

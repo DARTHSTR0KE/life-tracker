@@ -19,6 +19,9 @@ data class Habit(val id: String, val label: String, val done: Boolean, val progr
 data class Media(val label: String, val title: String, val line: String, val progress: Float)
 data class WeekDay(val label: String, val mark: String, val today: Boolean)
 data class Timer(val endsAt: Long, val title: String, val label: String, val sessionId: String)
+/** A special-day widget card (src/rules/coupleWidgets.ts). startsAt: movie night's start for the countdown. */
+data class CoupleCard(val title: String, val line: String, val scene: String, val route: String, val startsAt: Long?)
+data class Couple(val theme: String, val partner: String, val date: CoupleCard, val movie: CoupleCard, val together: Int?, val togetherLine: String)
 
 data class Snapshot(
     val day: String,
@@ -48,6 +51,7 @@ data class Snapshot(
     val game: Media?,
     val week: List<WeekDay>,
     val timer: Timer?,
+    val couple: Couple?,
     val words: Map<String, String>,
 ) {
     val now: Item? get() = upNext.firstOrNull()
@@ -98,6 +102,31 @@ object WidgetModel {
     private inline fun <T> list(a: JSONArray?, f: (JSONObject) -> T): List<T> =
         if (a == null) emptyList() else (0 until a.length()).mapNotNull { a.optJSONObject(it)?.let(f) }
 
+    private fun card(o: JSONObject?): CoupleCard =
+        CoupleCard(
+            o?.optString("title") ?: "", o?.optString("line") ?: "", o?.optString("scene", "together") ?: "together",
+            o?.optString("route") ?: "", o?.let { if (it.isNull("startsAt")) null else it.optLong("startsAt") },
+        )
+
+    private fun couple(o: JSONObject?, theme: String): Couple? = o?.let {
+        val t = it.optJSONObject("together")
+        Couple(
+            theme = it.optString("theme", theme),
+            partner = it.optString("partner", "Coony"),
+            date = card(it.optJSONObject("date")),
+            movie = card(it.optJSONObject("movie")),
+            together = t?.let { x -> if (x.isNull("n")) null else x.optInt("n") },
+            togetherLine = t?.optString("line") ?: "",
+        )
+    }
+
+    /** The pre-rendered couple picture's name (couple_<theme>_<scene>.png). */
+    fun coupleArt(theme: String, scene: String): String {
+        val t = if (theme in setOf("vice", "firstlight", "skyline", "frontier")) theme else "vice"
+        val sc = if (scene in setOf("sway", "highfive", "movie", "together")) scene else "together"
+        return "couple_${t}_$sc"
+    }
+
     /** Reads a snapshot; null when there is none yet or it can't be read. */
     fun parse(json: String?): Snapshot? {
         if (json.isNullOrBlank()) return null
@@ -135,6 +164,7 @@ object WidgetModel {
                 game = media(o.optJSONObject("game")),
                 week = list(o.optJSONArray("week")) { WeekDay(it.optString("label"), it.optString("mark"), it.optBoolean("today")) },
                 timer = timer?.let { Timer(it.optLong("endsAt"), it.optString("title"), it.optString("label"), it.optString("sessionId")) },
+                couple = couple(o.optJSONObject("couple"), o.optString("theme", "vice")),
                 words = words?.let { w -> w.keys().asSequence().associateWith { w.optString(it) } } ?: emptyMap(),
             )
         } catch (e: Exception) {
