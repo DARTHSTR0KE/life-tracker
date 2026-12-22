@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <!-- Behind the app icons; only shows at the very edge of some launcher masks. -->
-    <color name="appicon_background">#0E0B09</color>
-</resources>

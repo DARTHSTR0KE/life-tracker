@@ -1,5 +1,7 @@
-import { existsSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import art from './appIconArt.json';
 import { ALL_ICONS, DEFAULT_APP_ICON, festivalOn, iconFor, iconPlan, withIconDefaults, type AppIconSettings, type IconInput } from './appIcon';
 
 const at = (over: Omit<Partial<IconInput>, 'settings'> & { settings?: Partial<AppIconSettings> } = {}): IconInput => ({
@@ -16,6 +18,26 @@ describe('app icon ids', () => {
   it('has the 27 icons drawn in design/final/icons/phone', () => {
     expect(ALL_ICONS).toHaveLength(27);
     for (const id of ALL_ICONS) expect(existsSync(`design/final/icons/phone/foreground-${id}.svg`), id).toBe(true);
+  });
+});
+
+describe('the pictures', () => {
+  it('are drawn from the current SVGs (npm run icons:art)', () => {
+    for (const [f, hash] of Object.entries(art)) expect(createHash('sha256').update(readFileSync(`design/final/icons/${f}`)).digest('hex').slice(0, 16), f).toBe(hash);
+  });
+  const manifest = readFileSync('android/app/src/main/AndroidManifest.xml', 'utf8');
+  const aliases = [...manifest.matchAll(/<activity-alias\s+android:name="\.icon\.(\w+)"[\s\S]*?android:icon="@mipmap\/(\w+)"[\s\S]*?android:enabled="(\w+)"/g)].map(([, name, icon, on]) => ({ name, icon, on: on === 'true' }));
+  it('leave exactly one icon after an install, the one older versions had on', () => {
+    expect(aliases.filter((a) => a.on)).toEqual([{ name: 'RingVice', icon: 'appicon_vice', on: true }]);
+  });
+  it('keep every launcher name an older version used, so no phone is left without an icon', () => {
+    const styles = ['Ring', 'Companion', 'Monogram', 'Date', 'Couple', 'Movie', 'Bday', 'Friend', 'Anniv', 'Streak', 'Diwali', 'Holi', 'Xmas'];
+    const old = ['Vice', 'Firstlight', 'Skyline', 'Frontier'].flatMap((t) => [...styles.map((x) => x + t), ...[2027, 2028, 2029, 2030, 2031].map((y) => `Newyear${t}${y}`)]);
+    expect(old).toHaveLength(72);
+    const names = aliases.map((a) => a.name);
+    expect(new Set(names).size).toBe(names.length);
+    expect(names).toEqual(expect.arrayContaining(old));
+    for (const a of aliases) expect(existsSync(`android/app/src/main/res/mipmap-anydpi-v26/${a.icon}.xml`), a.icon).toBe(true);
   });
 });
 

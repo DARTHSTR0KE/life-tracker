@@ -110,6 +110,16 @@ export function SettingsScreen() {
       <ScreenHeader title={v.titles.settings} backTo="/me" />
       <Group label="Look" id="look">
         <ThemePicker />
+        {isAndroid() && (
+          <>
+            <Row label="App icon follows my theme" hint="Changes once the app has been closed for a few minutes, at most once a day">
+              <Toggle on={st.appIcon.followTheme} label="App icon follows my theme" onChange={(followTheme) => updateSettings({ appIcon: { ...st.appIcon, followTheme } })} />
+            </Row>
+            <Row label="App icon changes on special days" hint="Date days, movie nights, birthdays, festivals and big streaks">
+              <Toggle on={st.appIcon.specialDays} label="App icon changes on special days" onChange={(specialDays) => updateSettings({ appIcon: { ...st.appIcon, specialDays } })} />
+            </Row>
+          </>
+        )}
       </Group>
 
       <Group label="Focus & nudges" id="focus">

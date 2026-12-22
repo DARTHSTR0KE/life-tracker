@@ -30,7 +30,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onStop() {
         super.onStop();
-        // The icon only changes once the app has left the screen (docs/FEATURE-APP-ICONS.md).
-        AppIconSwitcher.INSTANCE.ensureDefault(getApplicationContext());
+        // The icon only changes once the app has been closed for a little while.
+        AppIconSwitcher.INSTANCE.checkSoon(getApplicationContext());
     }
 }

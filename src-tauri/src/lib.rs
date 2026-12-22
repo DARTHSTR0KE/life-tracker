@@ -148,20 +148,6 @@ fn hide_panel_for(app: AppHandle, minutes: u64) -> Result<(), String> {
 }
 
 /// Open a route in the main window (the panel's "Break it up" opens the task's steps editor).
-/// Sets the window (title bar and taskbar) and tray icon. For now the app always sends the fixed
-/// everyday ring, the same picture as the installer and shortcut (docs/FEATURE-APP-ICONS.md).
-#[tauri::command]
-fn set_app_icon(app: AppHandle, png: Vec<u8>) -> Result<(), String> {
-    let icon = tauri::image::Image::from_bytes(&png).map_err(|e| e.to_string())?;
-    for w in app.webview_windows().values() {
-        let _ = w.set_icon(icon.clone());
-    }
-    if let Some(tray) = app.tray_by_id("main") {
-        let _ = tray.set_icon(Some(icon.clone()));
-    }
-    Ok(())
-}
-
 #[tauri::command]
 fn open_main(app: AppHandle, path: String) -> Result<(), String> {
     show_main_window(&app);
@@ -170,6 +156,22 @@ fn open_main(app: AppHandle, path: String) -> Result<(), String> {
 
 fn capture_shortcut() -> Shortcut {
     Shortcut::new(Some(Modifiers::CONTROL | Modifiers::SHIFT), Code::Space)
+}
+
+/// Ro's face at the size Windows draws small icons (title bar, tray) on this screen, so it is
+/// never shrunk from a bigger picture. The taskbar and shortcuts use icons/icon.ico.
+fn small_icon(app: &AppHandle) -> Option<tauri::image::Image<'static>> {
+    let scale = app.primary_monitor().ok().flatten().map_or(1.0, |m| m.scale_factor());
+    let png: &[u8] = if scale < 1.2 {
+        include_bytes!("../icons/tray-16.png")
+    } else if scale < 1.45 {
+        include_bytes!("../icons/tray-20.png")
+    } else if scale < 1.9 {
+        include_bytes!("../icons/tray-24.png")
+    } else {
+        include_bytes!("../icons/tray-32.png")
+    };
+    tauri::image::Image::from_bytes(png).ok()
 }
 
 fn build_tray(app: &AppHandle) -> tauri::Result<()> {
@@ -201,8 +203,11 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
                 show_panel_window(tray.app_handle());
             }
         });
-    if let Some(icon) = app.default_window_icon() {
-        tray = tray.icon(icon.clone());
+    if let Some(icon) = small_icon(app) {
+        if let Some(w) = main_window(app) {
+            let _ = w.set_icon(icon.clone());
+        }
+        tray = tray.icon(icon);
     }
     tray.build(app)?;
     Ok(())
@@ -235,7 +240,7 @@ pub fn run() {
                 .build(),
         )
         .manage(PanelState::default())
-        .invoke_handler(tauri::generate_handler![show_panel, panel_resize, hide_panel_for, open_main, set_app_icon])
+        .invoke_handler(tauri::generate_handler![show_panel, panel_resize, hide_panel_for, open_main])
         .setup(|app| {
             let handle = app.handle().clone();
             // Another app may own the shortcut; the panel still works without it.

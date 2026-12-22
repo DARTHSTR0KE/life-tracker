@@ -1,19 +1,27 @@
 import { useEffect } from 'react';
-import { isPanelWindow } from '../platform/desktop';
-import { setDesktopIcon, setFavicon } from '../platform/appIcon';
+import { useNow, useSettings, useSpecialDays, useSpecialDaysLoading, useStreakInfo, useTodayKey } from '../data/hooks';
+import { isAndroid, sendIconPlan } from '../platform/appIcon';
+import { iconPlan } from '../rules/appIcon';
+import { addDays, dayStart } from '../rules/day';
+import { flagsFor } from '../rules/specialDays';
+import { useThemeStore } from '../theme/themeStore';
 
-const DEFAULT_ICON = 'ring-vice';
+/** Android only: keeps the app icon's plan for today and tomorrow up to date. */
+export const AppIconBridge = () => (isAndroid() ? <Planner /> : null);
 
-/**
- * One fixed app icon for now (src/rules/appIcon.ts APP_ICON_SWITCHING): the favicon and the
- * Windows window/tray icon are set to the Vice Nights everyday ring. Android has the same
- * icon in its manifest and moves phones on an older icon back to it (AppIconSwitcher).
- */
-export function AppIconBridge() {
+function Planner() {
+  const day = useTodayKey();
+  const now = useNow(300_000);
+  const theme = useThemeStore((s) => s.theme);
+  const settings = useSettings();
+  const days = useSpecialDays();
+  const loading = useSpecialDaysLoading();
+  const { streak } = useStreakInfo(day);
+  const plan = JSON.stringify(
+    iconPlan({ now, day, theme, settings: settings.appIcon, streak, special: flagsFor(days, day), specialTomorrow: flagsFor(days, addDays(day, 1)) }, (d) => dayStart(d, settings.rolloverMin).getTime()),
+  );
   useEffect(() => {
-    if (isPanelWindow()) return;
-    setFavicon(DEFAULT_ICON);
-    void setDesktopIcon(DEFAULT_ICON).catch(() => {});
-  }, []);
+    if (!loading) void sendIconPlan(JSON.parse(plan)).catch(() => {});
+  }, [plan, loading]);
   return null;
 }
