@@ -29,6 +29,7 @@
 .nowTitle { margin: 4px 0 12px; padding: 0; border: none; background: none; text-align: left; cursor: pointer; }
 .nowTitle > span { font-size: calc(30px * var(--fs)); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .nowBtns { margin-top: 18px; display: flex; flex-wrap: wrap; gap: 10px; }
+.withPlan { display: flex; flex-direction: column; gap: 20px; }
 .steps { margin: 18px 0 0; padding: 0; list-style: none; }
 .steps li { min-height: 44px; display: flex; align-items: center; gap: 14px; font-size: 16px; }
 .stepDone { color: var(--text-muted); }

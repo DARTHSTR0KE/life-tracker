@@ -3,9 +3,11 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Icon } from '../components/Icon';
 import { cx, Heading } from '../components/kit';
 import ui from '../components/ui.module.css';
-import type { SpecialDay, Task } from '../data/db';
+import type { Plan, SpecialDay, Task } from '../data/db';
 import { findSecret } from '../data/secretsRepo';
-import { useBalances, useStreakInfo } from '../data/hooks';
+import { useBalances, usePlans, useStreakInfo } from '../data/hooks';
+import { ruleOf } from '../data/settings';
+import { nextLine, shortName } from '../rules/planTime';
 import { type RouteStop } from '../rules/route';
 import { daysBetween } from '../rules/day';
 import { titleOn } from '../rules/specialDays';
@@ -17,7 +19,10 @@ import { NoStepsNotice } from './NoStepsNotice';
 import { MyDayAsk } from './settings/MyDayAsk';
 import { useFeedback } from './feedback';
 import { MovieSheet } from './MovieSheet';
-import { NewTaskSheet } from './NewTaskSheet';
+import { AddSheet } from './AddSheet';
+import { PlanCard } from './plans/PlanCard';
+import { PlanSheet } from './plans/PlanSheet';
+import { inDays } from './plans/planText';
 import { ClearDateDay } from './ClearDateDay';
 import { offerPlan, PlanDaySheet } from './PlanDay';
 import { clearReminder, RoSays, useReminderDue } from './RoSays';
@@ -45,6 +50,7 @@ export function TodayScreen() {
   const [planning, setPlanning] = useState(useLocation().state === 'plan');
   const cute = useCuteMoment({ dateDay: !!d.dateDay, movieNight: !!d.movie, blocked: !!moment || asked, habitsDone: doneCount });
   const sheets = useTodaySheets(d);
+  const plan = world.activity === 'plan' && !cute.moment;
 
   /** Two of the secrets are about him: the first tap finds one, after that he answers as always. */
   const tapRo = async () => {
@@ -56,8 +62,8 @@ export function TodayScreen() {
   if (wide) return <WideToday d={d} world={world} sheets={sheets} />;
   return (
     <>
-      <header className={css.scene}>
-        <WorldScene world={world} activity={cute.moment ? 'visit' : undefined} />
+      <header className={cx(css.scene, plan && css.scenePlan)}>
+        <WorldScene world={world} activity={cute.moment ? 'visit' : undefined} {...(plan ? { viewH: 480, top: -80 } : {})} />
         <div className={ui.scrim} />
         <button type="button" className={css.ro} onClick={() => (cute.moment ? cute.skip() : void tapRo())} aria-label={`${v.characterName}: what now?`} />
         <div className={css.head}>
@@ -76,6 +82,7 @@ export function TodayScreen() {
         onOpenTask={sheets.openTask}
         onOpenStop={sheets.openStop}
         onAdd={sheets.add}
+        card={d.card && !d.dateDay ? <PlanCard m={d.card} now={d.now} onEdit={sheets.openPlan} /> : undefined}
         top={
           <>
             <MyDayAsk />
@@ -95,6 +102,7 @@ export function TodayScreen() {
         }
         after={
           <>
+            <PlanLine d={d} onOpen={sheets.openPlan} />
             <SoonRow today={d.day} />
             {d.wrapUp && (
               <Link to="/goodnight" className={css.stop} data-stop="next">
@@ -114,10 +122,22 @@ export function TodayScreen() {
   );
 }
 
+/** "Goa in 4 days": one quiet line up to a week before. */
+function PlanLine({ d, onOpen }: { d: Day; onOpen: (p: Plan) => void }) {
+  const line = nextLine(usePlans(), d.now, ruleOf(d.settings));
+  if (!line || line.plan.id === d.card?.plan.id) return null;
+  return (
+    <button type="button" className={css.stop} data-stop="next" onClick={() => onOpen(line.plan)}>
+      <span className={cx(ui.grow, ui.cut)}>{shortName(line.plan)}</span>
+      <span className={css.time}>{inDays(line.inDays)}</span>
+    </button>
+  );
+}
+
 /** The next thing for the two of you, when it is this week. */
 function SoonRow({ today }: { today: string }) {
   const { coming } = useUs();
-  const soon = coming.find((r) => r.date > today);
+  const soon = coming.find((r) => !!r.day && r.date > today);
   const n = soon ? daysBetween(today, soon.date) : 0;
   if (!soon || n > 7) return null;
   return (
@@ -128,24 +148,30 @@ function SoonRow({ today }: { today: string }) {
   );
 }
 
-/** The sheets Today opens: a task, a new task, movie night. Plans and date days have their page. */
+/** The sheets Today opens: a task, something new, a plan, movie night. Date days have their page. */
 export function useTodaySheets(d: Day) {
   const navigate = useNavigate();
   const [taskId, setTaskId] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [movie, setMovie] = useState<SpecialDay | null>(null);
+  const plans = usePlans();
+  // Always the plan as it is saved: a weekly one shows up with the day it is on.
+  const [planId, setPlanId] = useState<string | null>(null);
+  const plan = plans.find((p) => p.id === planId);
   return {
+    openPlan: (p: { id: string }) => setPlanId(p.id),
     openTask: setTaskId,
     add: () => setAdding(true),
     openStop: (s: RouteStop<Task>) => {
       if (s.kind === 'movie') setMovie(d.movie);
       else if (s.kind === 'date' && d.dateDay) navigate(`/us/days/${d.dateDay.id}/plan`);
-      else navigate('/us/plans');
+      else setPlanId(s.id);
     },
     view: (
       <>
         <TaskSheet taskId={taskId} onClose={() => setTaskId(null)} />
-        {adding && <NewTaskSheet onClose={() => setAdding(false)} />}
+        {adding && <AddSheet onClose={() => setAdding(false)} />}
+        {plan && <PlanSheet open plan={plan} onClose={() => setPlanId(null)} />}
         {movie && <MovieSheet day={movie} onClose={() => setMovie(null)} />}
       </>
     ),

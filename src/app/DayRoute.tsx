@@ -14,12 +14,14 @@ import { tapSecret } from './WorldScene';
 import css from './today.module.css';
 
 /** The day in order, with the road, the building or the map line drawn beside it. */
-export function DayRoute({ d, top, onOpenTask, onOpenStop, onAdd, after }: { d: Day; top: ReactNode; onOpenTask: (id: string) => void; onOpenStop: (s: RouteStop<Task>) => void; onAdd: () => void; after?: ReactNode }) {
+export function DayRoute({ d, top, onOpenTask, onOpenStop, onAdd, after, card }: { d: Day; top: ReactNode; onOpenTask: (id: string) => void; onOpenStop: (s: RouteStop<Task>) => void; onAdd: () => void; after?: ReactNode; card?: ReactNode }) {
   const theme = useThemeStore((s) => s.theme);
   const v = useVocab();
   const [showDone, setShowDone] = useState(false);
   const [scan, setScan] = useState(false);
   const { route } = d;
+  // With nothing else for now, the plan is what is now.
+  const planIsNow = !!card && (!route.now || d.card?.phase === 'now');
   const box = useRef<HTMLDivElement>(null);
   const { stops, h } = useStops(box);
   const nowY = stops.find((s) => s.state === 'now')?.y;
@@ -41,10 +43,16 @@ export function DayRoute({ d, top, onOpenTask, onOpenStop, onAdd, after }: { d: 
         <svg className={css.mark} {...hold} style={{ left: RAIL_X + mark.box[0], top: nowY + mark.box[1] }} width={mark.box[2]} height={mark.box[3]} viewBox={mark.box.join(' ')} aria-hidden dangerouslySetInnerHTML={{ __html: mark.svg }} />
       )}
       <div className={css.col}>
-        {top}
+        {!card && top}
+        {card && (
+          <div data-stop={planIsNow ? 'now' : 'next'} className={cx(css.nowWrap, css.planWrap)}>
+            {card}
+          </div>
+        )}
+        {card && top}
         {route.done.length > 0 && (
           <>
-            <button type="button" className={cx(css.stop, css.past)} data-stop="done" aria-expanded={showDone} onClick={() => setShowDone(!showDone)}>
+            <button type="button" className={cx(css.stop, css.past)} data-stop={planIsNow ? undefined : 'done'} aria-expanded={showDone} onClick={() => setShowDone(!showDone)}>
               <span className={ui.grow}>{route.done.length} done {d.dayMin < 720 ? 'this morning' : 'today'}</span>
               <span className={showDone ? css.open : undefined}>
                 <Icon name="chev" size={18} />
@@ -65,9 +73,11 @@ export function DayRoute({ d, top, onOpenTask, onOpenStop, onAdd, after }: { d: 
           </>
         )}
 
-        <div data-stop="now" className={css.nowWrap}>
-          {route.now ? <NowCard d={d} task={route.now} onOpen={() => onOpenTask(route.now!.id)} /> : <EmptyNow d={d} onAdd={onAdd} />}
-        </div>
+        {(route.now || !card) && (
+          <div data-stop={planIsNow ? 'next' : 'now'} className={css.nowWrap}>
+            {route.now ? <NowCard d={d} task={route.now} onOpen={() => onOpenTask(route.now!.id)} /> : <EmptyNow d={d} onAdd={onAdd} />}
+          </div>
+        )}
 
         {route.later.map((s) => (
           <StopRow key={s.id} s={s} onOpen={() => (s.task ? onOpenTask(s.task.id) : onOpenStop(s))} />
@@ -77,6 +87,10 @@ export function DayRoute({ d, top, onOpenTask, onOpenStop, onAdd, after }: { d: 
           <StopRow key={s.id} s={s} onOpen={() => (s.task ? onOpenTask(s.task.id) : onOpenStop(s))} />
         ))}
         {after}
+        {d.waits.length > 0 && <p className={css.whenever}>The rest can wait</p>}
+        {d.waits.map((t) => (
+          <StopRow key={t.id} s={{ id: t.id, kind: 'task', title: t.title, time: null, task: t }} onOpen={() => onOpenTask(t.id)} />
+        ))}
         <span className="sr-only">{v.nav.today}</span>
       </div>
     </div>
@@ -86,7 +100,11 @@ export function DayRoute({ d, top, onOpenTask, onOpenStop, onAdd, after }: { d: 
 function StopRow({ s, onOpen }: { s: RouteStop<Task>; onOpen: () => void }) {
   return (
     <button type="button" className={css.stop} data-stop="next" onClick={onOpen}>
-      <span className={cx(ui.grow, ui.cut)}>{s.title}</span>
+      <span className={cx(ui.grow, css.stopWords)}>
+        <span className={ui.cut}>{s.title}</span>
+        {s.note && <span className={cx(ui.faint, ui.cut)}>{s.note}</span>}
+      </span>
+      {s.cal && <span className={css.calMark}><Icon name="cal" size={17} /></span>}
       {s.time ? <span className={css.time}>{s.time}</span> : s.task?.estimate_min ? <span className={css.time}>{s.task.estimate_min} min</span> : null}
     </button>
   );
@@ -158,6 +176,14 @@ export function EmptyNow({ d, onAdd }: { d: Day; onAdd: () => void }) {
             Start the day
           </Btn>
         </div>
+      </section>
+    );
+  // A day given to a plan, or away: nothing is asked of it.
+  if (d.waits.length || d.moment?.phase === 'away')
+    return (
+      <section className={cx(ui.card, ui.main, css.now)} aria-label="Now">
+        <Heading size="title">Nothing to do now</Heading>
+        <p className={css.emptyLine}>The rest can wait until you are back.</p>
       </section>
     );
   const finished = d.route.done.length > 0;

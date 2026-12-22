@@ -4,8 +4,10 @@ import { useActiveFocus, useAllSteps, useNow, usePlans, useSettings, useSpecialD
 import { ruleOf, hoursOf } from '../data/settings';
 import { dayFrom, dayKey, istClock, minuteOfDay } from '../rules/day';
 import { isWorkDay, wrapUpNow } from '../rules/myDay';
-import { plansOn } from '../rules/plans';
-import { aboutTime, dayRoute, minToHm, minutesLeft, wrapUpTime, type RouteEvent } from '../rules/route';
+import { aboutTime, dayRoute, minToHm, minutesLeft, todayTasks, wrapUpTime, type RouteEvent } from '../rules/route';
+import { kindOf } from '../rules/planKinds';
+import { dayOff, planMoment, plansOfDay, planSpan, shortName } from '../rules/planTime';
+import { dayLineOf } from './plans/planText';
 import { onDate, titleOn } from '../rules/specialDays';
 import { orderedSteps } from '../rules/steps';
 import { partnerName } from '../rules/partner';
@@ -35,6 +37,12 @@ export function useDay() {
     };
   }, [specialDays, day]);
 
+  // The plan that has the day, and whether the tasks can wait for it.
+  const moment = planMoment(plans, now, rule);
+  const away = !special.dateDay && !!dayOff(plans, now, rule);
+  const card = moment && moment.phase !== 'away' ? moment : null;
+  const cardId = card?.plan.id ?? null;
+
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const route = useMemo(() => {
     const { dateDay, movie } = special;
@@ -42,12 +50,19 @@ export function useDay() {
       // A date day is its plan; without one, the day itself.
       ...(dateDay ? (dateDay.plan.length ? dateDay.plan.map((p) => ({ id: `${dateDay.id}:${p.id}`, kind: 'date' as const, title: p.place ? `${p.title}, ${p.place}` : p.title, time: p.time })) : [{ id: dateDay.id, kind: 'date' as const, title: titleOn(dateDay, day, partner), time: dateDay.time }]) : []),
       ...(movie ? [{ id: movie.id, kind: 'movie' as const, title: movie.film ? `Movie night, ${movie.film}` : movie.apart ? 'Movie night, apart' : 'Movie night', time: movie.time }] : []),
-      ...plansOn(plans, day).map((p) => ({ id: p.id, kind: 'plan' as const, title: p.place ? `${p.title}, ${p.place}` : p.title, time: p.start_date === day ? p.time : null })),
+      ...plansOfDay(plans, day, rule).flatMap((p) => {
+        const s = planSpan(p, rule);
+        // In between, a trip is only the line under the date; on its last day it is the way home.
+        if (kindOf(p) === 'trip' && s.first < day) return s.last === day && p.end_time ? [{ id: p.id, kind: 'plan' as const, title: `Home from ${shortName(p)}`, time: p.end_time }] : [];
+        return p.id === cardId ? [] : [{ id: p.id, kind: 'plan' as const, title: p.place ? `${p.title}, ${p.place}` : p.title, time: s.first === day ? p.time : null }];
+      }),
     ];
     const doneToday = tasks.filter((t) => t.status === 'done' && t.completed_at && dayKey(t.completed_at, rule) === day).sort((a, b) => a.completed_at!.localeCompare(b.completed_at!));
     // On a date day work is out of sight: the route is the date (docs/SPEC.md "Special days").
-    return dayRoute({ tasks: dateDay ? [] : tasks, steps, events, today: day, nowId: dateDay ? null : (focus?.task_id ?? settings.nowPin?.taskId ?? null), doneToday, nowMin: Math.floor(clockMin / 5) * 5, from });
-  }, [Math.floor(clockMin / 5), tasks, steps, plans, special, day, partner, focus?.task_id, settings.nowPin?.taskId, rule]);
+    return dayRoute({ tasks: dateDay ? [] : away ? tasks.filter((t) => t.id === focus?.task_id) : tasks, steps, events, today: day, nowId: dateDay ? null : (focus?.task_id ?? (away ? null : settings.nowPin?.taskId) ?? null), doneToday, nowMin: Math.floor(clockMin / 5) * 5, from });
+  }, [Math.floor(clockMin / 5), tasks, steps, plans, special, day, partner, focus?.task_id, settings.nowPin?.taskId, rule, cardId, away]);
+  // On a trip, at a wedding or comic con the tasks stay in sight, below.
+  const waits = away ? todayTasks(tasks, day).filter((t) => t.id !== focus?.task_id) : [];
 
   const nowSteps = route.now ? orderedSteps(steps, route.now.id) : [];
   const step = nowSteps.find((s) => !s.done) ?? null;
@@ -78,6 +93,10 @@ export function useDay() {
     tasks,
     steps,
     route,
+    /** The plan's card on Today; `moment` is also set while he is away. */
+    card,
+    moment,
+    waits,
     ...special,
     focus,
     /** The Now task: its steps, the open one, its timer and when it ends. */
@@ -86,7 +105,7 @@ export function useDay() {
     running,
     until,
     left: route.left,
-    summary: special.dateDay ? 'Work can wait today' : route.left ? [`${route.left} left`, aboutTime(route.leftMin)].filter(Boolean).join(', ') : route.done.length ? 'All done for today' : 'Nothing planned yet',
+    summary: special.dateDay ? 'Work can wait today' : (moment && dayLineOf(moment, day, rule)) ? dayLineOf(moment, day, rule)! : away ? 'The rest can wait' : route.left ? [`${route.left} left`, aboutTime(route.leftMin)].filter(Boolean).join(', ') : route.done.length ? 'All done for today' : 'Nothing planned yet',
   };
 }
 export type Day = ReturnType<typeof useDay>;

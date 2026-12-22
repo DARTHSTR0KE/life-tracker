@@ -5,11 +5,12 @@ import { addGame, finishGame } from './gamesRepo';
 import { addSampleHistory, updateToday } from './habitsRepo';
 import { addPartnerNote } from './partnerRepo';
 import { saveMyDay } from './myDayRepo';
-import { addPlan } from './plansRepo';
+import { addPlan, addToBag, tickBag } from './plansRepo';
 import { findSecret } from './secretsRepo';
 import { addStop, addSpecialDay } from './specialDaysRepo';
 import { addNote, addTask, completeTask, startFocus, toggleStep } from './tasksRepo';
 import { addDays } from '../rules/day';
+import { PARTNER } from '../rules/planKinds';
 import { MY_DAY, MY_DAY_ROLLOVER } from '../rules/myDay';
 import { useThemeStore } from '../theme/themeStore';
 
@@ -91,7 +92,25 @@ export async function seedDemo({ timer = false } = {}): Promise<void> {
   await addSpecialDay({ kind: 'date_day', title: 'Beach walk', date: addDays(day, -16), time: '17:00' });
   await addSpecialDay({ kind: 'movie_night', title: 'Movie night', date: addDays(day, -23), time: '21:30', apart: true });
   await addSpecialDay({ kind: 'date_day', title: 'Dinner out', date: addDays(day, -37), time: '20:00' });
-  await addPlan({ title: 'Weekend in Alibaug', start_date: addDays(day, 25), end_date: addDays(day, 27), time: null, place: 'Alibaug' });
+  await addPlan({ title: 'Alibaug', start_date: addDays(day, 25), end_date: addDays(day, 27), time: null, kind: 'trip', going_by: 'ferry', with_name: PARTNER });
   for (const idea of ['Museum', 'Long drive', 'Arcade', 'Old bookshop', 'Cook something new', 'Sunrise walk', 'Pottery class']) await addPartnerNote('ideas', idea);
   await findSecret('painted_egg');
+}
+
+/** The plans in the pictures in design/plans: packing, the travel day, or only what is coming. */
+export async function seedPlans(show: 'eve' | 'day' | 'coming' = 'coming'): Promise<void> {
+  const day = await today();
+  const D = (n: number) => addDays(day, n);
+  if (show === 'eve') {
+    const p = await addPlan({ title: 'Ferry to Alibaug', start_date: D(1), time: '08:15', end_date: D(3), kind: 'trip', going_by: 'ferry', bag: [] });
+    for (const t of ['Charger and power bank', 'Swimwear', 'Tickets', 'Water the plants']) await addToBag(p.id, t);
+    for (const b of (await db.plans.get(p.id))!.bag!.slice(0, 2)) await tickBag(p.id, b.id);
+  }
+  if (show === 'day') {
+    await addPlan({ title: 'Flight to Goa', start_date: day, time: '14:35', end_date: D(3), end_time: '18:20', leave_at: '11:30', kind: 'trip', going_by: 'flight', with_name: PARTNER, bag: [] });
+    await addPlan({ title: 'Check in, Anjuna', start_date: day, time: '18:00', kind: 'other' });
+  }
+  await addPlan({ title: 'Movie with Coony', start_date: D(2), time: '21:30', place: 'PVR Juhu', kind: 'movie', with_name: PARTNER });
+  await addPlan({ title: 'Train to Pune', start_date: D(4), time: '07:10', kind: 'trip', going_by: 'train', with_name: PARTNER });
+  await addPlan({ title: 'Goa', start_date: D(45), end_date: D(48), time: '14:35', kind: 'trip', going_by: 'flight' });
 }

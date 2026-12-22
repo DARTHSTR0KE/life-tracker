@@ -1,4 +1,6 @@
 .scene { position: relative; height: 250px; overflow: hidden; }
+/* A plan has the scene: a little taller, so the plane has its sky. */
+.scenePlan { height: 300px; }
 .head { position: absolute; left: var(--side-pad); right: calc(var(--side-pad) + 96px); top: var(--head-top); pointer-events: none; }
 .head h1 { font-size: calc(32px * var(--fs)); }
 .head p { margin-top: 3px; font-size: 14px; font-weight: 500; color: #fff; }
@@ -40,6 +42,8 @@
 .stop { width: 100%; min-height: 44px; padding: 0; display: flex; align-items: center; gap: 12px; border: none; background: none; color: var(--text); font-size: 15px; font-weight: 500; text-align: left; text-decoration: none; cursor: pointer; }
 .past { margin-top: 10px; color: var(--text-muted); }
 .habits + .nowWrap { margin-top: 18px; }
+.stopWords { min-width: 0; padding: 3px 0; display: flex; flex-direction: column; line-height: 1.3; }
+.calMark { flex: none; display: grid; color: var(--text-muted); }
 .time { flex: none; font-size: 13px; font-weight: 500; color: var(--text-muted); font-variant-numeric: tabular-nums; }
 .open svg { transform: rotate(90deg); }
 .doneList { margin: 0 0 6px; padding: 0; list-style: none; }
@@ -47,6 +51,8 @@
 .whenever { margin: 14px 0 2px; font-size: 13px; font-weight: 600; color: var(--text-muted); }
 
 .nowWrap { margin: 2px 0 6px; }
+.planWrap { margin: 0 0 14px; }
+:global([data-theme='vice']) .planWrap { margin-top: -30px; }
 .now { padding: 14px 14px 14px 16px; }
 .nowTop { width: 100%; padding: 0; display: flex; align-items: flex-start; gap: 8px; border: none; background: none; text-align: left; cursor: pointer; }
 .nowWhen { display: block; font-size: 13px; font-weight: 600; color: var(--accent); }

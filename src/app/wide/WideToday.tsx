@@ -4,7 +4,11 @@ import { Icon } from '../../components/Icon';
 import { Bar, Btn, cx, Heading, SectionHead, TextLink, Tick } from '../../components/kit';
 import ui from '../../components/ui.module.css';
 import { useFeedbackBlocked } from '../feedback';
-import { useNotes, useStreakInfo } from '../../data/hooks';
+import type { Task } from '../../data/db';
+import { useNotes, usePlans, useStreakInfo } from '../../data/hooks';
+import { ruleOf } from '../../data/settings';
+import { daysBetween } from '../../rules/day';
+import { comingPlans, LINE_DAYS, planSpan } from '../../rules/planTime';
 import { RULES } from '../../rules/config';
 import { aboutTime } from '../../rules/route';
 import { titleOn } from '../../rules/specialDays';
@@ -15,6 +19,8 @@ import { Dial } from '../Dial';
 import { HabitRow } from '../Habits';
 import { lastList } from '../NewTaskSheet';
 import { offerPlan } from '../PlanDay';
+import { PlanCard } from '../plans/PlanCard';
+import { inDays, planNote } from '../plans/planText';
 import { clearReminder, RoSays, useReminderDue } from '../RoSays';
 import { Cover } from '../shelf/Cover';
 import { itemProgress, useShelf, hrs } from '../shelf/useShelf';
@@ -47,7 +53,7 @@ export function WideToday({ d, world, sheets }: { d: Day; world: World; sheets: 
   const range = dayRange(d);
   // The line has 36 px of room on both sides of the scene.
   const at = lineAt(d.dayMin, range);
-  const couple = ['date', 'movie', 'movie_apart', 'ready'].includes(world.activity);
+  const couple = ['date', 'movie', 'movie_apart', 'ready', 'plan'].includes(world.activity);
   const activity = cute.moment ? 'visit' : couple ? world.activity : 'walk';
   return (
     <div className={css.page}>
@@ -83,6 +89,7 @@ export function WideToday({ d, world, sheets }: { d: Day; world: World; sheets: 
           <div className={css.habits}>
             <HabitRow size={48} />
           </div>
+          <Soon d={d} onOpen={sheets.openPlan} />
           <Whenever d={d} onOpen={sheets.openTask} onOpenStop={sheets.openStop} />
           <ToSort />
         </div>
@@ -94,15 +101,26 @@ export function WideToday({ d, world, sheets }: { d: Day; world: World; sheets: 
 }
 
 function NowColumn({ d, sheets }: { d: Day; sheets: ReturnType<typeof useTodaySheets> }) {
-  const act = useTaskActions();
   const task = d.route.now;
-  if (!task)
+  const card = d.card && !d.dateDay ? <PlanCard m={d.card} now={d.now} onEdit={sheets.openPlan} /> : null;
+  if (card)
     return (
+      <div className={css.withPlan}>
+        {card}
+        {task && <NowTask d={d} task={task} sheets={sheets} />}
+      </div>
+    );
+  if (task) return <NowTask d={d} task={task} sheets={sheets} />;
+  return (
       <div>
         <EmptyNow d={d} onAdd={sheets.add} />
         {d.dateDay && <ClearDateDay d={d} />}
       </div>
-    );
+  );
+}
+
+function NowTask({ d, task, sheets }: { d: Day; task: Task; sheets: ReturnType<typeof useTodaySheets> }) {
+  const act = useTaskActions();
   const steps = d.nowSteps;
   const done = steps.filter((s) => s.done).length;
   const paused = d.settings.focusPaused?.taskId === task.id ? d.settings.focusPaused : null;
@@ -177,10 +195,10 @@ function Whenever({ d, onOpen, onOpenStop }: { d: Day; onOpen: (id: string) => v
   const act = useTaskActions();
   const mins = d.route.whenever.reduce((n, s) => n + (s.task?.estimate_min ?? 0), 0);
   const wrap = d.wrapUp;
-  if (!d.route.whenever.length && !wrap) return null;
+  if (!d.route.whenever.length && !wrap && !d.waits.length) return null;
   return (
     <section className={css.block}>
-      <SectionHead title="Whenever" note={aboutTime(mins || null)} />
+      {(d.route.whenever.length > 0 || wrap) && <SectionHead title="Whenever" note={aboutTime(mins || null)} />}
       <ul className={css.rows}>
         {d.route.whenever.map((s) => (
           <li key={s.id}>
@@ -200,6 +218,48 @@ function Whenever({ d, onOpen, onOpenStop }: { d: Day; onOpen: (id: string) => v
             <Icon name="moon" size={18} />
           </li>
         )}
+      </ul>
+      {d.waits.length > 0 && (
+        <>
+          <SectionHead title="The rest can wait" />
+          <ul className={css.rows}>
+            {d.waits.map((t) => (
+              <li key={t.id}>
+                <Tick done={false} label={t.title} onChange={() => void act.done(t)} />
+                <button type="button" className={css.rowOpen} onClick={() => onOpen(t.id)}>
+                  <span className={css.name}>{t.title}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
+  );
+}
+
+const SOON = 3;
+/** Plans of the coming week, quietly. */
+function Soon({ d, onOpen }: { d: Day; onOpen: (p: { id: string }) => void }) {
+  const rule = ruleOf(d.settings);
+  const soon = comingPlans(usePlans(), d.now, rule)
+    .map((p) => ({ p, n: daysBetween(d.day, planSpan(p, rule).first) }))
+    .filter(({ p, n }) => n > 0 && n <= LINE_DAYS && !p.repeat_weekly && p.id !== d.card?.plan.id)
+    .slice(0, SOON);
+  if (!soon.length) return null;
+  return (
+    <section className={css.block}>
+      <SectionHead title="Coming up" action={<TextLink to="/us/plans">All plans</TextLink>} />
+      <ul className={css.rows}>
+        {soon.map(({ p, n }) => (
+          <li key={p.id}>
+            <button type="button" className={css.rowOpen} onClick={() => onOpen(p)}>
+              <span className={css.name}>{p.title}</span>
+              <span className={ui.faint}>{planNote(p, d.day, rule)}</span>
+            </button>
+            <span className={ui.faint}>{inDays(n)}</span>
+          </li>
+        ))}
       </ul>
     </section>
   );

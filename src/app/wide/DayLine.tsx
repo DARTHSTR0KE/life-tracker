@@ -29,9 +29,15 @@ const ROW = 64;
 /** Room for the words: the line is drawn before the text is measured. */
 const widthOf = (h: Hanging) => Math.round(Math.max(100, Math.min(220, 30 + Math.max(h.title.length * 7.5, h.note.length * 7))));
 
+/** What has a time today, with the plan whose card is beside it. */
+const onLine = (d: Day): RouteStop<Task>[] => {
+  const c = d.card && d.card.phase !== 'eve' && !d.dateDay && d.card.plan.time && d.card.plan.start_date === d.day ? d.card.plan : null;
+  return c ? [...d.route.later, { id: c.id, kind: 'plan', title: c.title, time: c.time, task: null }] : d.route.later;
+};
+
 export function dayRange(d: Day): [number, number] {
   const [from, to] = d.settings.myDay ? lineHours(d.hours) : [8, 22];
-  const times = [...d.route.later.map((s) => s.time!), ...d.route.done.filter((t) => t.completed_at).map((t) => clockAt(t.completed_at!))];
+  const times = [...onLine(d).map((s) => s.time!), ...d.route.done.filter((t) => t.completed_at).map((t) => clockAt(t.completed_at!))];
   return hourRange(times, from, to, d.from);
 }
 
@@ -49,7 +55,7 @@ export function DayLine({ d, range, onOpenTask, onOpenStop }: { d: Day; range: r
   }, []);
   const hung: Hanging[] = [
     ...d.route.done.filter((t) => t.completed_at).map((t) => ({ id: t.id, time: clockAt(t.completed_at!), title: t.title, note: t.estimate_min ? lengthLabel(t.actual_min ?? t.estimate_min) : 'Done', done: true, open: () => onOpenTask(t.id) })),
-    ...d.route.later.map((s) => ({ id: s.id, time: s.time!, title: s.title, note: [s.time, s.task?.estimate_min ? lengthLabel(s.task.estimate_min) : ''].filter(Boolean).join(', '), done: false, open: () => (s.task ? onOpenTask(s.task.id) : onOpenStop(s)) })),
+    ...onLine(d).map((s) => ({ id: s.id, time: s.time!, title: s.title, note: [s.time, s.task?.estimate_min ? lengthLabel(s.task.estimate_min) : ''].filter(Boolean).join(', '), done: false, open: () => (s.task ? onOpenTask(s.task.id) : onOpenStop(s)) })),
   ].sort((a, b) => minuteOfDay(a.time, d.from) - minuteOfDay(b.time, d.from));
   const at = hung.map((h) => {
     const x = Math.round(lineAt(minuteOfDay(h.time, d.from), range) * w);

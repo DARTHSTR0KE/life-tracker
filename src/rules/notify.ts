@@ -1,6 +1,7 @@
 import { RULES } from './config';
 import { addDays, dayKey, dayStart, timeInDay, type DayRule } from './day';
 import { isWorkDay, until } from './myDay';
+import { LEAVE_BEFORE, leaveTimes, type TimedPlan } from './planTime';
 import { isQuietHours, parseHM, type NudgeStyleId, type WorkHours } from './panel';
 
 /**
@@ -159,6 +160,8 @@ export interface DayPlanInput {
   pausedUntil?: number | null;
   /** A date day: no nudges and no bedtime nudge all day (Phase 7). */
   quietDay?: boolean;
+  /** Travelling, at a wedding or during a show: no nudges and no bedtime reminder in here. */
+  noNudge?: readonly { from: number; to: number }[];
   /** Habits done today (0–4). */
   habitsDone: number;
   /** Title of the top open work task, if any (work-hour nudges are about it). */
@@ -195,6 +198,7 @@ function nextAt(now: number, hm: string): number {
 export function planDay(i: DayPlanInput): PlannedNotification[] {
   const out: PlannedNotification[] = [];
   const asleep = i.workHours.wake && i.workHours.sleep ? { start: i.workHours.sleep, end: i.workHours.wake } : i.quiet;
+  const busy = (at: number) => !!i.noNudge?.some((s) => at >= s.from && at < s.to);
   const usual = RULES.notifications.morning;
   const morningAt = nextAt(i.now, inWindow(usual, asleep) ? asleep.end : usual);
   if (allowedInQuietHours(morningAt, i.quiet, { kind: 'morning' })) {
@@ -203,7 +207,7 @@ export function planDay(i: DayPlanInput): PlannedNotification[] {
 
   for (const s of nudgeSlots({ day: i.day, style: i.style, workHours: i.workHours, quiet: i.quiet, rolloverMin: i.rolloverMin })) {
     if (s.at <= i.now || i.quietDay) continue;
-    if (i.pausedUntil && s.at < i.pausedUntil) continue;
+    if (busy(s.at) || (i.pausedUntil && s.at < i.pausedUntil)) continue;
     const subject = s.window === 'work' ? i.topWorkTask : i.nextHabit;
     if (!subject) continue;
     const body = i.text.nudge(s.index).replace(/\{task\}/g, subject);
@@ -216,11 +220,18 @@ export function planDay(i: DayPlanInput): PlannedNotification[] {
   const evening = evenings.find((e) => e.at > i.now) ?? { d: i.day, at: 0 };
   const bedtimeAt = evening.at;
   const needsBedtime = i.habitsDone < RULES.streak.doneThreshold || i.gameRunning;
-  const bedtimePaused = i.quietDay || (i.pausedUntil != null && bedtimeAt < i.pausedUntil);
+  const bedtimePaused = i.quietDay || busy(bedtimeAt) || (i.pausedUntil != null && bedtimeAt < i.pausedUntil);
   if (needsBedtime && !bedtimePaused && bedtimeAt > i.now) {
     out.push(make(`bedtime:${evening.d}`, 'bedtime', bedtimeAt, i.text.appName, i.text.bedtime, '/'));
   }
   return out.sort((a, b) => a.at - b.at);
+}
+
+/** "Leave home at 11:30", 30 minutes before. He set the time himself, so it also rings while he sleeps. */
+export function planLeaving(plans: readonly TimedPlan[], now: number, rule?: DayRule): PlannedNotification[] {
+  return leaveTimes(plans, now, RULES.notifications.planAheadDays, rule).map(({ plan, at }) =>
+    make(`plan:${plan.id}:${plan.start_date}`, 'reminder', at, plan.title.trim(), `Leave home at ${plan.leave_at}. That is in ${LEAVE_BEFORE} minutes.`, '/'),
+  );
 }
 
 // ---------------------------------------------------------------------------------------------

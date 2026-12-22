@@ -5,6 +5,9 @@ import ui from '../components/ui.module.css';
 import { addNote, addTask, BoxFullError } from '../data/tasksRepo';
 import { useSettings, useTodayKey } from '../data/hooks';
 import type { Quadrant } from '../rules/config';
+import { partnerName } from '../rules/partner';
+import { parsePlan, type TypedPlan } from '../rules/planKinds';
+import { PlanSheet } from './plans/PlanSheet';
 import { parseQuickAdd, quickAddBox } from '../rules/quickAdd';
 import { taskView, type TaskView } from '../rules/route';
 import type { TaskList } from '../rules/tasks';
@@ -78,7 +81,7 @@ export function useQuickAdd(tab: TaskView) {
 export type QuickAddState = ReturnType<typeof useQuickAdd>;
 
 /** What was understood, as chips you can change before saving. */
-export function QuickAddChips({ a, onMore }: { a: QuickAddState; onMore?: () => void }) {
+export function QuickAddChips({ a, onMore, onPlan }: { a: QuickAddState; onMore?: () => void; onPlan?: () => void }) {
   const v = useVocab();
   const { q } = a;
   const parts = [
@@ -116,6 +119,11 @@ export function QuickAddChips({ a, onMore }: { a: QuickAddState; onMore?: () => 
         <button type="button" className={css.word} onClick={() => void a.keepAsNote()}>
           Sort later
         </button>
+        {onPlan && (
+          <button type="button" className={css.word} onClick={onPlan}>
+            As a plan
+          </button>
+        )}
         {onMore && (
           <button type="button" className={css.word} onClick={onMore}>
             More
@@ -130,11 +138,16 @@ export function QuickAddChips({ a, onMore }: { a: QuickAddState; onMore?: () => 
 export function QuickAddBar({ tab, focus, onMore }: { tab: TaskView; focus: boolean; onMore: (title: string) => void }) {
   const a = useQuickAdd(tab);
   const input = useRef<HTMLInputElement>(null);
+  const settings = useSettings();
+  const [plan, setPlan] = useState<TypedPlan | null>(null);
+  const typed = parsePlan(a.text, new Date(), partnerName(settings.partnerName), ruleOf(settings));
   useEffect(() => {
     if (focus) input.current?.focus();
   }, [focus]);
   const typing = a.text.trim().length > 0;
   return (
+    <>
+    {plan && <PlanSheet open typed={plan} onClose={() => setPlan(null)} />}
     <form
       data-quickadd
       className={cx(css.bar, typing && css.open)}
@@ -148,6 +161,7 @@ export function QuickAddBar({ tab, focus, onMore }: { tab: TaskView; focus: bool
           <p className={css.title}>{a.q.title || 'Give it a name'}</p>
           <QuickAddChips
             a={a}
+            onPlan={typed ? () => { setPlan(typed); a.clear(); } : undefined}
             onMore={() => {
               onMore(a.q.title);
               a.clear();
@@ -165,5 +179,6 @@ export function QuickAddBar({ tab, focus, onMore }: { tab: TaskView; focus: bool
         )}
       </div>
     </form>
+    </>
   );
 }

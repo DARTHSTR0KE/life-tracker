@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { create } from 'zustand';
 import { Icon, type IconName } from '../components/Icon';
@@ -6,6 +6,10 @@ import { cx } from '../components/kit';
 import ui from '../components/ui.module.css';
 import { useBooks, useGames, useNotes, usePlans, useSettings, useSpecialDays, useTasks, useTodayKey } from '../data/hooks';
 import { findIn, findScore } from '../rules/find';
+import { parsePlan, type TypedPlan } from '../rules/planKinds';
+import { ruleOf } from '../data/settings';
+import { PlanSheet } from './plans/PlanSheet';
+import { shortDate } from './plans/planText';
 import { partnerName } from '../rules/partner';
 import { titleOn, upcoming } from '../rules/specialDays';
 import { fill } from '../theme/vocabulary';
@@ -46,7 +50,7 @@ const places = (partner: string): Hit[] =>
       ['shelf', 'Shelf', 'Books and games', '/shelf', 'reading playing'],
       ['us', 'Us', '', '/us', partner],
       ['cake', 'Special days', 'Birthdays, date days, movie nights', '/us/days', 'anniversary'],
-      ['pin', 'Trips and plans', '', '/us/plans', 'holiday travel'],
+      ['cal', 'Coming up', 'Trips and plans', '/us/plans', 'holiday travel trips calendar'],
       ['note', `Notes about ${partner}`, 'Likes, gifts, ideas for a day', '/us/notes', 'partner'],
       ['me', 'Me', 'Points, streak and level', '/me', 'your place xp'],
       ['gift', 'Treats', 'Spend your points', '/me/treats', 'shop rewards freeze'],
@@ -63,6 +67,7 @@ const places = (partner: string): Hit[] =>
 export function CommandBox() {
   const { open, show, hide } = useCommand();
   const { pathname } = useLocation();
+  const [plan, setPlan] = useState<TypedPlan | null>(null);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k') {
@@ -82,16 +87,18 @@ export function CommandBox() {
         <span className={ui.grow}>Add or find anything</span>
         <kbd>Ctrl K</kbd>
       </button>}
-      {open && <Finder onClose={hide} />}
+      {open && <Finder onClose={hide} onPlan={setPlan} />}
+      {plan && <PlanSheet open typed={plan} onClose={() => setPlan(null)} />}
     </>
   );
 }
 
-function Finder({ onClose }: { onClose: () => void }) {
+function Finder({ onClose, onPlan }: { onClose: () => void; onPlan: (p: TypedPlan) => void }) {
   const v = useVocab();
   const navigate = useNavigate();
   const today = useTodayKey();
-  const partner = partnerName(useSettings().partnerName);
+  const settings = useSettings();
+  const partner = partnerName(settings.partnerName);
   const [tasks, notes, books, games, days, plans] = [useTasks(), useNotes(), useBooks(), useGames(), useSpecialDays(), usePlans()];
   const a = useQuickAdd('today');
   const [at, setAt] = useState<number | null>(null);
@@ -125,9 +132,12 @@ function Finder({ onClose }: { onClose: () => void }) {
   // A setting's old name counts too ("quiet hours"), once it is more than one word.
   const oldName = typed.includes(' ') && !!hits[0]?.also?.toLowerCase().includes(typed.toLowerCase());
   const sure = typed.length > 1 && plain && !!hits[0] && ((findScore(typed, hits[0].title) ?? 9) < 2 || oldName);
-  const adds = typed ? 1 : 0;
+  // "flight to Goa 5 Feb 14:35" is a plan first; "gym at 7" a task first, with the plan below it.
+  const plan = typed ? parsePlan(typed, new Date(), partner, ruleOf(settings)) : null;
+  const news: ('plan' | 'task')[] = !typed ? [] : !plan ? ['task'] : plan.sure ? ['plan', 'task'] : ['task', 'plan'];
+  const adds = news.length;
   const rows = adds + hits.length;
-  const on = Math.min(at ?? (sure ? 1 : 0), Math.max(0, rows - 1));
+  const on = Math.min(at ?? (sure ? adds : 0), Math.max(0, rows - 1));
   useEffect(() => setAt(null), [typed]);
   useEffect(() => {
     list.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' });
@@ -135,6 +145,11 @@ function Finder({ onClose }: { onClose: () => void }) {
 
   const add = async () => {
     if (await a.save()) onClose();
+  };
+  const pick = (n: 'plan' | 'task') => {
+    if (n === 'task') return void add();
+    onClose();
+    onPlan(plan!);
   };
   const go = (h: Hit) => {
     onClose();
@@ -155,7 +170,7 @@ function Finder({ onClose }: { onClose: () => void }) {
             if (rows) setAt((on + (e.key === 'ArrowDown' ? 1 : rows - 1)) % rows);
           } else if (e.key === 'Enter' && e.target instanceof HTMLInputElement) {
             e.preventDefault();
-            if (adds && on === 0) void add();
+            if (on < adds) pick(news[on]);
             else if (hits[on - adds]) go(hits[on - adds]);
           }
         }}
@@ -166,7 +181,7 @@ function Finder({ onClose }: { onClose: () => void }) {
             autoFocus
             value={a.text}
             onChange={(e) => a.setText(e.target.value)}
-            placeholder="Add a task, or find anything"
+            placeholder="Add a task or a plan, or find anything"
             aria-label="Add or find anything"
             role="combobox"
             aria-expanded
@@ -178,18 +193,20 @@ function Finder({ onClose }: { onClose: () => void }) {
           <kbd>Esc</kbd>
         </div>
         <ul id="lt-found" ref={list} role="listbox" aria-label="Found" className={css.list}>
-          {adds > 0 && (
-            <li id="lt-found-0" role="option" aria-selected={on === 0} className={cx(css.row, on === 0 && css.on)} onMouseMove={() => setAt(0)} onClick={() => void add()}>
-              <Icon name="plus" size={20} weight={2.4} />
-              <span className={css.name}>{a.q.title ? fill('Add “{x}”', { x: a.q.title }) : 'Give it a name'}</span>
-              <span className={css.note}>New task</span>
-            </li>
-          )}
-          {adds > 0 && on === 0 && (
-            <li role="presentation" className={css.chips}>
-              <QuickAddChips a={a} />
-            </li>
-          )}
+          {news.map((n, i) => (
+            <Fragment key={n}>
+              <li id={`lt-found-${i}`} role="option" aria-selected={on === i} className={cx(css.row, on === i && css.on)} onMouseMove={() => setAt(i)} onClick={() => pick(n)}>
+                <Icon name={n === 'plan' ? 'cal' : 'plus'} size={20} weight={2.4} />
+                <span className={css.name}>{n === 'plan' ? [plan!.title, plan!.day && shortDate(plan!.day), plan!.time].filter(Boolean).join(', ') : a.q.title ? fill('Add “{x}”', { x: a.q.title }) : 'Give it a name'}</span>
+                <span className={css.note}>{n === 'plan' ? 'New plan' : 'New task'}</span>
+              </li>
+              {n === 'task' && on === i && (
+                <li role="presentation" className={css.chips}>
+                  <QuickAddChips a={a} />
+                </li>
+              )}
+            </Fragment>
+          ))}
           {hits.map((h, i) => (
             <li key={h.id} id={`lt-found-${i + adds}`} role="option" aria-selected={on === i + adds} className={cx(css.row, on === i + adds && css.on)} onMouseMove={() => setAt(i + adds)} onClick={() => go(h)}>
               <Icon name={h.icon} size={20} />
@@ -198,7 +215,7 @@ function Finder({ onClose }: { onClose: () => void }) {
             </li>
           ))}
         </ul>
-        {!typed && <p className={css.tip}>Try “gym at 7 tomorrow”, or the name of a book.</p>}
+        {!typed && <p className={css.tip}>Try “gym at 7 tomorrow”, “flight to Goa 5 Feb 14:35”, or the name of a book.</p>}
       </div>
     </div>
   );

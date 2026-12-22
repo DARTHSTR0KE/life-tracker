@@ -49,8 +49,12 @@ export interface RouteEvent {
   kind: Exclude<StopKind, 'task'>;
   title: string;
   time: string | null;
+  /** A second, quiet line ("Work calendar"). */
+  note?: string;
+  /** From the phone's calendar. */
+  cal?: boolean;
 }
-export interface RouteStop<T> {
+export interface RouteStop<T> extends Pick<RouteEvent, 'note' | 'cal'> {
   id: string;
   kind: StopKind;
   title: string;

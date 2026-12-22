@@ -134,17 +134,19 @@ class WidgetModelTest {
         assertEquals("1,215 days", WidgetModel.daysText(1215))
     }
 
-    /** Every picture the widgets can ask for is in the app, with its eight frames. */
+    /** Every picture the widgets can ask for is in the app, with its eight frames (a plan: three). */
     @Test fun everyPictureExists() {
         val dir = File("src/main/res/drawable-nodpi")
         assertTrue(dir.isDirectory)
+        // src/scenes/plans.ts PLAN_SCENES, alone and with Ar.
+        val plans = listOf("flight", "train", "bus", "car", "ferry", "two_wheeler", "cinema", "show", "dinner", "friends", "packing", "gym", "wedding", "comic_con").flatMap { listOf("plan_$it", "plan_${it}_pair") }
         val used = mutableSetOf<String>()
         for (theme in WidgetModel.THEMES)
-            for (art in listOf("street", "work", "read", "game", "sleep", "booked", "visit", "date", "movie", "apart"))
+            for (art in listOf("street", "work", "read", "game", "sleep", "booked", "visit", "date", "movie", "apart") + plans)
                 for (form in Form.values())
                     for (hour in listOf(3, 11, 18, 19, 23))
                         for (slot in 0L until 3L) used += WidgetModel.artName(theme, art, form, slot * 15 * 60_000L, hour)
-        for (name in used) for (k in 0..7) assertTrue("${name}_$k", File(dir, "${name}_$k.webp").exists())
+        for (name in used) for (k in 0..(if ("_plan_" in name) 2 else 7)) assertTrue("${name}_$k", File(dir, "${name}_$k.webp").exists())
         // And none is there for nothing.
         val there = dir.list()!!.filter { it.startsWith("wscene_") }.map { it.substringBeforeLast('_') }.toSet()
         assertEquals(used, there)
@@ -186,6 +188,15 @@ class WidgetModelTest {
         assertEquals(json(), WidgetModel.withSteps(json(), 100, day))
         assertEquals(json(), WidgetModel.withSteps(json(), 9_000, "2026-12-19"))
         assertEquals("{bad", WidgetModel.withSteps("{bad", 1, day))
+    }
+
+    @Test fun aPlanHasItsOwnPictureInBothSizes() {
+        assertEquals("wscene_skyline_plan_flight_pair_wide", WidgetModel.artName("skyline", "plan_flight_pair", Form.WIDE, 0, 10))
+        assertEquals("wscene_vice_plan_two_wheeler_small", WidgetModel.artName("vice", "plan_two_wheeler", Form.SMALL, 0, 22))
+        // The big widget uses the wide picture.
+        assertEquals("wscene_vice_plan_packing_wide", WidgetModel.artName("vice", "plan_packing", Form.BIG, 0, 22))
+        assertFalse(WidgetModel.walks("plan_packing"))
+        assertTrue(WidgetModel.walks("street"))
     }
 
     @Test fun coversAreOnlyOurOwnFiles() {

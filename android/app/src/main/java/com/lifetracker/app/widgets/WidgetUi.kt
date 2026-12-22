@@ -121,6 +121,7 @@ fun moves(context: Context): Boolean {
     return !saver && scale > 0f
 }
 
+private const val PLAN_FRAMES = 3
 private val FRAME_IDS = intArrayOf(R.id.scene_1, R.id.scene_2, R.id.scene_3, R.id.scene_4, R.id.scene_5, R.id.scene_6, R.id.scene_7)
 
 /**
@@ -136,9 +137,11 @@ fun Scene(name: String, walks: Boolean, modifier: GlanceModifier = GlanceModifie
         Image(provider = ImageProvider(base), contentDescription = null, contentScale = ContentScale.Crop, modifier = modifier)
         return
     }
-    val views = RemoteViews(context.packageName, if (walks) R.layout.widget_scene_walk else R.layout.widget_scene)
+    // The plan scenes have three pictures, the others eight.
+    val short = drawable(context, "${name}_$PLAN_FRAMES") == 0
+    val views = RemoteViews(context.packageName, if (walks) R.layout.widget_scene_walk else if (short) R.layout.widget_scene_plan else R.layout.widget_scene)
     views.setImageViewResource(R.id.scene_base, base)
-    FRAME_IDS.forEachIndexed { i, id -> views.setImageViewResource(id, drawable(context, "${name}_${i + 1}")) }
+    FRAME_IDS.take(if (short) PLAN_FRAMES - 1 else FRAME_IDS.size).forEachIndexed { i, id -> views.setImageViewResource(id, drawable(context, "${name}_${i + 1}")) }
     AndroidRemoteViews(remoteViews = views, modifier = modifier)
 }
 

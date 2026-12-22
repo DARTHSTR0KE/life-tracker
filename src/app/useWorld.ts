@@ -1,10 +1,11 @@
 // What is going on right now, for the scenes: what Ro is doing, day or night, which secrets are out.
 import { useEffect, useMemo, useState } from 'react';
-import type { SpecialDay } from '../data/db';
-import { useActiveFocus, useLastPagesAt, useNow, useRunningSession, useSettings, useSpecialDays, useStreakInfo, useTasks, useTodayKey } from '../data/hooks';
+import type { Plan, SpecialDay } from '../data/db';
+import { useActiveFocus, useLastPagesAt, useNow, usePlans, useRunningSession, useSettings, useSpecialDays, useStreakInfo, useTasks, useTodayKey } from '../data/hooks';
 import { dayFrom, dayKey, istClock, minuteOfDay } from '../rules/day';
 import { clearedBySix, todayTasks } from '../rules/route';
-import { activityNow, isNightOutside, liveDay, type Activity } from '../rules/scene';
+import type { PlanMoment } from '../rules/planTime';
+import { isNightOutside, liveDay, nowScene, type Activity } from '../rules/scene';
 import { briefcaseSpot, hatOfWeek, secretsOut } from '../rules/secrets';
 import { weekStart } from '../rules/time';
 import { useThemeStore } from '../theme/themeStore';
@@ -17,6 +18,8 @@ export interface World {
   out: ReadonlySet<string>;
   hat: number;
   spot: number;
+  /** The plan that has the scene, when the activity is 'plan'. */
+  plan: PlanMoment<Plan> | null;
 }
 
 /** He hangs upside down this long after a task finished on its last day. */
@@ -30,6 +33,7 @@ export function useWorld(): World {
   const now = useNow(30_000);
   const day = useTodayKey();
   const specialDays = useSpecialDays();
+  const plans = usePlans();
   const focus = useActiveFocus();
   const game = useRunningSession();
   const tasks = useTasks();
@@ -39,7 +43,7 @@ export function useWorld(): World {
 
   const { hour, minute } = istClock(now);
   const clockMin = hour * 60 + minute;
-  const activity = activityNow({ now, rolloverMin: ruleOf(settings), specialDays, goodnightDay: settings.goodnightDay, quiet: settings.quietHours, myDay: settings.myDay, focusRunning: !!focus, gameRunning: !!game, lastPagesAt });
+  const { activity, plan } = nowScene({ now, plans, rolloverMin: ruleOf(settings), specialDays, goodnightDay: settings.goodnightDay, quiet: settings.quietHours, myDay: settings.myDay, focusRunning: !!focus, gameRunning: !!game, lastPagesAt });
   const live = liveDay(specialDays, now, ruleOf(settings));
 
   const codes = useMemo(() => {
@@ -63,7 +67,7 @@ export function useWorld(): World {
   // Same set, same object: the scene is only redrawn when something in it changes.
   const out = useMemo(() => new Set([...codes.split(' ').filter(Boolean), ...(paused ? ['thread_spider'] : [])]), [codes, paused]);
   const week = weekStart(day);
-  return { activity, live, night: isNightOutside(clockMin), out, hat: hatOfWeek(week), spot: briefcaseSpot(week) };
+  return { activity, live, night: isNightOutside(clockMin), out, hat: hatOfWeek(week), spot: briefcaseSpot(week), plan: plan as World['plan'] };
 }
 
 /** True once nothing was touched for a while; stays so until you leave the screen. */

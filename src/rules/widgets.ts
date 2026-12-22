@@ -1,7 +1,8 @@
 import { coverLook } from '../scenes/coverLooks';
 import type { WidgetPalette } from '../theme/widgetPalette';
 import type { ThemeId, Vocabulary } from '../theme/vocabulary';
-import { addDays, dayFrom, istClock, minuteOfDay, type DayRule } from './day';
+import { addDays, dayFrom, dayStart, istClock, minuteOfDay, type DayRule } from './day';
+import { dayOff, shortName, type TimedPlan } from './planTime';
 import type { MyDay } from './myDay';
 import { habitCompletion, HABITS, type HabitId, type HabitState, type HabitTargets } from './habits';
 import { playProgress } from './media';
@@ -116,6 +117,7 @@ export interface WidgetInput {
   gameRunning: boolean;
   lastPagesAt: string | null;
   specialDays: readonly WidgetDay[];
+  plans?: readonly TimedPlan[];
   partner: string;
 }
 
@@ -133,6 +135,8 @@ const QUEUE = 5;
 function tasksOf(i: WidgetInput, day: string): WidgetTasks {
   const today = day === i.day;
   if (i.specialDays.some((d) => !d.deleted_at && d.kind === 'date_day' && d.date === day)) return { day, tasks: [], empty: { title: 'Date day', line: 'Everything else can wait' } };
+  const plan = dayOff(i.plans ?? [], today ? i.now : dayStart(day, i.rolloverMin), i.rolloverMin);
+  if (plan) return { day, tasks: [], empty: { title: shortName(plan), line: 'The rest can wait' } };
   const from = dayFrom(day, i.rolloverMin);
   const nowMin = today ? clockOf(i.now.getTime()) : undefined;
   const r = dayRoute({ tasks: i.tasks, steps: i.steps, events: [], today: day, nowId: (today ? i.focus?.task_id : null) ?? i.nowPin?.taskId ?? null, doneToday: [], nowMin, from });
@@ -159,7 +163,7 @@ export function buildWidgetSnapshot(i: WidgetInput): WidgetSnapshot {
   const gameHours = i.game ? (i.game.hltb_main_hours ?? i.game.est_hours ?? 0) : 0;
   const official = officialDay(i.specialDays);
   const now = i.now.getTime();
-  const shared = { now, rolloverMin: i.rolloverMin, specialDays: i.specialDays };
+  const shared = { now, rolloverMin: i.rolloverMin, specialDays: i.specialDays, plans: i.plans };
   return {
     v: WIDGET_SNAPSHOT_VERSION,
     updatedAt: i.now.toISOString(),

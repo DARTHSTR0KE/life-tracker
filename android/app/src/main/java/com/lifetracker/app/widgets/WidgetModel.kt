@@ -163,6 +163,9 @@ object WidgetModel {
     }
     private const val DAYS = "{days}"
 
+    /** The picture of what is next for the two of you, without Ar's question. */
+    fun dateArt(s: Snapshot, nowMs: Long): String = s.date.lastOrNull { it.from <= nowMs }?.art ?: "street"
+
     /** Days since the first one; null when it isn't known. */
     fun togetherDays(since: String?, today: String): Long? = try {
         if (since == null) null else ChronoUnit.DAYS.between(LocalDate.parse(since), LocalDate.parse(today)).takeIf { it >= 0 }
@@ -175,10 +178,14 @@ object WidgetModel {
     private val COUPLE = setOf("booked", "visit", "date", "movie", "apart")
     private val ROOMS = setOf("work", "read", "game", "sleep")
 
+    /** A plan's scene: "plan_ferry", "plan_flight_pair" (src/rules/widgetMoments.ts planArt). */
+    fun isPlan(art: String): Boolean = art.startsWith("plan_")
+
     /** The picture's name without its frame number (src/scenes/widgetArt.ts). */
     fun artName(theme: String, art: String, form: Form, nowMs: Long, hour: Int): String {
         val t = if (theme in THEMES) theme else "vice"
         if (art in COUPLE) return "wscene_${t}_${art}_${if (form == Form.SMALL) "small" else "wide"}"
+        if (isPlan(art)) return "wscene_${t}_${art}_${if (form == Form.SMALL) "small" else "wide"}"
         if (art in ROOMS) return "wscene_${t}_${art}_wide"
         // Skyline looks the same day and night.
         val part = if (t != "skyline" && (hour >= 19 || hour < 6)) "night" else "day"
@@ -187,7 +194,7 @@ object WidgetModel {
     }
 
     /** Ro walks (four pictures a second or so); everything else breathes slowly. */
-    fun walks(art: String): Boolean = art !in ROOMS && (art !in COUPLE || art == "visit")
+    fun walks(art: String): Boolean = !isPlan(art) && art !in ROOMS && (art !in COUPLE || art == "visit")
 
     // ── Changes made here, before the app has opened ──────────────────────────────────────────
 

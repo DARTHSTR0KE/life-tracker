@@ -42,6 +42,20 @@ const PATHS = {
   laptop: 'M5 5h14v10H5z M2 19h20',
   brush: 'M4 20c4 0 5-2 5-4 M9 16L20 4 M9 16c-3-1-5 1-5 4 M9 16l3 2',
   cal: 'M4 6h16v14H4z M4 10h16 M8 3v4 M16 3v4',
+  bag: 'M4 9h16v11H4z M9 9V5h6v4 M4 14h16',
+  work: 'M4 8h16v12H4z M9 8V5h6v3',
+  music: 'M9 18a3 3 0 11-3-3h3V5l10-2v12 M19 15a3 3 0 11-3-3h3',
+  food: 'M7 3v18 M4 3v5c0 3 6 3 6 0V3 M17 3c-3 2-3 9 0 10v8',
+  party: 'M9 11a3 3 0 100-6 3 3 0 000 6z M17 11a2.5 2.5 0 100-5 M3 20c0-8 12-8 12 0 M17 14c3 0 4 3 4 6',
+  plane: 'M21 4c-2-2-4 0-6 2L4 4l-1 2 8 5-4 4-3-1-1 1 4 2 2 4 1-1-1-3 4-4 5 8 2-1-2-11c2-2 4-4 3-5z',
+  train: 'M6 4h12v12H6z M6 10h12 M9 13h.01 M15 13h.01 M8 16l-2 4 M16 16l2 4',
+  bus: 'M4 5h16v12H4z M4 11h16 M8 17v2 M16 17v2 M8 14h.01 M16 14h.01',
+  car: 'M4 16v-4l2-5h12l2 5v4z M4 12h16 M7 16v2 M17 16v2',
+  ferry: 'M3 14h18l-3 5H6z M7 14V8h9l2 6 M10 8V5',
+  bike: 'M6 18a3 3 0 100-6 3 3 0 000 6z M18 18a3 3 0 100-6 3 3 0 000 6z M6 15h7l3-8h3 M9 10h4',
+  gym: 'M8 12h8 M7 7v10 M4 9v6 M17 7v10 M20 9v6',
+  rings: 'M9 19a5 5 0 100-10 5 5 0 000 10z M15 19a5 5 0 100-10 5 5 0 000 10z M7 5l2 3 2-3z',
+  mask: 'M3 9c5-3 13-3 18 0 0 6-3 8-6 8-2 0-2-2-3-2s-1 2-3 2c-3 0-6-2-6-8z M8 11.5h.01 M16 11.5h.01',
 } as const;
 export type IconName = keyof typeof PATHS;
 

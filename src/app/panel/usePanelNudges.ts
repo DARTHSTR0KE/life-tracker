@@ -3,7 +3,9 @@ import { breakLines, linesFor, pickLine } from '../../content/messages';
 import type { Settings } from '../../data/settings';
 import { isQuietHours, nudgeAllowed, type PanelNow, type WorkDay } from '../../rules/panel';
 import { isDesktop, notify } from '../../platform/desktop';
-import { useSpecialDays } from '../../data/hooks';
+import { usePlans, useSpecialDays } from '../../data/hooks';
+import { ruleOf } from '../../data/settings';
+import { noNudgeSpans } from '../../rules/planTime';
 import { flagsFor, movieNightPause } from '../../rules/specialDays';
 import { asleepAt } from '../../rules/myDay';
 import { pausedUntil, recordNudge, sentOn } from '../../platform/nudgeLog';
@@ -40,6 +42,7 @@ export function usePanelNudges(i: Input): void {
   // Date days: no nudges all day. Movie nights: none for 3 hours after "Start movie night".
   const specialDays = useSpecialDays();
   const quietDay = flagsFor(specialDays, i.day).dateDay;
+  const plans = usePlans();
   const moviePause = movieNightPause(specialDays, i.now.getTime());
 
   useEffect(() => {
@@ -57,7 +60,9 @@ export function usePanelNudges(i: Input): void {
     }
 
     // Asleep is asleep, also with quiet hours switched off.
-    if (quietDay || (i.settings.myDay && asleepAt(t, i.settings.myDay))) return;
+    // Travelling, at a wedding or a show: no nudges either.
+    const busy = noNudgeSpans(plans, t.getTime(), ruleOf(i.settings)).some((s) => s.from <= t.getTime());
+    if (quietDay || busy || (i.settings.myDay && asleepAt(t, i.settings.myDay))) return;
     if (!i.item || t.getTime() - openedAt.current < OPEN_GRACE_MIN * 60_000) return;
     const fits = i.item.kind === 'task' ? i.work.phase === 'during' : i.work.phase === 'after' || i.work.phase === 'off';
     if (!fits) return;

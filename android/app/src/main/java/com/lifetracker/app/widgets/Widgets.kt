@@ -236,6 +236,22 @@ class TogetherWidget : LtWidget() {
         val size = LocalSize.current
         val n = WidgetModel.togetherDays(s.since, now.day)
         val number = n?.let { WidgetModel.grouped(it) } ?: ""
+        // The day before a plan and on the day, its scene lies behind the number.
+        val art = WidgetModel.dateArt(s, now.ms)
+        if (WidgetModel.isPlan(art)) {
+            val name = WidgetModel.artName(s.theme, art, if (size.width < size.height * 1.4f) Form.SMALL else Form.WIDE, now.ms, now.hour)
+            Box(modifier = frame(p, openApp(context, "us"))) {
+                Scene(name, walks = false)
+                Fade(top = size.width < 110.dp)
+                Column(modifier = GlanceModifier.fillMaxSize().padding(8.dp)) {
+                    if (n != null) {
+                        Heading(number, s.theme, size.width - 16.dp, sizeSp = if (size.width < 110.dp) 18f else 24f, lines = 1)
+                        if (size.width >= 110.dp || size.height >= 90.dp) Txt(if (n == 1L) "day" else "days", WHITE, size = 12, bold = true, modifier = GlanceModifier.padding(start = 4.dp))
+                    }
+                }
+            }
+            return
+        }
         Box(modifier = frame(p, openApp(context, "us")).background(col(p.card)), contentAlignment = Alignment.Center) {
             if (size.width < 110.dp) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {

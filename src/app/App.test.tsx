@@ -45,7 +45,7 @@ describe('app shell', () => {
 describe('old links', () => {
   // Widgets, notifications and saved shortcuts from older versions point at these.
   const places: Record<string, string> = {
-    books: 'Shelf', games: 'Shelf', special: 'Special days', plans: 'Plans', partner: 'Coony notes', shop: 'Treats',
+    books: 'Shelf', games: 'Shelf', special: 'Special days', plans: 'Coming up', partner: 'Coony notes', shop: 'Treats',
     achievements: 'Badges', settings: 'Settings', time: 'Time', more: 'Your place', capture: 'Tasks',
   };
   it('covers every moved screen', () => expect(Object.keys(places).sort()).toEqual(Object.keys(MOVED).sort()));

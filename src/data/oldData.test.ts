@@ -37,6 +37,8 @@ describe('a phone that updates from the last version', () => {
     await old.table('tasks').add({ ...oldTask, _dirty: 0 });
     await old.table('special_days').add({ ...oldMovie, _dirty: 0 });
     await old.table('profiles').add({ ...r, id: ME, settings: oldSettings, _dirty: 0 });
+    const oldPlan = { ...r, id: 'plan-1', title: 'Weekend in Alibaug', start_date: '2026-12-01', end_date: '2026-12-03', time: null, place: 'Alibaug' };
+    await old.table('plans').add({ ...oldPlan, _dirty: 0 });
     old.close();
 
     const next = new LifeDb(name);
@@ -44,6 +46,7 @@ describe('a phone that updates from the last version', () => {
     expect(await next.tasks.get('task-1')).toEqual({ ...oldTask, plan_day: null, plan_time: null, _dirty: 0 });
     expect(await next.special_days.get('day-1')).toMatchObject({ title: 'Movie night', apart: false, _dirty: 0 });
     expect((await next.profiles.get(ME))?.settings).toMatchObject({ partnerName: 'Coony' });
+    expect(await next.plans.get('plan-1')).toMatchObject({ ...oldPlan, kind: null, going_by: null, bag: null, left_at: null, _dirty: 0 });
     expect(await next.secrets.count()).toBe(0);
     next.close();
   });

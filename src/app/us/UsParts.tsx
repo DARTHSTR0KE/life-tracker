@@ -7,7 +7,7 @@ import ui from '../../components/ui.module.css';
 import type { Plan, SpecialDay } from '../../data/db';
 import type { SpecialKind } from '../../rules/notify';
 import { MovieSheet } from '../MovieSheet';
-import { PlanSheet } from '../PlanSheet';
+import { PlanSheet } from '../plans/PlanSheet';
 import { SpecialDaySheet } from '../SpecialDaySheet';
 import { fullDay } from '../useDay';
 import type { Us, UsRow } from './useUs';

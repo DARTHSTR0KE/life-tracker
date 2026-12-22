@@ -4,8 +4,9 @@ import { dayKey, type DayRule } from './day';
 import { asleepAt, usualActivity, type MyDay } from './myDay';
 import type { SpecialKind } from './notify';
 import { isQuietHours } from './panel';
+import { planMoment, type PlanMoment, type TimedPlan } from './planTime';
 
-export type Activity = 'date' | 'movie' | 'movie_apart' | 'sleep' | 'work' | 'game' | 'read' | 'ready' | 'walk';
+export type Activity = 'date' | 'movie' | 'movie_apart' | 'sleep' | 'work' | 'game' | 'read' | 'ready' | 'plan' | 'walk';
 
 /** A movie night left running counts as over after this long. */
 export const MOVIE_MAX_MIN = 6 * 60;
@@ -46,14 +47,34 @@ export interface SceneInput {
   gameRunning: boolean;
   /** When pages were last logged. */
   lastPagesAt: string | null;
+  plans?: readonly TimedPlan[];
+  /** The widgets also show a film or a dinner the day before. */
+  anyEve?: boolean;
 }
 
-export function activityNow(i: SceneInput): Activity {
+export interface NowScene {
+  activity: Activity;
+  /** The plan that has the day, with what is drawn for it ('plan'), or why he walks ("In Goa until Monday"). */
+  plan: PlanMoment<TimedPlan> | null;
+}
+export const activityNow = (i: SceneInput): Activity => nowScene(i).activity;
+
+/**
+ * In this order: a date day or film going on, a plan going on, sleep, what he is doing in the app,
+ * a date day or plan later today (or packing for tomorrow), then his usual day.
+ */
+export function nowScene(i: SceneInput): NowScene {
+  const plan = i.plans?.length ? planMoment(i.plans, i.now, i.rolloverMin, i.anyEve) : null;
+  return { activity: activityWith(i, plan), plan };
+}
+
+function activityWith(i: SceneInput, plan: PlanMoment<TimedPlan> | null): Activity {
   const t = typeof i.now === 'number' ? i.now : i.now.getTime();
   const today = dayKey(t, i.rolloverMin);
   const live = liveDay(i.specialDays, t, i.rolloverMin);
   if (live?.kind === 'date_day') return 'date';
   if (live) return live.apart ? 'movie_apart' : 'movie';
+  if (plan?.phase === 'now') return plan.scene ? 'plan' : 'walk';
   if (i.goodnightDay === today || (i.myDay ? asleepAt(t, i.myDay) : isQuietHours(t, i.quiet))) return 'sleep';
   if (i.focusRunning) return 'work';
   if (i.gameRunning) return 'game';
@@ -62,6 +83,7 @@ export function activityNow(i: SceneInput): Activity {
     if (ago >= 0 && ago < READING_MIN * 60_000) return 'read';
   }
   if (i.specialDays.some((d) => !d.deleted_at && d.kind === 'date_day' && d.date === today)) return 'ready';
+  if (plan) return plan.scene ? 'plan' : 'walk';
   return i.myDay ? usualActivity(t, i.myDay) : 'walk';
 }
 

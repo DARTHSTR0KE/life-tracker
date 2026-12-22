@@ -38,8 +38,23 @@ export function rememberList(list: TaskList): void {
   }
 }
 
+/** A task or a plan, at the top of the + sheet. */
+export const WhatToAdd = ({ value, onChange }: { value: 'task' | 'plan'; onChange: () => void }) => (
+  <div className={s.whatToAdd}>
+    <Segmented
+      label="What to add"
+      value={value}
+      onChange={(v) => v !== value && onChange()}
+      options={[
+        { value: 'task', label: 'Task' },
+        { value: 'plan', label: 'Plan or trip' },
+      ]}
+    />
+  </div>
+);
+
 /** A new task with everything: which box, how long, when, and its steps. */
-export function NewTaskSheet({ onClose, noteId, startList, startBox, startTitle }: { onClose: (box: Quadrant | null) => void; noteId?: string | null; startList?: TaskList; startBox?: Quadrant; startTitle?: string }) {
+export function NewTaskSheet({ onClose, noteId, startList, startBox, startTitle, onPlan }: { onClose: (box: Quadrant | null) => void; noteId?: string | null; startList?: TaskList; startBox?: Quadrant; startTitle?: string; /** Shows the switch to a plan; gets what was typed. */ onPlan?: (title: string) => void }) {
   const v = useVocab();
   const note = useLiveQuery(() => (noteId ? db.brain_dump.get(noteId) : undefined), [noteId]);
   const today = useTodayKey();
@@ -96,6 +111,7 @@ export function NewTaskSheet({ onClose, noteId, startList, startBox, startTitle 
           void save();
         }}
       >
+        {onPlan && <WhatToAdd value="task" onChange={() => onPlan(title)} />}
         <label className={s.fieldLabel} htmlFor="task-title">
           {v.taskTitleLabel}
         </label>

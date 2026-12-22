@@ -4,6 +4,7 @@ import type { DayStatus } from '../rules/streak';
 import type { TaskList, TaskStatus } from '../rules/tasks';
 import type { LedgerEntry } from '../rules/types';
 import type { PartnerGroup } from '../rules/partner';
+import type { GoingBy, PlanKind } from '../rules/planKinds';
 import type { ReminderSpec, SpecialKind } from '../rules/notify';
 import type { Settings } from './settings';
 import { ledgerKey } from '../rules/ledger';
@@ -95,6 +96,30 @@ export interface Plan extends Row {
   /** 'HH:MM' India time, or null for all day. */
   time: string | null;
   place: string | null;
+  /** Null on a plan from before kinds existed: read it with `kindOf`. */
+  kind: PlanKind | null;
+  going_by: GoingBy | null;
+  /** 'HH:MM': the way back, or when it ends. */
+  end_time: string | null;
+  /** 'HH:MM': leave home at. */
+  leave_at: string | null;
+  /** Null: just me. "{partner}", "friends" or a name. */
+  with_name: string | null;
+  /** Gym: every week. */
+  repeat_weekly: boolean;
+  /** Null: no bag list. */
+  bag: BagItem[] | null;
+  /** "On my way" was tapped. */
+  left_at: string | null;
+  /** Goes to this phone calendar (its key), or null: not in a calendar. */
+  calendar: string | null;
+  /** The event the app made there. */
+  calendar_event: string | null;
+}
+export interface BagItem {
+  id: string;
+  title: string;
+  done: boolean;
 }
 
 /** A special day (docs/RULES.md "Special days"). Changes no points or streaks. */
@@ -216,6 +241,10 @@ export function fillNewFields(table: string, row: object): void {
     r.plan_time ??= null;
   }
   if (table === 'special_days') r.apart ??= false;
+  if (table === 'plans') {
+    for (const f of ['kind', 'going_by', 'end_time', 'leave_at', 'with_name', 'bag', 'left_at', 'calendar', 'calendar_event']) r[f] ??= null;
+    r.repeat_weekly ??= false;
+  }
 }
 
 export class LifeDb extends Dexie {
@@ -341,6 +370,13 @@ export class LifeDb extends Dexie {
       .upgrade(async (tx) => {
         markRemote(tx);
         for (const name of ['tasks', 'special_days'] as const) await tx.table(name).toCollection().modify((r: Row) => fillNewFields(name, r));
+      });
+    // v8 (Phase 9): what kind of plan, the way back, who with, the bag list and its calendar event.
+    this.version(8)
+      .stores({})
+      .upgrade(async (tx) => {
+        markRemote(tx);
+        await tx.table('plans').toCollection().modify((r: Row) => fillNewFields('plans', r));
       });
     installTracking(this);
   }

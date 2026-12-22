@@ -37,7 +37,7 @@ void warmUp().then(() =>
 
 if (import.meta.env.DEV) {
   // Dev-only hook used by the screenshot checks (e2e/) to fill the app with demo data.
-  void Promise.all([import('./data/demo'), import('./data/specialDaysRepo'), import('./data/db')]).then(([{ seedDemo }, { addSpecialDay }, { db }]) => {
-    (window as unknown as { __lt: unknown }).__lt = { seedDemo, addSpecialDay, db };
+  void Promise.all([import('./data/demo'), import('./data/specialDaysRepo'), import('./data/db')]).then(([{ seedDemo, seedPlans }, { addSpecialDay }, { db }]) => {
+    (window as unknown as { __lt: unknown }).__lt = { seedDemo, seedPlans, addSpecialDay, db };
   });
 }

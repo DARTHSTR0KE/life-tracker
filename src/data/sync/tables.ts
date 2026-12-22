@@ -47,7 +47,7 @@ export const TIMESTAMP_COLUMNS: Record<SyncedTable, readonly string[]> = {
   achievements: [...BASE_TS, 'unlocked_at'],
   partner_notes: BASE_TS,
   special_days: [...BASE_TS, 'started_at'],
-  plans: BASE_TS,
+  plans: [...BASE_TS, 'left_at'],
   secrets: [...BASE_TS, 'found_at'],
 };
 
