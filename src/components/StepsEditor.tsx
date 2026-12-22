@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
-import { ArrowDown, ArrowUp, Check, GripVertical, Plus, Trash2 } from 'lucide-react';
+import { Icon } from './Icon';
 import { firstStepLine } from '../content/messages';
 import { RULES } from '../rules/config';
 import { moveItem } from '../rules/steps';
@@ -91,7 +91,7 @@ export function StepsEditor({ steps, onAdd, onEdit, onRemove, onReorder, onToggl
       <div className={styles.head}>
         <span className={styles.label}>{v.stepsLabel}</span>
         <button type="button" className={styles.addBtn} onClick={add}>
-          <Plus size={16} strokeWidth={2.2} aria-hidden className={styles.addIcon} />
+          <Icon name="plus" size={16} />
           {v.addStep}
         </button>
       </div>
@@ -219,7 +219,7 @@ function StepRow({ step, index, count, highlight, dragging, editing, rowRef, onO
             aria-label={`${step.title}: ${step.done ? 'done' : 'not done'}`}
             onClick={onToggle}
           >
-            <span className={styles.tickBox}>{step.done ? <Check size={14} strokeWidth={3} aria-hidden /> : index + 1}</span>
+            <span className={styles.tickBox}>{step.done ? <Icon name="tick" size={14} /> : index + 1}</span>
           </button>
         ) : (
           <span className={styles.num}>{index + 1}</span>
@@ -244,7 +244,7 @@ function StepRow({ step, index, count, highlight, dragging, editing, rowRef, onO
           role="img"
           aria-label={`Drag to reorder ${v.stepWord} ${index + 1}`}
         >
-          <GripVertical size={18} aria-hidden />
+          <Icon name="grip" size={18} />
         </span>
       </div>
 
@@ -281,14 +281,14 @@ function StepRow({ step, index, count, highlight, dragging, editing, rowRef, onO
           </div>
           <div className={styles.editActions}>
             <button type="button" className={styles.iconBtn} disabled={index === 0} onClick={() => onMove(-1)} aria-label={`Move ${v.stepWord} ${index + 1} up`}>
-              <ArrowUp size={18} aria-hidden />
+              <Icon name="up" size={18} />
             </button>
             <button type="button" className={styles.iconBtn} disabled={index === count - 1} onClick={() => onMove(1)} aria-label={`Move ${v.stepWord} ${index + 1} down`}>
-              <ArrowDown size={18} aria-hidden />
+              <Icon name="down" size={18} />
             </button>
             <span className={styles.grow} />
             <button type="button" className={styles.iconBtn} onClick={onRemove} aria-label={`Remove ${v.stepWord} ${index + 1}`}>
-              <Trash2 size={18} aria-hidden />
+              <Icon name="bin" size={18} />
             </button>
           </div>
         </div>

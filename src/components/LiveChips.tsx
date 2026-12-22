@@ -1,0 +1,38 @@
+import { Link, useLocation } from 'react-router-dom';
+import { useWorld } from '../app/useWorld';
+import { useActiveFocus, useNow } from '../data/hooks';
+import { endedMsLeft, mmss } from '../rules/panel';
+import { cx } from './kit';
+import { Icon } from './Icon';
+import ui from './ui.module.css';
+import css from './Overlays.module.css';
+
+/** What is running while you look at something else: tap to go back to it. */
+export function LiveChips() {
+  const { pathname } = useLocation();
+  const focus = useActiveFocus();
+  const { live } = useWorld();
+  return (
+    <div className={css.chips}>
+      {live && (
+        <Link to={`/live/${live.id}`} className={cx(ui.small, css.chip)}>
+          <Icon name={live.kind === 'movie_night' ? 'film' : 'us'} size={18} />
+          {live.kind === 'movie_night' ? 'Movie night is on' : 'Date day is on'}
+        </Link>
+      )}
+      {focus && pathname !== '/' && (
+        <Link to={`/focus/${focus.task_id ?? ''}`} className={cx(ui.small, css.chip)} aria-label={`Focus on ${focus.title}`}>
+          <Icon name="clock" size={18} />
+          <span className={ui.cut}>{focus.title}</span>
+          <TimeLeft startedAt={focus.started_at} plannedMin={focus.planned_min} />
+        </Link>
+      )}
+    </div>
+  );
+}
+
+/** "17:04", counting down; past zero it counts the extra time quietly. */
+export function TimeLeft({ startedAt, plannedMin }: { startedAt: string; plannedMin: number }) {
+  const now = useNow(1000);
+  return <span className={ui.num}>{mmss(Math.max(0, endedMsLeft(startedAt, plannedMin, now)))}</span>;
+}

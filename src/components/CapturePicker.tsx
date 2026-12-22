@@ -51,7 +51,7 @@ export function CapturePicker({
     <div className={`${styles.picker} ${compact ? styles.compact : ''}`}>
       <p className={styles.text}>{text}</p>
       <span className={styles.label}>{v.capture.pickTitle}</span>
-      <BoxPicker value={quadrant ?? defaults.quadrant} onChange={setQuadrant} label={v.capture.pickTitle} size={compact ? 'board' : 'sheet'} />
+      <BoxPicker value={quadrant ?? defaults.quadrant} onChange={setQuadrant} label={v.capture.pickTitle} />
       <Segmented
         value={list}
         onChange={setList}

@@ -1,0 +1,106 @@
+/* The three worlds (docs/DESIGN.md). Everything that differs between them is here. */
+:root[data-theme='vice'],
+[data-preview='vice'] {
+  --bg: #150f2b;
+  --surface: #231b45;
+  --surface-2: #352a62;
+  --text: #fff4e6;
+  --text-muted: #c6bce3;
+  --accent: #ff6aa2;
+  --ink: #22002b;
+  --points: #ffb14e;
+  --done: #5be3b4;
+
+  --font-head: 'Anton', 'Impact', sans-serif;
+  --head-weight: 400;
+  --fs: 1;
+
+  --r-big: 22px;
+  --r-small: 12px;
+  --cut-big: none;
+  --cut-small: none;
+  --btn-radius: 999px;
+  --btn-clip: none;
+  --check-radius: 50%;
+  --fab-radius: 50%;
+  --fab-clip: none;
+  --seg-radius: 16px;
+  --bar-h: 8px;
+  --bar-radius: 99px;
+  --focus-offset: 2px;
+}
+
+:root[data-theme='skyline'],
+[data-preview='skyline'] {
+  --bg: #071a23;
+  --surface: #0f2f3c;
+  --surface-2: #1b4a5b;
+  --text: #eafbff;
+  --text-muted: #a9d2dd;
+  --accent: #32d2ee;
+  --ink: #04161c;
+  --points: #ff8c99;
+  --done: #7be8b0;
+
+  --font-head: 'Saira', 'Arial Narrow', sans-serif;
+  --head-weight: 700;
+  --fs: 0.88;
+
+  --r-big: 0;
+  --r-small: 0;
+  --cut-big: polygon(0 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%);
+  --cut-small: polygon(0 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%);
+  --btn-radius: 0;
+  --btn-clip: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+  --check-radius: 4px;
+  --fab-radius: 0;
+  --fab-clip: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
+  --seg-radius: 0;
+  --bar-h: 8px;
+  --bar-radius: 0;
+  /* Cut corners would hide an outline drawn outside. */
+  --focus-offset: -3px;
+}
+
+:root[data-theme='firstlight'],
+[data-preview='firstlight'] {
+  --bg: #14100c;
+  --surface: #231c15;
+  --surface-2: #3a3026;
+  --text: #f4eee4;
+  --text-muted: #cfc0aa;
+  --accent: #e7a85a;
+  --ink: #1a120a;
+  --points: #e7a85a;
+  --done: #9cc9a6;
+
+  --font-head: 'Rajdhani', 'Arial Narrow', sans-serif;
+  --head-weight: 700;
+  --fs: 1.12;
+
+  --r-big: 2px;
+  --r-small: 2px;
+  --cut-big: none;
+  --cut-small: none;
+  --btn-radius: 2px;
+  --btn-clip: none;
+  --check-radius: 50%;
+  --fab-radius: 50%;
+  --fab-clip: none;
+  --seg-radius: 2px;
+  --bar-h: 4px;
+  --bar-radius: 0;
+  --focus-offset: 2px;
+}
+
+:root {
+  --font-body: 'Inter', system-ui, sans-serif;
+  --side-pad: 22px;
+  --tabs-h: 64px;
+  --rail-w: 88px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: max(16px, env(safe-area-inset-bottom, 0px));
+  /* Where the title of a screen starts: under the status bar. */
+  --head-top: max(48px, calc(env(safe-area-inset-top, 0px) + 14px));
+  --shade: 0 1px 10px rgba(0, 0, 0, 0.45);
+}

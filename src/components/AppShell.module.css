@@ -1,11 +1,6 @@
-.shell {
-  position: relative;
-  max-width: 480px;
-  min-height: 100vh;
-  min-height: 100dvh;
-  margin: 0 auto;
-}
-
-.main {
-  padding-bottom: calc(70px + 120px + env(safe-area-inset-bottom));
-}
+/* Phone: one column, centred on anything wider (a tablet, a narrow window). */
+.shell { position: relative; max-width: 560px; min-height: 100dvh; margin: 0 auto; }
+.main { padding-bottom: calc(var(--tabs-h) + var(--safe-bottom) + 24px); }
+.wide { max-width: none; padding-left: var(--rail-w); }
+.wide .main { padding-bottom: 0; }
+.full { position: relative; min-height: 100dvh; }

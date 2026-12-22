@@ -1,92 +1,52 @@
 .nav {
   position: fixed;
-  bottom: 0;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 100%;
-  max-width: 480px;
-  height: calc(70px + env(safe-area-inset-bottom));
-  padding-bottom: env(safe-area-inset-bottom);
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  background: var(--nav-bg);
-  border-top: 1px solid var(--border);
-  backdrop-filter: blur(12px);
+  inset: auto 0 0;
   z-index: 10;
+  display: flex;
+  justify-content: center;
+  height: calc(var(--tabs-h) + var(--safe-bottom));
+  padding-bottom: var(--safe-bottom);
+  background: var(--bg);
+  border-top: 1px solid var(--surface-2);
 }
-
 .tab {
-  min-height: 44px;
+  position: relative;
+  flex: 1;
+  max-width: 96px;
+  height: var(--tabs-h);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 4px;
-  text-decoration: none;
-  color: var(--text-faint);
-  font-family: var(--font-ui);
-  transition: color 150ms ease;
-}
-
-.label {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: var(--label-tracking);
-}
-
-:global([data-look='sharp']) .nav {
-  border-top: var(--nav-top, 1px solid var(--border));
-}
-
-:global([data-look='sharp']) .tab {
-  position: relative;
   color: var(--text-muted);
+  text-decoration: none;
 }
+.label { font-size: 12px; font-weight: 500; }
+.on { color: var(--accent); }
+.on .label { font-weight: 600; }
 
-:global([data-look='sharp']) .label {
-  font-size: 13px;
-  letter-spacing: 0.02em;
-}
+/* Where you are: a tab of light, a thread, or a ring on the line. */
+.on::before { content: ''; position: absolute; }
+:global([data-theme='vice']) .nav .on::before { top: 0; width: 36px; height: 4px; border-radius: 0 0 6px 6px; background: var(--accent); }
+:global([data-theme='skyline']) .nav .on::before { top: 0; left: 14px; right: 14px; height: 3px; background: var(--accent); transform: skewX(-30deg); }
+:global([data-theme='firstlight']) .nav .on::before { top: -6px; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--accent); background: var(--bg); }
 
-:global([data-theme='firstlight']) .label {
-  font-size: 15px;
+.side {
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 10;
+  width: var(--rail-w);
+  padding: 22px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  overflow-y: auto;
+  background: var(--surface);
 }
-
-.active {
-  color: var(--accent);
-}
-
-:global([data-look='sharp']) .active {
-  color: var(--accent);
-  font-weight: 700;
-}
-
-/* Active marker: First Light a 6 px square, Skyline a 3 px bar, Frontier a red line. */
-:global([data-look='sharp']) .active::before {
-  content: '';
-  position: absolute;
-  top: 6px;
-  left: 50%;
-  width: 6px;
-  height: 6px;
-  margin-left: -3px;
-  background: var(--accent);
-}
-
-:global([data-theme='skyline']) .active::before {
-  top: 0;
-  width: 28px;
-  height: 3px;
-  margin-left: -14px;
-}
-
-:global([data-theme='frontier']) .active {
-  color: var(--text);
-}
-
-:global([data-theme='frontier']) .active::before {
-  top: 0;
-  width: 28px;
-  height: 2px;
-  margin-left: -14px;
-}
+.face { margin-bottom: 26px; display: block; border-radius: 12px; overflow: hidden; background: var(--surface-2); }
+.side .tab { flex: none; width: 64px; height: 62px; border-radius: var(--r-small); clip-path: var(--cut-small); }
+.side .on { background: var(--accent); color: var(--ink); }
+.side .on:focus-visible { outline-color: var(--ink); outline-offset: -4px; }
+.gear { flex: none; margin-top: auto; width: 48px; height: 48px; display: grid; place-items: center; color: var(--text-muted); }

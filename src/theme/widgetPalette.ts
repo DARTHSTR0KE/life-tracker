@@ -1,7 +1,4 @@
-import firstlightCss from './firstlight.css?raw';
-import frontierCss from './frontier.css?raw';
-import skylineCss from './skyline.css?raw';
-import viceCss from './vice.css?raw';
+import css from './tokens.css?raw';
 import type { ThemeId } from './vocabulary';
 
 /**
@@ -9,50 +6,28 @@ import type { ThemeId } from './vocabulary';
  * these with each widget snapshot. They are read from the theme's own token file, so the widgets
  * can never drift from the app's colours.
  */
-export const PALETTE_ROLES = [
-  'bg', // widget background
-  'card', // inner cards
-  'card2', // ring tracks, empty week days, bar tracks
-  'text',
-  'muted',
-  'faint',
-  'accent', // rings, bars, active marks
-  'header', // the theme's header colour (Skyline red bar, First Light amber, Frontier white rule)
-  'points', // money line
-  'primary', // Done button
-  'primaryInk',
-  'primaryBorder',
-  'rule', // lines between rows
-] as const;
+export const PALETTE_ROLES = ['bg', 'card', 'card2', 'text', 'muted', 'accent', 'ink', 'points', 'done'] as const;
 export type PaletteRole = (typeof PALETTE_ROLES)[number];
 export type WidgetPalette = Record<PaletteRole, string>;
 
-/** Which token each role reads, in order of preference (the first one the theme defines wins). */
-const ROLE_TOKENS: Record<PaletteRole, readonly string[]> = {
-  bg: ['--bg-solid'],
-  card: ['--surface-solid', '--surface'],
-  card2: ['--surface-2'],
-  text: ['--text'],
-  muted: ['--text-muted'],
-  faint: ['--text-faint'],
-  accent: ['--accent'],
-  header: ['--widget-header', '--accent'],
-  points: ['--points-ink', '--accent-2'],
-  primary: ['--primary-bg'],
-  primaryInk: ['--primary-ink'],
-  primaryBorder: ['--primary-border'],
-  rule: ['--row-rule'],
+/** Which token each role reads. */
+const ROLE_TOKENS: Record<PaletteRole, string> = {
+  bg: '--bg',
+  card: '--surface',
+  card2: '--surface-2',
+  text: '--text',
+  muted: '--text-muted',
+  accent: '--accent',
+  ink: '--ink',
+  points: '--points',
+  done: '--done',
 };
 
-const CSS: Record<ThemeId, string> = { vice: viceCss, firstlight: firstlightCss, skyline: skylineCss, frontier: frontierCss };
-
-/** The tokens of the theme's main block (`:root[data-theme='x']`), as name → value. */
-export function themeTokens(css: string): Map<string, string> {
-  const start = css.indexOf('{');
-  const end = css.indexOf('}', start);
-  const body = start >= 0 && end > start ? css.slice(start + 1, end) : css;
+/** The tokens of a theme's block in tokens.css, as name → value. */
+export function themeTokens(theme: ThemeId): Map<string, string> {
+  const start = css.indexOf('{', css.indexOf(`:root[data-theme='${theme}']`));
   const out = new Map<string, string>();
-  for (const m of body.matchAll(/(--[a-z0-9-]+)\s*:\s*([^;]+);/gi)) out.set(m[1].toLowerCase(), m[2].trim());
+  for (const m of css.slice(start + 1, css.indexOf('}', start)).matchAll(/(--[a-z0-9-]+)\s*:\s*([^;]+);/gi)) out.set(m[1].toLowerCase(), m[2].trim());
   return out;
 }
 
@@ -76,13 +51,6 @@ export function androidColour(value: string): string | null {
 }
 
 export function widgetPalette(theme: ThemeId): WidgetPalette {
-  const tokens = themeTokens(CSS[theme]);
-  const out = {} as WidgetPalette;
-  for (const role of PALETTE_ROLES) {
-    const raw = ROLE_TOKENS[role].map((t) => tokens.get(t)).find((x) => x !== undefined);
-    const colour = raw ? androidColour(raw) : null;
-    // A see-through row rule (Vice) falls back to the second surface, so rows still separate.
-    out[role] = colour && !(role === 'rule' && colour.startsWith('#00')) ? colour : (androidColour(tokens.get('--surface-2') ?? '') ?? '#FF000000');
-  }
-  return out;
+  const tokens = themeTokens(theme);
+  return Object.fromEntries(PALETTE_ROLES.map((r) => [r, androidColour(tokens.get(ROLE_TOKENS[r]) ?? '') ?? '#FF000000'])) as WidgetPalette;
 }

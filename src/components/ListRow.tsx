@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import { Bar } from './kit';
 import styles from './ListRow.module.css';
 
 interface Props {
@@ -17,7 +18,7 @@ interface Props {
   label?: string;
 }
 
-/** A plain list row: icon or avatar on the left, value on the right. No box around it (rule 5). */
+/** A plain list row: icon or avatar on the left, value on the right. */
 export function ListRow({ title, sub, leading, value, trailing, progress, to, onClick, label }: Props) {
   const inner = (
     <>
@@ -30,7 +31,7 @@ export function ListRow({ title, sub, leading, value, trailing, progress, to, on
         {sub && <span className={styles.sub}>{sub}</span>}
         {progress !== undefined && (
           <span className={styles.track}>
-            <span className={styles.fill} style={{ width: `${Math.round(Math.max(0, Math.min(1, progress)) * 100)}%` }} />
+            <Bar value={progress} />
           </span>
         )}
       </span>
@@ -54,7 +55,7 @@ export function ListRow({ title, sub, leading, value, trailing, progress, to, on
   );
 }
 
-/** Wraps ListRows: space between rows (Vice) or 1 px rules (First Light). */
+/** Wraps ListRows. */
 export function List({ children, label }: { children: ReactNode; label?: string }) {
   return (
     <ul className={styles.list} aria-label={label}>
@@ -63,7 +64,7 @@ export function List({ children, label }: { children: ReactNode; label?: string 
   );
 }
 
-/** Square/round tile for the left of a row. */
-export function RowIcon({ children, tone = 'accent', shape = 'rounded' }: { children: ReactNode; tone?: 'accent' | 'warm' | 'cool' | 'muted' | 'q1' | 'q2' | 'q3' | 'q4'; shape?: 'rounded' | 'round' }) {
-  return <span className={`${styles.icon} ${styles[tone]} ${shape === 'round' ? styles.round : ''}`}>{children}</span>;
+/** The small tile on the left of a row. */
+export function RowIcon({ children }: { children: ReactNode; tone?: string; shape?: string }) {
+  return <span className={styles.icon}>{children}</span>;
 }
