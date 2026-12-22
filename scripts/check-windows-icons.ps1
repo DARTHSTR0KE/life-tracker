@@ -2,7 +2,7 @@
 #   1. installs by clicking through every page, like a person; 2. uninstalls; 3. installs again, silently.
 # After each install the shortcuts must use our icon file, and after the last one the running
 # window must carry Ro's face as its small (title bar) and big (taskbar) icon. A picture of the
-# taskbar goes to the build's artifacts.
+# taskbar goes to the build's artifacts. Written for Windows PowerShell 5.1 (shell: powershell).
 param([string]$Setup = 'life-tracker-setup.exe')
 $ErrorActionPreference = 'Stop'
 $Setup = (Resolve-Path $Setup).Path
@@ -11,7 +11,8 @@ $dir = "$env:LOCALAPPDATA\Life Tracker"
 $desktop = "$([Environment]::GetFolderPath('Desktop'))\Life Tracker.lnk"
 $start = "$([Environment]::GetFolderPath('Programs'))\Life Tracker.lnk"
 
-Add-Type -ReferencedAssemblies System.Drawing.Common, System.Drawing.Primitives, System.Windows.Forms, System.Collections, System.Runtime @'
+Add-Type -AssemblyName System.Drawing
+Add-Type -ReferencedAssemblies System.Drawing @'
 using System; using System.Collections.Generic; using System.Drawing; using System.Runtime.InteropServices; using System.Text;
 public static class Win {
   public delegate bool Each(IntPtr h, IntPtr p);
@@ -33,7 +34,7 @@ public static class Win {
     IntPtr found = IntPtr.Zero;
     EnumWindows((h, p) => { uint o; GetWindowThreadProcessId(h, out o); if (o != pid) return true;
       var s = new StringBuilder(200); GetWindowText(h, s, 200);
-      if (title == null ? IsWindowVisible(h) && s.Length > 0 : s.ToString() == title) { found = h; return false; } return true; }, IntPtr.Zero);
+      if (string.IsNullOrEmpty(title) ? IsWindowVisible(h) && s.Length > 0 : s.ToString() == title) { found = h; return false; } return true; }, IntPtr.Zero);
     return found;
   }
   // The icon on grey, as pixels.

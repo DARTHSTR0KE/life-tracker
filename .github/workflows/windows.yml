@@ -55,7 +55,7 @@ jobs:
 
       # Install, uninstall, install again: shortcuts, exe and window must all show Ro's face.
       - name: Check the icons
-        shell: pwsh
+        shell: powershell
         timeout-minutes: 8
         run: ./scripts/check-windows-icons.ps1
 
