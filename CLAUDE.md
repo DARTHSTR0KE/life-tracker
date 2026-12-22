@@ -18,6 +18,7 @@ Personal, non-commercial project. Not affiliated with any game publisher.
 - `docs/NEXT-PHASES.md` — added Phase 1b (Phone in hand restyle, including the steps editor in `docs/FEATURE-BREAK-IT-UP.md`). No AI anywhere in the app.
 - `docs/DESIGN-THEMES-V2.md` + `design/themes-v2/` — the four themes (Vice Nights, First Light redone, Skyline, Frontier), Dec 2026. Overrides the First Light look in `docs/DESIGN.md`.
 - `docs/FEATURE-CHARACTERS-V2.md` + `design/characters-v2/` — the new vector characters, their moments and the couple scenes. Replace the pixel characters.
+- **`docs/DESIGN-FINAL.md` + `design/final/` — the final look (22 Dec 2026, Phase 8). Overrides every older design doc and mockup above: three themes (no Frontier), Ro and Ar, new phone and laptop layouts, icons and widgets. `docs/RULES.md` stays as it is.**
 
 ## Stack (decided — don't change without asking)
 - One Vite + React 19 + TypeScript app at the repo root. All UI lives in `src/`.
