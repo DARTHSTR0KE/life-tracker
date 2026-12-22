@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { THEMES } from '../theme/vocabulary';
 import { MOMENT_LINES } from '../rules/moments';
-import { firstStepLine, linesFor, momentLines, pickLine } from './messages';
+import { firstStepLine, linesFor, momentLines, pickLine, stillToDo } from './messages';
 
 describe('character lines', () => {
   it('has lines for every moment in all three themes', () => {
@@ -34,6 +34,14 @@ describe('character lines', () => {
     expect(pickLine(lines, [], { streak: 0 }, () => 0)?.line).toBe('Good morning.');
     expect(pickLine(lines, [], { streak: 6 }, () => 0)?.line).toBe('Day 6 of the run.');
     expect(pickLine(lines.slice(0, 1), [], { streak: 0 })?.line).toBe('Day 0 of the run.');
+  });
+
+  it('does not ask for something that is done', () => {
+    const none = { walk: false, pushups: false, plank: false, read: false };
+    const lines = ['Push-ups first?', 'Good morning.'];
+    expect(stillToDo(lines, none)).toEqual(lines);
+    expect(stillToDo(lines, { ...none, pushups: true })).toEqual(['Good morning.']);
+    expect(stillToDo(lines.slice(0, 1), { ...none, pushups: true })).toEqual(['Push-ups first?']);
   });
 
   it('fills placeholders', () => {

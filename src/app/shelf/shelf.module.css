@@ -14,7 +14,7 @@
 
 .cover { position: relative; flex: none; display: block; overflow: hidden; border-radius: 6px; object-fit: cover; background: var(--surface-2); }
 .cover svg { width: 100%; height: 100%; display: block; }
-.coverName { position: absolute; left: 0; right: 0; max-height: 40%; padding: 0 8%; color: #fff; font-weight: 700; line-height: 1.15; text-align: left; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55); overflow: hidden; overflow-wrap: anywhere; }
+.coverName { position: absolute; left: 0; right: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; padding: 0 8%; color: #fff; font-weight: 700; line-height: 1.15; text-align: left; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55); overflow: hidden; overflow-wrap: anywhere; }
 
 .next { margin: 24px 2px 0; }
 .covers { margin-top: 14px; display: flex; gap: 11px; }

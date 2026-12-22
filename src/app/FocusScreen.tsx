@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { Btn, cx, Heading, IconBtn, TextLink, Tick } from '../components/kit';
 import { Sheet } from '../components/Sheet';
 import ui from '../components/ui.module.css';
@@ -30,6 +30,8 @@ export function FocusScreen() {
   const leave = () => (window.history.length > 1 ? navigate(-1) : navigate('/'));
 
   if (task === undefined) return null;
+  // An old link to a task that was deleted.
+  if (!task) return <Navigate to="/" replace />;
   const open = steps.find((s) => !s.done);
   const done = task.status !== 'open';
   const finish = async () => {

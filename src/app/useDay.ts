@@ -1,6 +1,6 @@
 // Everything about today that Today, the laptop, the floating panel and Focus share.
 import { useMemo } from 'react';
-import { useActiveFocus, useAllSteps, useNow, usePlans, useSettings, useSpecialDays, useTasks, useTodayKey } from '../data/hooks';
+import { NOT_YET, useActiveFocus, useAllSteps, useNow, usePlans, useSettings, useSpecialDays, useTasks, useTodayKey } from '../data/hooks';
 import { dayKey, istClock } from '../rules/day';
 import { plansOn } from '../rules/plans';
 import { aboutTime, dayRoute, hmToMin, minToHm, minutesLeft, type RouteEvent } from '../rules/route';
@@ -56,7 +56,10 @@ export function useDay() {
     return end > clockMin ? minToHm(end) : null;
   }, [route.now, running, steps, day, clockMin]);
 
+  const loading = tasks === NOT_YET;
   return {
+    /** The first read is not back yet: say nothing about the day. */
+    loading,
     day,
     now,
     clockMin,
@@ -73,7 +76,7 @@ export function useDay() {
     running,
     until,
     left: route.left,
-    summary: special.dateDay ? 'Work can wait today' : route.left ? [`${route.left} left`, aboutTime(route.leftMin)].filter(Boolean).join(', ') : route.done.length ? 'All done for today' : 'Nothing planned yet',
+    summary: loading ? '\u00a0' : special.dateDay ? 'Work can wait today' : route.left ? [`${route.left} left`, aboutTime(route.leftMin)].filter(Boolean).join(', ') : route.done.length ? 'All done for today' : 'Nothing planned yet',
   };
 }
 export type Day = ReturnType<typeof useDay>;

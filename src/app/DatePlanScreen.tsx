@@ -32,7 +32,7 @@ export function DatePlanScreen() {
   const [title, setTitle] = useState('');
 
   if (day === undefined) return <ScreenHeader title="Plan" backTo="/us/days" />;
-  if (!day || day.deleted_at) {
+  if (!day) {
     return (
       <>
         <ScreenHeader title="Plan" backTo="/us/days" />

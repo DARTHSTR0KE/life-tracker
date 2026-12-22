@@ -40,8 +40,8 @@ export function LiveScreen() {
     else void startLive(day.id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [start, day?.id, started, setParams]);
-  // Ended here or on another device: back to normal.
-  const over = !!day && !day.started_at && !start;
+  // Ended here or on another device, or deleted: back to normal.
+  const over = day === null || (!!day && !day.started_at && !start);
   useEffect(() => {
     if (over) navigate('/', { replace: true });
   }, [over, navigate]);

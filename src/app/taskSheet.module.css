@@ -1,5 +1,6 @@
 .actions { display: flex; gap: 10px; margin: 16px 0 10px; }
-.actions > * { flex: 1; }
+.actions > * { flex: 1 1 auto; white-space: nowrap; }
 .block { margin-top: 10px; }
-.plan { display: grid; grid-template-columns: 3fr 2fr; gap: 8px; }
-.plan input { min-width: 0; }
+.actions button { padding: 0 12px; }
+.plan { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.plan input { min-width: 0; padding-inline: 12px; }

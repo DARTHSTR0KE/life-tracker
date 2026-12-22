@@ -4,7 +4,7 @@ import { dayKey } from '../rules/day';
 import { habitsDoneCount } from '../rules/habits';
 import { bestStreak, currentStreak, repairableDay } from '../rules/streak';
 import { now } from './base';
-import { db, ME, type HabitDay, type Inventory, type Plan, type SpecialDay } from './db';
+import { db, ME, type HabitDay, type Inventory, type Plan, type SpecialDay, type Task } from './db';
 import { DEFAULT_SETTINGS, withDefaults, type Settings } from './settings';
 
 /** Re-renders every `ms` so time-based labels stay fresh. */
@@ -30,7 +30,7 @@ export function useHabitDay(day: string): HabitDay | undefined {
   return useLiveQuery(() => db.habit_days.where('day').equals(day).first(), [day]);
 }
 
-export function useBalances(): { xp: number; pts: number; weekPts: number } {
+export function useBalances(): { xp: number; pts: number; weekPts: number; loading?: boolean } {
   return useLiveQuery(
     async () => {
       let xp = 0;
@@ -45,7 +45,7 @@ export function useBalances(): { xp: number; pts: number; weekPts: number } {
       return { xp, pts, weekPts };
     },
     [],
-    { xp: 0, pts: 0, weekPts: 0 },
+    { xp: 0, pts: 0, weekPts: 0, loading: true },
   );
 }
 
@@ -69,12 +69,16 @@ export function useStreakInfo(day: string): { streak: number; best: number; done
   );
 }
 
-export function useTasks() {
-  return useLiveQuery(() => db.tasks.filter((t) => !t.deleted_at).toArray(), [], []);
+/** What useTasks gives until the first read is back, so a screen can tell "not yet" from "none". */
+export const NOT_YET: Task[] = [];
+export function useTasks(): Task[] {
+  return useLiveQuery(() => db.tasks.filter((t) => !t.deleted_at).toArray(), [], NOT_YET);
 }
 
+const gone = <T extends { deleted_at?: string | null }>(row: T | null | undefined): T | null => (row && !row.deleted_at ? row : null);
+/** undefined while it loads, null when there is no such task (an old link to a deleted one). */
 export function useTask(id: string | null) {
-  return useLiveQuery(() => (id ? db.tasks.get(id) : undefined), [id]);
+  return useLiveQuery(async () => gone(id ? await db.tasks.get(id) : null), [id]);
 }
 
 export function useSteps(taskId: string | null) {
@@ -163,8 +167,9 @@ export function useSpecialDaysLoading() {
   return useLiveQuery(() => db.special_days.filter((d) => !d.deleted_at).toArray(), []);
 }
 
+/** undefined while it loads, null when there is no such day. */
 export function useSpecialDay(id: string | undefined) {
-  return useLiveQuery(() => (id ? db.special_days.get(id) : undefined), [id]);
+  return useLiveQuery(async () => gone(id ? await db.special_days.get(id) : null), [id]);
 }
 
 export function usePartnerNotes() {

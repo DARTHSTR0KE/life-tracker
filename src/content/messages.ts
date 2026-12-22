@@ -1,6 +1,7 @@
 import raw from '../../docs/messages.json';
 import type { Moment } from '../data/outcome';
 import { MOMENT_LINES, type CharacterMoment } from '../rules/moments';
+import type { HabitId } from '../rules/habits';
 import type { ThemeId } from '../theme/vocabulary';
 
 type Lines = Record<Moment | 'first_step', string[]>;
@@ -27,6 +28,14 @@ export function pickLine(
   const template = choices[Math.floor(rand() * choices.length)];
   const line = template.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m));
   return { line, template };
+}
+
+const NAMES: Record<HabitId, RegExp> = { walk: /\bsteps\b/i, pushups: /push-ups/i, plank: /\bplank\b/i, read: /\bpages\b/i };
+
+/** Without the lines that ask for something already done today (all of them, if none is left). */
+export function stillToDo(lines: readonly string[], done: Record<HabitId, boolean>): readonly string[] {
+  const fits = lines.filter((l) => !(Object.keys(NAMES) as HabitId[]).some((h) => done[h] && NAMES[h].test(l)));
+  return fits.length ? fits : lines;
 }
 
 /** The steps editor's fixed prompt for a tiny first step (not random, not generated). */

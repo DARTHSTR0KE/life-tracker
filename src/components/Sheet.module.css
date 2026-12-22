@@ -2,7 +2,7 @@
 .sheet { width: 100%; max-width: 480px; max-height: 90dvh; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; background: var(--bg); border-radius: var(--r-big) var(--r-big) 0 0; border-top: 1px solid var(--surface-2); padding: 10px var(--side-pad) calc(24px + env(safe-area-inset-bottom)); animation: up 200ms ease; }
 .tall { height: calc(100dvh - 30px); max-height: none; }
 .handle { align-self: center; flex-shrink: 0; width: 40px; height: 4px; border-radius: 2px; background: var(--surface-2); }
-.head { margin-top: 8px; min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.head { flex-shrink: 0; margin-top: 8px; min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .title { min-width: 0; }
 .close { margin-right: -12px; }
 .textClose { min-height: 44px; padding: 0 4px; flex-shrink: 0; background: none; border: none; color: var(--accent); font-size: 15px; font-weight: 600; cursor: pointer; }

@@ -35,7 +35,7 @@ export function TodayScreen() {
   const wide = useWide();
   const d = useDay();
   const world = useWorld();
-  const { pts } = useBalances();
+  const { pts, loading } = useBalances();
   const { doneCount } = useStreakInfo(d.day);
   const moment = useFeedback((s) => s.moment);
   const due = useReminderDue(d.now);
@@ -66,7 +66,7 @@ export function TodayScreen() {
           <p className={ui.shade}>{cute.moment ? MOMENT_WORDS[cute.moment] : d.summary}</p>
           {d.others.length > 0 && <p className={ui.shade}>{d.others.map((o) => titleOn(o, d.day, d.partner)).join(', ')}</p>}
         </div>
-        <Link to="/me" className={css.points} aria-label={`${pts.toLocaleString('en-IN')} ${v.pointsLong}. Points, streak and treats`}>
+        <Link to="/me" className={css.points} style={loading ? { visibility: 'hidden' } : undefined} aria-label={`${pts.toLocaleString('en-IN')} ${v.pointsLong}. Points, streak and treats`}>
           <span>{pts.toLocaleString('en-IN')}</span>
         </Link>
       </header>

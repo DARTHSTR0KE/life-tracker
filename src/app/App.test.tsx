@@ -53,6 +53,10 @@ describe('old links', () => {
     renderAt(`/${from}`);
     expect(await screen.findByRole('heading', { level: 1, name: title })).toBeTruthy();
   });
+  it.each(['/live/gone', '/focus/gone'])('%s, for something deleted, opens Today', async (path) => {
+    renderAt(path);
+    expect(await screen.findByRole('button', { name: 'Ro: what now?' })).toBeTruthy();
+  });
   it('an unknown link opens Today', () => {
     renderAt('/nowhere');
     expect(screen.getByRole('button', { name: 'Ro: what now?' })).toBeTruthy();

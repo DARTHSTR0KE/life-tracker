@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Face } from '../characters/Person';
 import { Btn, cx, IconBtn } from '../components/kit';
 import ui from '../components/ui.module.css';
-import { linesFor, momentLines, pickLine } from '../content/messages';
+import { linesFor, momentLines, pickLine, stillToDo } from '../content/messages';
 import { useHabitDay, useSettings, useStreakInfo, useTodayKey } from '../data/hooks';
 import { achievementPoints } from '../rules/achievements';
 import type { HabitId } from '../rules/habits';
@@ -64,9 +64,9 @@ export function RoSays({ d, asked, onClose, onPlan }: { d: Day; asked: boolean; 
     const seeded = (key: string) => () => (hash(key) % 1000) / 1000;
     const vars = { streak, n: news?.vars.n ?? '', task: next ? v.habitShort[next] : (d.step?.title ?? d.route.now?.title ?? '') };
     if (news) return pickLine(linesFor(theme, news.moment), [], { ...vars, ...news.vars }, seeded(String(news.id)))?.line;
-    if (opening) return pickLine(momentLines(theme, opening), [], vars, seeded(`${day}-${opening}`))?.line;
-    return pickLine(linesFor(theme, vars.task ? 'nudge' : 'full_day'), [], vars, seeded(`${day}-${vars.task}`))?.line;
-  }, [theme, news, opening, next, day, streak, v, d.step?.title, d.route.now?.title]);
+    if (opening) return pickLine(stillToDo(momentLines(theme, opening), done), [], vars, seeded(`${day}-${opening}`))?.line;
+    return pickLine(stillToDo(linesFor(theme, vars.task ? 'nudge' : 'full_day'), done), [], vars, seeded(`${day}-${vars.task}`))?.line;
+  }, [theme, news, opening, next, done, day, streak, v, d.step?.title, d.route.now?.title]);
 
   // Quiet hours are a state: the sleeping scene says it. The card only shows when you ask.
   if (!asked && !news && (!opening || quietNow)) return null;
