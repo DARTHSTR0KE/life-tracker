@@ -10,6 +10,8 @@ import { partnerName } from '../rules/partner';
 import { titleOn, upcoming } from '../rules/specialDays';
 import { fill } from '../theme/vocabulary';
 import { useVocab } from '../theme/themeStore';
+import { isAndroid } from '../platform/native';
+import { FIND } from './settings/pages';
 import { QuickAddChips, useQuickAdd } from './QuickAdd';
 import { fullDay } from './useDay';
 import css from './commandBox.module.css';
@@ -52,16 +54,10 @@ const places = (partner: string): Hit[] =>
       ['search', 'Little secrets', '', '/me/secrets', 'hidden'],
       ['clock', 'Where the time went', '', '/me/time', 'focus report hours'],
       ['gear', 'Settings', '', '/me/settings', ''],
-      ['gear', 'Theme and app icon', 'Settings', '/me/settings?go=look', 'look colours vice nights skyline first light'],
-      ['gear', 'Quiet hours and work hours', 'Settings', '/me/settings?go=focus', 'nudges notifications reminders'],
-      ['gear', 'Focus timer and breaks', 'Settings', '/me/settings?go=focus', 'minutes'],
-      ['gear', 'Reduce motion and sounds', 'Settings', '/me/settings?go=focus', 'animation cute moments'],
-      ['gear', 'Steps and pages targets', 'Settings', '/me/settings?go=habits', 'habits walk plank push-ups day starts'],
-      ['gear', 'Partner’s name', 'Settings', '/me/settings?go=people', partner],
-      ['gear', 'Account, sync and backup', 'Settings', '/me/settings?go=account', 'sign in out email export restore'],
-      ['gear', 'Start with Windows, floating panel', 'Settings', '/me/settings?go=desktop', 'desktop laptop autostart'],
     ] as const
-  ).map(([icon, title, note, to, also]) => ({ id: `${to}:${title}`, icon, title, note, to, also }));
+  )
+    .map(([icon, title, note, to, also]): Hit => ({ id: `${to}:${title}`, icon, title, note, to, also }))
+    .concat(FIND.filter((f) => !f.on || (f.on === 'phone') === isAndroid()).map((f) => ({ id: `${f.to}:${f.title}`, icon: 'gear', title: f.title, note: f.note ?? 'Settings', to: f.to, also: f.also })));
 
 /** Add or find anything (Ctrl K): one line that finds things and adds tasks. */
 export function CommandBox() {
@@ -126,7 +122,9 @@ function Finder({ onClose }: { onClose: () => void }) {
   const hits = typed ? [...findIn(typed, all.things, MOST), ...findIn(typed, all.places, FIRST)].slice(0, MOST + 1) : all.places.slice(1, 3);
   // A clear match opens; anything else (a new name, or words with a day or a time) is added.
   const plain = !a.q.day && !a.q.time && !a.q.minutes;
-  const sure = typed.length > 1 && plain && !!hits[0] && (findScore(typed, hits[0].title) ?? 9) < 2;
+  // A setting's old name counts too ("quiet hours"), once it is more than one word.
+  const oldName = typed.includes(' ') && !!hits[0]?.also?.toLowerCase().includes(typed.toLowerCase());
+  const sure = typed.length > 1 && plain && !!hits[0] && ((findScore(typed, hits[0].title) ?? 9) < 2 || oldName);
   const adds = typed ? 1 : 0;
   const rows = adds + hits.length;
   const on = Math.min(at ?? (sure ? 1 : 0), Math.max(0, rows - 1));

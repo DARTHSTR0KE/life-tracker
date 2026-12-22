@@ -7,9 +7,9 @@ type Lt = { __lt: { seedDemo: (o?: { timer?: boolean }) => Promise<void>; db: { 
 
 const PHONE = [
   ['today', '#/'], ['tasks', '#/tasks'], ['shelf', '#/shelf'], ['us', '#/us'], ['me', '#/me'],
-  ['new-task', '#/tasks/new'], ['treats', '#/me/treats'], ['badges', '#/me/badges'], ['settings', '#/me/settings'], ['secrets', '#/me/secrets'],
+  ['new-task', '#/tasks/new'], ['treats', '#/me/treats'], ['badges', '#/me/badges'], ['settings', '#/me/settings'], ['settings-look', '#/me/settings/look'], ['settings-day', '#/me/settings/day'], ['settings-reminders', '#/me/settings/reminders'], ['secrets', '#/me/secrets'],
 ] as const;
-const LAPTOP = [['today', '#/'], ['tasks', '#/tasks'], ['shelf', '#/shelf'], ['us', '#/us'], ['me', '#/me']] as const;
+const LAPTOP = [['today', '#/'], ['tasks', '#/tasks'], ['shelf', '#/shelf'], ['us', '#/us'], ['me', '#/me'], ['settings', '#/me/settings/day']] as const;
 
 async function start(page: Page, theme: string, demo: { timer?: boolean } | null) {
   await page.addInitScript((t) => {

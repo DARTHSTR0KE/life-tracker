@@ -41,7 +41,6 @@ const PlansScreen = screen(() => import('./PlansScreen').then((m) => ({ default:
 const QuickNoteScreen = screen(() => import('./QuickNoteScreen').then((m) => ({ default: m.QuickNoteScreen })));
 const SecretsScreen = screen(() => import('./SecretsScreen').then((m) => ({ default: m.SecretsScreen })));
 const SettingsScreen = screen(() => import('./SettingsScreen').then((m) => ({ default: m.SettingsScreen })));
-const MyDayScreen = screen(() => import('./settings/MyDayScreen').then((m) => ({ default: m.MyDayScreen })));
 const ShelfScreen = screen(() => import('./ShelfScreen').then((m) => ({ default: m.ShelfScreen })));
 const ShopScreen = screen(() => import('./ShopScreen').then((m) => ({ default: m.ShopScreen })));
 const SpecialDaysScreen = screen(() => import('./SpecialDaysScreen').then((m) => ({ default: m.SpecialDaysScreen })));
@@ -102,7 +101,7 @@ export function AppRoutes() {
             <Route path="me/treats" element={<ShopScreen />} />
             <Route path="me/badges" element={<AchievementsScreen />} />
             <Route path="me/settings" element={<SettingsScreen />} />
-            <Route path="me/settings/day" element={<MyDayScreen />} />
+            <Route path="me/settings/:page" element={<SettingsScreen />} />
             <Route path="me/time" element={<TimeScreen />} />
             <Route path="me/secrets" element={<SecretsScreen />} />
             {Object.entries(MOVED).map(([from, to]) => (

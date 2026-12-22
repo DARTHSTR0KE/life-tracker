@@ -36,7 +36,7 @@ describe('app shell', () => {
   });
 
   it('settings picker changes the theme', async () => {
-    renderAt('/me/settings');
+    renderAt('/me/settings/look');
     fireEvent.click(await screen.findByRole('radio', { name: 'First Light' }));
     expect(useThemeStore.getState().theme).toBe('firstlight');
   });

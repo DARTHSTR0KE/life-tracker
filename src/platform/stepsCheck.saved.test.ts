@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { afterAttempt, loadStepsCheck } from './stepsCheck';
-import { rangeLine, when } from '../app/PhoneGroup';
+import { rangeLine, when } from '../app/settings/StepsCard';
 
 /** What a phone had saved after "Timed out after 20 s": a range with empty ends. */
 const BROKEN_CHECK =

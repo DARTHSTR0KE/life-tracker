@@ -138,7 +138,7 @@ function Steps({ onDone }: { onDone: () => void }) {
               >
                 {health === 'granted' ? 'Steps connected' : 'Connect Health Connect'}
               </button>
-              {health && health !== 'granted' && <p className={ui.faint}>Steps can be typed in by hand instead. Settings, Daily habits has this again.</p>}
+              {health && health !== 'granted' && <p className={ui.faint}>Steps can be typed in by hand instead. Settings, This phone has this again.</p>}
             </>
           ) : (
             <p className={ui.muted}>On the phone, this is where you allow reminders and connect your steps. Here, steps are typed in, and everything else works as is.</p>

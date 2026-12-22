@@ -3,8 +3,12 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
 // Relative base so the same build works on Vercel, inside Tauri and inside Capacitor.
+/** Which build this is, for Settings > About: the short commit, or "local". */
+const build = (process.env.GITHUB_SHA ?? process.env.VERCEL_GIT_COMMIT_SHA ?? 'local').slice(0, 7);
+
 export default defineConfig({
   base: './',
+  define: { __BUILD__: JSON.stringify(build) },
   plugins: [react()],
   // Two pages: the app, and the Windows app's floating panel window (panel.html → #/panel).
   build: {

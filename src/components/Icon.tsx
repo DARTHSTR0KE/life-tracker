@@ -35,6 +35,13 @@ const PATHS = {
   scan: 'M4 8V4h4 M16 4h4v4 M20 16v4h-4 M8 20H4v-4 M8 9v6 M12 9v6 M16 9v6',
   grip: 'M9 6h.01 M15 6h.01 M9 12h.01 M15 12h.01 M9 18h.01 M15 18h.01',
   note: 'M5 4h14v11l-5 5H5z M14 20v-5h5 M9 9h6 M9 13h3',
+  sun: 'M12 16a4 4 0 100-8 4 4 0 000 8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M5 5l2 2 M17 17l2 2 M5 19l2-2 M17 7l2-2',
+  bell: 'M6 17V11a6 6 0 0112 0v6l2 2H4z M10 21h4',
+  steps: 'M7 4c3 0 3 5 2 9H5C4 9 4 4 7 4z M5 16h4c0 4-4 4-4 0z M17 7c3 0 3 5 2 8h-4c-1-3-1-8 2-8z M15 18h4c0 4-4 4-4 0z',
+  phone: 'M7 3h10v18H7z M11 18h2',
+  laptop: 'M5 5h14v10H5z M2 19h20',
+  brush: 'M4 20c4 0 5-2 5-4 M9 16L20 4 M9 16c-3-1-5 1-5 4 M9 16l3 2',
+  cal: 'M4 6h16v14H4z M4 10h16 M8 3v4 M16 3v4',
 } as const;
 export type IconName = keyof typeof PATHS;
 

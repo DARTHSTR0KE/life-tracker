@@ -51,3 +51,5 @@
   color: var(--text-muted);
   cursor: pointer;
 }
+.name { min-height: 52px; margin-bottom: 14px; display: flex; align-items: center; gap: 12px; font-weight: 600; }
+.name input { width: 160px; }

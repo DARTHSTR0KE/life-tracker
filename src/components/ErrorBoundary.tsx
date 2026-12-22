@@ -1,4 +1,5 @@
 import { Component, type ReactNode } from 'react';
+import { noteProblem } from '../platform/problems';
 import ui from './ui.module.css';
 
 /** The error in one short line, so a screenshot says what went wrong. */
@@ -20,6 +21,7 @@ export class PartBoundary extends Component<{ label: string; className?: string;
 
   componentDidCatch(error: Error) {
     console.error(`${this.props.label} error`, error);
+    noteProblem(this.props.label, error);
   }
 
   render() {
@@ -53,6 +55,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { error: E
 
   componentDidCatch(error: Error) {
     console.error('Screen error', error);
+    noteProblem(window.location.hash || 'start', error);
   }
 
   render() {

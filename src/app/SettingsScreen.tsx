@@ -1,308 +1,189 @@
-import { useEffect, useState, type ReactNode } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useState, type ReactNode } from 'react';
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { PartBoundary } from '../components/ErrorBoundary';
+import { Icon, type IconName } from '../components/Icon';
+import { cx, Heading, TextLink } from '../components/kit';
 import { ScreenHeader } from '../components/ScreenHeader';
-import { plainTime } from '../rules/myDay';
-import { partnerName } from '../rules/partner';
-import { Segmented } from '../components/Segmented';
-import { ThemePicker } from '../components/ThemePicker';
 import ui from '../components/ui.module.css';
-import { updateSettings } from '../data/base';
-import { addSampleHistory, resetLocalData } from '../data/habitsRepo';
 import { useSettings } from '../data/hooks';
-import type { NudgeStyle } from '../data/settings';
-import { useVocab } from '../theme/themeStore';
-import { AccountGroup } from './AccountGroup';
-import { autostartEnabled, isDesktop, setAutostart, showPanel } from '../platform/desktop';
-import { HealthRows, NotificationRow } from './PhoneGroup';
+import { useSync } from '../data/sync/syncStore';
+import { isDesktop } from '../platform/desktop';
+import { requestHealthAccess } from '../platform/health';
 import { isAndroid } from '../platform/native';
-import s from './screens.module.css';
+import { requestNotificationPermission } from '../platform/notifications';
+import { plainTime } from '../rules/myDay';
+import { useThemeStore, useVocab } from '../theme/themeStore';
+import { useWide } from '../theme/useWide';
+import { vocabulary } from '../theme/vocabulary';
+import { AccountSheet } from './AccountSheet';
+import { AccountPage, AccountStrip } from './settings/AccountPage';
+import { AboutPage, BackupPage, ProblemPage } from './settings/BottomPages';
+import { DevicePage } from './settings/DevicePage';
+import { HabitsPage } from './settings/HabitsPage';
+import { LookPage } from './settings/LookPage';
+import { MyDayPage } from './settings/MyDayPage';
+import { BOTTOM, MENU, OLD_GROUPS, pageTo, type PageId } from './settings/pages';
+import { NUDGES, RemindersPage } from './settings/RemindersPage';
+import { usePhoneState } from './settings/usePhoneState';
+import { useWorld } from './useWorld';
+import { WorldScene } from './WorldScene';
+import css from './settings/settings.module.css';
 
-function Row({ label, hint, wide, children }: { label: string; hint?: string; wide?: boolean; children: ReactNode }) {
+const PAGES: Partial<Record<PageId, () => ReactNode>> = { account: AccountPage, look: LookPage, day: MyDayPage, habits: HabitsPage, reminders: RemindersPage, device: DevicePage, backup: BackupPage, problem: ProblemPage, about: AboutPage };
+const isPage = (id: string | undefined): id is PageId => !!id && Object.hasOwn(PAGES, id);
+
+const deviceName = () => (isAndroid() ? 'This phone' : isDesktop() ? 'This laptop' : 'This browser');
+const titleOf = (id: PageId) => (id === 'account' ? 'Account' : id === 'device' ? deviceName() : [...MENU, ...BOTTOM].find((p) => p.id === id)!.title);
+
+/** What each page is set to now, in a few words. */
+function useValues(): Partial<Record<PageId, string>> {
+  const st = useSettings();
+  const theme = useThemeStore((s) => s.theme);
+  return {
+    look: vocabulary[theme].themeName,
+    day: st.myDay ? `${plainTime(st.myDay.wake)} to ${plainTime(st.myDay.sleep)}` : 'Wake, work and sleep',
+    habits: `${st.targets.steps.toLocaleString('en-IN')} steps, ${st.targets.pages} pages`,
+    reminders: `${NUDGES[st.nudgeStyle]}${st.quietAsleep ? `, quiet after ${plainTime(st.quietHours.start)}` : ''}`,
+    device: isAndroid() ? 'Widgets, app icon, permissions' : isDesktop() ? 'Starts with Windows, floating panel' : 'Quick note',
+  };
+}
+
+function Menu({ on }: { on: PageId | null }) {
+  const values = useValues();
   return (
-    <div className={wide ? `${s.settingRow} ${s.settingWide}` : s.settingRow}>
-      <div className={s.grow}>
-        <div>{label}</div>
-        {hint && <div className={ui.faint}>{hint}</div>}
+    <nav className={css.menu} aria-label="Settings">
+      {MENU.map((m) => (
+        <Link key={m.id} to={pageTo(m.id)} className={cx(ui.big, css.menuRow, on === m.id && css.menuOn)} aria-current={on === m.id ? 'page' : undefined}>
+          <span className={cx(ui.small, css.menuIcon)}>
+            <Icon name={m.id === 'device' && !isAndroid() ? 'laptop' : m.icon} size={22} />
+          </span>
+          <span className={ui.grow}>
+            <span className={css.menuName}>{titleOf(m.id)}</span>
+            <span className={cx(ui.cut, css.menuValue)}>{values[m.id]}</span>
+          </span>
+          <Icon name="chev" size={18} />
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+/** One line, only when something needs him. The most important one. */
+function NeedsYou() {
+  const { status } = useSync();
+  const { health, setHealth, notify, setNotify } = usePhoneState();
+  const navigate = useNavigate();
+  const [signingIn, setSigningIn] = useState(false);
+  const need: { icon: IconName; text: string; action: string; go: () => void } | null =
+    status === 'signed-out'
+      ? { icon: 'lock', text: 'Sign in to sync your things', action: 'Sign in', go: () => setSigningIn(true) }
+      : status === 'error'
+        ? { icon: 'clock', text: 'Syncing isn’t working right now', action: 'Look', go: () => navigate(pageTo('account')) }
+        : notify === 'prompt'
+          ? { icon: 'bell', text: 'Reminders need your permission', action: 'Allow', go: async () => setNotify(await requestNotificationPermission()) }
+          : notify === 'denied'
+            ? { icon: 'bell', text: 'Reminders are turned off', action: 'Look', go: () => navigate(pageTo('device')) }
+            : health?.kind === 'denied'
+              ? { icon: 'steps', text: 'Steps need your permission', action: 'Allow', go: async () => setHealth(await requestHealthAccess()) }
+              : null;
+  return (
+    <>
+      {need && (
+        <button type="button" className={cx(ui.big, css.need)} onClick={need.go}>
+          <Icon name={need.icon} size={20} />
+          <span className={ui.grow}>{need.text}</span>
+          <b>{need.action}</b>
+        </button>
+      )}
+      <AccountSheet open={signingIn} onClose={() => setSigningIn(false)} />
+    </>
+  );
+}
+
+/** Every part has its own error boundary, so a broken one never hides the rest (Account above all). */
+function FrontPage({ on }: { on: PageId | null }) {
+  return (
+    <>
+      <PartBoundary label="Account">
+        <AccountStrip on={on === 'account'} />
+      </PartBoundary>
+      <PartBoundary label="What needs you">
+        <NeedsYou />
+      </PartBoundary>
+      <PartBoundary label="Settings">
+        <Menu on={on} />
+      </PartBoundary>
+      <div className={css.bottom}>
+        {BOTTOM.map((b) => (
+          <TextLink key={b.id} to={pageTo(b.id)}>
+            {b.title}
+          </TextLink>
+        ))}
       </div>
-      {children}
+    </>
+  );
+}
+
+const Page = ({ id }: { id: PageId }) => {
+  const Part = PAGES[id]!;
+  return (
+    <PartBoundary key={id} label={titleOf(id)}>
+      <Part />
+    </PartBoundary>
+  );
+};
+
+/** Settings: a short front page and small pages. On the laptop the list stays on the left. */
+export function SettingsScreen() {
+  const v = useVocab();
+  const wide = useWide();
+  const { page } = useParams();
+  const [params] = useSearchParams();
+  // Links from before Phase 9: ?go=focus.
+  const old = OLD_GROUPS[params.get('go') ?? ''];
+  if (old) return <Navigate to={old} replace />;
+  if (page && !isPage(page)) return <Navigate to="/me/settings" replace />;
+  if (wide) return <WideSettings id={isPage(page) ? page : 'look'} title={v.titles.settings} />;
+  return isPage(page) ? (
+    <div className={css.sub}>
+      <ScreenHeader title={titleOf(page)} backTo="/me/settings" />
+      <div className={css.page}>
+        <Page id={page} />
+      </div>
+    </div>
+  ) : (
+    <div className={css.front}>
+      <ScreenHeader title={v.titles.settings} />
+      <div className={css.frontList}>
+        <FrontPage on={null} />
+      </div>
     </div>
   );
 }
 
-function Group({ label, id, children }: { label: string; id?: string; children: ReactNode }) {
+function WideSettings({ id, title }: { id: PageId; title: string }) {
+  const world = useWorld();
   return (
-    <section className={s.group} aria-label={label} data-group={id}>
-      <h2 className={s.groupLabel}>{label}</h2>
-      <div className={s.groupBody}>{children}</div>
-    </section>
-  );
-}
-
-function Toggle({ on, label, onChange }: { on: boolean; label: string; onChange: (v: boolean) => void }) {
-  return (
-    <button type="button" role="switch" aria-checked={on} aria-label={label} className={on ? `${s.switch} ${s.switchOn}` : s.switch} onClick={() => onChange(!on)}>
-      <span className={s.knob} />
-      <span className={s.switchWord} aria-hidden>
-        {on ? 'On' : 'Off'}
-      </span>
-    </button>
-  );
-}
-
-function NumberField({ value, label, onChange, min = 1 }: { value: number; label: string; onChange: (n: number) => void; min?: number }) {
-  return (
-    <input
-      className={`${ui.input} ${s.numInput}`}
-      inputMode="numeric"
-      aria-label={label}
-      defaultValue={value}
-      key={value}
-      onBlur={(e) => {
-        const n = Number(e.target.value.replace(/[^\d]/g, ''));
-        if (n >= min && n !== value) onChange(n);
-      }}
-    />
-  );
-}
-
-/** Windows app only: start with Windows, and bring back the floating panel. */
-function DesktopGroup() {
-  const [auto, setAuto] = useState<boolean | null>(null);
-  useEffect(() => {
-    void autostartEnabled().then(setAuto, () => setAuto(false));
-  }, []);
-  return (
-    <Group label="Desktop" id="desktop">
-      <Row label="Start with Windows" hint="The floating panel opens by itself after a restart">
-        {auto !== null && (
-          <Toggle
-            on={auto}
-            label="Start with Windows"
-            onChange={async (on) => {
-              await setAutostart(on);
-              setAuto(await autostartEnabled());
-            }}
-          />
-        )}
-      </Row>
-      <Row label="Floating panel" hint="Ctrl+Shift+Space opens it with the brain dump ready. × hides it for 30 minutes.">
-        <button type="button" className={ui.btn} onClick={() => void showPanel()}>
-          Show
-        </button>
-      </Row>
-    </Group>
-  );
-}
-
-/** One line for My day; its page has the rest. */
-function MyDayGroup() {
-  const st = useSettings();
-  return (
-    <Group label="My day" id="day">
-      <Row label={st.myDay ? `Awake ${plainTime(st.myDay.wake)} to ${plainTime(st.myDay.sleep)}` : 'When I wake up, work and sleep'} hint="Reminders, Ro and the watch follow this">
-        <Link className={ui.btn} to="/me/settings/day">
-          Change
-        </Link>
-      </Row>
-    </Group>
-  );
-}
-
-function LookGroup() {
-  const st = useSettings();
-  return (
-    <Group label="Look" id="look">
-      <ThemePicker />
-      {isAndroid() && (
-        <>
-          <Row label="App icon follows my theme" hint="Changes once the app has been closed for a few minutes, at most once a day">
-            <Toggle on={st.appIcon.followTheme} label="App icon follows my theme" onChange={(followTheme) => updateSettings({ appIcon: { ...st.appIcon, followTheme } })} />
-          </Row>
-          <Row label="App icon changes on special days" hint="Date days, movie nights, birthdays, festivals and big streaks">
-            <Toggle on={st.appIcon.specialDays} label="App icon changes on special days" onChange={(specialDays) => updateSettings({ appIcon: { ...st.appIcon, specialDays } })} />
-          </Row>
-        </>
-      )}
-    </Group>
-  );
-}
-
-function FocusGroup() {
-  const st = useSettings();
-  return (
-    <Group label="Focus & nudges" id="focus">
-      <span className={ui.label}>Nudge style</span>
-      <Segmented<NudgeStyle>
-        label="Nudge style"
-        small
-        value={st.nudgeStyle}
-        onChange={(nudgeStyle) => updateSettings({ nudgeStyle })}
-        options={[
-          { value: 'gentle', label: 'Gentle' },
-          { value: 'normal', label: 'Normal' },
-          { value: 'persistent', label: 'Persistent' },
-        ]}
-      />
-      <p className={ui.faint}>Phone and laptop nudge you at most every 90 min. Gentle = up to 3 a day, Normal 6, Persistent 10.</p>
-      {isAndroid() && (
-        <PartBoundary label="Phone notifications">
-          <NotificationRow />
+    <div className={css.wide}>
+      <aside className={css.list}>
+        <Heading as="h1" size="screen" className={css.listTitle}>
+          {title}
+        </Heading>
+        <FrontPage on={id} />
+      </aside>
+      <section className={css.pane} aria-label={titleOf(id)}>
+        <Heading size="screen" className={css.paneTitle}>
+          {titleOf(id)}
+        </Heading>
+        <div className={css.paneBody}>
+          <Page id={id} />
+        </div>
+        <PartBoundary label="Picture">
+          <div className={css.paneScene} aria-hidden>
+            <WorldScene world={world} activity={world.activity === 'read' ? 'read' : world.activity === 'sleep' ? 'sleep' : 'game'} quiet />
+          </div>
         </PartBoundary>
-      )}
-      <Row label="Focus timer" hint="Minutes">
-        <NumberField value={st.focusMin} label="Focus timer minutes" onChange={(focusMin) => updateSettings({ focusMin })} />
-      </Row>
-      <Row label="Break reminder" hint="After this many minutes of focus">
-        <NumberField value={st.breakMin} label="Break reminder minutes" onChange={(breakMin) => updateSettings({ breakMin })} />
-      </Row>
-      <Row label="Reduce motion & sparkle">
-        <Toggle on={st.reduceMotion} label="Reduce motion" onChange={(reduceMotion) => updateSettings({ reduceMotion })} />
-      </Row>
-      <Row label="Cute moments" hint="Now and then, Ro and Ar play on Today for a few seconds">
-        <Toggle on={st.cuteMoments} label="Cute moments" onChange={(cuteMoments) => updateSettings({ cuteMoments })} />
-      </Row>
-      <Row label="Sounds">
-        <Toggle on={st.sounds} label="Sounds" onChange={(sounds) => updateSettings({ sounds })} />
-      </Row>
-    </Group>
-  );
-}
-
-function DailyGroup() {
-  const v = useVocab();
-  const st = useSettings();
-  return (
-    <Group label="Daily habits" id="habits">
-      <Row label="Steps target" hint={isAndroid() ? 'Read from Samsung Health; you can still type a number on Today' : 'Typed on Today here; the phone app reads Samsung Health'}>
-        <NumberField value={st.targets.steps} label="Steps target" onChange={(steps) => updateSettings({ targets: { ...st.targets, steps } })} />
-      </Row>
-      <Row label="Reading" hint="Pages minimum; extra pages still earn">
-        <NumberField value={st.targets.pages} label="Pages target" onChange={(pages) => updateSettings({ targets: { ...st.targets, pages } })} />
-      </Row>
-      {isAndroid() && (
-        <PartBoundary label="Steps from Samsung Health">
-          <HealthRows />
-        </PartBoundary>
-      )}
-      <Row label="Push-ups, Plank" hint="Daily set, 1 min">
-        <span />
-      </Row>
-      <Row label={`${v.stat.streak} rule`} hint={v.ruleLine}>
-        <span />
-      </Row>
-    </Group>
-  );
-}
-
-function PeopleGroup() {
-  const v = useVocab();
-  const st = useSettings();
-  return (
-    <Group label="People & time" id="people">
-      <Row label="Partner’s name" hint="Used for notes, special days and reminders">
-        <input
-          className={`${ui.input} ${s.nameInput}`}
-          aria-label="Partner’s name"
-          defaultValue={st.partnerName}
-          key={st.partnerName}
-          maxLength={40}
-          onBlur={(e) => {
-            const name = partnerName(e.target.value);
-            if (name !== st.partnerName) void updateSettings({ partnerName: name });
-          }}
-        />
-      </Row>
-      <Row label="Special days" hint="Birthdays, anniversaries, date days and movie nights">
-        <Link className={ui.btn} to="/us/days">
-          Open
-        </Link>
-      </Row>
-      <Row label={`${partnerName(st.partnerName)} notes`} hint="Likes, loves, enjoys, gift ideas">
-        <Link className={ui.btn} to="/us/notes">
-          Open
-        </Link>
-      </Row>
-      <Row label={v.time.title} hint="Focus time per task, by day and week, and estimate vs actual">
-        <Link className={ui.btn} to="/me/time">
-          Open
-        </Link>
-      </Row>
-      <Row label="Quick note" hint={isAndroid() ? 'Also on your home screen, side button and lock screen' : 'One line, straight into tasks or notes'}>
-        <Link className={ui.btn} to="/quick-note">
-          Open
-        </Link>
-      </Row>
-    </Group>
-  );
-}
-
-function TestingGroup() {
-  return (
-    <Group label="Testing">
-      <p className={ui.faint}>For trying the app out. Sample days go through the same rules as real ones.</p>
-      <div className={ui.stack}>
-        <button
-          type="button"
-          className={ui.btn}
-          onClick={async () => {
-            const ok = await addSampleHistory();
-            alert(ok ? 'Added 6 sample full days. Tick 3 today to reach a 7-day streak.' : 'Only works before you have any past days.');
-          }}
-        >
-          Add 6 sample days
-        </button>
-        <button
-          type="button"
-          className={`${ui.btn} ${ui.ghost}`}
-          onClick={async () => {
-            if (!confirm('Delete all data on this device?')) return;
-            await resetLocalData();
-            location.reload();
-          }}
-        >
-          Reset local data
-        </button>
-      </div>
-    </Group>
-  );
-}
-
-/**
- * Each group reads what it needs itself and has its own error boundary, so a broken one never
- * hides the rest (Account and Sign in above all). Nothing here may read settings for a group.
- */
-const GROUPS: { label: string; show?: () => boolean; Part: () => ReactNode }[] = [
-  { label: 'Look', Part: LookGroup },
-  { label: 'My day', Part: MyDayGroup },
-  { label: 'Focus & nudges', Part: FocusGroup },
-  { label: 'Daily habits', Part: DailyGroup },
-  { label: 'People & time', Part: PeopleGroup },
-  { label: 'Account', Part: AccountGroup },
-  { label: 'Desktop', show: isDesktop, Part: DesktopGroup },
-  { label: 'Testing', Part: TestingGroup },
-];
-
-export function SettingsScreen() {
-  const v = useVocab();
-  // "Notifications" typed in Add or find anything lands on its group.
-  const [params] = useSearchParams();
-  const go = params.get('go');
-  useEffect(() => {
-    if (go) document.querySelector(`[data-group="${CSS.escape(go)}"]`)?.scrollIntoView({ block: 'start' });
-  }, [go]);
-
-  return (
-    <>
-      <ScreenHeader title={v.titles.settings} backTo="/me" />
-      {GROUPS.filter((g) => g.show?.() ?? true).map(({ label, Part }) => (
-        <PartBoundary key={label} label={label} className={s.group}>
-          <Part />
-        </PartBoundary>
-      ))}
-      <p className={s.footer}>
-        Personal, non-commercial project. Not affiliated with any game publisher.
-      </p>
-    </>
+      </section>
+    </div>
   );
 }

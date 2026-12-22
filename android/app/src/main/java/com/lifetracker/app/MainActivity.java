@@ -12,6 +12,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(com.lifetracker.app.widgets.WidgetBridgePlugin.class);
         registerPlugin(com.lifetracker.app.icons.AppIconPlugin.class);
         registerPlugin(PhoneCalendarPlugin.class);
+        registerPlugin(PhonePlugin.class);
         super.onCreate(savedInstanceState);
     }
 

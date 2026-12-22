@@ -4,6 +4,7 @@ import { Icon } from '../components/Icon';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { Segmented } from '../components/Segmented';
 import ui from '../components/ui.module.css';
+import { updateSettings } from '../data/base';
 import { usePartnerNotes, useSettings } from '../data/hooks';
 import { addPartnerNote, deletePartnerNote, updatePartnerNote } from '../data/partnerRepo';
 import type { PartnerNote } from '../data/db';
@@ -11,6 +12,27 @@ import { groupPartnerNotes, PARTNER_GROUP_LABELS, PARTNER_GROUPS, partnerName, t
 import s from './partner.module.css';
 
 const GROUP_OPTIONS = PARTNER_GROUPS.map((g) => ({ value: g, label: g === 'gifts' ? 'Gifts' : PARTNER_GROUP_LABELS[g] }));
+
+/** The name used in notes, special days and reminders. */
+function PartnerName() {
+  const { partnerName: saved } = useSettings();
+  return (
+    <label className={s.name}>
+      <span className={ui.grow}>Name</span>
+      <input
+        className={ui.input}
+        aria-label="Partner’s name"
+        defaultValue={saved}
+        key={saved}
+        maxLength={40}
+        onBlur={(e) => {
+          const name = partnerName(e.target.value);
+          if (name !== saved) void updateSettings({ partnerName: name });
+        }}
+      />
+    </label>
+  );
+}
 
 /** Notes about your partner (Phase 4b): Likes, Loves, Enjoys, Gift ideas and free notes. */
 export function PartnerScreen() {
@@ -26,6 +48,7 @@ export function PartnerScreen() {
     <>
       <ScreenHeader title={`${name} notes`} backTo="/us" />
       <div className={s.page}>
+        <PartnerName />
       <form
         className={ui.stack}
         onSubmit={async (e) => {

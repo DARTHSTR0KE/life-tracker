@@ -14,6 +14,7 @@ import { applyTheme, useThemeStore } from './theme/themeStore';
 import { warmUp } from './data/reads';
 import { bootSync, relayLocalWrites } from './data/sync/syncStore';
 import { isDesktop, isPanelWindow } from './platform/desktop';
+import { watchProblems } from './platform/problems';
 
 // Set the theme before first paint so there is no flash of the wrong one.
 applyTheme(useThemeStore.getState().theme);
@@ -22,6 +23,8 @@ applyTheme(useThemeStore.getState().theme);
 // app only the main window syncs; the floating panel hands its writes to it.
 if (isDesktop() && isPanelWindow()) relayLocalWrites();
 else bootSync();
+
+watchProblems();
 
 const root = createRoot(document.getElementById('root')!);
 void warmUp().then(() =>
