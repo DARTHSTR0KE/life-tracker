@@ -159,7 +159,8 @@ fn capture_shortcut() -> Shortcut {
 }
 
 /// Ro's face at the size Windows draws small icons (title bar, tray) on this screen, so it is
-/// never shrunk from a bigger picture. The taskbar and shortcuts use icons/icon.ico.
+/// never shrunk from a bigger picture. The taskbar has its own (set_taskbar_icon), and the
+/// shortcuts use the versioned copy of icons/icon.ico (windows/hooks.nsh).
 fn small_icon(app: &AppHandle) -> Option<tauri::image::Image<'static>> {
     let scale = app.primary_monitor().ok().flatten().map_or(1.0, |m| m.scale_factor());
     let png: &[u8] = if scale < 1.2 {
@@ -172,6 +173,29 @@ fn small_icon(app: &AppHandle) -> Option<tauri::image::Image<'static>> {
         include_bytes!("../icons/tray-32.png")
     };
     tauri::image::Image::from_bytes(png).ok()
+}
+
+/// The taskbar's icon. Tauri only sets the small one (title bar); without a big one Windows falls
+/// back to its own cached copy of the exe's icon, which can be an old one or none at all. Taken
+/// from the exe (icons/icon.ico, resource 32512) in the size this screen needs. The handle is
+/// never freed: the window uses it until the app quits.
+#[cfg(windows)]
+fn set_taskbar_icon(w: &WebviewWindow) -> Result<(), String> {
+    use windows::core::PCWSTR;
+    use windows::Win32::Foundation::{LPARAM, WPARAM};
+    use windows::Win32::System::LibraryLoader::GetModuleHandleW;
+    use windows::Win32::UI::HiDpi::{GetDpiForWindow, GetSystemMetricsForDpi};
+    use windows::Win32::UI::WindowsAndMessaging::{LoadImageW, SendMessageW, ICON_BIG, IMAGE_ICON, LR_DEFAULTCOLOR, SM_CXICON, WM_SETICON};
+
+    let hwnd = w.hwnd().map_err(|e| e.to_string())?;
+    // SAFETY: plain Win32 calls on our own live window and module; errors are returned.
+    unsafe {
+        let exe = GetModuleHandleW(None).map_err(|e| e.to_string())?;
+        let size = GetSystemMetricsForDpi(SM_CXICON, GetDpiForWindow(hwnd));
+        let icon = LoadImageW(Some(exe.into()), PCWSTR(32512 as *const u16), IMAGE_ICON, size, size, LR_DEFAULTCOLOR).map_err(|e| e.to_string())?;
+        SendMessageW(hwnd, WM_SETICON, Some(WPARAM(ICON_BIG as usize)), Some(LPARAM(icon.0 as isize)));
+    }
+    Ok(())
 }
 
 fn build_tray(app: &AppHandle) -> tauri::Result<()> {
@@ -248,6 +272,10 @@ pub fn run() {
                 eprintln!("Ctrl+Shift+Space is not available: {e}");
             }
             build_tray(&handle)?;
+            #[cfg(windows)]
+            if let Some(Err(e)) = main_window(&handle).map(|w| set_taskbar_icon(&w)) {
+                eprintln!("The taskbar icon could not be set: {e}");
+            }
             place_panel_first_time(&handle);
             widen_main_once(&handle);
             // Only the position is remembered for the panel; the size is always a fixed one

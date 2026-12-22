@@ -119,7 +119,11 @@ ICO.forEach((s, i) => {
   head.writeUInt32LE(at, o + 12);
   at += pics[i].length;
 });
-writeFileSync(`${TAURI}/icon.ico`, Buffer.concat([head, ...pics]));
+const ico = Buffer.concat([head, ...pics]);
+writeFileSync(`${TAURI}/icon.ico`, ico);
+// Windows remembers icons by file name, so the installed copy gets a new name with every new picture.
+const icoName = `ro-face-${createHash('sha256').update(ico).digest('hex').slice(0, 8)}.ico`;
+for (const f of ['src-tauri/windows/hooks.nsh', 'src-tauri/tauri.conf.json']) writeFileSync(f, readFileSync(f, 'utf8').replace(/ro-face-[0-9a-f]{8}\.ico/g, icoName));
 for (const [name, size] of [['32x32', 32], ['64x64', 64], ['128x128', 128], ['128x128@2x', 256], ['icon', 512], ['tray-16', 16], ['tray-20', 20], ['tray-24', 24], ['tray-32', 32]]) writeFileSync(`${TAURI}/${name}.png`, await face(size));
 const chunk = async (type, size) => {
   const png = await face(size);
