@@ -97,7 +97,7 @@ export interface Plan extends Row {
   place: string | null;
 }
 
-/** A special day (Phase 7, docs/FEATURE-SPECIAL-DAYS.md). Changes no points or streaks. */
+/** A special day (docs/RULES.md "Special days"). Changes no points or streaks. */
 export interface SpecialDay extends Row {
   kind: SpecialKind;
   group: 'partner' | 'family' | 'friend' | 'anniversary' | null;

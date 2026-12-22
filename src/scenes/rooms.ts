@@ -378,8 +378,7 @@ export function movieApart(t: ThemeId, w: number): Scene {
   return b.build();
 }
 
-/** A round picture of a face, for avatars and notifications. */
-export const faceView = '38 20 128 128';
+
 /** Ro slides under the lasers while something loads (First Light): 200 units high from the top. */
 export const laserHall = (w: number): Scene => {
   const b = new SceneBuilder(w);

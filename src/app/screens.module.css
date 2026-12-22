@@ -1,9 +1,5 @@
 /* Shared styles for Shop, Achievements, Settings, Games (Phone in hand). No cards: plain sections and lists. */
 
-.muted {
-  margin: 0;
-  color: var(--text-muted);
-}
 
 .grow {
   flex: 1;
@@ -53,9 +49,6 @@
   cursor: pointer;
 }
 
-.chev {
-  color: var(--text-muted);
-}
 
 .footer {
   margin: 20px var(--side-pad) 0;

@@ -13,16 +13,17 @@
 - Soft delete with `deleted_at` so deletes sync.
 - Auth: Supabase email + password (the user is created in the Supabase dashboard with Auto Confirm, so no emails are needed); email one-time code as a fallback. No sign-up in the app. Signing out keeps the data on the device; it just stops syncing.
 - Export / import (Settings > Account): one JSON file of every synced table; import merges with the same rules (never doubles points) and queues the rows for push.
-- Local schema: Dexie v3 (Phase 2) added `_dirty` indexes and `field_at`, and moved existing rows to the stable ids.
+- Local schema: `src/data/db.ts`, version 7. Each version upgrades the ones before it, and backups from any older version still import. A stored theme that no longer exists (`frontier`) opens as `vice` (`toTheme`), wherever it comes from.
+- New columns have defaults, so a device still on an older version of the app can go on syncing.
 
 ## Tables (Postgres, all with `id uuid primary key`, `user_id uuid not null references auth.users`, `created_at`, `updated_at`, `deleted_at`, `server_at` (set by the server))
 Migration: `supabase/migrations/20261218000000_phase2_sync.sql` (applied with the Supabase connector). `sort_order` columns are `double precision`. `profiles` and `inventory` use `id = user_id`.
 
 | Table | Key columns |
 |---|---|
-| `profiles` | `user_id` (pk), `settings jsonb` (theme, quiet hours, work hours, rollover time, nudge style, targets, reduce motion, sounds, treat factor, year book goal, `partnerName` (default "Coony"), `nowPin` `{taskId, at}` or null: the task you pinned as NOW on the panel and Today, `appIcon` `{mode: 'theme'|'fixed'|'daily', style, fixed, mix[], occasions, festivals[], dateIcon, shortcutNoteSeen}`) |
+| `profiles` | `user_id` (pk), `settings jsonb` (theme, quiet hours, work hours, rollover time, nudge style, targets, reduce motion, sounds, treat factor, year book goal, `partnerName` (default "Coony"), `nowPin` `{taskId, at}` or null: the task you pinned as NOW on the panel and Today, `appIcon` `{followTheme, specialDays}`) |
 | `habit_days` | `day date` (unique per user), `steps int`, `steps_source text` ('health_connect' \| 'manual'), `steps_synced_at timestamptz`, `pushups_done bool`, `plank_done bool`, `pages_read int`, `status text` ('open' \| 'done' \| 'full' \| 'frozen' \| 'missed' \| 'repaired'), `field_at jsonb` (per-habit change time, for the field-by-field merge) |
-| `tasks` | `list text` ('work' \| 'personal'), `quadrant smallint` (1–4), `title text`, `estimate_min int`, `due_date date`, `status text` ('open' \| 'done' \| 'parked'), `sort_order real`, `completed_at timestamptz`, `actual_min int` |
+| `tasks` | `list text` ('work' \| 'personal'), `quadrant smallint` (1–4), `title text`, `estimate_min int`, `due_date date`, `status text` ('open' \| 'done' \| 'parked'), `sort_order real`, `completed_at timestamptz`, `actual_min int`, `plan_day date` and `plan_time text` ('HH:MM'): its place on that day's route |
 | `task_steps` | `task_id uuid`, `title text`, `done bool`, `sort_order real`, `est_min int null` (optional rough time per step: 2/5/10/15/25; added in Phase 1b, local Dexie schema v2) |
 | `brain_dump` | `text text`, `sorted_at timestamptz` (null = unsorted) |
 | `focus_sessions` | `task_id uuid null`, `started_at`, `planned_min int` (+10 min adds 10), `actual_min int` (set on stop: wall time, at most 30 min past the planned end; null while running), `completed bool`. These are the time tracking: time per task / day / week is summed from them (`src/rules/time.ts`, a session counts on the app day it started) |
@@ -35,9 +36,10 @@ Migration: `supabase/migrations/20261218000000_phase2_sync.sql` (applied with th
 | `rewards` | `name`, `cost int`, `active bool`, `sort_order real` |
 | `redemptions` | `reward_id`, `cost int`, `claimed_at` |
 | `achievements` | `code text`, `unlocked_at`; unique (`user_id`, `code`) |
-| `partner_notes` | `category text` ('likes' \| 'loves' \| 'enjoys' \| 'gifts' \| 'notes'), `text text`. Phase 4b; migration `20261221000000_phase4b_partner_notes.sql`; local Dexie schema v4 |
-| `special_days` | `kind text` ('date_day' \| 'movie_night' \| 'birthday' \| 'anniversary' \| 'other'), `group text` ('partner' \| 'family' \| 'friend' \| 'anniversary', null), `date date` (one-off) or `month`/`day` smallint (yearly), `since_year int`, `repeat_yearly bool`, `all_day bool`, `time text` (movie night start, 'HH:MM'), `title text` (`{partner}` is filled from Settings), `with_name text`, `film text`, `reminders jsonb` (null = the kind's defaults), `plan jsonb` (stops `{id, time, title, place, tickets}`), `plan_final bool`, `started_at timestamptz` (movie night started). Phase 7; migration `20261222000000_phase7_special_days.sql`; local Dexie schema v5. Seeded on first run from `seed/special-days.json` with stable ids (seed timestamps, so real edits win) |
+| `partner_notes` | `category text` ('likes' \| 'loves' \| 'enjoys' \| 'gifts' \| 'notes' \| 'ideas'), `text text`. Phase 4b; migration `20261221000000_phase4b_partner_notes.sql`; local Dexie schema v4 |
+| `special_days` | `kind text` ('date_day' \| 'movie_night' \| 'birthday' \| 'anniversary' \| 'other'), `group text` ('partner' \| 'family' \| 'friend' \| 'anniversary', null), `date date` (one-off) or `month`/`day` smallint (yearly), `since_year int`, `repeat_yearly bool`, `all_day bool`, `time text` (movie night start, 'HH:MM'), `title text` (`{partner}` is filled from Settings), `with_name text`, `film text`, `reminders jsonb` (null = the kind's defaults), `plan jsonb` (stops `{id, time, title, place, tickets}`), `plan_final bool`, `started_at timestamptz` (it is happening now), `apart bool` (movie night in two places). Phase 7; migration `20261222000000_phase7_special_days.sql`; local Dexie schema v5. Seeded on first run from `seed/special-days.json` with stable ids (seed timestamps, so real edits win) |
 | `plans` | `title text`, `start_date date`, `end_date date` (null = one day), `time text` ('HH:MM', null = all day), `place text`. Trips and events shown on Today, in the day list and month view (`/plans`). No points. Phase 7 fix; migration `20261223000000_plans.sql`; local Dexie schema v6 |
+| `secrets` | `code text`, `found_at timestamptz`; unique (`user_id`, `code`). The little secrets found, insert-only. Phase 8; migration `20261224000000_phase8_final_look.sql`, which also adds `plan_day`, `plan_time`, `apart` and `'ideas'`; local Dexie schema v7 |
 
 ## Row Level Security (every table)
 ```sql
@@ -48,7 +50,7 @@ create policy "own rows" on <t> for all to authenticated
 `anon` has no access; `authenticated` may select, insert and update (no hard deletes). Every table is in the `supabase_realtime` publication.
 
 ## Storage
-- Bucket `characters` (private) — optional upload of the user's character images, path `<user_id>/<theme>/<slot>.png`. Off by default.
+- Bucket `characters` (private) — optional upload of the user's character images, path `<user_id>/<theme>/<slot>.png`. The app does not use it.
 
 ## Edge Functions
 Source in `supabase/functions/`, deployed with the Supabase connector. Both need a signed-in user (JWT checked), so nobody else can spend the Twitch quota.
@@ -56,11 +58,8 @@ Source in `supabase/functions/`, deployed with the Supabase connector. Both need
 - `hltb-lookup` — POST `{ q }`; returns `{ hours, title }` (main story, to the nearest half hour) or `{ hours: null, reason }`. HowLongToBeat has no official API: the function reads the search the website uses, and answers `hours: null` on any error, so the app asks for the hours by hand.
 - Open Library needs no function: the app calls `search.json` and `api/books?bibkeys=ISBN:…&jscmd=data` directly; covers come from `covers.openlibrary.org`.
 
-## App icon (Phase 6)
-> **Phase 7 fix:** switching is off (`APP_ICON_SWITCHING = false`): one fixed icon, `ring-vice`. `setPlan` is ignored; `AppIconSwitcher.ensureDefault` (in `MainActivity.onStop` and the 15-minute worker) turns the `.icon.RingVice` alias on first, then any other enabled alias off (`AppIconPlan.backToDefault`, unit tested), and clears `lt-appicon`. The manifest's app icon and the Windows bundle icons are the ring too. The rest of this section is the earlier design.
-- The choice is `settings.appIcon` (synced with the profile). Pictures: `npm run icons:art` renders `design/app-icons/svg/` to `public/app-icons/<id>.png` (web favicon, Settings grid, Windows) and to Android adaptive icons (`res/mipmap-anydpi-v26/appicon_<id>.xml`, picture inset into the 108 dp layer, shared monochrome layer), plus one `<activity-alias>` per picture in the manifest (`.icon.RingVice` …; only `ring-vice` enabled at install). New Year has one picture per year (`newyear-vice-2028`, alias `.icon.NewyearVice2028`); `iconAsset()` picks it from the date. `src/rules/appIconArt.json` holds a hash of each SVG; a test fails if the renders are stale.
-- Android: the app sends `AppIcon.setPlan({ entries: [{ fromMs, id }] })` (now, movie night 17:00, tomorrow 00:00), kept in SharedPreferences `lt-appicon`. `AppIconSwitcher` applies it in `MainActivity.onStop` and from the 15-minute widget worker, never while the app is in front.
-- Windows: the Rust command `set_app_icon(png)` sets both windows' icon and the tray icon.
+## App icon (phone only)
+The app sends `AppIcon.setPlan({ entries: [{ fromMs, id }] })` (now, movie night 17:00, tomorrow 00:00), kept in SharedPreferences `lt-appicon`. `AppIconSwitcher` applies it from `MainActivity.onStop` and the 15-minute widget worker, never while the app is in front and at most once a day: the new `<activity-alias>` goes on first, then every other one off, so the app always has an icon. Names only older versions used stay in the manifest, off (`RETIRED` in `scripts/app-icons.mjs`). `src/rules/appIconArt.json` holds a hash of each drawing; a test fails if the pictures are out of date.
 
 ## Health Connect steps (Phase 4, device only)
 - `habit_days.steps_source = 'health_connect'` and `steps_synced_at` (last successful read) are set by `applyHealthSteps`. A reading never lowers steps; a manual value stays until a reading passes it.
@@ -68,5 +67,7 @@ Source in `supabase/functions/`, deployed with the Supabase connector. Both need
 
 ## Android widget bridge
 - Capacitor plugin `WidgetBridge` (Kotlin, `android/.../widgets/WidgetBridgePlugin.kt`): `saveSnapshot({json})` writes to SharedPreferences `lt-widgets` and redraws every widget; `pendingActions()` returns the taps waiting; `clearActions({ids})`.
-- Snapshot JSON (built by `src/rules/widgets.ts`, versioned `v`): `{ day, theme, look, palette, character: { id, pose }, lines[], date, streak, streakLabel, money, level, levelLabel, xpProgress, xpLine, habits[{ id, label, done, progress }], habitsDone, steps, stepsTarget, stepsLine, upNext[{ kind: 'habit'|'task'|'open', id, title, sub, eyebrow }], doFirst, book, game (each `{ label, title, line, progress, cover, coverUrl }`: `cover` is a local file name `cover-<hash>.png` that `CoverStore` downloads from `coverUrl` into the app's `covers/` folder, shrunk to 160 px; null shows a plain cover), week[{ label, mark, today }], timer: { endsAt, title, label, sessionId } | null, words }`.
-- Widget buttons queue a pending action (`{ id, type: 'habit_done' | 'task_done' | 'timer_stop', target, day, ts }`) and update the snapshot optimistically. The app applies them on open/resume through the repositories (`src/data/widgetActions.ts`: `updateToday`, `completeTask`, `finishFocus`), so the ledger stays the only way points change; each id is applied once, a tick from another day is dropped.
+- Snapshot JSON (`src/rules/widgets.ts`, `v: 2`; an older one is ignored until the app opens): theme and palette, the habits with text and progress, `days` (today and tomorrow: the tasks to show, or the empty line, so it is right after midnight), the book and the game with their covers, `scene` and `date` (lists of moments from `src/rules/widgetMoments.ts`, up to 30 days ahead; the last one that has begun counts), `since` (what the days together count from).
+  - A cover is a local file that `CoverStore` downloads and shrinks to 160 px; until then the drawn cover shows.
+  - `WidgetModel.kt` reads it without any Android code and is tested on the same snapshots the app writes (`widgets.fixtures.test.ts`; `UPDATE_WIDGET_FIXTURES=1` writes them again).
+- Widget buttons queue a pending action (`{ id, type: 'habit_done' | 'task_done', target, day, ts }`) and update the snapshot optimistically. The app applies them on open/resume through the repositories (`src/data/widgetActions.ts`: `updateToday`, `completeTask`; `timer_stop` from widgets before Phase 8 still works), so the ledger stays the only way points change; each id is applied once, a tick from another day is dropped.

@@ -1,4 +1,4 @@
-// Special days (Phase 7, docs/FEATURE-SPECIAL-DAYS.md): pure helpers for the list, today's
+// Special days (docs/RULES.md "Special days"): pure helpers for the list, today's
 // flags, "days together", the seed import and clearing a date day. Special days change no
 // points, streaks or caps.
 import { addDays, daysBetween } from './day';

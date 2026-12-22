@@ -26,9 +26,6 @@ export type SyncedTable = (typeof SYNCED_TABLES)[number];
 /** One row per user: local id is the fixed 'me', remote id is the user's id. */
 export const SINGLETON_TABLES: readonly SyncedTable[] = ['profiles', 'inventory'];
 
-/** Append-only: insert-ignore, never updated. */
-export const INSERT_ONLY_TABLES: readonly SyncedTable[] = ['ledger', 'achievements', 'secrets'];
-
 const BASE_TS = ['created_at', 'updated_at', 'deleted_at'];
 
 /** timestamptz columns, normalised to `Date#toISOString()` form when pulled so string comparisons hold. */
@@ -62,6 +59,3 @@ export const NUMERIC_COLUMNS: Partial<Record<SyncedTable, readonly string[]>> = 
 /** Habit fields merged one by one (see merge.ts and the lt_habit_merge trigger). */
 export const HABIT_FIELDS = ['steps', 'pushups_done', 'plank_done', 'pages_read'] as const;
 export type HabitField = (typeof HABIT_FIELDS)[number];
-
-/** Fields that exist only on this device and never leave it. */
-export const LOCAL_ONLY_FIELDS = ['_dirty'] as const;

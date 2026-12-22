@@ -4,21 +4,14 @@ A personal, gamified life tracker for one user (Rohit). ADHD-friendly by design.
 Personal, non-commercial project. Not affiliated with any game publisher.
 
 ## Read these before any work
-- `docs/SPEC.md` — features and every screen (source of truth for behaviour)
+- `docs/SPEC.md` — what every screen does (source of truth for behaviour)
 - `docs/RULES.md` — points, XP, streaks, achievements (source of truth for numbers)
-- `docs/DATA-MODEL.md` — tables, sync, Supabase schema
-- `docs/DESIGN.md` — both themes' tokens, typography, components, ADHD UI rules
-- `docs/PHASES.md` — build order; only build the phase you are asked to build
-- `design/` — final screen mockups (HTML with inline styles). Use them as the visual reference for layout, copy and colours. Do not copy their markup or `<x-dc>` tags into the app.
+- `docs/DATA-MODEL.md` — tables, sync, Supabase schema, the widget and icon bridges
+- `docs/DESIGN.md` — the look: three themes' tokens, layout, Ro and Ar, scenes, icons, widgets
+- `design/final/` — the pictures of the final look and the programs they were drawn with. Reference only; the app draws its own.
 - `docs/messages.json` — character lines per theme and moment
-- `docs/DESIGN-PHONE-IN-HAND.md` + `design/phone-in-hand/` — the chosen look (Dec 2026). Overrides the layout of `docs/DESIGN.md` and the older mockups; tokens, vocabulary and rules stay.
-- `docs/FEATURE-PIXEL-CHARACTERS.md` + `design/characters/` — the pixel characters Rio (Vice Nights) and Ash (First Light): sprites, modes, where they appear
-- `docs/FEATURE-SPECIAL-DAYS.md` — date nights and other special days with the companion character (Mia / Noor)
-- `design/widgets/` — more widget designs (4×4 day at a glance, 4×3 list, 4×2 next-up and week strip, 2×2s, 1×1s)
-- `docs/NEXT-PHASES.md` — added Phase 1b (Phone in hand restyle, including the steps editor in `docs/FEATURE-BREAK-IT-UP.md`). No AI anywhere in the app.
-- `docs/DESIGN-THEMES-V2.md` + `design/themes-v2/` — the four themes (Vice Nights, First Light redone, Skyline, Frontier), Dec 2026. Overrides the First Light look in `docs/DESIGN.md`.
-- `docs/FEATURE-CHARACTERS-V2.md` + `design/characters-v2/` — the new vector characters, their moments and the couple scenes. Replace the pixel characters.
-- **`docs/DESIGN-FINAL.md` + `design/final/` — the final look (22 Dec 2026, Phase 8). Overrides every older design doc and mockup above: three themes (no Frontier), Ro and Ar, new phone and laptop layouts, icons and widgets. `docs/RULES.md` stays as it is.**
+- `docs/PHASES.md` — how it was built, phase by phase; only build the phase you are asked to build
+- No AI anywhere in the app. No game names, logos, characters or music.
 
 ## Stack (decided — don't change without asking)
 - One Vite + React 19 + TypeScript app at the repo root. All UI lives in `src/`.
@@ -26,17 +19,19 @@ Personal, non-commercial project. Not affiliated with any game publisher.
 - Android app: Capacitor 8 (`android/`). Health Connect via `@capgo/capacitor-health`. Home-screen widgets in Kotlin with Jetpack Glance inside `android/`.
 - Local-first data: Dexie (IndexedDB) in the app; sync to Supabase (Postgres + Auth + Realtime). Supabase Edge Functions in `supabase/functions/` for IGDB and HowLongToBeat lookups.
 - State: Zustand. Routing: React Router (hash router, works in Tauri and Capacitor).
-- Styling: CSS variables per theme (`src/theme/`), plain CSS modules. Fonts bundled locally via `@fontsource` (Anton, Inter, Rajdhani) so the app works offline.
+- Styling: CSS variables per theme (`src/theme/`), plain CSS modules. Fonts bundled locally via `@fontsource` (Anton, Saira, Rajdhani, Inter) so the app works offline.
 - Tests: Vitest. The rules engine (`src/rules/`) must have unit tests for every rule in `docs/RULES.md`.
 - Package manager: npm. Node 22+.
 
 ## Folder layout
 ```
 src/
-  app/            routes and screens (today, tasks, books, games, shop, achievements, settings, panel)
-  components/     shared UI (Card, ProgressBar, Ring, QuadrantPicker, ...)
-  theme/          vice.css, firstlight.css, theme store, theme vocabulary (labels per theme)
-  rules/          pure functions: streaks, points, achievements, day boundary (+ tests)
+  app/            routes and screens (today, focus, tasks, shelf, us, me, goodnight, live), wide/ (laptop), panel/
+  components/     shared UI (kit, Icon, Sheet, StepsEditor, ...)
+  characters/     Ro and Ar: pure functions that return SVG
+  scenes/         streets, rooms and the player that moves them
+  theme/          tokens.css (all three themes), theme store, vocabulary
+  rules/          pure functions: streaks, points, achievements, day boundary, what Ro is doing (+ tests)
   data/           Dexie db, repositories, sync engine, Supabase client
   platform/       adapters: health (Capacitor), notifications, widgets bridge, desktop (Tauri)
   content/        messages loader (docs/messages.json copied at build)
@@ -47,7 +42,7 @@ supabase/         migrations/, functions/
 
 ## Conventions
 - Indian English in all user-facing copy (colour, organise, programme). Currency ₹. Time zone Asia/Kolkata.
-- Theme words come from `src/theme/vocabulary.ts`, never hard-coded in screens (e.g. "Jobs board" vs "Desk", "pts" vs "CR").
+- Words that differ per theme (character lines, badges, the currency: "pts", "tokens", "CR") come from `src/theme/vocabulary.ts`, never hard-coded in screens. Places, titles and buttons are the same in every theme.
 - All points/XP changes go through `rules/` and are written to the append-only `ledger` table. Never mutate a balance directly.
 - No guilt copy: never red "failed" states, no countdowns-to-doom. Missed days are neutral; returning is rewarded.
 - Every tap target ≥ 44 px. Respect "Reduce motion".
@@ -57,6 +52,8 @@ supabase/         migrations/, functions/
 ## Commands
 - `npm run dev` — web app in the browser (fastest way to test UI)
 - `npm test` — Vitest
+- `npm run test:visual` — Playwright: screenshots, scenes against the design, the little secrets
+- `npm run icons:art`, `npm run widgets:art` — draw the icons and the widget pictures again after a drawing changes
 - `npm run tauri dev` — Windows app (only on the laptop; in the cloud the Windows build runs in GitHub Actions)
 - `npx cap sync android` — update the Android project (the APK itself is built by GitHub Actions; signing key setup in `docs/ANDROID-KEYSTORE.md`)
 

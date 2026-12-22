@@ -5,6 +5,8 @@ This project is built mostly in **Claude Code cloud sessions** (claude.ai/code o
 - Android APKs and the Windows installer are built by **GitHub Actions**, not on the user's machine. Each phase that touches them adds or updates the workflow.
 - Never commit secrets. Cloud sessions read keys from the cloud environment's variables; GitHub Actions read them from repository secrets.
 
+This is the history of how it was built; how things are today is in `SPEC.md`, `DESIGN.md` and `DATA-MODEL.md`. The briefs that older phases name are in `history/`, and their mockups in `design/` outside `design/final/`.
+
 Build one phase at a time. At the start of a phase, restate its goal and "Done when" list, propose a plan, wait for "go". At the end, give a manual test list and commit.
 
 ## Phase 0 — Project skeleton
@@ -99,3 +101,7 @@ Done when: a full day of real use feels smooth on both devices; all "Done when" 
 
 Phase 7 fixes (PR #11, Dec 2026): onboarding drawn on a solid background in every theme (and the quick note and panel), with screenshot tests of all 3 steps in all 4 themes; the first-run permission pop-ups wait until onboarding is done; a widget launch link is used once per app start (no more being sent back to Today); steps: "no records" told apart from 0 with a "Samsung Health isn't sharing steps yet" card, 20 s time limit per read, the widget updated from background reads, and the Steps check lists which apps wrote steps; games: up to 3 Playing and Add time; Today: Next date day and Plans (day list, month view, add to phone calendar); widgets cut to three with covers; one fixed app icon.
 
+## Phase 8 — The final look (Dec 2026)
+Goal: every screen on phone and laptop, the characters, icons and widgets in one final look, with nothing lost and no change to points.
+Built: three worlds (Frontier is gone; a phone on it opens in Vice Nights); five plain tabs (Today, Tasks, Shelf, Us, Me); the day as a route; Focus, Goodnight, live Date day and Movie night, Plan the day; quick add that understands plain text; wide layouts with Ctrl K and keys; the new floating panel; Ro and Ar and moving scenes drawn by the app; 27 phone icons and Ro's face on the laptop; three moving widgets; fifteen little secrets. Database: `plan_day`, `plan_time`, `apart`, `ideas`, `secrets`.
+Done when: the screens match `design/final` in all three themes; every old feature has a place (table in the pull request); points, streaks and rules tests are unchanged.

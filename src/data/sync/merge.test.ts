@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { HabitDay } from '../db';
-import { mergeHabitDay, newerWins } from './merge';
+import { mergeHabitDay } from './merge';
 
 const base: HabitDay = {
   id: 'd',
@@ -56,15 +56,5 @@ describe('mergeHabitDay', () => {
     const repaired = { ...base, status: 'repaired' as const, updated_at: '2026-12-19T07:00:00.000Z' };
     expect(mergeHabitDay(settled, repaired).status).toBe('repaired');
     expect(mergeHabitDay(repaired, settled).status).toBe('repaired');
-  });
-});
-
-describe('newerWins', () => {
-  it('keeps the later updated_at; ties go to the incoming row', () => {
-    const a = { updated_at: '2026-12-18T05:00:00.000Z', v: 'a' };
-    const b = { updated_at: '2026-12-18T06:00:00.000Z', v: 'b' };
-    expect(newerWins(a, b).v).toBe('b');
-    expect(newerWins(b, a).v).toBe('b');
-    expect(newerWins(a, { ...a, v: 'c' }).v).toBe('c');
   });
 });

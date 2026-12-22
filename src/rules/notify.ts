@@ -67,7 +67,7 @@ export interface QuietCheck {
 /**
  * May this notification ring at `at`? Quiet hours (default 22:30–07:30) block everything except:
  * - the bedtime nudge at 23:30 (its own rule in docs/RULES.md), and
- * - birthday reminders at 23:30 the evening before (docs/FEATURE-SPECIAL-DAYS.md).
+ * - birthday reminders at 23:30 the evening before (docs/RULES.md "Special days").
  */
 export function allowedInQuietHours(at: number, quiet: { start: string; end: string }, c: QuietCheck): boolean {
   if (!isQuietHours(at, quiet)) return true;
@@ -235,7 +235,7 @@ export interface SpecialDayLike {
   deleted_at?: string | null;
 }
 
-/** Default reminders per kind (docs/FEATURE-SPECIAL-DAYS.md). Every day can override them. */
+/** Default reminders per kind (docs/RULES.md "Special days"). Every day can override them. */
 export const DEFAULT_REMINDERS: Record<SpecialKind, ReminderSpec[]> = {
   date_day: [
     { daysBefore: 1, time: '18:00', note: 'Finalise the plan and clear the day.' },

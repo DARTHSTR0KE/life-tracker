@@ -16,9 +16,6 @@ export const iconId = (theme: ThemeId, occasion: Occasion | null = null): IconId
 /** The 27 icons the phone ships. */
 export const ALL_ICONS: IconId[] = THEMES.flatMap((t) => [iconId(t), ...OCCASIONS.map((o) => iconId(t, o))]);
 
-/** What a fresh install shows, and what an unknown icon falls back to. */
-export const DEFAULT_ICON: IconId = 'vice';
-
 export interface AppIconSettings {
   /** The icon follows the theme (off: it stays Vice Nights). */
   followTheme: boolean;

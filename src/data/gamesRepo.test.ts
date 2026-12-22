@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { db } from './db';
 import { ensureSeeded, pointsBalance, setClock } from './base';
-import { addGame, addPlayTime, deletePlayTime, editPlayTime, moveToUpNext, playingGames, currentGame, finishGame, logPlay, removeGame, restoreHours, runningSession, setGameHours, setHltbHours, startPlaying, startSession, stopSession } from './gamesRepo';
+import { addGame, addPlayTime, deletePlayTime, editPlayTime, moveToUpNext, playingGames, finishGame, logPlay, removeGame, restoreHours, runningSession, setGameHours, setHltbHours, startPlaying, startSession, stopSession } from './gamesRepo';
 import { checkAchievements } from './achievementsRepo';
 import { lateSessionDay } from '../rules/media';
 
@@ -37,7 +37,7 @@ describe('games', () => {
     expect(await startPlaying(d.id)).toBe(true);
     expect((await db.games.get(a.id))?.status).toBe('playing');
     expect((await db.games.get(b.id))?.status).toBe('backlog');
-    expect((await currentGame())?.id).toBe(a.id);
+    expect((await playingGames())[0].id).toBe(a.id);
   });
 
   it('each game has its own timer and total; only one timer runs, and starting one stops and saves the other', async () => {
@@ -140,7 +140,7 @@ describe('games', () => {
     await startSession(g.id);
     await removeGame(g.id);
     expect(await runningSession()).toBeUndefined();
-    expect(await currentGame()).toBeUndefined();
+    expect(await playingGames()).toEqual([]);
   });
 
   it('five finished games unlock Garage full', async () => {

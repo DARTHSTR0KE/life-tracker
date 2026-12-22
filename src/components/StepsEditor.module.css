@@ -31,9 +31,6 @@
   cursor: pointer;
 }
 
-.addIcon {
-  color: var(--accent);
-}
 .bubble {
   display: flex;
   flex-direction: column;

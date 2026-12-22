@@ -2,7 +2,6 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useState } from 'react';
 import { dayKey } from '../rules/day';
 import { habitsDoneCount } from '../rules/habits';
-import { levelProgress } from '../rules/levels';
 import { bestStreak, currentStreak, repairableDay } from '../rules/streak';
 import { now } from './base';
 import { db, ME, type HabitDay, type Inventory, type Plan, type SpecialDay } from './db';
@@ -48,10 +47,6 @@ export function useBalances(): { xp: number; pts: number; weekPts: number } {
     [],
     { xp: 0, pts: 0, weekPts: 0 },
   );
-}
-
-export function useLevel() {
-  return levelProgress(useBalances().xp);
 }
 
 export function useInventory(): Inventory | undefined {

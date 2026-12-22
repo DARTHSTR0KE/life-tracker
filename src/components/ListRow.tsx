@@ -63,8 +63,3 @@ export function List({ children, label }: { children: ReactNode; label?: string 
     </ul>
   );
 }
-
-/** The small tile on the left of a row. */
-export function RowIcon({ children }: { children: ReactNode; tone?: string; shape?: string }) {
-  return <span className={styles.icon}>{children}</span>;
-}

@@ -1,5 +1,5 @@
 // Special days (Phase 7): add, edit, delete, the date-day plan, clearing the day, movie nights.
-// Nothing here touches points, XP, streaks or the ledger (docs/FEATURE-SPECIAL-DAYS.md).
+// Nothing here touches points, XP, streaks or the ledger (docs/RULES.md "Special days").
 import seed from '../../seed/special-days.json';
 import { clearedTo, defaultPlan, jobsDueOn, seedRows, sortPlan } from '../rules/specialDays';
 import type { SpecialKind } from '../rules/notify';
@@ -165,8 +165,4 @@ export async function startLive(id: string): Promise<void> {
 
 export async function endLive(id: string): Promise<void> {
   await db.special_days.update(id, touched({ started_at: null }));
-}
-
-export async function setMovieTime(id: string, time: string): Promise<void> {
-  await db.special_days.update(id, touched({ time }));
 }

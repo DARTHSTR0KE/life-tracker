@@ -3,7 +3,6 @@
 .filter { min-height: 44px; padding: 0 10px; border: none; background: none; color: var(--text-muted); font-size: 14px; font-weight: 500; cursor: pointer; }
 .filterOn { color: var(--accent); font-weight: 600; }
 .page { padding: 12px 20px 76px; }
-.search { margin-top: 10px; }
 .sort { margin-top: 16px; }
 .group { margin: 24px 2px 0; }
 .group:first-child { margin-top: 0; }
@@ -15,4 +14,3 @@
 .note { font-size: 13px; color: var(--text-muted); }
 .done .title { color: var(--text-muted); font-weight: 400; }
 .empty { padding: 10px 0; color: var(--text-muted); font-size: 15px; }
-.hint { margin: 14px 2px 0; }

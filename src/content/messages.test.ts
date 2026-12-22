@@ -4,14 +4,14 @@ import { MOMENT_LINES } from '../rules/moments';
 import { firstStepLine, linesFor, momentLines, pickLine } from './messages';
 
 describe('character lines', () => {
-  it('has lines for every moment in all four themes', () => {
+  it('has lines for every moment in all three themes', () => {
     for (const theme of THEMES) {
       for (const m of ['morning', 'nudge', 'win', 'full_day', 'miss', 'late', 'comeback'] as const) {
         expect(linesFor(theme, m).length).toBeGreaterThan(0);
       }
     }
   });
-  it('has lines for every character moment in all four themes', () => {
+  it('has lines for every character moment in all three themes', () => {
     for (const theme of THEMES) {
       for (const m of Object.keys(MOMENT_LINES) as (keyof typeof MOMENT_LINES)[]) {
         expect(momentLines(theme, m).length, `${theme} ${m}`).toBeGreaterThan(0);

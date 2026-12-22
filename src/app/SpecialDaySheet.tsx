@@ -31,7 +31,7 @@ function dateValue(d: SpecialDay | undefined, today: string): string {
 
 const same = (a: readonly ReminderSpec[], b: readonly ReminderSpec[]) => JSON.stringify(a) === JSON.stringify(b);
 
-/** Add a special day, or edit one (docs/FEATURE-SPECIAL-DAYS.md, DateAddV mockup). */
+/** Add a special day, or edit one. */
 export function SpecialDaySheet({
   open,
   day,

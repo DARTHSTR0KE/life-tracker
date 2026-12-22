@@ -28,11 +28,6 @@ export async function playingGames(): Promise<Game[]> {
   return (await db.games.where('status').equals('playing').filter(live).toArray()).sort(byAdded);
 }
 
-/** The first game being played (the widgets show this one). */
-export async function currentGame(): Promise<Game | undefined> {
-  return (await playingGames())[0];
-}
-
 /** Hours-to-beat for a game: HowLongToBeat main story, else the user's estimate (0 = unknown). */
 export function gameHours(g: Pick<Game, 'hltb_main_hours' | 'est_hours'>): number {
   return hoursToBeat(g.hltb_main_hours, g.est_hours);

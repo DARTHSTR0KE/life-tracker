@@ -134,11 +134,6 @@ export function nudgeAllowed(c: NudgeCheck): boolean {
   return t - last >= RULES.nudges.minGapMin * MIN;
 }
 
-/** × hides the panel; the pill comes back after this moment. */
-export function pillReturnAt(hiddenAt: number): number {
-  return hiddenAt + RULES.panel.hideMin * MIN;
-}
-
 /** Order the habits are suggested in on the panel (manual ones first, walk last). */
 export const PANEL_HABIT_ORDER: readonly HabitId[] = ['pushups', 'plank', 'read', 'walk'];
 
@@ -218,11 +213,6 @@ export function pinnedTask<T extends TaskLike>(pin: NowPin | null | undefined, t
   if (!pin) return null;
   const t = tasks.find((x) => x.id === pin.taskId);
   return t && !t.deleted_at && t.status === 'open' ? t : null;
-}
-
-/** True when a stored pin points at a task that is no longer open, so it can be cleared. */
-export function pinIsStale(pin: NowPin | null | undefined, tasks: readonly TaskLike[]): boolean {
-  return !!pin && !pinnedTask(pin, tasks);
 }
 
 /**

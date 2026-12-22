@@ -1,5 +1,5 @@
-// Random cute moments with the couple on Today (docs/FEATURE-CHARACTERS-V2.md "The couple",
-// design/characters-v2/PairMoments.dc.html). Pure: the app passes in what it knows.
+// Random cute moments with the couple on Today (docs/RULES.md "Special days").
+// Pure: the app passes in what it knows.
 //
 // - Only once a partner is set, and only with the switch on in Settings.
 // - At most one a day at random; up to three on date days and movie nights.

@@ -12,14 +12,13 @@ import {
   panelSteps,
   panelPlan,
   panelTransition,
-  pinIsStale,
   pinnedTask,
   switchChoices,
   todayNow,
   parseHM,
-  pillReturnAt,
   workDay,
 } from './panel';
+import { RULES } from './config';
 import type { StepLike } from './steps';
 import type { TaskLike } from './tasks';
 
@@ -137,7 +136,7 @@ describe('nudges', () => {
     expect(nudgeAllowed({ ...base, pausedUntil: ist('10:30').getTime() })).toBe(true);
   });
   it('× hides the panel for 30 minutes', () => {
-    expect(pillReturnAt(0)).toBe(30 * 60_000);
+    expect(RULES.panel.hideMin).toBe(30);
   });
 });
 
@@ -228,10 +227,7 @@ describe('panel plan', () => {
         const plan = panelPlan({ tasks: list, steps, habitsDone: none, now: ist('11:00'), workHours: WORK, pin: pin(site.id) });
         expect(plan.pinned).toBe(false);
         expect(plan.now).toMatchObject({ task: { id: proposal.id } });
-        expect(pinIsStale(pin(site.id), list)).toBe(true);
       }
-      expect(pinIsStale(pin(site.id), tasks)).toBe(false);
-      expect(pinIsStale(null, tasks)).toBe(false);
     });
 
     it('a parked task can never be pinned into NOW', () => {

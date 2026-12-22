@@ -17,7 +17,7 @@ export interface Settings {
   rolloverMin: number;
   reduceMotion: boolean;
   sounds: boolean;
-  /** Random cute moments with the couple on Today (FEATURE-CHARACTERS-V2 "The couple"). */
+  /** Random cute moments with the couple on Today. */
   cuteMoments: boolean;
   treatFactor: number;
   yearBookGoal: number;
