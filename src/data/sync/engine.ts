@@ -1,5 +1,5 @@
 import type { Table } from 'dexie';
-import { ME, type HabitDay, type LifeDb, type Row } from '../db';
+import { fillNewFields, ME, type HabitDay, type LifeDb, type Row } from '../db';
 import { mergeHabitDay, sameHabitDay } from './merge';
 import type { Remote, RemoteRow } from './remote';
 import { markRemote } from './track';
@@ -38,6 +38,7 @@ export function fromRemote(table: SyncedTable, row: RemoteRow): AnyRow {
     const fa = (out.field_at ?? {}) as Record<string, string>;
     out.field_at = Object.fromEntries(Object.entries(fa).map(([k, v]) => [k, iso(v)]));
   }
+  fillNewFields(table, out);
   out._dirty = 0;
   return out as AnyRow;
 }
@@ -136,7 +137,7 @@ export class SyncEngine {
           if (!same) await table.add(incoming);
           continue;
         }
-        if (name === 'achievements') {
+        if (name === 'achievements' || name === 'secrets') {
           const same = (await table.get(incoming.id)) ?? (await table.where('code').equals(incoming.code as string).first());
           if (!same) await table.add(incoming);
           continue;

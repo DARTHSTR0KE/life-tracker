@@ -50,6 +50,10 @@ export interface Task extends Row {
   sort_order: number;
   completed_at: string | null;
   actual_min: number | null;
+  /** The day it is planned for on the route ("Plan the day"), or null. */
+  plan_day: string | null;
+  /** 'HH:MM' India time on that day, or null for "Whenever". */
+  plan_time: string | null;
 }
 
 export interface TaskStep extends Row {
@@ -83,7 +87,6 @@ export interface PlanStop {
   tickets?: boolean | null;
 }
 
-/** A special day (Phase 7, docs/FEATURE-SPECIAL-DAYS.md). Changes no points or streaks. */
 /** A trip or event on one or more days (Today, the day list, the month view). No points. */
 export interface Plan extends Row {
   title: string;
@@ -94,6 +97,7 @@ export interface Plan extends Row {
   place: string | null;
 }
 
+/** A special day (Phase 7, docs/FEATURE-SPECIAL-DAYS.md). Changes no points or streaks. */
 export interface SpecialDay extends Row {
   kind: SpecialKind;
   group: 'partner' | 'family' | 'friend' | 'anniversary' | null;
@@ -116,6 +120,8 @@ export interface SpecialDay extends Row {
   plan: PlanStop[];
   plan_final: boolean;
   started_at: string | null;
+  /** Movie nights: watched apart (two rooms) instead of together. */
+  apart: boolean;
 }
 
 export interface FocusSession extends Row {
@@ -190,10 +196,26 @@ export interface Achievement extends Row {
   unlocked_at: string;
 }
 
+/** A little secret you found (Phase 8). Once per account; worth no points. */
+export interface Secret extends Row {
+  code: string;
+  found_at: string;
+}
+
 /** Device-only state (not synced). */
 export interface Meta {
   key: string;
   value: unknown;
+}
+
+/** Fields added in later versions, for rows from an older device, backup or local database. */
+export function fillNewFields(table: string, row: object): void {
+  const r = row as Record<string, unknown>;
+  if (table === 'tasks') {
+    r.plan_day ??= null;
+    r.plan_time ??= null;
+  }
+  if (table === 'special_days') r.apart ??= false;
 }
 
 export class LifeDb extends Dexie {
@@ -215,6 +237,7 @@ export class LifeDb extends Dexie {
   partner_notes!: EntityTable<PartnerNote, 'id'>;
   special_days!: EntityTable<SpecialDay, 'id'>;
   plans!: EntityTable<Plan, 'id'>;
+  secrets!: EntityTable<Secret, 'id'>;
   meta!: EntityTable<Meta, 'key'>;
 
   constructor(name = 'life-tracker') {
@@ -311,6 +334,14 @@ export class LifeDb extends Dexie {
     this.version(5).stores({ special_days: 'id, kind, date, _dirty' });
     // v6: plans (trips and events).
     this.version(6).stores({ plans: 'id, start_date, _dirty' });
+    // v7 (Phase 8): a day and time for tasks, movie nights apart, and secrets found. The new
+    // fields are the server's defaults, so nothing needs pushing again.
+    this.version(7)
+      .stores({ secrets: 'id, &code, _dirty' })
+      .upgrade(async (tx) => {
+        markRemote(tx);
+        for (const name of ['tasks', 'special_days'] as const) await tx.table(name).toCollection().modify((r: Row) => fillNewFields(name, r));
+      });
     installTracking(this);
   }
 }

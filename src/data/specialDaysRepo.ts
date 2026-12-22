@@ -42,6 +42,7 @@ export interface NewSpecialDay {
   with_name?: string | null;
   film?: string | null;
   reminders?: SpecialDay['reminders'];
+  apart?: boolean;
 }
 
 export async function addSpecialDay(input: NewSpecialDay): Promise<SpecialDay> {
@@ -64,13 +65,14 @@ export async function addSpecialDay(input: NewSpecialDay): Promise<SpecialDay> {
     plan: input.kind === 'date_day' ? defaultPlan(uuid) : [],
     plan_final: false,
     started_at: null,
+    apart: input.apart ?? false,
   };
   await db.special_days.add(row);
   return row;
 }
 
 export type SpecialDayPatch = Partial<
-  Pick<SpecialDay, 'kind' | 'title' | 'group' | 'since_year' | 'time' | 'with_name' | 'film' | 'reminders' | 'plan_final'>
+  Pick<SpecialDay, 'kind' | 'title' | 'group' | 'since_year' | 'time' | 'with_name' | 'film' | 'reminders' | 'plan_final' | 'apart'>
 > & { date?: string; repeat_yearly?: boolean };
 
 export async function updateSpecialDay(id: string, patch: SpecialDayPatch): Promise<void> {
@@ -154,14 +156,14 @@ export async function unclearTheDay(date: string, taskIds: readonly string[]): P
   });
 }
 
-// --- Movie nights -----------------------------------------------------------------------------
+// --- Happening now ---
 
-/** "Start movie night": reminders pause for 3 hours on every device. */
-export async function startMovieNight(id: string): Promise<void> {
+/** The date day or movie night starts now, on every device. A movie night pauses reminders for 3 hours. */
+export async function startLive(id: string): Promise<void> {
   await db.special_days.update(id, touched({ started_at: now().toISOString() }));
 }
 
-export async function stopMovieNight(id: string): Promise<void> {
+export async function endLive(id: string): Promise<void> {
   await db.special_days.update(id, touched({ started_at: null }));
 }
 

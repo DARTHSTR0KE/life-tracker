@@ -12,7 +12,7 @@ import {
   seedSpecialDays,
   setPlanFinal,
   specialDayId,
-  startMovieNight,
+  startLive,
   unclearTheDay,
   updateSpecialDay,
   updateStop,
@@ -93,7 +93,7 @@ describe('special days', () => {
 
   it('starting a movie night records the time', async () => {
     const m = await addSpecialDay({ kind: 'movie_night', title: 'Movie night', date: '2026-12-22' });
-    await startMovieNight(m.id);
+    await startLive(m.id);
     expect((await db.special_days.get(m.id))!.started_at).toBe('2026-12-22T06:30:00.000Z');
   });
 });

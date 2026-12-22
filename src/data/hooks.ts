@@ -168,6 +168,12 @@ export function useGames() {
   return useLiveQuery(() => db.games.filter((g) => !g.deleted_at).toArray(), [], []);
 }
 
+/** Codes of the little secrets found so far. */
+export function useSecrets(): Set<string> {
+  const rows = useLiveQuery(() => db.secrets.toArray(), [], []);
+  return new Set(rows.map((r) => r.code));
+}
+
 /** The game session timer that is running, if any. */
 export function useRunningSession() {
   return useLiveQuery(() => db.game_sessions.filter((s) => !s.deleted_at && !s.ended_at).first(), []);

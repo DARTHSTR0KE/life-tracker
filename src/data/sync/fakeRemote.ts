@@ -40,7 +40,7 @@ export class FakeRemote implements Remote {
         const key = (x: Record<string, unknown>) => `${x.user_id}|${x.kind}|${x.ref_type}|${x.ref_id}|${x.day}`;
         if (existing || [...t.values()].some((x) => key(x) === key(row))) continue;
         t.set(row.id, this.stamp(row));
-      } else if (name === 'achievements') {
+      } else if (name === 'achievements' || name === 'secrets') {
         if (existing || [...t.values()].some((x) => x.user_id === row.user_id && x.code === row.code)) continue;
         t.set(row.id, this.stamp(row));
       } else if (name === 'habit_days') {

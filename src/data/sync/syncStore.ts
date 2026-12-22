@@ -1,7 +1,7 @@
 import type { RealtimeChannel, SupabaseClient } from '@supabase/supabase-js';
 import { create } from 'zustand';
 import { useThemeStore } from '../../theme/themeStore';
-import type { ThemeId } from '../../theme/vocabulary';
+import { toTheme } from '../../theme/vocabulary';
 import { db } from '../db';
 import { SyncEngine } from './engine';
 import { getSupabase, SupabaseRemote } from './supabase';
@@ -110,7 +110,8 @@ function subscribe(sb: SupabaseClient, userId: string): void {
 /** A theme switched on another device: apply it when that newer profile arrives. */
 function followSyncedTheme(table: SyncedTable, rows: Record<string, unknown>[]): void {
   if (table !== 'profiles') return;
-  const theme = (rows[rows.length - 1]?.settings as { theme?: ThemeId } | undefined)?.theme;
+  const raw = (rows[rows.length - 1]?.settings as { theme?: string } | undefined)?.theme;
+  const theme = raw ? toTheme(raw) : undefined;
   const store = useThemeStore.getState();
   if (theme && theme !== store.theme) store.setTheme(theme);
 }

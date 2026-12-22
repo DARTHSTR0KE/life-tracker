@@ -18,6 +18,7 @@ export const SYNCED_TABLES = [
   'partner_notes',
   'special_days',
   'plans',
+  'secrets',
 ] as const;
 
 export type SyncedTable = (typeof SYNCED_TABLES)[number];
@@ -26,7 +27,7 @@ export type SyncedTable = (typeof SYNCED_TABLES)[number];
 export const SINGLETON_TABLES: readonly SyncedTable[] = ['profiles', 'inventory'];
 
 /** Append-only: insert-ignore, never updated. */
-export const INSERT_ONLY_TABLES: readonly SyncedTable[] = ['ledger', 'achievements'];
+export const INSERT_ONLY_TABLES: readonly SyncedTable[] = ['ledger', 'achievements', 'secrets'];
 
 const BASE_TS = ['created_at', 'updated_at', 'deleted_at'];
 
@@ -50,6 +51,7 @@ export const TIMESTAMP_COLUMNS: Record<SyncedTable, readonly string[]> = {
   partner_notes: BASE_TS,
   special_days: [...BASE_TS, 'started_at'],
   plans: BASE_TS,
+  secrets: [...BASE_TS, 'found_at'],
 };
 
 /** numeric columns PostgREST may send as strings. */

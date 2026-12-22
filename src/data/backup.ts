@@ -1,6 +1,6 @@
 import { ledgerKey } from '../rules/ledger';
 import { now } from './clock';
-import { db, ME, type HabitDay, type LifeDb, type Row } from './db';
+import { db, fillNewFields, ME, type HabitDay, type LifeDb, type Row } from './db';
 import { ids } from './sync/ids';
 import { mergeHabitDay } from './sync/merge';
 import { markRemote } from './sync/track';
@@ -8,7 +8,7 @@ import { SYNCED_TABLES, type SyncedTable } from './sync/tables';
 
 export interface Backup {
   app: 'life-tracker';
-  version: 3;
+  version: 4;
   exported_at: string;
   tables: Partial<Record<SyncedTable, Record<string, unknown>[]>>;
 }
@@ -24,7 +24,7 @@ export async function exportData(target: LifeDb = db): Promise<Backup> {
       return rest;
     });
   }
-  return { app: 'life-tracker', version: 3, exported_at: now().toISOString(), tables };
+  return { app: 'life-tracker', version: 4, exported_at: now().toISOString(), tables };
 }
 
 export class BadBackupError extends Error {}
@@ -47,6 +47,7 @@ function localId(name: SyncedTable, r: AnyRow): string {
   if (name === 'habit_days') return ids.habitDay(r.day as string);
   if (name === 'ledger') return ids.ledger(ledgerKey(r as never));
   if (name === 'achievements') return ids.achievement(r.code as string);
+  if (name === 'secrets') return ids.secret(r.code as string);
   return r.id;
 }
 
@@ -65,11 +66,12 @@ export async function importData(backup: Backup, target: LifeDb = db): Promise<n
       for (const raw of backup.tables[name] ?? []) {
         const { _dirty: _, ...clean } = raw as AnyRow;
         const row = { ...clean, id: localId(name, clean as AnyRow), _dirty: 1 } as AnyRow;
+        fillNewFields(name, row);
         if (name === 'ledger') {
           const key = [row.kind, row.ref_type, row.ref_id, row.day] as string[];
           if ((await table.get(row.id)) || (await table.where('[kind+ref_type+ref_id+day]').equals(key).first())) continue;
           await table.add(row);
-        } else if (name === 'achievements') {
+        } else if (name === 'achievements' || name === 'secrets') {
           if ((await table.get(row.id)) || (await table.where('code').equals(row.code as string).first())) continue;
           await table.add(row);
         } else if (name === 'habit_days') {

@@ -2,7 +2,7 @@ import { DEFAULT_APP_ICON, withIconDefaults, type AppIconSettings } from '../rul
 import { RULES } from '../rules/config';
 import type { NowPin } from '../rules/panel';
 import { DEFAULT_PARTNER_NAME } from '../rules/partner';
-import type { ThemeId } from '../theme/vocabulary';
+import { toTheme, type ThemeId } from '../theme/vocabulary';
 
 export type NudgeStyle = 'gentle' | 'normal' | 'persistent';
 
@@ -23,9 +23,13 @@ export interface Settings {
   yearBookGoal: number;
   /** The task you chose as NOW (panel and Today). Lives here so it syncs with the profile. */
   nowPin: NowPin | null;
+  /** The day "Goodnight" was said for: Ro sleeps until the next day starts. */
+  goodnightDay: string | null;
+  /** A focus timer you paused: which task, and the minutes that were left. */
+  focusPaused: { taskId: string; leftMin: number } | null;
   /** Partner's name, used for notes, special days and notifications (blank → Coony). */
   partnerName: string;
-  /** App icon: follow the theme, keep one, or surprise me daily; occasion icons (FEATURE-APP-ICONS). */
+  /** App icon on the phone: follow the theme, change on special days. */
   appIcon: AppIconSettings;
 }
 
@@ -44,6 +48,8 @@ export const DEFAULT_SETTINGS: Settings = {
   treatFactor: RULES.treatFactor,
   yearBookGoal: 12,
   nowPin: null,
+  goodnightDay: null,
+  focusPaused: null,
   partnerName: DEFAULT_PARTNER_NAME,
   appIcon: DEFAULT_APP_ICON,
 };
@@ -52,6 +58,7 @@ export function withDefaults(s: Partial<Settings> | undefined): Settings {
   return {
     ...DEFAULT_SETTINGS,
     ...s,
+    theme: toTheme(s?.theme),
     targets: { ...DEFAULT_SETTINGS.targets, ...s?.targets },
     quietHours: { ...DEFAULT_SETTINGS.quietHours, ...s?.quietHours },
     workHours: { ...DEFAULT_SETTINGS.workHours, ...s?.workHours },

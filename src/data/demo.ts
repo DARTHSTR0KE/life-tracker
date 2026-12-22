@@ -1,30 +1,79 @@
 import { addBook, readPages } from './booksRepo';
+import { now, today, updateSettings } from './base';
 import { db } from './db';
 import { addGame, finishGame } from './gamesRepo';
 import { addSampleHistory, updateToday } from './habitsRepo';
-import { addTask } from './tasksRepo';
+import { addPartnerNote } from './partnerRepo';
+import { addPlan } from './plansRepo';
+import { findSecret } from './secretsRepo';
+import { addStop, addSpecialDay } from './specialDaysRepo';
+import { addNote, addTask, completeTask, startFocus, toggleStep } from './tasksRepo';
+import { addDays } from '../rules/day';
 
 /**
- * Dev-only demo data for screenshot checks and trying the look in a browser.
- * Goes through the normal repositories (and so the rules), never writes balances directly.
+ * Dev-only demo data for screenshot checks and trying the look in a browser: the day in the
+ * pictures in design/final. Goes through the normal repositories (and so the rules), never
+ * writes balances directly.
  */
-export async function seedDemo(): Promise<void> {
+export async function seedDemo({ timer = false } = {}): Promise<void> {
+  const day = await today();
+  const task = { list: 'personal' as const, due_date: null, steps: [], estimate_min: null };
   await addSampleHistory();
-  await updateToday({ pushups_done: true, steps: 4200 });
-  await addTask({ title: 'Send the invoice to Meera', list: 'work', quadrant: 1, estimate_min: 15, due_date: null, steps: [{ title: 'Open last month’s invoice', est_min: 2 }, 'Change the dates', 'Email it'] });
-  await addTask({ title: 'Renew car insurance', list: 'personal', quadrant: 1, estimate_min: 30, due_date: null, steps: [] });
-  await addTask({ title: 'Plan the Goa trip', list: 'personal', quadrant: 2, estimate_min: 60, due_date: null, steps: ['List three hotels', 'Check train times'] });
-  await addTask({ title: 'Reply to the society WhatsApp', list: 'personal', quadrant: 4, estimate_min: 5, due_date: null, steps: [] });
-  await addTask({ title: 'Clear old downloads', list: 'work', quadrant: 3, estimate_min: null, due_date: null, steps: [] });
-  const book = await addBook({ title: 'The Midnight Library', author: 'Matt Haig', pages_total: 320 });
-  await addBook({ title: 'Project Hail Mary', author: 'Andy Weir', pages_total: 496 });
-  await addBook({ title: 'Atomic Habits', author: 'James Clear', pages_total: 320 });
-  await db.books.update(book.id, { current_page: 136 }); // pages read on earlier days
-  await readPages(book.id, 6); // today
-  // Made-up game titles (covers come from IGDB on a real device).
+  await updateSettings({ partnerName: 'Coony' });
+  await updateToday({ pushups_done: true, steps: 6200 });
+
+  for (const [title, quadrant] of [['Morning walk', 4], ['Website copy', 1]] as const) await completeTask((await addTask({ ...task, title, quadrant, estimate_min: 30 })).id);
+  const reel = await addTask({
+    ...task,
+    title: 'Edit the event reel',
+    list: 'work',
+    quadrant: 1,
+    estimate_min: 60,
+    plan_day: day,
+    plan_time: '10:15',
+    steps: [{ title: 'Pick the best shots', est_min: 10 }, { title: 'Trim to 40 seconds', est_min: 10 }, { title: 'Add the captions', est_min: 20 }, { title: 'Export and send', est_min: 10 }],
+  });
+  const steps = (await db.task_steps.where('task_id').equals(reel.id).toArray()).sort((a, b) => a.sort_order - b.sort_order);
+  await toggleStep(steps[0].id);
+  await toggleStep(steps[1].id);
+  if (timer) {
+    const run = await startFocus(reel.id, 45);
+    await db.focus_sessions.update(run, { started_at: new Date(now().getTime() - 28 * 60_000 + 4_000).toISOString() });
+  }
+  await addTask({ ...task, title: 'Lunch, away from the desk', quadrant: 1, plan_day: day, plan_time: '13:00' });
+  await addTask({ ...task, title: 'Call the bank', quadrant: 1, estimate_min: 15, plan_day: day, plan_time: '16:00' });
+  await addTask({ ...task, title: 'Reply to Pritika', quadrant: 3, estimate_min: 5 });
+  await addTask({ ...task, title: 'Water the plants', quadrant: 3, estimate_min: 5 });
+  await addTask({ ...task, title: 'Pack for Alibaug', quadrant: 2, estimate_min: 120, steps: ['Clothes', 'Chargers', 'Snacks', 'Ferry tickets'] });
+  await addTask({ ...task, title: 'Order Coony’s present', quadrant: 2, due_date: addDays(day, 3) });
+  await addTask({ ...task, title: 'Pay the electricity bill', quadrant: 2, due_date: addDays(day, 4) });
+  await addTask({ ...task, title: 'Clean up the photo folder', quadrant: 2, estimate_min: 60, list: 'work' });
+  await addTask({ ...task, title: 'Learn three songs on the uke', quadrant: 4 });
+  await addTask({ ...task, title: 'Sort the cable drawer', quadrant: 4, estimate_min: 20 });
+  for (const n of ['Fix the desk lamp', 'New running shoes', 'Ask about the Alibaug ferry']) await addNote(n);
+
+  // Made-up books and games (covers come from the look-ups on a real device).
+  const book = await addBook({ title: 'The Long Tide', author: 'A. Rao', pages_total: 320 });
+  await db.books.update(book.id, { current_page: 143 }); // pages read on earlier days
+  await readPages(book.id, 5); // today, a while ago
+  for (const l of await db.reading_logs.toArray()) await db.reading_logs.update(l.id, { updated_at: new Date(now().getTime() - 90 * 60_000).toISOString() });
+  await addBook({ title: 'Glass Garden', author: 'M. Iyer', pages_total: 290 });
+  await addBook({ title: 'Salt Roads', author: 'K. Menon', pages_total: 410 });
   const done = await addGame({ title: 'Paper Comets', est_hours: 30 });
   await finishGame(done.id);
-  const game = await addGame({ title: 'Harbour Lights', hltb_main_hours: 25 });
-  await addGame({ title: 'Lantern Road', est_hours: 12 });
-  await db.games.update(game.id, { hours_logged: 9 });
+  const moons = await addGame({ title: 'Paper Moons', hltb_main_hours: 24 });
+  await db.games.update(moons.id, { hours_logged: 11, status: 'playing' });
+  const orbit = await addGame({ title: 'Low Orbit', hltb_main_hours: 40 });
+  await db.games.update(orbit.id, { hours_logged: 3, status: 'playing' });
+
+  const road = await addGame({ title: 'Lantern Road', est_hours: 12 });
+  await db.games.update(road.id, { status: 'backlog' });
+  await addSpecialDay({ kind: 'anniversary', title: 'Anniversary: made it official', date: '2026-05-17', repeat_yearly: true, since_year: 2026 });
+  const date = await addSpecialDay({ kind: 'date_day', title: 'Date day', date: addDays(day, 5), time: '17:00' });
+  await addStop(date.id, { time: '17:00', title: 'Beach walk', place: 'Juhu', tickets: null });
+  await addStop(date.id, { time: '19:30', title: 'Dinner', place: '', tickets: null });
+  await addSpecialDay({ kind: 'movie_night', title: 'Movie night', date: addDays(day, 2), time: '21:30', apart: true });
+  await addPlan({ title: 'Weekend in Alibaug', start_date: addDays(day, 25), end_date: addDays(day, 27), time: null, place: 'Alibaug' });
+  for (const idea of ['Museum', 'Long drive', 'Arcade', 'Old bookshop', 'Cook something new', 'Sunrise walk', 'Pottery class']) await addPartnerNote('ideas', idea);
+  await findSecret('painted_egg');
 }
