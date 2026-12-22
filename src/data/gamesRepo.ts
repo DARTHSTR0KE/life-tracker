@@ -6,6 +6,7 @@ import { checkAchievements } from './achievementsRepo';
 import { appendLedger, getInventory, newRow, now, today, touched } from './base';
 import { db, type Game, type GameSession } from './db';
 import { NOTHING, type Outcome } from './outcome';
+import { byAdded } from '../rules/order';
 
 export interface NewGame {
   title: string;
@@ -21,7 +22,6 @@ export interface NewGame {
 const live = <T extends { deleted_at: string | null }>(r: T) => !r.deleted_at;
 const hours = (n: number | null | undefined) => (n && n > 0 ? Math.round(n * 2) / 2 : null);
 
-const byAdded = (a: Game, b: Game) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id);
 
 /** The games marked Playing (up to RULES.game.maxPlaying), oldest first. */
 export async function playingGames(): Promise<Game[]> {

@@ -21,6 +21,7 @@ import { useFeedback } from './feedback';
 import { NumberSheet } from './TodayScreen';
 import { NOTHING } from '../data/outcome';
 import s from './books.module.css';
+import { byAdded } from '../rules/order';
 
 const dayFmt = new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short' });
 const h1 = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
@@ -49,10 +50,10 @@ export function GamesScreen() {
 
   const playing = games
     .filter((g) => g.status === 'playing')
-    .sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id));
+    .sort(byAdded);
   const current = playing[0];
   const full = playing.length >= RULES.game.maxPlaying;
-  const queue = games.filter((g) => g.status === 'backlog').sort((a, b) => a.created_at.localeCompare(b.created_at));
+  const queue = games.filter((g) => g.status === 'backlog').sort(byAdded);
   const finished = games.filter((g) => g.status === 'finished').sort((a, b) => (b.finished_at ?? '').localeCompare(a.finished_at ?? ''));
   const thisYear = finished.filter((g) => (g.finished_at ?? '').startsWith(day.slice(0, 4))).length;
 
@@ -272,7 +273,7 @@ function Player({
         </div>
       </div>
 
-      <div className={s.controls}>
+      <div className={`${s.controls} ${s.controls4}`}>
         <button type="button" className={s.ctl} onClick={() => onPlus(30)} aria-label="Plus 30 minutes">
           +30m
         </button>

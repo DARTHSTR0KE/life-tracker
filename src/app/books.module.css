@@ -204,8 +204,13 @@
 
 :global([data-look='sharp']) .controls {
   display: grid;
-  grid-template-columns: 1fr 1.4fr 1fr 1fr;
+  grid-template-columns: 1fr 1.4fr 1fr;
   gap: 8px;
+}
+
+/* Games have a fourth button (Add time). */
+:global([data-look='sharp']) .controls4 {
+  grid-template-columns: 1fr 1.4fr 1fr 1fr;
 }
 
 :global([data-look='sharp']) .ctl {
@@ -346,6 +351,11 @@ img.thumb {
   width: 120px;
   height: 170px;
   padding: 12px;
+}
+/* The plain cover's title fits the smaller cover; words break only if one is too long. */
+.playerCompact .coverTitle {
+  font-size: 14px;
+  overflow-wrap: break-word;
 }
 :global(html:not([data-look='sharp'])) .playerCompact .ctl {
   width: 56px;

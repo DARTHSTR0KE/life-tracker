@@ -18,6 +18,7 @@ import { useFeedback } from './feedback';
 import { celebratePages } from './moments';
 import { NumberSheet } from './TodayScreen';
 import s from './books.module.css';
+import { byAdded } from '../rules/order';
 
 const dayFmt = new Intl.DateTimeFormat('en-IN', { timeZone: 'UTC', day: 'numeric', month: 'short' });
 const nf = (n: number) => n.toLocaleString('en-IN');
@@ -37,7 +38,7 @@ export function BooksScreen() {
   const [showFinished, setShowFinished] = useState(false);
 
   const current = books.find((b) => b.status === 'reading');
-  const queue = books.filter((b) => b.status === 'want').sort((a, b) => a.created_at.localeCompare(b.created_at));
+  const queue = books.filter((b) => b.status === 'want').sort(byAdded);
   const finished = books.filter((b) => b.status === 'finished').sort((a, b) => (b.finished_at ?? '').localeCompare(a.finished_at ?? ''));
   const year = day.slice(0, 4);
   const thisYear = finished.filter((b) => (b.finished_at ?? '').startsWith(year)).length;

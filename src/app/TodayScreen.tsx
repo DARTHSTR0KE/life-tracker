@@ -31,6 +31,7 @@ import { celebrateHabits, celebratePages, celebrateTask } from './moments';
 import { HabitRows, NowCard, TodayHero } from './TodayHero';
 import { CuteMoments, DateDayHome, MovieNightHome, NextDateDayRow, PlansRow, SpecialDaysRow, TodaysOccasions, useSpecialToday } from './SpecialHome';
 import s from './today.module.css';
+import { byAdded } from '../rules/order';
 
 // Formats the app day (which starts at the day start in Settings, midnight by default), not the calendar date.
 const dateFmt = new Intl.DateTimeFormat('en-IN', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' });
@@ -82,7 +83,7 @@ export function TodayScreen() {
   const steps = useAllSteps();
   const playingNow = useGames()
     .filter((g) => g.status === 'playing')
-    .sort((a, b) => a.created_at.localeCompare(b.created_at));
+    .sort(byAdded);
   const report = useFeedback((st) => st.report);
   const moment = useFeedback((st) => st.moment);
   const dismissMoment = useFeedback((st) => st.dismissMoment);
