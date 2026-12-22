@@ -7,7 +7,7 @@ import { addDays, daysBetween } from '../../rules/day';
 import { partnerName } from '../../rules/partner';
 import { nextDateDayCard } from '../../rules/plans';
 import { liveDay } from '../../rules/scene';
-import { daysTogether, GROUP_LABEL, titleOn, upcoming } from '../../rules/specialDays';
+import { daysTogether, GROUP_LABEL, titleOn, togetherSince, upcoming } from '../../rules/specialDays';
 
 export interface UsRow {
   id: string;
@@ -53,6 +53,7 @@ export function useUs() {
       today,
       partner,
       together: daysTogether(days, today),
+      since: togetherSince(days, today),
       card,
       next: card.kind === 'next' ? (days.find((d) => d.id === card.id) ?? null) : null,
       movie: up.find((u) => u.day.kind === 'movie_night' && u.inDays === 0)?.day ?? null,

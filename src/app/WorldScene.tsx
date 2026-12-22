@@ -19,8 +19,12 @@ interface Props {
   top?: number;
   /** Rooms: which part of the 640 units is at the left edge. */
   left?: number;
+  /** Rooms: at the right end of a wide room (laptop). */
+  right?: boolean;
   /** No window (Shelf, where the title is). */
   noWindow?: boolean;
+  /** A still picture: nothing moves and nothing can be found. */
+  quiet?: boolean;
 }
 
 export async function tapSecret(code: string): Promise<void> {
@@ -29,7 +33,7 @@ export async function tapSecret(code: string): Promise<void> {
 }
 
 /** The scene for the moment, with its secrets. */
-export function WorldScene({ world, activity = world.activity, at = 0.5, h = 180, viewH, top, left, noWindow }: Props) {
+export function WorldScene({ world, activity = world.activity, at = 0.5, h = 180, viewH, top, left, right, noWindow, quiet }: Props) {
   const theme = useThemeStore((s) => s.theme);
   const cheer = useFeedback((s) => s.cheer);
   const [waved, setWaved] = useState(false);
@@ -37,7 +41,7 @@ export function WorldScene({ world, activity = world.activity, at = 0.5, h = 180
   const cheering = cheer && activity === 'walk';
   const draw = useCallback(
     (w: number) => {
-      const room = { w, left: left ?? Math.round(320 - w * at), night, out, photo: out.has('photo_of_the_day'), ...(noWindow ? { windowX: null } : {}) };
+      const room = { w, left: right ? 640 - w : (left ?? Math.round(320 - w * at)), night, out, photo: out.has('photo_of_the_day'), ...(noWindow ? { windowX: null } : {}) };
       const couple = { cx: w * at, h: h * 1.1, out };
       switch (activity) {
         case 'date':
@@ -62,11 +66,11 @@ export function WorldScene({ world, activity = world.activity, at = 0.5, h = 180
           return rooms.home(theme, w, { cx: at, h, night, out, hat, spot, cheer: cheering, spiderWaves: waved, hang: out.has('upside_down'), carWaiting: out.has('getaway_car') });
       }
     },
-    [theme, activity, at, h, left, noWindow, night, out, hat, spot, cheering, waved],
+    [theme, activity, at, h, left, right, noWindow, night, out, hat, spot, cheering, waved],
   );
   const onSecret = useCallback((code: string) => {
     if (code === 'thread_spider') setWaved(true);
     void tapSecret(code);
   }, []);
-  return <ScenePlayer draw={draw} viewH={viewH} top={top} onSecret={onSecret} />;
+  return <ScenePlayer draw={draw} viewH={viewH} top={top} onSecret={quiet ? undefined : onSecret} still={quiet} />;
 }

@@ -66,8 +66,11 @@ body:has([data-quickadd]) .chips { bottom: calc(var(--tabs-h) + var(--safe-botto
 }
 @media (min-width: 1000px) {
   .toast { left: auto; right: 28px; bottom: 28px; transform: none; animation-name: riseWide; }
-  .chips { left: var(--rail-w); bottom: 20px; padding: 0 16px; justify-content: flex-end; }
+  /* Beside Add or find anything. */
+  .chips, body:has([data-quickadd]) .chips { position: absolute; left: auto; right: calc(36px + var(--find-w) + 12px); top: 28px; bottom: auto; max-width: 320px; padding: 0; flex-wrap: nowrap; }
+  .chip { min-height: 46px; }
 }
+@media (min-width: 1000px) and (max-width: 1140px) { .chips, body:has([data-quickadd]) .chips { max-width: 176px; } }
 @keyframes riseWide { from { opacity: 0; transform: translateY(16px); } }
 
 .unlock { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 24px; background: rgba(6, 5, 16, 0.86); overflow-y: auto; }

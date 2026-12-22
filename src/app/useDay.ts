@@ -89,5 +89,7 @@ const parts = (day: string) => Object.fromEntries(LONG.formatToParts(new Date(`$
 export const shortDay = (day: string): string => `${parts(day).weekday} ${parts(day).day}`;
 /** "Tuesday 22 December" */
 export const fullDay = (day: string): string => `${shortDay(day)} ${parts(day).month}`;
+/** "Sunday, 17:00" within the week, else as it is. */
+export const shortWhen = (day: string, inDays: number, whole: string): string => (inDays > 1 && inDays < 7 ? whole.replace(fullDay(day), parts(day).weekday) : whole);
 /** "22" and "Dec" */
 export const dayAndMonth = (day: string): [string, string] => [String(Number(day.slice(8))), parts(day).month.slice(0, 3)];

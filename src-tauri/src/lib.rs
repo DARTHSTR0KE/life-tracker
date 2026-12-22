@@ -25,6 +25,8 @@ const AUTOSTART_ARG: &str = "--autostart";
 const PAUSE_NUDGES_MIN: u64 = 60;
 /// Window state the app remembers between runs (never "visible": the panel decides that itself).
 const STATE_FLAGS: StateFlags = StateFlags::POSITION.union(StateFlags::SIZE).union(StateFlags::MAXIMIZED);
+/// The app window's first size (logical px). Same as src-tauri/tauri.conf.json.
+const MAIN_SIZE: (f64, f64) = (1280.0, 820.0);
 /// The panel's expanded size (logical px). The pill is 360×56. Same as PANEL_SIZE in src/rules/panel.ts.
 const PANEL_EXPANDED: (f64, f64) = (360.0, 640.0);
 
@@ -81,6 +83,25 @@ fn place_panel_first_time(app: &AppHandle) {
         let size = monitor.size().to_logical::<f64>(scale);
         let _ = p.set_position(LogicalPosition::new((size.width - PANEL_EXPANDED.0 - 24.0).max(0.0), 72.0));
     }
+}
+
+/// The app window opens wide (1280×820, or what fits the screen). Once per machine: older versions
+/// remembered a phone-sized window, which would hide the laptop layout. After that your own size
+/// is remembered.
+fn widen_main_once(app: &AppHandle) {
+    let Ok(dir) = app.path().app_config_dir() else { return };
+    let marker = dir.join("main-window-wide");
+    if marker.exists() {
+        return;
+    }
+    if let (Some(w), Ok(Some(monitor))) = (main_window(app), app.primary_monitor()) {
+        let screen = monitor.size().to_logical::<f64>(monitor.scale_factor());
+        let size = LogicalSize::new(MAIN_SIZE.0.min(screen.width - 40.0).max(380.0), MAIN_SIZE.1.min(screen.height - 90.0).max(640.0));
+        let _ = w.set_size(size);
+        let _ = w.center();
+    }
+    let _ = std::fs::create_dir_all(&dir);
+    let _ = std::fs::write(marker, b"");
 }
 
 #[tauri::command]
@@ -223,6 +244,7 @@ pub fn run() {
             }
             build_tray(&handle)?;
             place_panel_first_time(&handle);
+            widen_main_once(&handle);
             // Only the position is remembered for the panel; the size is always a fixed one
             // (the web side shrinks it to the pill once on load if that was the last mode).
             if let Some(p) = panel(&handle) {

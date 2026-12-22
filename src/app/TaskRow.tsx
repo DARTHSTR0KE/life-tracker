@@ -4,7 +4,7 @@ import type { Task, TaskStep } from '../data/db';
 import { RULES } from '../rules/config';
 import { lengthLabel, minutesLeft } from '../rules/route';
 import { orderedSteps } from '../rules/steps';
-import { dueLabel } from './taskLabels';
+import { beforeLabel, dueLabel } from './taskLabels';
 import { useTaskActions } from './useTaskActions';
 import css from './tasks.module.css';
 
@@ -15,7 +15,7 @@ export function taskNote(t: Task, steps: readonly TaskStep[], today: string): st
   const day = t.plan_day ?? t.due_date;
   const mins = minutesLeft(t, steps);
   return [
-    day && day !== today ? dueLabel(day, today) : '',
+    day && day !== today ? (day > today && !t.plan_day ? beforeLabel(day, today) : dueLabel(day, today)) : '',
     t.plan_time && t.plan_day && t.plan_day >= today ? t.plan_time : '',
     own.length ? (done === own.length ? 'All steps done' : `Step ${done + 1} of ${own.length}`) : t.plan_time && t.plan_day === today ? '' : lengthLabel(mins),
   ]

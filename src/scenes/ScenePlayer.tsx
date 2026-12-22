@@ -10,6 +10,8 @@ interface Props {
   viewH?: number;
   top?: number;
   onSecret?: (code: string) => void;
+  /** Nothing moves (small pictures on the laptop). */
+  still?: boolean;
 }
 
 const html = (svg: string) => ({ __html: svg });
@@ -37,7 +39,7 @@ function LayerView({ l, w, top, viewH, onSecret }: { l: Layer; w: number; top: n
  * Plays a scene in the box around it. Every layer is its own flat picture, so the browser only
  * slides, turns or fades finished images. All drawings are our own code: no outside HTML.
  */
-export const ScenePlayer = memo(function ScenePlayer({ draw, viewH = SCENE_H, top = SCENE_H - viewH, onSecret }: Props) {
+export const ScenePlayer = memo(function ScenePlayer({ draw, viewH = SCENE_H, top = SCENE_H - viewH, onSecret, still }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState<{ u: number; w: number } | null>(null);
   useLayoutEffect(() => {
@@ -61,7 +63,7 @@ export const ScenePlayer = memo(function ScenePlayer({ draw, viewH = SCENE_H, to
   const w = size?.w;
   const scene = useMemo(() => (w ? draw(w) : null), [draw, w]);
   return (
-    <div ref={box} className={css.scene} style={{ '--u': `${size?.u ?? 0}px`, '--w': w ?? 0 } as CSSProperties} aria-hidden>
+    <div ref={box} className={cx(css.scene, still && css.still)} style={{ '--u': `${size?.u ?? 0}px`, '--w': w ?? 0 } as CSSProperties} aria-hidden>
       {scene?.layers.map((l, i) => <LayerView key={i} l={l} w={scene.w} top={top} viewH={viewH} onSecret={onSecret} />)}
     </div>
   );

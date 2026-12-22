@@ -2,12 +2,15 @@
 import { useMemo } from 'react';
 import { useAllSteps, useSettings, useTasks, useTodayKey } from '../data/hooks';
 import type { Task } from '../data/db';
+import { byAdded } from '../rules/order';
 import type { Quadrant } from '../rules/config';
 import { dayKey } from '../rules/day';
 import { isQuick, minutesLeft, taskView, todayTasks } from '../rules/route';
 import type { TaskList } from '../rules/tasks';
 
 export type ListFilter = TaskList | 'all';
+export const NEXT_FILTER: Record<ListFilter, ListFilter> = { all: 'work', work: 'personal', personal: 'all' };
+export const FILTER_WORD: Record<ListFilter, string> = { all: 'All', work: 'Work', personal: 'Personal' };
 const KEY = 'lt-task-filter';
 
 export function loadFilter(): ListFilter {
@@ -27,7 +30,7 @@ export function saveFilter(v: ListFilter): void {
 }
 
 /** By their time first, then the order they were added. */
-const byPlan = (a: Task, b: Task) => (a.plan_day ?? '9').localeCompare(b.plan_day ?? '9') || (a.plan_time ?? '9').localeCompare(b.plan_time ?? '9') || a.created_at.localeCompare(b.created_at);
+const byPlan = (a: Task, b: Task) => (a.plan_day ?? '9').localeCompare(b.plan_day ?? '9') || (a.plan_time ?? '9').localeCompare(b.plan_time ?? '9') || byAdded(a, b);
 
 export function useTaskLists(filter: ListFilter) {
   const all = useTasks();

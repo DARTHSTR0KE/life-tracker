@@ -78,7 +78,7 @@ export function AccountGroup() {
 
   return (
     <>
-      <section className={s.group} aria-label="Account">
+      <section className={s.group} aria-label="Account" data-group="account">
         <h2 className={s.groupLabel}>Account</h2>
         <div className={s.groupBody}>
           {status === "off" && (

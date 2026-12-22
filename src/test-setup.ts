@@ -12,3 +12,6 @@ Object.defineProperty(window, 'matchMedia', {
   writable: true,
   value: (media: string) => ({ media, matches: false, addEventListener() {}, removeEventListener() {} }),
 });
+
+// jsdom has no layout, so nothing can scroll.
+Element.prototype.scrollIntoView = () => {};

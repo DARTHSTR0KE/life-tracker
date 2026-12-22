@@ -82,3 +82,6 @@ export const useFeedback = create<FeedbackState>()((set) => ({
   showScene: (kind, vars = {}, undo) => set({ scene: { id: ++seq, kind, vars, undo } }),
   dismissScene: () => set({ scene: null }),
 }));
+
+/** Something of Ro's is already on screen. */
+export const useFeedbackBlocked = (): boolean => useFeedback((s) => !!s.moment);

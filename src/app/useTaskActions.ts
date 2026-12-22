@@ -42,6 +42,8 @@ export function useTaskActions() {
         await startFocus(t.id, focusPaused?.taskId === t.id ? focusPaused.leftMin : focusMin);
         open(t.id);
       },
+      /** Start the timer and stay here (the laptop shows it on Today). */
+      startHere: (t: Pick<Task, 'id'>) => startFocus(t.id, focusPaused?.taskId === t.id ? focusPaused.leftMin : focusMin),
       pause: (sessionId: string) => pauseFocus(sessionId),
       open,
       /** Move by when it is for. */

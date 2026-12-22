@@ -14,7 +14,7 @@ interface Props {
 /** The title row of a screen without a scene. */
 export function ScreenHeader({ title, meta, aside, backTo }: Props) {
   return (
-    <header className={styles.header}>
+    <header className={styles.header} data-screen-header>
       {backTo && <IconBtn icon="back" label="Back" to={backTo} className={styles.back} />}
       <Heading as="h1" size="screen" className={styles.title}>
         {title}

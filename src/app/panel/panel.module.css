@@ -48,3 +48,4 @@
 .pillTitle { display: block; margin-bottom: 6px; font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pillTime { font-size: calc(20px * var(--fs)); font-variant-numeric: tabular-nums; }
 .pillBtn { width: 32px; }
+.noTick { width: 28px; flex: none; display: grid; place-items: center; color: var(--text-muted); }

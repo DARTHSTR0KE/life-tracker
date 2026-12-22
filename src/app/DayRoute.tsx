@@ -144,7 +144,7 @@ function NowCard({ d, task, onOpen }: { d: Day; task: Task; onOpen: () => void }
   );
 }
 
-function EmptyNow({ d, onAdd }: { d: Day; onAdd: () => void }) {
+export function EmptyNow({ d, onAdd }: { d: Day; onAdd: () => void }) {
   if (d.dateDay)
     return (
       <section className={cx(ui.card, ui.main, css.now)} aria-label="Now">

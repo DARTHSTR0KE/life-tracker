@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Icon } from '../components/Icon';
 import { Bar, Btn, cx, Heading, SectionHead, TextLink } from '../components/kit';
@@ -15,8 +15,8 @@ import { WideShelf } from './wide/WideShelf';
 import { WorldScene } from './WorldScene';
 import css from './shelf/shelf.module.css';
 
-type Tab = 'now' | 'books' | 'games';
-const TABS: { value: Tab; label: string }[] = [
+export type Tab = 'now' | 'books' | 'games';
+export const TABS: { value: Tab; label: string }[] = [
   { value: 'now', label: 'Now' },
   { value: 'books', label: 'Books' },
   { value: 'games', label: 'Games' },
@@ -31,6 +31,14 @@ export function ShelfScreen() {
   const [sheet, setSheet] = useState<ShelfSheet>(null);
   const asked = params.get('tab');
   const tab: Tab = asked === 'books' || asked === 'games' ? asked : 'now';
+  // A link to one book or game opens it.
+  const linked = params.get('open');
+  const kind = linked ? [...s.onTheGo, ...s.next, ...s.booksDone.map((it) => ({ kind: 'book' as const, it })), ...s.gamesDone.map((it) => ({ kind: 'game' as const, it }))].find((x) => x.it.id === linked)?.kind : undefined;
+  useEffect(() => {
+    if (!linked || !kind) return;
+    setSheet({ is: kind, id: linked });
+    setParams({}, { replace: true });
+  }, [linked, kind, setParams]);
   const setTab = (t: Tab) => setParams(t === 'now' ? {} : { tab: t }, { replace: true });
   const sheets = <ShelfSheets s={s} open={sheet} set={setSheet} />;
   // Reading, unless he is on a game right now.
@@ -38,7 +46,7 @@ export function ShelfScreen() {
   if (wide)
     return (
       <>
-        <WideShelf s={s} world={world} doing={doing} open={setSheet} />
+        <WideShelf s={s} world={world} doing={doing} open={setSheet} tab={tab} setTab={setTab} />
         {sheets}
       </>
     );

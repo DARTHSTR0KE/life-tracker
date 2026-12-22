@@ -4,12 +4,12 @@ import { Sheet } from '../components/Sheet';
 import ui from '../components/ui.module.css';
 import { updateTask } from '../data/tasksRepo';
 import { useNotes } from '../data/hooks';
-import { aboutTime, minutesLeft, suggestTimes, taskView, todayTasks } from '../rules/route';
+import { aboutTime, lengthLabel, minutesLeft, suggestTimes, taskView, todayTasks } from '../rules/route';
 import { orderedSteps } from '../rules/steps';
 import type { Task } from '../data/db';
 import { SortCard } from './SortCard';
 import { useDay, type Day } from './useDay';
-import { dueLabel } from './taskLabels';
+import { beforeLabel } from './taskLabels';
 import css from './planDay.module.css';
 
 const KEY = 'lt-planned-day';
@@ -38,7 +38,9 @@ export const offerPlan = (d: Day): boolean => planned() !== d.day && d.clockMin 
 export function usePlanDay(onDone: () => void) {
   const d = useDay();
   const notes = useNotes();
-  const [startedWithNotes] = useState(notes.length > 0);
+  // Notes load a moment later: once there were any, sorting them is the first of three steps.
+  const [startedWithNotes, setStarted] = useState(false);
+  if (notes.length > 0 && !startedWithNotes) setStarted(true);
   const [step, setStep] = useState<1 | 2 | 3 | null>(null);
   const at = step ?? (notes.length ? 1 : 2);
   const today = todayTasks(d.tasks, d.day);
@@ -68,7 +70,7 @@ export function usePlanDay(onDone: () => void) {
   const detail = (t: Task) => {
     const n = orderedSteps(d.steps, t.id).filter((s) => !s.done).length;
     const m = minutesLeft(t, d.steps);
-    return [m ? `${m} min` : '', n ? `${n} ${n === 1 ? 'step' : 'steps'}` : '', t.due_date && t.due_date > d.day ? `before ${dueLabel(t.due_date, d.day)}` : ''].filter(Boolean).join(', ');
+    return [lengthLabel(m), n ? `in ${n} ${n === 1 ? 'step' : 'steps'}` : '', t.due_date && t.due_date > d.day ? beforeLabel(t.due_date, d.day).replace(/^B/, 'b') : ''].filter(Boolean).join(', ');
   };
   const steps = startedWithNotes || at === 1 ? 3 : 2;
   return {

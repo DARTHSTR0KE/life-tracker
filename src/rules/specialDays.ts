@@ -88,6 +88,14 @@ export function officialDay<T extends SpecialDayData>(days: readonly T[]): T | n
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
+/** "17 May", with its year when that is not this one: since when the days are counted. */
+export function togetherSince(days: readonly SpecialDayData[], today: string): string | null {
+  const d = officialDay(days);
+  if (!d) return null;
+  const at = new Date(Date.UTC(d.since_year!, d.month! - 1, d.day!));
+  return new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'long', timeZone: 'UTC', ...(String(d.since_year) === today.slice(0, 4) ? {} : { year: 'numeric' }) }).format(at);
+}
+
 /** Days since the "made it official" anniversary (17 May 2026 → 224 on 27 Dec 2026), or null. */
 export function daysTogether(days: readonly SpecialDayData[], today: string): number | null {
   const d = officialDay(days);

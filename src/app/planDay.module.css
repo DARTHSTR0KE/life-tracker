@@ -11,3 +11,10 @@
 .foot { padding-top: 16px; }
 .buttons { display: flex; gap: 12px; }
 .buttons > :first-child { flex: none; min-width: 120px; }
+@media (min-width: 1000px) {
+  .pick > span { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  .name { font-size: 17px; }
+  .detail { flex: none; font-size: 14px; }
+  .picked .detail { color: var(--text); }
+  .total { margin-bottom: 32px; }
+}

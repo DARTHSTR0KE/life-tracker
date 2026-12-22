@@ -274,6 +274,16 @@ export function panelHeight(p: { item: boolean; steps: number; more: boolean; ne
 }
 
 /**
+ * The two next things: what has a time today comes first (from any list, plans and dates too), then
+ * the rest of the list you are on.
+ */
+export function panelNext<T extends { id: string; title: string }>(later: readonly { id: string; title: string; time: string | null; task: T | null }[], upNext: readonly T[], nowId: string | null, count = 2): { id: string; title: string; time: string | null; task: T | null }[] {
+  const timed = later.filter((s) => s.id !== nowId);
+  const rest = upNext.filter((t) => t.id !== nowId && !timed.some((s) => s.id === t.id)).map((t) => ({ id: t.id, title: t.title, time: null, task: t }));
+  return [...timed, ...rest].slice(0, count);
+}
+
+/**
  * The NOW task's steps as the panel lists them (Phase 4b): in order, done ones included so you
  * see progress, at most `max` shown; `more` is how many are left out.
  */

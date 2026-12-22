@@ -17,7 +17,7 @@ const SWIPE = 90;
 const oldestFirst = (a: Note, b: Note) => a.created_at.localeCompare(b.created_at);
 
 /** "Noted today", "Noted last night". */
-function noted(at: string, today: string): string {
+export function noted(at: string, today: string): string {
   const day = dayKey(at);
   if (day === today) return 'Noted today';
   if (day !== addDays(today, -1)) return 'Noted earlier';

@@ -98,6 +98,7 @@
   --side-pad: 22px;
   --tabs-h: 64px;
   --rail-w: 88px;
+  --find-w: clamp(240px, 29.2vw, 420px);
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: max(16px, env(safe-area-inset-bottom, 0px));
   /* Where the title of a screen starts: under the status bar. */

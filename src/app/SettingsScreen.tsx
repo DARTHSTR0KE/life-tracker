@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { partnerName } from '../rules/partner';
 import { Segmented } from '../components/Segmented';
@@ -28,9 +28,9 @@ function Row({ label, hint, wide, children }: { label: string; hint?: string; wi
   );
 }
 
-function Group({ label, children }: { label: string; children: ReactNode }) {
+function Group({ label, id, children }: { label: string; id?: string; children: ReactNode }) {
   return (
-    <section className={s.group} aria-label={label}>
+    <section className={s.group} aria-label={label} data-group={id}>
       <h2 className={s.groupLabel}>{label}</h2>
       <div className={s.groupBody}>{children}</div>
     </section>
@@ -71,7 +71,7 @@ function DesktopGroup() {
     void autostartEnabled().then(setAuto, () => setAuto(false));
   }, []);
   return (
-    <Group label="Desktop">
+    <Group label="Desktop" id="desktop">
       <Row label="Start with Windows" hint="The floating panel opens by itself after a restart">
         {auto !== null && (
           <Toggle
@@ -98,15 +98,21 @@ const ROLLOVER_OPTIONS = [0, 1, 2, 3, 4, 5, 6].map((h) => ({ value: String(h * 6
 export function SettingsScreen() {
   const v = useVocab();
   const st = useSettings();
+  // "Notifications" typed in Add or find anything lands on its group.
+  const [params] = useSearchParams();
+  const go = params.get('go');
+  useEffect(() => {
+    if (go) document.querySelector(`[data-group="${CSS.escape(go)}"]`)?.scrollIntoView({ block: 'start' });
+  }, [go]);
 
   return (
     <>
       <ScreenHeader title={v.titles.settings} backTo="/me" />
-      <Group label="Look">
+      <Group label="Look" id="look">
         <ThemePicker />
       </Group>
 
-      <Group label={"Focus & nudges"}>
+      <Group label="Focus & nudges" id="focus">
         <span className={ui.label}>Nudge style</span>
         <Segmented<NudgeStyle>
           label="Nudge style"
@@ -150,7 +156,7 @@ export function SettingsScreen() {
         </Row>
       </Group>
 
-      <Group label={`Daily ${v.habits.toLowerCase()}`}>
+      <Group label={`Daily ${v.habits.toLowerCase()}`} id="habits">
         <Row label="Steps target" hint={isAndroid() ? 'Read from Samsung Health; you can still type a number on Today' : 'Typed on Today here; the phone app reads Samsung Health'}>
           <NumberField value={st.targets.steps} label="Steps target" onChange={(steps) => updateSettings({ targets: { ...st.targets, steps } })} />
         </Row>
@@ -169,7 +175,7 @@ export function SettingsScreen() {
         <p className={ui.faint}>Late nights before this time count as the previous day.</p>
       </Group>
 
-      <Group label={"People & time"}>
+      <Group label="People & time" id="people">
         <Row label="Partner’s name" hint="Used for notes, special days and reminders">
           <input
             className={`${ui.input} ${s.nameInput}`}

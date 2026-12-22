@@ -15,12 +15,10 @@ import { QuickAddBar } from './QuickAdd';
 import { SortCard } from './SortCard';
 import { TaskGroup } from './TaskRow';
 import { TaskSheet } from './TaskSheet';
-import { loadFilter, saveFilter, useTaskLists, type ListFilter } from './useTaskLists';
+import { FILTER_WORD, loadFilter, NEXT_FILTER, saveFilter, useTaskLists, type ListFilter } from './useTaskLists';
 import { WideTasks } from './wide/WideTasks';
 import css from './tasks.module.css';
 
-const NEXT: Record<ListFilter, ListFilter> = { all: 'work', work: 'personal', personal: 'all' };
-const FILTER_WORD: Record<ListFilter, string> = { all: 'All', work: 'Work', personal: 'Personal' };
 const viewOf = (q: Quadrant): TaskView => (q === 2 ? 'week' : q === 4 ? 'someday' : 'today');
 
 /** Tasks by when they are for: today, this week, someday. */
@@ -89,7 +87,7 @@ export function TasksScreen() {
         <Heading as="h1" size="screen">
           Tasks
         </Heading>
-        <button type="button" className={cx(css.filter, filter !== 'all' && css.filterOn)} onClick={() => setFilter(NEXT[filter])} aria-label={`Showing: ${FILTER_WORD[filter]}. Tap for ${FILTER_WORD[NEXT[filter]]}`}>
+        <button type="button" className={cx(css.filter, filter !== 'all' && css.filterOn)} onClick={() => setFilter(NEXT_FILTER[filter])} aria-label={`Showing: ${FILTER_WORD[filter]}. Tap for ${FILTER_WORD[NEXT_FILTER[filter]]}`}>
           {FILTER_WORD[filter]}
         </button>
         <IconBtn icon={searching ? 'close' : 'search'} label={searching ? 'Close search' : 'Find a task or note'} onClick={() => setSearching(!searching)} />

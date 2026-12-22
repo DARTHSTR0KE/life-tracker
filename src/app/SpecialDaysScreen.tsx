@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Link } from 'react-router-dom';
 import { Icon } from '../components/Icon';
 import { ScreenHeader } from '../components/ScreenHeader';
@@ -34,6 +35,9 @@ export function SpecialDaysScreen() {
   const loaded = useSpecialDaysLoading();
   const list = useMemo(() => upcoming(loaded ?? [], today, partner), [loaded, today, partner]);
   const [editing, setEditing] = useState<SpecialDay | 'new' | null>(null);
+  // A link to one day opens it.
+  const [params, setParams] = useSearchParams();
+  const linked = loaded?.find((d) => d.id === params.get('open'));
   const [nameEdit, setNameEdit] = useState(false);
 
   const next = list[0];
@@ -125,7 +129,14 @@ export function SpecialDaysScreen() {
           </section>
         ))}
       </div>
-      <SpecialDaySheet open={editing !== null} day={editing && editing !== 'new' ? editing : undefined} onClose={() => setEditing(null)} />
+      <SpecialDaySheet
+        open={editing !== null || !!linked}
+        day={editing && editing !== 'new' ? editing : editing ? undefined : linked}
+        onClose={() => {
+          setEditing(null);
+          if (linked) setParams({}, { replace: true });
+        }}
+      />
     </>
   );
 }

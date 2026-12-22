@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Icon } from '../components/Icon';
 import { cx, Heading } from '../components/kit';
 import ui from '../components/ui.module.css';
@@ -39,11 +39,12 @@ export function TodayScreen() {
   const moment = useFeedback((s) => s.moment);
   const due = useReminderDue(d.now);
   const [asked, setAsked] = useState(false);
-  const [planning, setPlanning] = useState(false);
+  // "Plan the day" from the laptop's link opens here on the phone.
+  const [planning, setPlanning] = useState(useLocation().state === 'plan');
   const cute = useCuteMoment({ dateDay: !!d.dateDay, movieNight: !!d.movie, blocked: !!moment || asked, habitsDone: doneCount });
   const sheets = useTodaySheets(d);
 
-  if (wide) return <WideToday d={d} world={world} />;
+  if (wide) return <WideToday d={d} world={world} sheets={sheets} />;
   return (
     <>
       <header className={css.scene}>

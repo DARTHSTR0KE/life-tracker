@@ -3,3 +3,8 @@
 .title { flex: 1; min-width: 0; }
 .meta { font-size: 14px; color: var(--text-muted); white-space: nowrap; }
 .aside { display: flex; gap: 4px; flex-shrink: 0; }
+/* Laptop: the title keeps clear of Add or find anything. */
+@media (min-width: 1000px) {
+  .header { max-width: calc(100vw - var(--rail-w) - 36px - var(--find-w) - 60px); padding-top: 28px; }
+  .title { flex: 0 1 auto; margin-right: 8px; }
+}

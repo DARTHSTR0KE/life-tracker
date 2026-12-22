@@ -23,6 +23,11 @@ export async function seedDemo({ timer = false } = {}): Promise<void> {
   await updateToday({ pushups_done: true, steps: 6200 });
 
   for (const [title, quadrant] of [['Morning walk', 4], ['Website copy', 1]] as const) await completeTask((await addTask({ ...task, title, quadrant, estimate_min: 30 })).id);
+  // Done at 08:00 and 09:30, unless it is earlier than that now.
+  for (const [i, t] of (await db.tasks.where('status').equals('done').toArray()).sort((a, b) => a.title.localeCompare(b.title)).entries()) {
+    const at = new Date(`${day}T${['08:00', '09:30'][i]}:00+05:30`);
+    if (at < now()) await db.tasks.update(t.id, { completed_at: at.toISOString() });
+  }
   const reel = await addTask({
     ...task,
     title: 'Edit the event reel',
@@ -68,11 +73,20 @@ export async function seedDemo({ timer = false } = {}): Promise<void> {
 
   const road = await addGame({ title: 'Lantern Road', est_hours: 12 });
   await db.games.update(road.id, { status: 'backlog' });
+  for (const [title, hours] of [['Night Drive', 60], ['Quiet Signal', 30]] as const) {
+    const g = await addGame({ title, est_hours: hours });
+    await db.games.update(g.id, { status: 'backlog' });
+  }
+  await addBook({ title: 'Salt & Smoke', pages_total: 350 });
   await addSpecialDay({ kind: 'anniversary', title: 'Anniversary: made it official', date: '2026-05-17', repeat_yearly: true, since_year: 2026 });
   const date = await addSpecialDay({ kind: 'date_day', title: 'Date day', date: addDays(day, 5), time: '17:00' });
   await addStop(date.id, { time: '17:00', title: 'Beach walk', place: 'Juhu', tickets: null });
   await addStop(date.id, { time: '19:30', title: 'Dinner', place: '', tickets: null });
   await addSpecialDay({ kind: 'movie_night', title: 'Movie night', date: addDays(day, 2), time: '21:30', apart: true });
+  await addSpecialDay({ kind: 'movie_night', title: 'Movie night', date: addDays(day, -8), time: '21:00' });
+  await addSpecialDay({ kind: 'date_day', title: 'Beach walk', date: addDays(day, -16), time: '17:00' });
+  await addSpecialDay({ kind: 'movie_night', title: 'Movie night', date: addDays(day, -23), time: '21:30', apart: true });
+  await addSpecialDay({ kind: 'date_day', title: 'Dinner out', date: addDays(day, -37), time: '20:00' });
   await addPlan({ title: 'Weekend in Alibaug', start_date: addDays(day, 25), end_date: addDays(day, 27), time: null, place: 'Alibaug' });
   for (const idea of ['Museum', 'Long drive', 'Arcade', 'Old bookshop', 'Cook something new', 'Sunrise walk', 'Pottery class']) await addPartnerNote('ideas', idea);
   await findSecret('painted_egg');

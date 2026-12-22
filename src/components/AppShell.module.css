@@ -4,3 +4,5 @@
 .wide { max-width: none; padding-left: var(--rail-w); }
 .wide .main { padding-bottom: 0; }
 .full { position: relative; min-height: 100dvh; }
+/* Plain screens (settings, badges, lists) stay a comfortable width to read. */
+.wide .main:has([data-screen-header]) { max-width: 800px; padding: 0 0 40px 16px; }

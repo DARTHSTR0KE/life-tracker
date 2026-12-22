@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect } from 'react';
 import { HashRouter, Navigate, Route, Routes, useParams, useLocation } from 'react-router-dom';
+import { PlanScreen } from './wide/WidePlan';
 import { AppShell, FullShell } from '../components/AppShell';
 import { watchStillness } from '../scenes/still';
 import { applyTheme, followThemeAcrossWindows, useThemeStore } from '../theme/themeStore';
@@ -73,6 +74,7 @@ export function AppRoutes() {
           </Route>
           <Route element={<AppShell />}>
             <Route index element={<TodayScreen />} />
+            <Route path="plan" element={<PlanScreen />} />
             <Route path="tasks" element={<TasksScreen />} />
             <Route path="tasks/new" element={<TasksScreen />} />
             <Route path="shelf" element={<ShelfScreen />} />

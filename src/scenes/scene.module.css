@@ -45,3 +45,4 @@
 
 /* Settled: nobody is looking, or the battery is low. */
 :global([data-still]) .layer, :global([data-still]) .strip { animation-play-state: paused; }
+.still .layer, .still .strip { animation: none; will-change: auto; }

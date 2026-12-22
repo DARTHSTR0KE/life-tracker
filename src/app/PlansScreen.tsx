@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Icon } from '../components/Icon';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { Segmented } from '../components/Segmented';
@@ -29,6 +30,9 @@ export function PlansScreen() {
   const [view, setView] = useState<'list' | 'month'>('list');
   const [month, setMonth] = useState(today.slice(0, 7));
   const [picked, setPicked] = useState(today);
+  // A link to one plan opens it.
+  const [params, setParams] = useSearchParams();
+  const linked = plans.find((p) => p.id === params.get('open'));
   const [editing, setEditing] = useState<Plan | 'new' | null>(null);
 
   // Day list: each plan under the day it starts (or today, for one already running).
@@ -147,10 +151,13 @@ export function PlansScreen() {
         )}
       </div>
       <PlanSheet
-        open={editing !== null}
-        plan={editing && editing !== 'new' ? editing : undefined}
+        open={editing !== null || !!linked}
+        plan={editing && editing !== 'new' ? editing : editing ? undefined : linked}
         initialDate={view === 'month' ? picked : undefined}
-        onClose={() => setEditing(null)}
+        onClose={() => {
+          setEditing(null);
+          if (linked) setParams({}, { replace: true });
+        }}
       />
     </>
   );

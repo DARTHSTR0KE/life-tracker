@@ -8,6 +8,7 @@ import {
   isQuietHours,
   nudgeAllowed,
   PANEL_SIZE,
+  panelNext,
   panelSteps,
   panelPlan,
   panelTransition,
@@ -26,6 +27,16 @@ import type { TaskLike } from './tasks';
 const ist = (hm: string) => new Date(`2026-12-18T${hm}:00+05:30`);
 const WORK = { start: '10:00', end: '19:00' };
 const QUIET = { start: '22:30', end: '07:30' };
+
+describe('panelNext: the two next things', () => {
+  const t = (id: string) => ({ id, title: id });
+  const stop = (id: string, time: string, task = true) => ({ id, title: id, time, task: task ? t(id) : null });
+  it('puts what has a time first, then the list, never Now and nothing twice', () => {
+    expect(panelNext([stop('bank', '16:00')], [t('bank'), t('photos'), t('more')], 'reel').map((x) => x.id)).toEqual(['bank', 'photos']);
+    expect(panelNext([stop('reel', '10:15'), stop('beach', '17:00', false)], [], 'reel')).toEqual([{ id: 'beach', title: 'beach', time: '17:00', task: null }]);
+    expect(panelNext([], [], null)).toEqual([]);
+  });
+});
 
 describe('clock helpers', () => {
   it('parses HH:MM and rejects junk', () => {

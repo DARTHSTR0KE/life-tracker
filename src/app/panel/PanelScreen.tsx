@@ -14,7 +14,7 @@ import { completeTask, extendFocus, finishFocus, pauseFocus, pinNow, startFocus,
 import { useLiveQuery } from 'dexie-react-hooks';
 import { RULES } from '../../rules/config';
 import { habitCompletion, type HabitId } from '../../rules/habits';
-import { breakStatus, continuousFocusMin, focusRunStart, formatDuration, mmss, panelHeight, PANEL_SIZE, panelPlan, panelSteps, panelTransition, switchChoices, workDay } from '../../rules/panel';
+import { breakStatus, continuousFocusMin, focusRunStart, formatDuration, mmss, panelHeight, panelNext, PANEL_SIZE, panelPlan, panelSteps, panelTransition, switchChoices, workDay } from '../../rules/panel';
 import { hidePanelFor, onDesktopEvent, openInMain, openStepsEditor, setPanelWindowSize, startPanelDrag, type PanelMode } from '../../platform/desktop';
 import { CapturePicker } from '../../components/CapturePicker';
 import { cleanCapture } from '../../rules/capture';
@@ -23,6 +23,7 @@ import { pauseNudges } from '../../platform/nudgeLog';
 import { useThemeStore, useVocab } from '../../theme/themeStore';
 import { fill } from '../../theme/vocabulary';
 import { useFeedback } from '../feedback';
+import { useDay } from '../useDay';
 import { useWorld } from '../useWorld';
 import { WorldScene } from '../WorldScene';
 import { usePanelNudges } from './usePanelNudges';
@@ -208,7 +209,7 @@ export function PanelScreen() {
   const workLabel =
     work.phase === 'during' ? fill(v.panel.workLeft, { t: formatDuration(work.minutesLeft) }) : work.phase === 'before' ? fill(v.panel.workBefore, { t: settings.workHours.start }) : v.panel.workAfter;
   const breakLabel = focus && settings.breakMin > 0 ? (brk.due ? v.panel.breakNow : fill(v.panel.breakIn, { t: formatDuration(brk.inMin) })) : '';
-  const next = plan.upNext.slice(0, 2);
+  const next = panelNext(useDay().route.later, plan.upNext, nowTask?.id ?? null);
   const message = showBreak || moment ? line : '';
 
   // The window is as tall as what is in it, worked out from the counts (never measured: following
@@ -367,12 +368,12 @@ export function PanelScreen() {
 
               {next.length > 0 && (
                 <ul className={s.list} aria-label={v.panel.upNext}>
-                  {next.map((t) => (
-                    <li key={t.id} className={s.next}>
-                      <Tick done={false} label={t.title} onChange={async () => report(await completeTask(t.id), { vars: { task: t.title } })} />
-                      <button type="button" className={s.choice} onClick={() => void doNow(t.id)} aria-label={`${v.panel.doNow}: ${t.title}`}>
-                        <span className={ui.cut}>{t.title}</span>
-                        <span className={ui.faint}>{t.plan_day === day && t.plan_time ? t.plan_time : t.estimate_min ? lengthLabel(t.estimate_min) : v.boxes[t.quadrant - 1]}</span>
+                  {next.map(({ id, title, time, task: t }) => (
+                    <li key={id} className={s.next}>
+                      {t ? <Tick done={false} label={title} onChange={async () => report(await completeTask(id), { vars: { task: title } })} /> : <span className={s.noTick}><Icon name="pin" size={20} /></span>}
+                      <button type="button" className={s.choice} onClick={() => void (t ? doNow(id) : openInMain('/'))} aria-label={t ? `${v.panel.doNow}: ${title}` : title}>
+                        <span className={ui.cut}>{title}</span>
+                        <span className={ui.faint}>{time ?? (t?.estimate_min ? lengthLabel(t.estimate_min) : t ? v.boxes[t.quadrant - 1] : 'Today')}</span>
                       </button>
                     </li>
                   ))}

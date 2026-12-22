@@ -4,6 +4,14 @@ import { figure } from '../characters/figure';
 import { circle, group, n, path, rect, stroke, times } from '../characters/svg';
 import type { ThemeId } from '../theme/vocabulary';
 
+/** Now on the laptop's day line, 44 by 26: his car, a diamond on the web, the watch. */
+export const lineMark = (t: ThemeId): string =>
+  t === 'vice'
+    ? rect(0, 0, 44, 26, 12, '#36C9D9') + rect(12, 5, 19, 16, 4, '#17102B') + rect(26, 6, 5, 14, 2, '#7DE6F2')
+    : t === 'skyline'
+      ? path('M22,0 L41,13 L22,26 L3,13Z', '#32D2EE') + circle(22, 13, 5, '#04161C')
+      : watch(22, 13, 20, 0.72);
+
 /** The theme colours these drawings need as real values (CSS variables work inside inline SVG). */
 const C = { s2: 'var(--surface-2)', bg: 'var(--bg)', text: 'var(--text)', muted: 'var(--text-muted)', accent: 'var(--accent)', ink: 'var(--ink)', done: 'var(--done)', points: 'var(--points)' };
 const butt = 'stroke-linecap="butt"';
