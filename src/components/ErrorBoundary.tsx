@@ -9,9 +9,9 @@ export function shortError(e: Error): string {
 
 /**
  * Around one part of a screen (each group in Settings): if it breaks, only that part turns into a
- * small card, and everything around it keeps working.
+ * small card, and everything around it keeps working. `className` places the card on the screen.
  */
-export class PartBoundary extends Component<{ label: string; children: ReactNode }, { error: Error | null }> {
+export class PartBoundary extends Component<{ label: string; className?: string; children: ReactNode }, { error: Error | null }> {
   state = { error: null as Error | null };
 
   static getDerivedStateFromError(error: Error) {
@@ -26,13 +26,15 @@ export class PartBoundary extends Component<{ label: string; children: ReactNode
     const { error } = this.state;
     if (!error) return this.props.children;
     return (
-      <div role="alert" className={`${ui.card} ${ui.stack}`}>
-        <strong>{this.props.label} hit a snag</strong>
-        <span className={ui.muted}>The rest still works, and your data is safe.</span>
-        <code className={ui.errorText}>{shortError(error)}</code>
-        <button type="button" className={ui.btn} onClick={() => this.setState({ error: null })}>
-          Try again
-        </button>
+      <div role="alert" className={this.props.className}>
+        <div className={`${ui.card} ${ui.stack}`}>
+          <strong>{this.props.label} hit a snag</strong>
+          <span className={ui.muted}>The rest still works, and your data is safe.</span>
+          <code className={ui.errorText}>{shortError(error)}</code>
+          <button type="button" className={ui.btn} onClick={() => this.setState({ error: null })}>
+            Try again
+          </button>
+        </div>
       </div>
     );
   }

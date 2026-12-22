@@ -172,7 +172,7 @@ function DailyGroup() {
   const v = useVocab();
   const st = useSettings();
   return (
-    <Group label={`Daily ${v.habits.toLowerCase()}`} id="habits">
+    <Group label="Daily habits" id="habits">
       <Row label="Steps target" hint={isAndroid() ? 'Read from Samsung Health; you can still type a number on Today' : 'Typed on Today here; the phone app reads Samsung Health'}>
         <NumberField value={st.targets.steps} label="Steps target" onChange={(steps) => updateSettings({ targets: { ...st.targets, steps } })} />
       </Row>
@@ -297,7 +297,7 @@ export function SettingsScreen() {
     <>
       <ScreenHeader title={v.titles.settings} backTo="/me" />
       {GROUPS.filter((g) => g.show?.() ?? true).map(({ label, Part }) => (
-        <PartBoundary key={label} label={label}>
+        <PartBoundary key={label} label={label} className={s.group}>
           <Part />
         </PartBoundary>
       ))}
