@@ -44,7 +44,7 @@ export function viceWorld(w: number, o: WorldOptions = {}): SceneBuilder {
     p.hotel(20, 118, 120, '#FF8FA8', '#7DF3FF') + p.palm(168, 330, 130) + p.hotel(210, 96, 88, '#7CE0D3', '#FF4F8B') + p.palm(330, 330, 104) + p.palm(520, 330, 142) + p.hotel(556, 130, 104, '#FFC07A', '#FF4F8B') + p.palm(716, 330, 118) + p.palm(860, 330, 134) + group(p.flamingo(), 430, 332) + group(p.flamingo(), 462, 334, 0, 0, 0, 0.8);
   const gator = group(p.gator(hat), 800, 327);
   const pavement = rect(-2, 326, 904, 12, 0, night ? '#6B3A86' : '#F3B58E');
-  if (out.has('alligator_hat')) b.loop('mid', front + pavement).loop('mid', gator + reach(815, 312, 46), 'alligator_hat');
+  if (out.has('alligator_hat')) b.loop('mid', front + pavement).loop('mid', gator + reach(815, 312, 46), 'alligator_hat', 815);
   else b.loop('mid', front + gator + pavement);
   const [roadDefs, road] = linear([[0, '#3A2160'], [1, '#1B1038']]);
   b.still(roadDefs + rect(0, 336, w, 70, 0, road));
@@ -70,7 +70,7 @@ export function skylineWorld(w: number, o: WorldOptions = {}): SceneBuilder {
   b.still(roofDefs + rect(0, 352, w, 60, 0, roof) + rect(0, 346, w, 11, 0, '#2E7D95'));
   b.loop('near', times(9, (i) => rect(i * 112, 372, 58, 12, 1, '#123F50') + rect(i * 112 + 66, 388, 40, 12, 1, '#123F50')));
   b.loop('mid', group(p.pigeon(), 180, 347) + group(p.pigeon('#C6D6DE'), 208, 347, 0, 0, 0, 0.9) + rect(700, 312, 34, 36, 3, '#123F50') + stroke('M704,320 h26 M704,328 h26 M704,336 h26', '#2E7D95', 2.5));
-  if (out.has('ledge_pizza')) b.loop('mid', group(p.pizza(), 560, 344) + reach(562, 330, 44), 'ledge_pizza');
+  if (out.has('ledge_pizza')) b.loop('mid', group(p.pizza(), 560, 344) + reach(562, 330, 44), 'ledge_pizza', 562);
   if (web) b.still(group(p.web(), 0, 0));
   if (out.has('thread_spider')) {
     const x = w * (w > 320 ? 0.42 : 0.86);
@@ -101,7 +101,7 @@ export function firstlightWorld(w: number, o: WorldOptions = {}): SceneBuilder {
   b.loop('mid', p.pine(40, 332, 120) + p.casino(96, 332) + p.cypress(320, 332, 80) + p.cypress(344, 332, 104) + p.cypress(368, 332, 72) + p.pine(500, 332, 136) + rect(560, 268, 74, 66, 2, '#4A3421') + path('M552,270 L597,240 L642,270Z', '#7E3B22') + each([572, 592, 612], (x) => rect(x, 288, 12, 18, 1, '#FFCB7A')) + p.cypress(690, 332, 92) + p.pine(780, 332, 112) + railing);
   if (out.has('briefcase')) {
     const x = CASE_SPOTS[spot % CASE_SPOTS.length];
-    b.loop('mid', group(p.briefcase(), x, 334) + reach(x, 318, 44), 'briefcase');
+    b.loop('mid', group(p.briefcase(), x, 334) + reach(x, 318, 44), 'briefcase', x);
   }
   const [roadDefs, road] = linear([[0, '#2E251D'], [1, '#14100C']]);
   b.still(roadDefs + rect(0, 338, w, 70, 0, road));

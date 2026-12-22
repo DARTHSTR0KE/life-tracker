@@ -4,6 +4,7 @@ import { Icon } from '../components/Icon';
 import { cx, Heading } from '../components/kit';
 import ui from '../components/ui.module.css';
 import type { SpecialDay, Task } from '../data/db';
+import { findSecret } from '../data/secretsRepo';
 import { useBalances, useStreakInfo } from '../data/hooks';
 import { wrapUpTime, type RouteStop } from '../rules/route';
 import { daysBetween } from '../rules/day';
@@ -44,13 +45,20 @@ export function TodayScreen() {
   const cute = useCuteMoment({ dateDay: !!d.dateDay, movieNight: !!d.movie, blocked: !!moment || asked, habitsDone: doneCount });
   const sheets = useTodaySheets(d);
 
+  /** Two of the secrets are about him: the first tap finds one, after that he answers as always. */
+  const tapRo = async () => {
+    const secret = ['dressed_up', 'upside_down'].find((c) => world.activity === 'walk' && world.out.has(c));
+    if (secret && (await findSecret(secret))) return useFeedback.getState().showSecret(secret, true);
+    setAsked(!asked);
+  };
+
   if (wide) return <WideToday d={d} world={world} sheets={sheets} />;
   return (
     <>
       <header className={css.scene}>
         <WorldScene world={world} activity={cute.moment ? 'visit' : undefined} />
         <div className={ui.scrim} />
-        <button type="button" className={css.ro} onClick={() => (cute.moment ? cute.skip() : setAsked(!asked))} aria-label={`${v.characterName}: what now?`} />
+        <button type="button" className={css.ro} onClick={() => (cute.moment ? cute.skip() : void tapRo())} aria-label={`${v.characterName}: what now?`} />
         <div className={css.head}>
           <Heading as="h1" size="screen" className={ui.shade}>
             {shortDay(d.day)}

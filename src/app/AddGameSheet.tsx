@@ -5,6 +5,7 @@ import { addGame, setHltbHours } from '../data/gamesRepo';
 import { lookupHours, searchGames, type GameHit, type SearchProblem } from '../platform/gameSearch';
 import { useVocab } from '../theme/themeStore';
 import { useSearch } from './useSearch';
+import { Searching } from './Searching';
 import a from './add.module.css';
 
 const PROBLEM: Record<SearchProblem, string> = {
@@ -66,7 +67,7 @@ export function AddGameSheet({ open, onClose }: { open: boolean; onClose: () => 
           <label className={ui.row}>
             <input type="checkbox" checked={all} onChange={(e) => setAll(e.target.checked)} /> Every platform (not only PS5)
           </label>
-          {found.loading && <p className={a.note}>Searching…</p>}
+          <Searching on={found.loading}>Searching…</Searching>
           {(problem || found.failed) && <p className={a.note}>{PROBLEM[problem ?? 'failed']}</p>}
           {results && results.length === 0 && <p className={a.note}>Nothing found. Try fewer words, tick every platform, or type it in.</p>}
           {results && results.length > 0 && (

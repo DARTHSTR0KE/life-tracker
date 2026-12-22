@@ -380,10 +380,12 @@ export function movieApart(t: ThemeId, w: number): Scene {
 
 /** A round picture of a face, for avatars and notifications. */
 export const faceView = '38 20 128 128';
-export const laserHall = (): Scene => {
-  const b = new SceneBuilder(260);
-  b.still(rect(0, 0, 260, 400, 0, '#1D1610'));
-  ['M0,20 L260,70', 'M0,70 L260,24', 'M0,104 L260,84'].forEach((d, i) => b.add({ move: 'blink', delay: i * 0.6, svg: stroke(d, '#FF5A4A', 2.4), box: [0, 10, 260, 104] }));
-  b.still(`<g transform="translate(22 176) rotate(-78) scale(.58)">${figure('ro', 'firstlight', { mood: 'side', mouth: 'smirk', shadow: false })}</g>`);
+/** Ro slides under the lasers while something loads (First Light): 200 units high from the top. */
+export const laserHall = (w: number): Scene => {
+  const b = new SceneBuilder(w);
+  const x = w / 2 - 130;
+  b.still(rect(0, 0, w, 400, 0, '#1D1610') + rect(0, 186, w, 214, 0, '#120E09') + times(Math.ceil(w / 120), (i) => rect(i * 120 + 30, 0, 6, 186, 0, '#2A2017')));
+  [[20, 70], [70, 24], [104, 84]].forEach(([y1, y2], i) => b.add({ move: 'blink', delay: i * 0.6, svg: stroke(`M0,${y1} L${w},${y2}`, '#FF5A4A', 2.4), box: [0, 10, w, 104] }));
+  b.add({ move: 'bob', svg: `<g transform="translate(${n(x + 22)} 176) rotate(-78) scale(.58)">${figure('ro', 'firstlight', { mood: 'side', mouth: 'smirk', shadow: false })}</g>`, box: [x, 100, 260, 100] });
   return b.build();
 };

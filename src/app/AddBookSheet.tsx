@@ -7,6 +7,7 @@ import { canScan, scanIsbn } from '../platform/barcode';
 import { lookupIsbn, searchBooks, type BookHit } from '../platform/bookSearch';
 import { useVocab } from '../theme/themeStore';
 import { useSearch } from './useSearch';
+import { Searching } from './Searching';
 import a from './add.module.css';
 
 const toNew = (h: BookHit): NewBook => ({ title: h.title, author: h.author, pages_total: h.pages, isbn: h.isbn, ol_key: h.olKey, cover_url: h.coverUrl });
@@ -68,7 +69,7 @@ export function AddBookSheet({ open, onClose }: { open: boolean; onClose: () => 
             )}
           </div>
           {note && <p className={a.note}>{note}</p>}
-          {found.loading && <p className={a.note}>Searching Open Library…</p>}
+          <Searching on={found.loading}>Searching Open Library…</Searching>
           {found.failed && <p className={a.note}>Search isn’t reachable right now. You can type the book in.</p>}
           {found.data && found.data.length === 0 && <p className={a.note}>Nothing found. Try fewer words, or type it in.</p>}
           {found.data && found.data.length > 0 && (

@@ -32,12 +32,17 @@ export interface Layer {
   frames?: readonly string[];
   /** A little secret you can tap. */
   secret?: string;
+  /** A secret on the moving street: how far it is moved over when nothing moves, so it is on the screen. */
+  rest?: number;
 }
 
 export interface Scene {
   w: number;
   layers: Layer[];
 }
+
+/** Even a small phone shows this much of the street. */
+const REST_X = 500;
 
 export class SceneBuilder {
   readonly layers: Layer[] = [];
@@ -50,8 +55,8 @@ export class SceneBuilder {
     else this.layers.push({ svg });
     return this;
   }
-  loop(move: 'far' | 'mid' | 'near', svg: string, secret?: string): this {
-    this.layers.push({ svg, move, ...(secret ? { secret } : {}) });
+  loop(move: 'far' | 'mid' | 'near', svg: string, secret?: string, x = 0): this {
+    this.layers.push({ svg, move, ...(secret ? { secret, ...(x > REST_X ? { rest: REST_X - x } : {}) } : {}) });
     return this;
   }
   add(layer: Layer): this {

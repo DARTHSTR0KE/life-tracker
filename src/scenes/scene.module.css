@@ -1,13 +1,16 @@
 /* --u is one scene unit in px, --w the width of the scene in units. Only transform and opacity move. */
 .scene { position: absolute; inset: 0; overflow: hidden; contain: strict; }
 .layer { position: absolute; left: 0; top: 0; display: block; pointer-events: none; overflow: visible; }
-.secret { pointer-events: auto; cursor: pointer; }
-.secret svg, svg.secret { pointer-events: auto; }
+/* Only what is drawn can be tapped: a layer's own box is as wide as the scene. */
+.secret { pointer-events: none; }
+svg.secret > *, .secret svg > * { pointer-events: auto; cursor: pointer; }
 .moving { will-change: transform; }
 
 .far { animation: slide 140s linear infinite; }
 .mid { animation: slide 46s linear infinite; }
 .near { animation: slide 13s linear infinite; }
+/* At rest (Reduce motion) the street doesn't bring them past, so they stand where you can see them. */
+.rest { transform: translate3d(calc(var(--u) * var(--rest)), 0, 0); }
 @keyframes slide { to { transform: translate3d(calc(var(--u) * -900), 0, 0); } }
 
 /* The walk: four pictures side by side behind a small window. */
