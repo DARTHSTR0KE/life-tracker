@@ -1,0 +1,265 @@
+/* The couple (docs/FEATURE-CHARACTERS-V2.md "The couple"): animations from design/characters-v2/Pair*.dc.html. */
+.stage {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-lg, 24px);
+  min-height: 260px;
+  isolation: isolate;
+}
+
+:global([data-look='sharp']) .stage {
+  border-radius: 4px;
+}
+
+/* Backdrops per theme. */
+.stage {
+  background: linear-gradient(180deg, #4c5fca 0%, #813dbb 24%, #cc46a0 48%, #f76685 68%, #ff885f 84%, #ffa948 100%);
+}
+:global([data-theme='firstlight']) .stage {
+  background: radial-gradient(120% 90% at 75% 10%, #9a5a22 0%, #2a1c12 48%, #0e0b09 100%);
+}
+:global([data-theme='skyline']) .stage {
+  background: linear-gradient(180deg, #0a1a22 0%, #10303d 60%, #0a1a22 100%);
+}
+:global([data-theme='frontier']) .stage {
+  background: linear-gradient(180deg, #3a2414 0%, #8a4a22 55%, #c4762e 100%);
+}
+
+.sun {
+  position: absolute;
+  left: 50%;
+  bottom: 64px;
+  width: 120px;
+  height: 120px;
+  margin-left: -60px;
+  border-radius: 50%;
+  background: #ffd37a;
+  opacity: 0.8;
+}
+:global([data-theme='skyline']) .sun {
+  background: #32d2ee;
+  opacity: 0.18;
+}
+:global([data-theme='firstlight']) .sun {
+  background: #e7a85a;
+  opacity: 0.3;
+}
+
+.ground {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 64px;
+  background: linear-gradient(180deg, transparent, rgba(0, 0, 0, 0.45));
+}
+
+.pair {
+  position: absolute;
+  left: 50%;
+  bottom: 4px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: flex-end;
+}
+
+.pair > :first-child {
+  margin-right: -48px;
+  position: relative;
+  z-index: 1;
+}
+
+.apart > :first-child {
+  margin-right: 6px;
+}
+
+.fx {
+  position: absolute;
+  pointer-events: none;
+}
+
+.heart {
+  color: #ff7aa2;
+}
+
+/* --- Animations (all off with Reduce motion, see the bottom) --- */
+.ht {
+  animation: rise 3s ease-out infinite;
+}
+.ht2 {
+  animation-delay: -0.75s;
+}
+.ht3 {
+  animation-delay: -1.5s;
+}
+.ht4 {
+  animation-delay: -2.25s;
+}
+@keyframes rise {
+  0% { transform: translateY(0) scale(0.7); opacity: 0; }
+  15% { opacity: 1; }
+  100% { transform: translateY(-70px) scale(1.1); opacity: 0; }
+}
+.lean {
+  transform-origin: 50% 100%;
+  animation: lean 4s ease-in-out infinite;
+}
+@keyframes lean {
+  0%, 100% { transform: rotate(0); }
+  30%, 70% { transform: rotate(-7deg) translateX(-6px); }
+}
+.leanm {
+  transform-origin: 50% 100%;
+  animation: leanm 4s ease-in-out infinite;
+}
+@keyframes leanm {
+  0%, 100% { transform: rotate(0); }
+  30%, 70% { transform: rotate(4deg); }
+}
+.swayA,
+.swayB {
+  transform-origin: 50% 100%;
+  animation: sway 2.4s ease-in-out infinite;
+}
+.swayB {
+  animation-delay: -1.2s;
+}
+@keyframes sway {
+  0%, 100% { transform: rotate(-4deg); }
+  50% { transform: rotate(4deg); }
+}
+.twirl {
+  animation: twirl 3s ease-in-out infinite;
+}
+@keyframes twirl {
+  0%, 60% { transform: rotateY(0); }
+  80% { transform: rotateY(180deg); }
+  100% { transform: rotateY(360deg); }
+}
+.peek {
+  animation: peek 4s ease-in-out infinite;
+}
+@keyframes peek {
+  0%, 15% { transform: translateY(110%); }
+  30%, 75% { transform: translateY(0); }
+  90%, 100% { transform: translateY(110%); }
+}
+.flash {
+  inset: 0;
+  background: #fff;
+  opacity: 0;
+  animation: flash 3s linear infinite;
+}
+@keyframes flash {
+  0%, 62% { opacity: 0; }
+  66% { opacity: 0.9; }
+  80%, 100% { opacity: 0; }
+}
+.hopA,
+.hopB {
+  animation: hop 1.4s ease-in-out infinite;
+}
+.hopB {
+  animation-delay: -0.7s;
+}
+@keyframes hop {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+.spark {
+  color: #ffd37a;
+  animation: spark 1.4s ease-out infinite;
+}
+@keyframes spark {
+  0%, 40% { transform: scale(0); opacity: 0; }
+  55% { transform: scale(1.3); opacity: 1; }
+  100% { transform: scale(1); opacity: 0; }
+}
+.note {
+  color: #fff1dc;
+  font-size: 22px;
+  animation: note 2.4s ease-out infinite;
+}
+.note2 {
+  animation-delay: -1.2s;
+}
+@keyframes note {
+  0% { transform: translate(0, 0); opacity: 0; }
+  20% { opacity: 1; }
+  100% { transform: translate(20px, -50px); opacity: 0; }
+}
+
+/* --- Movie night: two call tiles lit by the screen --- */
+.room {
+  background: #0b0a10 !important;
+}
+.tiles {
+  position: absolute;
+  inset: 16px 16px 16px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.tile {
+  position: relative;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #15131d;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+:global([data-look='sharp']) .tile {
+  border-radius: 2px;
+}
+.glow {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(90% 70% at 50% 0%, rgba(120, 170, 255, 0.55), transparent 70%);
+  animation: flick 2.6s steps(6) infinite;
+}
+@keyframes flick {
+  0%, 100% { opacity: 0.55; }
+  20% { opacity: 0.8; }
+  40% { opacity: 0.45; }
+  60% { opacity: 0.75; }
+  80% { opacity: 0.5; }
+}
+.tileName {
+  position: absolute;
+  left: 8px;
+  bottom: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  font-size: 12px;
+}
+
+/* Reduce motion (system or the app's switch): still pictures, no hearts, flashes or chases. */
+@media (prefers-reduced-motion: reduce) {
+  .stage * {
+    animation: none !important;
+  }
+  .ht,
+  .flash,
+  .spark,
+  .note {
+    display: none;
+  }
+  .peek {
+    transform: none;
+  }
+}
+:global(:root[data-reduce-motion='true']) .stage * {
+  animation: none !important;
+}
+:global(:root[data-reduce-motion='true']) .ht,
+:global(:root[data-reduce-motion='true']) .flash,
+:global(:root[data-reduce-motion='true']) .spark,
+:global(:root[data-reduce-motion='true']) .note {
+  display: none;
+}
+:global(:root[data-reduce-motion='true']) .peek {
+  transform: none;
+}

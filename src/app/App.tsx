@@ -18,6 +18,8 @@ import { PartnerScreen } from './PartnerScreen';
 import { QuickNoteScreen } from './QuickNoteScreen';
 import { TimeScreen } from './TimeScreen';
 import { MoreScreen } from './MoreScreen';
+import { SpecialDaysScreen } from './SpecialDaysScreen';
+import { DatePlanScreen } from './DatePlanScreen';
 
 export function AppRoutes() {
   return (
@@ -39,6 +41,8 @@ export function AppRoutes() {
         <Route path="time" element={<TimeScreen />} />
         <Route path="more" element={<MoreScreen />} />
         <Route path="partner" element={<PartnerScreen />} />
+        <Route path="special" element={<SpecialDaysScreen />} />
+        <Route path="special/:id/plan" element={<DatePlanScreen />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>

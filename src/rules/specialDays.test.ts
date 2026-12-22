@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import seed from '../../seed/special-days.json';
 import {
   clearedTo,
+  clock12,
+  reminderSummary,
   currentStop,
   daysTogether,
   flagsFor,
@@ -116,5 +118,21 @@ describe('the plan', () => {
     expect(currentStop(sorted, '15:00')).toBe(1);
     expect(currentStop(sorted, '22:00')).toBe(2);
     expect(currentStop([], '10:00')).toBe(-1);
+  });
+});
+
+describe('words', () => {
+  it('reads reminders like the mockup', () => {
+    expect(clock12('18:00')).toBe('6 pm');
+    expect(clock12('23:30')).toBe('11:30 pm');
+    expect(clock12('00:15')).toBe('12:15 am');
+    expect(clock12('12:00')).toBe('12 pm');
+    const friend = rows.find((r) => r.id === 'bday_pritika')!.reminders!;
+    expect(reminderSummary(friend)).toBe('Evening before 11:30 pm, on the day 9 am');
+    const partner = rows.find((r) => r.id === 'partner_birthday')!.reminders!;
+    expect(reminderSummary(partner)).toBe('A week before, evening before 11:30 pm, on the day 8 am');
+    expect(reminderSummary(rows.find((r) => r.id === 'partner_dad')!.reminders!)).toBe('3 days before, evening before 11:30 pm');
+    expect(reminderSummary([{ daysBefore: 1, time: '18:00' }])).toBe('Day before 6 pm');
+    expect(reminderSummary([])).toBe('No reminders');
   });
 });

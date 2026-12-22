@@ -127,6 +127,8 @@ export interface IconInput {
   /** Streak as of today (100, 200 and 365 show the flame on the day they are reached). */
   streak: number;
   special?: SpecialDayFlags;
+  /** Tomorrow's special days, for the plan Android follows while the app is closed. */
+  specialTomorrow?: SpecialDayFlags;
 }
 
 export function festivalOn(day: string): Festival | null {
@@ -221,7 +223,7 @@ export interface PlanEntry {
 /**
  * The icons for the rest of today and tomorrow, for platforms that switch later on their own
  * (Android, while the app is closed): now, movie night at 17:00 if it changes things, and
- * tomorrow from the start of the day. Tomorrow uses today's streak and no special days; the app
+ * tomorrow from the start of the day. Tomorrow uses today's streak and tomorrow's special days; the app
  * sends a fresh plan whenever it opens.
  */
 export function iconPlan(i: IconInput, dayStartMs: (day: string) => number): PlanEntry[] {
@@ -234,6 +236,6 @@ export function iconPlan(i: IconInput, dayStartMs: (day: string) => number): Pla
   }
   const tomorrow = addDays(i.day, 1);
   const startMs = dayStartMs(tomorrow);
-  entries.push({ fromMs: startMs, id: iconAsset(iconFor({ ...i, day: tomorrow, now: startMs, special: {} }), tomorrow) });
+  entries.push({ fromMs: startMs, id: iconAsset(iconFor({ ...i, day: tomorrow, now: startMs, special: i.specialTomorrow ?? {} }), tomorrow) });
   return entries;
 }

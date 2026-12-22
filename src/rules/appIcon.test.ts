@@ -200,3 +200,15 @@ describe('festival fixes (Dec 2026)', () => {
     expect(plan.map((e) => e.id)).toEqual(['newyear-skyline-2028', 'newyear-skyline-2028']);
   });
 });
+
+describe('special days in the plan', () => {
+  it('switches to tomorrow’s date-day icon at the start of the day', () => {
+    const settings = withIconDefaults(undefined);
+    const plan = iconPlan(
+      { now: '2026-12-26T10:00:00+05:30', day: '2026-12-26', theme: 'vice', settings, streak: 3, special: {}, specialTomorrow: { dateDay: true } },
+      (d) => new Date(`${d}T00:00:00+05:30`).getTime(),
+    );
+    expect(plan.at(-1)!.id).toBe('couple-vice');
+    expect(plan[0].id).not.toBe('couple-vice');
+  });
+});

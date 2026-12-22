@@ -219,3 +219,48 @@ export function currentStop<T extends { time: string | null }>(plan: readonly T[
 export function sortPlan<T extends { time: string | null }>(plan: readonly T[]): T[] {
   return [...plan].sort((a, b) => (a.time ?? '99:99').localeCompare(b.time ?? '99:99'));
 }
+
+// ---------------------------------------------------------------------------------------------
+// Words for the list and the add sheet (Indian English, 12-hour times as in the mockups).
+
+export const KIND_LABEL: Record<SpecialKind, string> = {
+  date_day: 'Date day',
+  movie_night: 'Movie night',
+  birthday: 'Birthday',
+  anniversary: 'Anniversary',
+  other: 'Other',
+};
+
+export const GROUP_LABEL: Record<SpecialGroup, string> = { partner: 'Partner', family: 'Family', friend: 'Friend', anniversary: 'Anniversary' };
+
+/** The title a new day starts with ({partner} is filled in when shown). */
+export const DEFAULT_TITLE: Record<SpecialKind, string> = {
+  date_day: 'Date day with {partner}',
+  movie_night: 'Movie night with {partner}',
+  birthday: '',
+  anniversary: 'Anniversary: ',
+  other: '',
+};
+
+/** "18:00" → "6 pm", "23:30" → "11:30 pm", "12:00" → "12 pm". */
+export function clock12(hm: string): string {
+  const [h, m] = hm.split(':').map(Number);
+  const hh = h % 12 === 0 ? 12 : h % 12;
+  return `${hh}${m ? `:${String(m).padStart(2, '0')}` : ''} ${h < 12 ? 'am' : 'pm'}`;
+}
+
+/** One reminder in words: "Day before 6 pm", "Evening before 11:30 pm", "A week before". */
+export function reminderWords(r: ReminderSpec): string {
+  if (r.daysBefore === 0) return `On the day ${clock12(r.time)}`;
+  if (r.daysBefore === 1) return `${r.time >= '20:00' ? 'Evening' : 'Day'} before ${clock12(r.time)}`;
+  if (r.daysBefore === 7) return 'A week before';
+  return `${r.daysBefore} days before`;
+}
+
+/** The list's second line: "Evening before 11:30 pm, on the day 9 am". */
+export function reminderSummary(rs: readonly ReminderSpec[]): string {
+  if (!rs.length) return 'No reminders';
+  const sorted = [...rs].sort((a, b) => b.daysBefore - a.daysBefore || a.time.localeCompare(b.time));
+  const parts = sorted.map(reminderWords);
+  return parts.map((p, i) => (i ? p[0].toLowerCase() + p.slice(1) : p)).join(', ');
+}

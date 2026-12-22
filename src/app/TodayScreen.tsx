@@ -26,6 +26,7 @@ import { fill } from '../theme/vocabulary';
 import { useFeedback } from './feedback';
 import { celebrateHabits, celebratePages, celebrateTask } from './moments';
 import { HabitRows, NowCard, TodayHero } from './TodayHero';
+import { CuteMoments, DateDayHome, MovieNightHome, SpecialDaysRow, TodaysOccasions, useSpecialToday } from './SpecialHome';
 import s from './today.module.css';
 
 // Formats the app day (which starts at the day start in Settings, midnight by default), not the calendar date.
@@ -79,6 +80,7 @@ export function TodayScreen() {
   const report = useFeedback((st) => st.report);
   const moment = useFeedback((st) => st.moment);
   const dismissMoment = useFeedback((st) => st.dismissMoment);
+  const special = useSpecialToday();
   const [prompt, setPrompt] = useState<'steps' | 'pages' | null>(null);
   const [snoozedUntil, setSnoozedUntil] = useState(readSnooze);
   const [plank, setPlank] = useState<number | null>(null);
@@ -97,7 +99,8 @@ export function TodayScreen() {
   const state = row ?? { steps: 0, pushups_done: false, plank_done: false, pages_read: 0 };
   const done = habitCompletion(state, settings.targets);
   // NOW: the task you pinned (panel, task sheet), else the most important task with an open step.
-  const nowItem = todayNow(tasks, steps, settings.nowPin);
+  // Date days hide work (FEATURE-SPECIAL-DAYS): no NOW task, no task nudges.
+  const nowItem = special.dateDay ? null : todayNow(tasks, steps, settings.nowPin);
   const nowTitle = nowItem ? (nowItem.step?.title ?? nowItem.task.title) : '';
   const nowSteps = nowItem ? steps.filter((x) => x.task_id === nowItem.task.id) : [];
   const tickNow = async () => {
@@ -225,7 +228,9 @@ export function TodayScreen() {
 
   return (
     <>
-      {layout.hero === 'sunset' ? (
+      {special.dateDay ? (
+        <DateDayHome day={special.dateDay} />
+      ) : layout.hero === 'sunset' ? (
       <LockHero>
         <div className={s.top}>
           <ThemeSwitchButton />
@@ -258,6 +263,9 @@ export function TodayScreen() {
       ) : (
         <TodayHero date={dateFmt.format(new Date(`${day}T12:00:00Z`))} streak={streak} best={best} pts={pts} level={level} levelText={lvl} />
       )}
+
+      <TodaysOccasions days={special.others} />
+      {special.movie && <MovieNightHome day={special.movie} />}
 
       {opening ? (
         <MomentCard
@@ -393,8 +401,11 @@ export function TodayScreen() {
             progress={book?.pages_total ? bookPct : undefined}
             to="/books"
           />
+          <SpecialDaysRow />
         </List>
       </section>
+
+      <CuteMoments blocked={!!opening || !!moment} habitsDone={doneCount} />
 
       <NumberSheet
         open={prompt !== null}

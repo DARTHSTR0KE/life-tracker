@@ -147,7 +147,13 @@ export function useAllTaskTitles(): Map<string, string> {
 
 /** Every special day that isn't deleted (Phase 7). */
 export function useSpecialDays() {
-  return useLiveQuery(() => db.special_days.filter((d) => !d.deleted_at).toArray(), [], [] as SpecialDay[]);
+  return useSpecialDaysLoading() ?? NO_DAYS;
+}
+const NO_DAYS: SpecialDay[] = [];
+
+/** Undefined while loading, so screens don't flash their empty state. */
+export function useSpecialDaysLoading() {
+  return useLiveQuery(() => db.special_days.filter((d) => !d.deleted_at).toArray(), []);
 }
 
 export function useSpecialDay(id: string | undefined) {

@@ -17,6 +17,8 @@ export interface Settings {
   rolloverMin: number;
   reduceMotion: boolean;
   sounds: boolean;
+  /** Random cute moments with the couple on Today (FEATURE-CHARACTERS-V2 "The couple"). */
+  cuteMoments: boolean;
   treatFactor: number;
   yearBookGoal: number;
   /** The task you chose as NOW (panel and Today). Lives here so it syncs with the profile. */
@@ -38,6 +40,7 @@ export const DEFAULT_SETTINGS: Settings = {
   rolloverMin: RULES.defaultRolloverMin,
   reduceMotion: false,
   sounds: true,
+  cuteMoments: true,
   treatFactor: RULES.treatFactor,
   yearBookGoal: 12,
   nowPin: null,

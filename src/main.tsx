@@ -41,7 +41,7 @@ createRoot(document.getElementById('root')!).render(
 
 if (import.meta.env.DEV) {
   // Dev-only hook used by the screenshot checks (e2e/) to fill the app with demo data.
-  void import('./data/demo').then(({ seedDemo }) => {
-    (window as unknown as { __lt: unknown }).__lt = { seedDemo };
+  void Promise.all([import('./data/demo'), import('./data/specialDaysRepo')]).then(([{ seedDemo }, { addSpecialDay }]) => {
+    (window as unknown as { __lt: unknown }).__lt = { seedDemo, addSpecialDay };
   });
 }

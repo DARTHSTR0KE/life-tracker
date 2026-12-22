@@ -145,6 +145,9 @@ export function SettingsScreen() {
         <Row label="Reduce motion & sparkle">
           <Toggle on={st.reduceMotion} label="Reduce motion" onChange={(reduceMotion) => updateSettings({ reduceMotion })} />
         </Row>
+        <Row label="Cute moments" hint="Now and then, the couple plays on Today for a few seconds">
+          <Toggle on={st.cuteMoments} label="Cute moments" onChange={(cuteMoments) => updateSettings({ cuteMoments })} />
+        </Row>
         <Row label="Sounds">
           <Toggle on={st.sounds} label="Sounds" onChange={(sounds) => updateSettings({ sounds })} />
         </Row>
@@ -182,6 +185,11 @@ export function SettingsScreen() {
               if (name !== st.partnerName) void updateSettings({ partnerName: name });
             }}
           />
+        </Row>
+        <Row label="Special days" hint="Birthdays, anniversaries, date days and movie nights">
+          <Link className={ui.btn} to="/special">
+            Open
+          </Link>
         </Row>
         <Row label={`${partnerName(st.partnerName)} notes`} hint="Likes, loves, enjoys, gift ideas">
           <Link className={ui.btn} to="/partner">

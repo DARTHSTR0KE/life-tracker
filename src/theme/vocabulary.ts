@@ -94,6 +94,8 @@ export interface Vocabulary {
     bedtime: string;
     empty: string;
   };
+  /** Special days (Phase 7): the theme's word for tasks in "Move all 3 jobs to Monday". */
+  special: { jobs: string; job: string };
   boxFull: string;
   park: string;
   parked: string;
@@ -283,6 +285,7 @@ export const vocabulary: Record<ThemeId, Vocabulary> = {
       bedtime: 'Playing past midnight? The app nudges at 11:30 pm so tomorrow’s streak stays safe.',
       empty: 'Nothing in the garage. Add the game you are playing and log your time here.',
     },
+    special: { jobs: 'jobs', job: 'job' },
     boxFull: '{box} is full',
     park: 'Park for later',
     parked: 'Parked',
@@ -472,6 +475,7 @@ export const vocabulary: Record<ThemeId, Vocabulary> = {
       bedtime: 'Still in the field after midnight? A check-in comes at 23:30 so tomorrow stays on track.',
       empty: 'No active op. Add the game you are playing and log your time here.',
     },
+    special: { jobs: 'operations', job: 'operation' },
     boxFull: '{box} at capacity',
     park: 'Stand down',
     parked: 'Stood down',
@@ -661,6 +665,7 @@ export const vocabulary: Record<ThemeId, Vocabulary> = {
       bedtime: 'Still playing after midnight? A nudge comes at 11:30 pm so tomorrow’s run stays safe.',
       empty: 'Nothing playing. Add the game you are on and log your time here.',
     },
+    special: { jobs: 'cases', job: 'case' },
     boxFull: '{box} is full',
     park: 'Move to Cold case',
     parked: 'In Cold case',
@@ -850,6 +855,7 @@ export const vocabulary: Record<ThemeId, Vocabulary> = {
       bedtime: 'Riding past midnight? A nudge comes at 11:30 pm so tomorrow’s chores stay on track.',
       empty: 'Nothing on the trail. Add the game you are playing and log your time here.',
     },
+    special: { jobs: 'entries', job: 'entry' },
     boxFull: '{box} is full',
     park: 'Put in the saddlebag',
     parked: 'In the saddlebag',
