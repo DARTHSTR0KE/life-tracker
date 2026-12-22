@@ -49,6 +49,8 @@ for (const theme of ['vice', 'firstlight', 'skyline', 'frontier'] as const) {
       await page.reload();
       await page.locator('h1').first().waitFor();
       await page.getByRole('button', { name: 'Dismiss' }).first().waitFor();
+      // The card can show before the saved data has loaded after the reload: wait for the demo task.
+      await page.getByText('Send the invoice to Meera').first().waitFor({ state: 'attached' });
       await page.evaluate(() => document.fonts.ready);
       await expect(page).toHaveScreenshot(`${theme}-moment-greeting.png`);
     });
