@@ -97,6 +97,9 @@ export interface WidgetSnapshot {
     ofTarget: string;
     focusLeft: string;
     allClear: string;
+    /** For the background steps update on the widget: '{n} steps to go' and the done line. */
+    stepsToGo: string;
+    stepsDone: string;
   };
 }
 
@@ -300,6 +303,8 @@ export function buildWidgetSnapshot(i: WidgetInput): WidgetSnapshot {
       tapToLog: w.tapToLog,
       ofTarget: fill(w.ofTarget, { n: i.targets.steps >= 1000 ? `${Math.round(i.targets.steps / 1000)}k` : n(i.targets.steps) }),
       focusLeft: w.focusLeft,
+      stepsToGo: w.stepsToGo,
+      stepsDone: w.stepsDone,
       allClear: w.allClear,
     },
   };

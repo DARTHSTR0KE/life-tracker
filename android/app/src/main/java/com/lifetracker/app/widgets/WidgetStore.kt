@@ -24,6 +24,14 @@ object WidgetStore {
         prefs(c).edit().putString(SNAPSHOT, json).putInt(LATER, 0).apply()
     }
 
+    /** Puts a background steps reading into the snapshot (same day only, never lower). */
+    @Synchronized
+    fun applySteps(c: Context, steps: Long, day: String) {
+        val snap = snapshotJson(c) ?: return
+        val next = WidgetModel.withSteps(snap, steps, day)
+        if (next != snap) prefs(c).edit().putString(SNAPSHOT, next).apply()
+    }
+
     @Synchronized
     fun pending(c: Context): JSONArray = try {
         JSONArray(prefs(c).getString(ACTIONS, "[]"))

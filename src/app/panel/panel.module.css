@@ -39,7 +39,7 @@
 /* In a normal browser tab (#/panel) show it on the app background. */
 :global(html:not([data-window='panel'])) .stage {
   min-height: 100vh;
-  background: var(--bg);
+  background: var(--bg), var(--bg-solid);
   padding-top: 24px;
 }
 

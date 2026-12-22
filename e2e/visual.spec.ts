@@ -81,3 +81,22 @@ for (const theme of ['vice', 'firstlight', 'skyline', 'frontier'] as const) {
     });
   });
 }
+
+// First-run onboarding (Phase 7): a fresh device, all three steps, in every theme. The screen
+// must be solid (in First Light, Skyline and Frontier `--bg` alone is see-through).
+for (const theme of ['vice', 'firstlight', 'skyline', 'frontier'] as const) {
+  test(`${theme} onboarding`, async ({ page }) => {
+    await page.clock.setFixedTime(NOW);
+    await page.addInitScript((t) => localStorage.setItem('lt-theme', JSON.stringify({ state: { theme: t }, version: 0 })), theme);
+    await page.goto('/');
+    await page.getByRole('dialog', { name: 'Pick your look' }).waitFor();
+    await page.evaluate(() => document.fonts.ready);
+    await expect(page).toHaveScreenshot(`${theme}-onboarding-1.png`);
+    await page.getByRole('button', { name: 'Next' }).click();
+    await page.getByRole('button', { name: 'Next' }).waitFor();
+    await expect(page).toHaveScreenshot(`${theme}-onboarding-2.png`);
+    await page.getByRole('button', { name: 'Next' }).click();
+    await page.getByRole('button', { name: 'Start' }).waitFor();
+    await expect(page).toHaveScreenshot(`${theme}-onboarding-3.png`);
+  });
+}

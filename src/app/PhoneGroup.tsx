@@ -9,11 +9,15 @@ import {
   openHealthConnectSettings,
   readTodaySteps,
   readTodayStepsDirect,
+  stepSources,
+  appName,
+  type StepSource,
   requestHealthAccess,
   type BackgroundReading,
   type HealthStatus,
 } from '../platform/health';
 import { useStepsCheck } from '../platform/stepsCheck';
+import { NO_STEPS_TITLE, NoStepsNotice, useNoStepRecords } from './NoStepsNotice';
 import { notificationPermission, requestNotificationPermission, type NotifyPermission } from '../platform/notifications';
 import s from './screens.module.css';
 
@@ -62,6 +66,7 @@ export function HealthRows() {
   const day = useTodayKey();
   const row = useHabitDay(day);
   const now = useNow(30_000);
+  const noRecords = useNoStepRecords();
   useEffect(() => {
     void healthStatus().then(setStatus);
     const onVisible = () => document.visibilityState === 'visible' && void healthStatus().then(setStatus);
@@ -70,7 +75,7 @@ export function HealthRows() {
   }, []);
   return (
     <>
-      <Row label="Steps from Samsung Health" hint={healthLine(status, row?.steps_synced_at, now)}>
+      <Row label="Steps from Samsung Health" hint={noRecords ? `${NO_STEPS_TITLE} · no step records today` : healthLine(status, row?.steps_synced_at, now)}>
         {status?.kind === 'denied' && (
           <button type="button" className={ui.btn} onClick={async () => setStatus(await requestHealthAccess())}>
             Allow
@@ -82,6 +87,7 @@ export function HealthRows() {
           Open
         </button>
       </Row>
+      <NoStepsNotice />
       <StepsCheckRow status={status} onStatus={setStatus} />
     </>
   );
@@ -121,7 +127,8 @@ export function StepsCheckRow({ status, onStatus }: { status: HealthStatus | nul
   const row = useHabitDay(day);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [direct, setDirect] = useState<{ steps: number | null; error: string | null } | null>(null);
+  const [direct, setDirect] = useState<{ steps: number | null; noRecords: boolean; error: string | null } | null>(null);
+  const [sources, setSources] = useState<{ sources: StepSource[]; error: string | null } | null>(null);
   const [bg, setBg] = useState<BackgroundReading | null>(null);
 
   const run = async () => {
@@ -135,6 +142,7 @@ export function StepsCheckRow({ status, onStatus }: { status: HealthStatus | nul
       const reading = st.kind === 'granted' ? await readTodaySteps(d, t) : null;
       check.record(t, st.kind, reading);
       setDirect(st.kind === 'granted' ? await readTodayStepsDirect(d, t) : null);
+      setSources(st.kind === 'granted' ? await stepSources(d, t) : null);
       setBg(await backgroundState());
       if (reading?.steps != null) await applyHealthSteps(reading.steps, t);
     } finally {
@@ -147,10 +155,12 @@ export function StepsCheckRow({ status, onStatus }: { status: HealthStatus | nul
     ['Permission', permissionLine(status)],
     ['Last read', when(check.readAt, now)],
     ['Last try', when(check.attemptAt, now)],
-    ['Health Connect today (from 00:00)', check.raw === null ? '—' : check.raw.toLocaleString('en-IN')],
+    ['Health Connect today (from 00:00)', check.noRecords ? 'No step records' : check.raw === null ? '—' : check.raw.toLocaleString('en-IN')],
+    ['Apps that wrote steps today', sourcesLine(sources)],
+    ['Newest step record ended', newestLine(sources, now)],
     ['Range read', range],
-    ['Direct read (same range)', direct ? (direct.steps === null ? `Failed: ${direct.error ?? 'no value'}` : direct.steps.toLocaleString('en-IN')) : 'Tap Check now'],
-    ['Background job', bg ? (bg.readAt ? `${(bg.steps ?? 0).toLocaleString('en-IN')} at ${when(bg.readAt, now)}` : 'Has not run yet') : 'Tap Check now'],
+    ['Direct read (same range)', direct ? (direct.noRecords ? 'No step records' : direct.steps === null ? `Failed: ${direct.error ?? 'no value'}` : direct.steps.toLocaleString('en-IN')) : 'Tap Check now'],
+    ['Background job', bg ? (bg.readAt ? `${bg.noRecords ? 'No step records' : (bg.steps ?? 0).toLocaleString('en-IN')} at ${when(bg.readAt, now)}` : 'Has not run yet') : 'Tap Check now'],
     ['Background error', bg?.error ? `${bg.error}${bg.errorAt ? ` · ${when(bg.errorAt, now)}` : ''}` : 'None'],
     ['In the app today', row ? `${row.steps.toLocaleString('en-IN')} (${row.steps_source === 'manual' ? 'typed' : 'from Health Connect'})` : '—'],
     ['Error', check.error ?? 'None'],
@@ -178,6 +188,19 @@ export function StepsCheckRow({ status, onStatus }: { status: HealthStatus | nul
       )}
     </div>
   );
+}
+
+function sourcesLine(r: { sources: StepSource[]; error: string | null } | null): string {
+  if (!r) return 'Tap Check now';
+  if (r.error) return `Failed: ${r.error}`;
+  if (r.sources.length === 0) return 'None today';
+  return r.sources.map((x) => `${appName(x.app)} (${x.records} record${x.records === 1 ? '' : 's'})`).join(', ');
+}
+
+function newestLine(r: { sources: StepSource[]; error: string | null } | null, now: Date): string {
+  if (!r || r.error) return '—';
+  if (r.sources.length === 0) return 'No records today';
+  return when(Math.max(...r.sources.map((x) => x.lastEnd)), now);
 }
 
 /** Phone notifications: morning line, nudges, bedtime. */

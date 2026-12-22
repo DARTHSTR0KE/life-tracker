@@ -18,10 +18,12 @@ export interface StepsCheckState {
   status: HealthStatus['kind'] | null;
   /** What went wrong on the last attempt, if anything. */
   error: string | null;
+  /** The last attempt found no step records for today at all (Samsung Health isn't sharing). */
+  noRecords: boolean;
 }
 
 const KEY = 'lt-steps-check';
-const EMPTY: StepsCheckState = { attemptAt: null, readAt: null, raw: null, range: null, status: null, error: null };
+const EMPTY: StepsCheckState = { attemptAt: null, readAt: null, raw: null, range: null, status: null, error: null, noRecords: false };
 
 function load(): StepsCheckState {
   try {
@@ -42,9 +44,10 @@ function save(s: StepsCheckState) {
 
 /** The next state after an attempt: a failed read keeps the last good number and time. */
 export function afterAttempt(prev: StepsCheckState, at: Date, status: HealthStatus['kind'], reading: StepsReading | null): StepsCheckState {
-  const base = { ...prev, attemptAt: at.toISOString(), status };
+  const base = { ...prev, attemptAt: at.toISOString(), status, noRecords: false };
   if (status !== 'granted') return { ...base, error: status === 'denied' ? 'Steps permission not given' : `Health Connect ${status}` };
   if (!reading) return { ...base, error: 'No reading' };
+  if (reading.noRecords) return { ...base, raw: null, range: { start: reading.start, end: reading.end }, error: null, noRecords: true };
   if (reading.steps === null) return { ...base, range: { start: reading.start, end: reading.end }, error: reading.error ?? 'No reading' };
   return { ...base, readAt: at.toISOString(), raw: reading.steps, range: { start: reading.start, end: reading.end }, error: null };
 }

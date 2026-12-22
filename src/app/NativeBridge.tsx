@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { linesFor } from '../content/messages';
 import { getSettings, now, today } from '../data/base';
@@ -7,20 +7,22 @@ import { db } from '../data/db';
 import { applyHealthSteps } from '../data/habitsRepo';
 import { useAllSteps, useHabitDay, useNow, useSettings, useSpecialDays, useStreakInfo, useTasks, useTodayKey } from '../data/hooks';
 import { RULES } from '../rules/config';
-import { readingDue, stepsRange } from '../rules/health';
 import { habitCompletion } from '../rules/habits';
 import { planDay, planReminders } from '../rules/notify';
 import { flagsFor, movieNightPause, titleOn } from '../rules/specialDays';
 import { partnerName } from '../rules/partner';
 import { PANEL_HABIT_ORDER, pinnedTask, tasksInNextOrder } from '../rules/panel';
 import { firstOpenStep } from '../rules/steps';
-import { backgroundReading, healthStatus, readTodaySteps, requestHealthAccess, scheduleBackgroundSteps } from '../platform/health';
-import { isAndroid, routeFromDeepLink } from '../platform/native';
+import { backgroundReading, healthStatus, readTodaySteps, scheduleBackgroundSteps } from '../platform/health';
+import { isAndroid } from '../platform/native';
 import { pausedUntil } from '../platform/nudgeLog';
 import { useStepsCheck } from '../platform/stepsCheck';
-import { notificationPermission, onNotificationTap, requestNotificationPermission, reschedule } from '../platform/notifications';
+import { createStepsReader } from '../platform/stepsReader';
+import { reschedule } from '../platform/notifications';
 import { useThemeStore, useVocab } from '../theme/themeStore';
 import { useFeedback } from './feedback';
+import { useAppLinks } from './useAppLinks';
+import { useFirstRunPermissions } from './useFirstRunPermissions';
 import { useWidgets } from './useWidgets';
 
 /**
@@ -40,7 +42,6 @@ export function NativeBridge() {
 /** The later of two pauses (ms), or null. */
 const maxPause = (a: number | null, b: number | null) => (a == null ? b : b == null ? a : Math.max(a, b));
 
-const FIRST_RUN_KEY = 'lt-android-permissions-asked';
 
 /** Special days (Phase 7) plug in here; until then there are none to remind about. */
 
@@ -54,90 +55,32 @@ function AndroidBridge() {
   return null;
 }
 
-function useAppLinks(navigate: (to: string) => void) {
-  useEffect(() => {
-    const offs: (() => void)[] = [];
-    let cancelled = false;
-    const go = (url: string) => {
-      const route = routeFromDeepLink(url);
-      if (route) navigate(route);
-    };
-    void import('@capacitor/app').then(async ({ App }) => {
-      const launch = await App.getLaunchUrl();
-      if (launch?.url && !cancelled) go(launch.url);
-      const a = await App.addListener('appUrlOpen', (e) => go(e.url));
-      const b = await App.addListener('backButton', (e) => {
-        const atHome = location.hash === '' || location.hash === '#/' || location.hash === '#';
-        if (e.canGoBack && !atHome) history.back();
-        else void App.minimizeApp();
-      });
-      if (cancelled) {
-        void a.remove();
-        void b.remove();
-      } else offs.push(() => void a.remove(), () => void b.remove());
-    });
-    offs.push(onNotificationTap((route) => navigate(route)));
-    return () => {
-      cancelled = true;
-      offs.forEach((off) => off());
-    };
-  }, [navigate]);
-}
-
-function useFirstRunPermissions() {
-  useEffect(() => {
-    try {
-      if (localStorage.getItem(FIRST_RUN_KEY)) return;
-      localStorage.setItem(FIRST_RUN_KEY, '1');
-    } catch {
-      return;
-    }
-    void (async () => {
-      if ((await notificationPermission()) === 'prompt') await requestNotificationPermission();
-      const h = await healthStatus();
-      if (h.kind === 'denied') await requestHealthAccess();
-    })();
-  }, []);
-}
-
 function useHealthSteps() {
   const report = useFeedback((s) => s.report);
   const record = useStepsCheck((s) => s.record);
-  const lastRead = useRef<number | null>(null);
-  const busy = useRef(false);
   const tick = useNow(60_000);
-
-  const read = async (force: boolean) => {
-    if (busy.current) return;
-    const t = now();
-    if (!force && !readingDue(lastRead.current, t.getTime())) return;
-    busy.current = true;
-    try {
-      const status = await healthStatus();
-      if (status.kind !== 'granted') {
-        record(t, status.kind, null);
-        return;
-      }
-      const { rolloverMin } = await getSettings();
-      const day = await today();
-      await scheduleBackgroundSteps(rolloverMin, RULES.health.refreshMin);
-      // A reading the background job took while the app was closed (applied first, never lowers).
-      const bg = await backgroundReading(stepsRange(day, t).start.getTime());
-      if (bg) report(await applyHealthSteps(bg.steps, new Date(bg.readAt)));
-      const reading = await readTodaySteps(day, t);
-      record(t, status.kind, reading);
-      if (reading.steps !== null) {
-        report(await applyHealthSteps(reading.steps, t));
-        lastRead.current = t.getTime();
-      }
-    } finally {
-      busy.current = false;
-    }
-  };
+  const reader = useMemo(
+    () =>
+      createStepsReader({
+        now,
+        status: healthStatus,
+        rolloverMin: async () => (await getSettings()).rolloverMin,
+        day: today,
+        schedule: (rolloverMin) => scheduleBackgroundSteps(rolloverMin, RULES.health.refreshMin),
+        background: backgroundReading,
+        read: readTodaySteps,
+        apply: applyHealthSteps,
+        report: (o) => report(o),
+        record: (t, kind, r) => record(t, kind, r),
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
+  const read = (force: boolean) => reader.read(force);
 
   // On open, and every minute check whether 15 minutes have passed.
   useEffect(() => {
-    void read(lastRead.current === null);
+    void read(reader.lastRead === null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tick]);
 

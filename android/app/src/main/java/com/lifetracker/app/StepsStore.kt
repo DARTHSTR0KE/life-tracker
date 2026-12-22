@@ -49,20 +49,27 @@ object StepsStore {
         return m to p.getLong("errorAt", 0)
     }
 
-    fun save(context: Context, steps: Long, startMs: Long, readAt: Long) {
+    /** The app day's key (yyyy-MM-dd), as src/rules/day.ts dayKey makes it. */
+    fun dayKey(now: ZonedDateTime, rolloverMin: Int): String = dayStart(now, rolloverMin).toLocalDate().toString()
+
+    /** steps null: Health Connect had no step records at all for the range (not 0 steps). */
+    fun save(context: Context, steps: Long?, startMs: Long, readAt: Long) {
         prefs(context).edit()
-            .putLong("steps", steps)
+            .putLong("steps", steps ?: 0L)
+            .putBoolean("noRecords", steps == null)
             .putLong("startMs", startMs)
             .putLong("readAt", readAt)
             .remove("error")
             .apply()
     }
 
-    data class Reading(val steps: Long, val startMs: Long, val readAt: Long)
+    /** steps null: no step records were found. */
+    data class Reading(val steps: Long?, val startMs: Long, val readAt: Long)
 
     fun last(context: Context): Reading? {
         val p = prefs(context)
         if (!p.contains("readAt")) return null
-        return Reading(p.getLong("steps", 0), p.getLong("startMs", 0), p.getLong("readAt", 0))
+        val steps = if (p.getBoolean("noRecords", false)) null else p.getLong("steps", 0)
+        return Reading(steps, p.getLong("startMs", 0), p.getLong("readAt", 0))
     }
 }

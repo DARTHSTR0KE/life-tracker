@@ -8,10 +8,13 @@ import androidx.health.connect.client.request.AggregateRequest
 import androidx.health.connect.client.time.TimeRangeFilter
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
+import com.lifetracker.app.widgets.WidgetStore
+import com.lifetracker.app.widgets.Widgets
 import java.time.ZonedDateTime
 
 /**
- * Every 15 minutes (WorkManager): read today's steps from Health Connect and store them.
+ * Every 15 minutes (WorkManager): read today's steps from Health Connect, store them, and put
+ * them on the home-screen widget (same day only, never lower).
  * Needs Steps read access and "read in the background" (Android 14+). Without them it does
  * nothing; the app still reads steps itself on open and resume.
  */
@@ -38,8 +41,14 @@ class StepsWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
                     timeRangeFilter = TimeRangeFilter.between(start.toInstant(), StepsStore.stepsEnd(now, start).toInstant()),
                 ),
             )
-            val steps = result[StepsRecord.COUNT_TOTAL] ?: 0L
+            // null: no step records at all for today (Samsung Health isn't sharing), not 0 steps.
+            val steps: Long? = result[StepsRecord.COUNT_TOTAL]
             StepsStore.save(ctx, steps, start.toInstant().toEpochMilli(), System.currentTimeMillis())
+            if (steps != null) {
+                // Show it on the home screen now, without waiting for the app to open.
+                WidgetStore.applySteps(ctx, steps, StepsStore.dayKey(now, StepsStore.rolloverMin(ctx)))
+                Widgets.updateAll(ctx)
+            }
             Result.success()
         } catch (e: Exception) {
             // Rate limits or a sleeping provider: try again on the next run (the Steps check shows it).

@@ -1,3 +1,4 @@
+import { NoStepsNotice } from './NoStepsNotice';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { BookOpen, Check, Footprints, Gamepad2, Pin, Timer } from 'lucide-react';
@@ -294,6 +295,7 @@ export function TodayScreen() {
 
       <section className={s.section} aria-labelledby="rings-title">
         <SectionTitle as="h1" title={v.ringsTitle} note={`${doneCount} of 4 done`} />
+        <NoStepsNotice />
         {layout.habits === 'rows' ? (
           <HabitRows
             items={rings.map((r) => ({

@@ -224,6 +224,55 @@ object WidgetModel {
         return out
     }
 
+    /**
+     * A steps reading the background job took while the app was closed, put into the widget
+     * snapshot: only for the snapshot's own day, and never lower than what it already shows.
+     * The points follow when the app next opens and reads steps itself.
+     */
+    fun withSteps(json: String, steps: Long, readingDay: String): String {
+        val o = try { JSONObject(json) } catch (e: Exception) { return json }
+        if (o.optString("day") != readingDay) return json
+        val current = o.optInt("steps")
+        if (steps <= current) return json
+        val n = steps.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+        val target = o.optInt("stepsTarget", 10000).coerceAtLeast(1)
+        o.put("steps", n)
+        val words = o.optJSONObject("words")
+        val left = target - n
+        if (left > 0) {
+            words?.optString("stepsToGo")?.takeIf { it.isNotEmpty() }?.let { o.put("stepsLine", it.replace("{n}", grouped(left))) }
+        } else {
+            words?.optString("stepsDone")?.takeIf { it.isNotEmpty() }?.let { o.put("stepsLine", it) }
+        }
+        val habits = o.optJSONArray("habits")
+        if (habits != null) {
+            for (i in 0 until habits.length()) {
+                val h = habits.optJSONObject(i) ?: continue
+                if (h.optString("id") != "walk" || h.optBoolean("done")) continue
+                h.put("progress", (n.toDouble() / target).coerceAtMost(1.0))
+                if (n >= target) {
+                    h.put("done", true)
+                    o.put("habitsDone", (o.optInt("habitsDone") + 1).coerceAtMost(4))
+                }
+            }
+        }
+        return o.toString()
+    }
+
+    /** Steps to show for today: a snapshot from an earlier day shows 0, never yesterday's count. */
+    fun stepsToday(s: Snapshot, today: String): Int = if (s.day == today) s.steps else 0
+
+    /** 12,345 the Indian way for numbers this size (1,23,456 above a lakh). */
+    fun grouped(n: Int): String = java.text.NumberFormat.getIntegerInstance(java.util.Locale("en", "IN")).format(n)
+
+    data class StepSource(val app: String, val records: Int, val lastEnd: Long)
+
+    /** Step records (app, end time) → one line per app: how many, and when the newest ended. Most records first. */
+    fun summariseSources(records: List<Pair<String, Long>>): List<StepSource> =
+        records.groupBy({ it.first }, { it.second })
+            .map { (app, ends) -> StepSource(app, ends.size, ends.max()) }
+            .sortedWith(compareByDescending<StepSource> { it.records }.thenBy { it.app })
+
     /** Which item the "Up next, one at a time" widget shows after some Later taps. */
     fun laterIndex(index: Int, size: Int): Int = if (size <= 0) 0 else ((index % size) + size) % size
 }

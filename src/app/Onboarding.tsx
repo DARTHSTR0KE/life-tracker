@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Character } from '../components/Character';
 import { ThemePicker } from '../components/ThemeToggle';
 import ui from '../components/ui.module.css';
@@ -12,31 +12,21 @@ import { requestHealthAccess } from '../platform/health';
 import { requestNotificationPermission } from '../platform/notifications';
 import { useThemeStore, useVocab } from '../theme/themeStore';
 import s from './onboarding.module.css';
-
-const KEY = 'lt-onboarded';
-const done = () => {
-  try {
-    return localStorage.getItem(KEY) === '1';
-  } catch {
-    return true;
-  }
-};
+import { useOnboarding } from './onboardingState';
 
 /**
  * First run (Phase 7): three short screens (theme, habits, permissions), each skippable. Shown
  * once per device, and never to someone who already has data here (an update, or sync on sign-in).
+ * The Android first-run permission pop-ups wait until this is out of the way (onboardingState.ts).
  */
 export function Onboarding() {
-  const [finished, setFinished] = useState(done);
+  const finished = useOnboarding((st) => st.done);
+  const finish = useOnboarding((st) => st.finish);
+  const skip = useOnboarding((st) => st.skipBecauseOfData);
   const hasData = useLiveQuery(async () => (await db.ledger.count()) > 0 || (await db.tasks.count()) > 0 || (await db.books.count()) > 0, []);
-  const finish = () => {
-    try {
-      localStorage.setItem(KEY, '1');
-    } catch {
-      /* fine */
-    }
-    setFinished(true);
-  };
+  useEffect(() => {
+    if (!finished && hasData) skip();
+  }, [finished, hasData, skip]);
   if (finished || hasData !== false) return null;
   return <Steps onDone={finish} />;
 }

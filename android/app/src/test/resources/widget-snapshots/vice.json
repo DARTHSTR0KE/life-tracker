@@ -205,6 +205,8 @@
     "tapToLog": "Tap to log pages or time",
     "ofTarget": "of 10k",
     "focusLeft": "{t} left",
+    "stepsToGo": "{n} steps to go",
+    "stepsDone": "Walk done",
     "allClear": "All clear"
   }
 }

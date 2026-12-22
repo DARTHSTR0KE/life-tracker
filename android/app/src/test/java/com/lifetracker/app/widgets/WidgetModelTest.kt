@@ -140,4 +140,39 @@ class WidgetModelTest {
         // Older snapshots without the couple still read.
         assertEquals(null, WidgetModel.parse("{\"day\":\"2026-12-18\"}")!!.couple)
     }
+
+    @Test fun aBackgroundStepsReadReachesTheWidgetForTheSameDayOnly() {
+        val words = """{"stepsToGo":"{n} steps to go","stepsDone":"Patrol walked"}"""
+        val json = JSONObject(snapshot).put("words", JSONObject(words)).toString()
+        // Same day, more steps: the number, the line and the ring move.
+        val up = WidgetModel.parse(WidgetModel.withSteps(json, 8_000, "2026-12-18"))!!
+        assertEquals(8000, up.steps)
+        assertEquals("2,000 steps to go", up.stepsLine)
+        assertEquals(0.8f, up.habits.first { it.id == "walk" }.progress, 0.001f)
+        // Never lower.
+        assertEquals(6412, WidgetModel.parse(WidgetModel.withSteps(json, 5_000, "2026-12-18"))!!.steps)
+        // Another day's reading leaves the snapshot alone.
+        assertEquals(6412, WidgetModel.parse(WidgetModel.withSteps(json, 9_000, "2026-12-19"))!!.steps)
+        // Reaching the target ticks the walk.
+        val done = WidgetModel.parse(WidgetModel.withSteps(json, 10_200, "2026-12-18"))!!
+        assertTrue(done.habits.first { it.id == "walk" }.done)
+        assertEquals(2, done.habitsDone)
+        assertEquals("Patrol walked", done.stepsLine)
+    }
+
+    @Test fun stepsFromAnEarlierDayShowAsZeroToday() {
+        val s = WidgetModel.parse(snapshot)!!
+        assertEquals(6412, WidgetModel.stepsToday(s, "2026-12-18"))
+        assertEquals(0, WidgetModel.stepsToday(s, "2026-12-19"))
+    }
+
+    @Test fun stepSourcesAreSummedPerApp() {
+        val list = WidgetModel.summariseSources(
+            listOf("com.sec.android.app.shealth" to 1_000L, "com.sec.android.app.shealth" to 3_000L, "com.google.android.apps.fitness" to 2_000L),
+        )
+        assertEquals(2, list.size)
+        assertEquals("com.sec.android.app.shealth", list[0].app)
+        assertEquals(2, list[0].records)
+        assertEquals(3_000L, list[0].lastEnd)
+    }
 }
