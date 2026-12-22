@@ -80,7 +80,7 @@ export function AccountSheet({ open, onClose }: { open: boolean; onClose: () => 
             { value: 'code', label: 'Email code' },
           ]}
         />
-        <p className={ui.muted}>Everything on this device stays and goes up to your account.</p>
+        <p className={ui.muted}>Everything on this device goes up to your account. On a new install, your saved settings come back first.</p>
 
         {mode === 'password' && (
           <form

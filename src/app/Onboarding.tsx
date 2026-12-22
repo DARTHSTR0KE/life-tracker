@@ -6,27 +6,63 @@ import ui from '../components/ui.module.css';
 import { updateSettings } from '../data/base';
 import { db } from '../data/db';
 import { useSettings } from '../data/hooks';
+import { syncNow, useSync } from '../data/sync/syncStore';
 import { isAndroid } from '../platform/appIcon';
 import { requestHealthAccess } from '../platform/health';
 import { requestNotificationPermission } from '../platform/notifications';
+import { AccountSheet } from './AccountSheet';
 import s from './onboarding.module.css';
 import { useOnboarding } from './onboardingState';
 
 /**
  * First run (Phase 7): three short screens (theme, habits, permissions), each skippable. Shown
  * once per device, and never to someone who already has data here (an update, or sync on sign-in).
+ * The first screen also offers signing in: then your saved settings come down and the rest is skipped.
  * The Android first-run permission pop-ups wait until this is out of the way (onboardingState.ts).
  */
 export function Onboarding() {
   const finished = useOnboarding((st) => st.done);
   const finish = useOnboarding((st) => st.finish);
   const skip = useOnboarding((st) => st.skipBecauseOfData);
-  const hasData = useLiveQuery(async () => (await db.ledger.count()) > 0 || (await db.tasks.count()) > 0 || (await db.books.count()) > 0, []);
+  const hasData = useLiveQuery(async () => (await Promise.all([db.ledger.count(), db.tasks.count(), db.books.count()])).some((n) => n > 0), []);
   useEffect(() => {
     if (!finished && hasData) skip();
   }, [finished, hasData, skip]);
+  const signedIn = useSync((st) => !!st.email);
   if (finished || hasData !== false) return null;
-  return <Steps onDone={finish} />;
+  return signedIn ? <ComingDown onDone={skip} /> : <Steps onDone={finish} />;
+}
+
+/** Just signed in: wait for the first sync instead of asking what your account already knows. */
+function ComingDown({ onDone }: { onDone: () => void }) {
+  const status = useSync((st) => st.status);
+  useEffect(() => {
+    if (status === 'synced') onDone();
+  }, [status, onDone]);
+  const stuck = status === 'offline' || status === 'error';
+  return (
+    <div className={s.wrap} role="dialog" aria-modal="true" aria-labelledby="ob-title">
+      <section className={s.body}>
+        <Person pose="wave" mood="happy" height={190} />
+        <h1 id="ob-title" className={s.title}>
+          Welcome back
+        </h1>
+        <p className={ui.muted} role="status">
+          {stuck ? 'You are signed in, but your things can’t come down right now. They will as soon as there is internet.' : 'Getting your things…'}
+        </p>
+      </section>
+      {stuck && (
+        <>
+          <button type="button" className={`${ui.btn} ${ui.primary} ${ui.lg} ${ui.block}`} onClick={() => void syncNow()}>
+            Try again
+          </button>
+          <button type="button" className={`${ui.btn} ${ui.ghost} ${ui.lg} ${ui.block}`} onClick={onDone}>
+            Open the app
+          </button>
+        </>
+      )}
+    </div>
+  );
 }
 
 function Steps({ onDone }: { onDone: () => void }) {
@@ -37,6 +73,8 @@ function Steps({ onDone }: { onDone: () => void }) {
   const [notify, setNotify] = useState<string | null>(null);
   const [health, setHealth] = useState<string | null>(null);
   const android = isAndroid();
+  const canSignIn = useSync((st) => st.status !== 'off');
+  const [signingIn, setSigningIn] = useState(false);
   const next = () => (step < 2 ? setStep(step + 1) : onDone());
 
   return (
@@ -122,6 +160,12 @@ function Steps({ onDone }: { onDone: () => void }) {
       >
         {step < 2 ? 'Next' : 'Start'}
       </button>
+      {step === 0 && canSignIn && (
+        <button type="button" className={`${ui.btn} ${ui.ghost} ${ui.lg} ${ui.block}`} onClick={() => setSigningIn(true)}>
+          I already have an account, sign in
+        </button>
+      )}
+      <AccountSheet open={signingIn} onClose={() => setSigningIn(false)} />
     </div>
   );
 }

@@ -2,6 +2,8 @@
 
 What the app does, screen by screen. How it looks is in `DESIGN.md`, the numbers are in `RULES.md`, the tables in `DATA-MODEL.md`.
 
+**First run:** three short screens (look, targets, permissions), each skippable. The first one also has "I already have an account, sign in": your saved settings come down and the rest is skipped. In Settings every group stands alone: if one breaks it shows a small card with the error, and the rest, Sign in included, still works.
+
 ## Who and why
 One user with ADHD who wants daily habits, work tasks, books and games in one place, with game-style rewards that make finishing things feel good. Used on a Samsung Android phone (with a Galaxy Watch via Samsung Health) and a Windows laptop used mostly for work. Data syncs between both.
 
