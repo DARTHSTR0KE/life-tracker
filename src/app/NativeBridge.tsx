@@ -3,6 +3,7 @@ import { useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { linesFor } from '../content/messages';
 import { getSettings, now, today } from '../data/base';
+import { refreshCalendar } from '../data/calendarSync';
 import { db } from '../data/db';
 import { applyHealthSteps } from '../data/habitsRepo';
 import { useAllSteps, useHabitDay, useNow, usePlans, useSettings, useSpecialDays, useStreakInfo, useTasks, useTodayKey } from '../data/hooks';
@@ -15,7 +16,9 @@ import { partnerName } from '../rules/partner';
 import { PANEL_HABIT_ORDER, pinnedTask, tasksInNextOrder } from '../rules/panel';
 import { firstOpenStep } from '../rules/steps';
 import { backgroundReading, healthStatus, readTodaySteps, scheduleBackgroundSteps } from '../platform/health';
+import { onCalendarChanged } from '../platform/calendar';
 import { isAndroid } from '../platform/native';
+import { useSync } from '../data/sync/syncStore';
 import { pausedUntil } from '../platform/nudgeLog';
 import { useStepsCheck } from '../platform/stepsCheck';
 import { createStepsReader } from '../platform/stepsReader';
@@ -52,7 +55,31 @@ function AndroidBridge() {
   useHealthSteps();
   useNotificationSchedule();
   useWidgets();
+  usePhoneCalendar();
   return null;
+}
+
+/** The phone's calendars: read on open, on resume, every 15 minutes, when they change, and when a plan or its settings do. */
+function usePhoneCalendar() {
+  const tick = useNow(15 * 60_000);
+  const plans = usePlans();
+  const { calendar } = useSettings();
+  const email = useSync((s) => s.email);
+  const wanted = JSON.stringify(calendar);
+  useEffect(() => {
+    // A burst of edits is one read.
+    const id = setTimeout(() => void refreshCalendar(), 1200);
+    return () => clearTimeout(id);
+  }, [tick, plans, wanted, email]);
+  useEffect(() => {
+    const seen = () => document.visibilityState === 'visible' && void refreshCalendar();
+    document.addEventListener('visibilitychange', seen);
+    const off = onCalendarChanged(() => void refreshCalendar());
+    return () => {
+      document.removeEventListener('visibilitychange', seen);
+      off();
+    };
+  }, []);
 }
 
 function useHealthSteps() {

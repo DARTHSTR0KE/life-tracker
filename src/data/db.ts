@@ -4,6 +4,7 @@ import type { DayStatus } from '../rules/streak';
 import type { TaskList, TaskStatus } from '../rules/tasks';
 import type { LedgerEntry } from '../rules/types';
 import type { PartnerGroup } from '../rules/partner';
+import type { CalEvent } from '../rules/calendar';
 import type { GoingBy, PlanKind } from '../rules/planKinds';
 import type { ReminderSpec, SpecialKind } from '../rules/notify';
 import type { Settings } from './settings';
@@ -267,6 +268,8 @@ export class LifeDb extends Dexie {
   special_days!: EntityTable<SpecialDay, 'id'>;
   plans!: EntityTable<Plan, 'id'>;
   secrets!: EntityTable<Secret, 'id'>;
+  /** From the phone's calendar. Not synced like the rest: see calendarSync.ts. */
+  calendar_events!: EntityTable<CalEvent, 'id'>;
   meta!: EntityTable<Meta, 'key'>;
 
   constructor(name = 'life-tracker') {
@@ -378,6 +381,8 @@ export class LifeDb extends Dexie {
         markRemote(tx);
         await tx.table('plans').toCollection().modify((r: Row) => fillNewFields('plans', r));
       });
+    // v9: events from the phone's calendars. A copy that is read again and again, never backed up.
+    this.version(9).stores({ calendar_events: 'id, starts_at' });
     installTracking(this);
   }
 }

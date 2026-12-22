@@ -61,10 +61,12 @@ Same two people everywhere: same skin and hair colours; Ro has medium-length sal
 ## Scenes (`src/scenes/`)
 A scene is a list of flat pictures (layers). The browser only slides, turns or fades finished pictures: transform and opacity, nothing else. `worlds.ts` draws the streets, `rooms.ts` the rooms and couples, `ScenePlayer.tsx` plays them. The walk is a four-picture strip. Scenes stop when the window or screen is hidden, after 30 seconds without a touch, and in battery saver; with Reduce motion they are still pictures. `e2e/scenes.spec.ts` compares them with `design/final/scenes/`.
 
+**Trips and outings** (`travel.ts`, `outings.ts`, `plans.ts`): 14 scenes in three worlds, alone and with Ar, drawn from `design/plans/scenes/` with the app's own Ro and Ar.
+
 A secret in a scene is a layer with `secret`; only what is drawn can be tapped, never the layer's box. One on the moving street also gets its place, so it stands on the screen when nothing moves. `e2e/secrets.spec.ts` finds all fifteen.
 
 ## App icons
-**Phone, "Little world":** three scenes, one per theme, whose sun changes on special days: 27 icons (`design/final/icons/phone`). File endings and when: none (every day), `-date` (date day, anniversaries), `-movie` (movie night, from 17:00), `-birthday`, `-milestone` (streak of 100, 200, 365), `-diwali`, `-holi`, `-christmas` (24 and 25 Dec), `-newyear` (31 Dec and 1 Jan). If several match: date, movie, partner's birthday, friend's birthday, anniversary, milestone, festival. Two switches in Settings: "Follow my theme" and "Change on special days".
+**Phone, "Little world":** three scenes, one per theme, whose sun changes on special days: 27 icons (`design/final/icons/phone`). File endings and when: none (every day), `-date` (date day, anniversaries), `-movie` (movie night, from 17:00), `-birthday`, `-milestone` (streak of 100, 200, 365), `-diwali`, `-holi`, `-christmas` (24 and 25 Dec), `-newyear` (31 Dec and 1 Jan). If several match: date, movie, partner's birthday, friend's birthday, anniversary, milestone, festival. Two switches in Settings, This phone: "Follows my theme" and "Changes on special days".
 - `src/rules/appIcon.ts` picks; the phone switches only while the app is closed and at most once a day (`AppIconSwitcher.kt`).
 - `npm run icons:art` draws the icons and writes the list of launcher names in `AndroidManifest.xml`. Names only older versions used stay there, off: never delete one while a phone might still be on it.
 

@@ -3,11 +3,15 @@ import { expect, test, type Page } from '@playwright/test';
 // The day in the pictures in design/final, so the date, streak and times never change between runs.
 const NOW = new Date('2026-12-22T10:41:56+05:30');
 const THEMES = ['vice', 'skyline', 'firstlight'] as const;
-type Lt = { __lt: { seedDemo: (o?: { timer?: boolean }) => Promise<void>; db: { tasks: { toArray: () => Promise<{ id: string; title: string }[]> } } } };
+type Lt = { __lt: { seedDemo: (o?: { timer?: boolean }) => Promise<void>; seedPlans: (day: 'eve' | 'day') => Promise<unknown>; seedCalendar: () => Promise<void>; db: { tasks: { toArray: () => Promise<{ id: string; title: string }[]> } } } };
 
 const PHONE = [
   ['today', '#/'], ['tasks', '#/tasks'], ['shelf', '#/shelf'], ['us', '#/us'], ['me', '#/me'],
   ['new-task', '#/tasks/new'], ['treats', '#/me/treats'], ['badges', '#/me/badges'], ['settings', '#/me/settings'], ['settings-look', '#/me/settings/look'], ['settings-day', '#/me/settings/day'], ['settings-reminders', '#/me/settings/reminders'], ['secrets', '#/me/secrets'],
+] as const;
+// With plans and the phone's calendar. [name, link, which day the trip is on, what to tap]
+const PLANS = [
+  ['plans', '#/us/plans', 'eve', null], ['plan-add', '#/us/plans', 'eve', 'Add a plan'], ['plan-eve', '#/', 'eve', null], ['plan-day', '#/', 'day', null], ['settings-calendar', '#/me/settings/calendar', 'eve', null],
 ] as const;
 const LAPTOP = [['today', '#/'], ['tasks', '#/tasks'], ['shelf', '#/shelf'], ['us', '#/us'], ['me', '#/me'], ['settings', '#/me/settings/day']] as const;
 
@@ -38,6 +42,20 @@ for (const theme of THEMES) {
         await start(page, theme, {});
         await page.goto(`/${hash}`);
         await page.locator('h1').first().waitFor();
+        await shoot(page, `${theme}-${name}`);
+      });
+
+    for (const [name, hash, day, tap] of PLANS)
+      test(name, async ({ page }) => {
+        await start(page, theme, {});
+        await page.evaluate(async (d) => {
+          const lt = (window as unknown as Lt).__lt;
+          await lt.seedPlans(d);
+          await lt.seedCalendar();
+        }, day);
+        await page.goto(`/?plans${hash}`);
+        await page.locator('h1').first().waitFor();
+        if (tap) await page.getByRole('button', { name: tap }).first().click();
         await shoot(page, `${theme}-${name}`);
       });
 

@@ -3,6 +3,7 @@
 // Android only picks the last one that has started.
 import { addDays, dayKey, daysBetween, dayStart, type DayRule } from './day';
 import { changesAt } from './myDay';
+import type { EventPlan } from './calendar';
 import { occurrences } from './notify';
 import { nowScene, liveDay, MOVIE_MAX_MIN, READING_MIN, type Activity, type LiveDay, type SceneInput } from './scene';
 import { titleOn, type SpecialDayData } from './specialDays';
@@ -23,6 +24,8 @@ export interface SceneMoment {
   art: WidgetArt;
   /** A date day or movie night going on: these words instead of the task. */
   live?: { title: string; line: string; route: string };
+  /** From a calendar event ("event@begin" on this phone): gone from the calendar, gone from here (WidgetModel.withoutGone). */
+  event?: string;
 }
 export interface DateMoment {
   from: number;
@@ -71,7 +74,7 @@ function joined<T extends { from: number }>(list: T[]): T[] {
 }
 
 /** What Ro is doing on the Today widget. */
-export function sceneMoments(i: Omit<SceneInput, 'now' | 'focusRunning'> & { now: number; focusEndsAt: number | null; specialDays: readonly WidgetDay[] }): SceneMoment[] {
+export function sceneMoments(i: Omit<SceneInput, 'now' | 'focusRunning'> & { now: number; focusEndsAt: number | null; specialDays: readonly WidgetDay[]; hideTitles?: boolean }): SceneMoment[] {
   const today = dayKey(i.now, i.rolloverMin);
   const days = Array.from({ length: AHEAD_DAYS }, (_, k) => addDays(today, k));
   const times = ahead(i.now, [
@@ -89,7 +92,9 @@ export function sceneMoments(i: Omit<SceneInput, 'now' | 'focusRunning'> & { now
       const live = liveDay(i.specialDays, t, i.rolloverMin);
       if (live) return { from: t, art, live: liveWords(live).words };
       const words = plan && (activity === 'plan' || activity === 'walk') ? planWordsAt(plan, i.plans!, t, i.rolloverMin) : null;
-      return words ? { from: t, art, live: words } : { from: t, art };
+      if (!words) return { from: t, art };
+      const cal = (plan!.plan as Partial<EventPlan>).cal;
+      return cal ? { from: t, art, live: i.hideTitles ? { ...words, title: 'In your calendar' } : words, event: `${cal.event_id}@${Date.parse(cal.starts_at)}` } : { from: t, art, live: words };
     }),
   );
 }

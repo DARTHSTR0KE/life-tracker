@@ -5,7 +5,8 @@ import { Icon, type IconName } from '../components/Icon';
 import { cx, Heading, TextLink } from '../components/kit';
 import { ScreenHeader } from '../components/ScreenHeader';
 import ui from '../components/ui.module.css';
-import { useSettings } from '../data/hooks';
+import { useCalendars, useSettings } from '../data/hooks';
+import { isShown } from '../rules/calendar';
 import { useSync } from '../data/sync/syncStore';
 import { isDesktop } from '../platform/desktop';
 import { requestHealthAccess } from '../platform/health';
@@ -18,6 +19,7 @@ import { vocabulary } from '../theme/vocabulary';
 import { AccountSheet } from './AccountSheet';
 import { AccountPage, AccountStrip } from './settings/AccountPage';
 import { AboutPage, BackupPage, ProblemPage } from './settings/BottomPages';
+import { CalendarPage } from './settings/CalendarPage';
 import { DevicePage } from './settings/DevicePage';
 import { HabitsPage } from './settings/HabitsPage';
 import { LookPage } from './settings/LookPage';
@@ -29,7 +31,7 @@ import { useWorld } from './useWorld';
 import { WorldScene } from './WorldScene';
 import css from './settings/settings.module.css';
 
-const PAGES: Partial<Record<PageId, () => ReactNode>> = { account: AccountPage, look: LookPage, day: MyDayPage, habits: HabitsPage, reminders: RemindersPage, device: DevicePage, backup: BackupPage, problem: ProblemPage, about: AboutPage };
+const PAGES: Partial<Record<PageId, () => ReactNode>> = { account: AccountPage, look: LookPage, day: MyDayPage, habits: HabitsPage, reminders: RemindersPage, calendar: CalendarPage, device: DevicePage, backup: BackupPage, problem: ProblemPage, about: AboutPage };
 const isPage = (id: string | undefined): id is PageId => !!id && Object.hasOwn(PAGES, id);
 
 const deviceName = () => (isAndroid() ? 'This phone' : isDesktop() ? 'This laptop' : 'This browser');
@@ -39,11 +41,13 @@ const titleOf = (id: PageId) => (id === 'account' ? 'Account' : id === 'device' 
 function useValues(): Partial<Record<PageId, string>> {
   const st = useSettings();
   const theme = useThemeStore((s) => s.theme);
+  const calendars = useCalendars()?.calendars.filter((c) => isShown(c, st.calendar.show)).map((c) => c.name);
   return {
     look: vocabulary[theme].themeName,
     day: st.myDay ? `${plainTime(st.myDay.wake)} to ${plainTime(st.myDay.sleep)}` : 'Wake, work and sleep',
     habits: `${st.targets.steps.toLocaleString('en-IN')} steps, ${st.targets.pages} pages`,
     reminders: `${NUDGES[st.nudgeStyle]}${st.quietAsleep ? `, quiet after ${plainTime(st.quietHours.start)}` : ''}`,
+    calendar: !calendars ? 'Google Calendar' : calendars.join(', ') || 'None shown',
     device: isAndroid() ? 'Widgets, app icon, permissions' : isDesktop() ? 'Starts with Windows, floating panel' : 'Quick note',
   };
 }

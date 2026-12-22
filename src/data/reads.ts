@@ -6,6 +6,7 @@ import { habitsDoneCount } from '../rules/habits';
 import { bestStreak, currentStreak, repairableDay } from '../rules/streak';
 import { now } from './base';
 import { db, ME } from './db';
+import { CALENDARS, type CalendarState } from './calendarState';
 import { ruleOf, withDefaults } from './settings';
 
 const added = <T extends { created_at: string }>(rows: T[]) => rows.sort((a, b) => a.created_at.localeCompare(b.created_at));
@@ -24,6 +25,8 @@ const reads = {
   session: () => db.game_sessions.filter((s) => !s.deleted_at && !s.ended_at).first(),
   specialDays: () => db.special_days.filter(alive).toArray(),
   plans: () => db.plans.filter(alive).toArray(),
+  events: () => db.calendar_events.orderBy('starts_at').toArray(),
+  calendars: async () => ((await db.meta.get(CALENDARS))?.value ?? null) as CalendarState | null,
   partnerNotes: async () => added(await db.partner_notes.filter(alive).toArray()),
   secrets: () => db.secrets.toArray(),
   focus: async () => {

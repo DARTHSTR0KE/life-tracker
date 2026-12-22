@@ -232,6 +232,29 @@ object WidgetModel {
         return o.toString()
     }
 
+    /**
+     * The snapshot without calendar events that were moved or deleted while the app was closed.
+     * `keys`: what is in the calendar now ("event@begin", PhoneCalendars.keys). What was shown
+     * before the event goes on instead.
+     */
+    fun withoutGone(json: String, keys: Set<String>): String {
+        val o = try { JSONObject(json) } catch (e: Exception) { return json }
+        var before = JSONObject().put("art", "street")
+        var changed = false
+        for (m in list(o.optJSONArray("scene")) { it }) {
+            val event = m.text("event")
+            if (event == null) before = m
+            else if (event !in keys) {
+                m.remove("event")
+                m.remove("live")
+                m.put("art", before.optString("art"))
+                before.optJSONObject("live")?.let { m.put("live", it) }
+                changed = true
+            }
+        }
+        return if (changed) o.toString() else json
+    }
+
     /** A tap waiting for the app (src/data/widgetActions.ts reads these). */
     fun action(id: String, type: String, target: String, day: String, ts: Long): JSONObject =
         JSONObject().put("id", id).put("type", type).put("target", target).put("day", day).put("ts", ts)

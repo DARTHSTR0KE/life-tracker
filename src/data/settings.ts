@@ -8,6 +8,17 @@ import { toTheme, type ThemeId } from '../theme/vocabulary';
 
 export type NudgeStyle = 'gentle' | 'normal' | 'persistent';
 
+export interface CalendarSettings {
+  /** What he switched on or off, by the calendar's key; the others are as they came. */
+  show: Record<string, boolean>;
+  /** Where new plans go: a calendar's key, 'ask', or null for his first own one. */
+  newPlans: string | null;
+  /** "Flight to Delhi" gets the plane. */
+  scene: boolean;
+  /** No event titles on the widgets and the lock screen. */
+  hideTitles: boolean;
+}
+
 export interface Settings {
   theme: ThemeId;
   targets: { steps: number; pages: number };
@@ -41,6 +52,8 @@ export interface Settings {
   focusPaused: { taskId: string; leftMin: number } | null;
   /** Partner's name, used for notes, special days and notifications (blank → Coony). */
   partnerName: string;
+  /** The phone's calendars (docs/SPEC.md "Calendar"). */
+  calendar: CalendarSettings;
   /** App icon on the phone: follow the theme, change on special days. */
   appIcon: AppIconSettings;
 }
@@ -67,6 +80,7 @@ export const DEFAULT_SETTINGS: Settings = {
   goodnightDay: null,
   focusPaused: null,
   partnerName: DEFAULT_PARTNER_NAME,
+  calendar: { show: {}, newPlans: null, scene: true, hideTitles: false },
   appIcon: DEFAULT_APP_ICON,
 };
 
@@ -79,6 +93,7 @@ export function withDefaults(s: Partial<Settings> | undefined): Settings {
     quietHours: { ...DEFAULT_SETTINGS.quietHours, ...s?.quietHours },
     workHours: { ...DEFAULT_SETTINGS.workHours, ...s?.workHours },
     remind: { ...DEFAULT_SETTINGS.remind, ...s?.remind },
+    calendar: { ...DEFAULT_SETTINGS.calendar, ...s?.calendar },
     appIcon: withIconDefaults(s?.appIcon),
   };
 }

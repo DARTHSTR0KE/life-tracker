@@ -10,6 +10,7 @@ export const MENU: { id: PageId; icon: IconName; title: string }[] = [
   { id: 'day', icon: 'sun', title: 'My day' },
   { id: 'habits', icon: 'steps', title: 'Habits and steps' },
   { id: 'reminders', icon: 'bell', title: 'Reminders and focus' },
+  { id: 'calendar', icon: 'cal', title: 'Calendar' },
   { id: 'device', icon: 'phone', title: 'This phone' },
 ];
 /** The three words at the bottom. */
@@ -48,6 +49,9 @@ export const FIND: { title: string; to: string; also: string; note?: string; on?
   { title: 'Bedtime reminder', to: pageTo('reminders'), also: 'sleep notification' },
   { title: 'Reminders for special days and trips', to: pageTo('reminders'), also: 'birthday date day movie night plans' },
   { title: 'Focus timer and breaks', to: pageTo('reminders'), also: 'minutes break reminder' },
+  { title: 'Google Calendar', to: pageTo('calendar'), also: 'calendars show events personal work holidays birthdays' },
+  { title: 'Where new plans go', to: pageTo('calendar'), also: 'google calendar add plans' },
+  { title: 'Hide event titles on the lock screen', to: pageTo('calendar'), also: 'calendar widgets private' },
   { title: 'Phone notifications', to: pageTo('device'), also: 'permission allow turn on', on: 'phone' },
   { title: 'App icon', to: pageTo('device'), also: 'follows my theme special days', on: 'phone' },
   { title: 'Widgets', to: pageTo('device'), also: 'home screen add', on: 'phone' },

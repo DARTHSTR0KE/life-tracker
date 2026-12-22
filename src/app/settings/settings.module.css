@@ -133,3 +133,9 @@
   .world { height: 190px; }
   .worldName { top: auto; bottom: 16px; transform: none; font-size: calc(22px * var(--fs)); }
 }
+
+/* ---- Calendar ---- */
+.intro { margin: 0 0 20px; padding: 16px 18px; background: var(--surface); font-size: 15px; line-height: 1.4; }
+.chips { margin: 10px 0 24px; }
+.calRow { display: flex; align-items: center; gap: 14px; }
+.dot { width: 14px; height: 14px; flex: none; border-radius: 50%; }

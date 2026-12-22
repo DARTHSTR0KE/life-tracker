@@ -1162,6 +1162,9 @@
 
     <!-- Permissions -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Google Calendar through the phone (PhoneCalendars.kt): asked only from Settings > Calendar, or the first time a plan is to go there. -->
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
+    <uses-permission android:name="android.permission.WRITE_CALENDAR" />
 
     <!-- Health Connect: read Steps only (in the foreground and in the background). -->
     <uses-permission android:name="android.permission.health.READ_STEPS" />

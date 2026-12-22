@@ -9,8 +9,6 @@ import { useSettings, useTodayKey } from '../../data/hooks';
 import { NOTHING } from '../../data/outcome';
 import { addPlan, deletePlan, restorePlan, updatePlan } from '../../data/plansRepo';
 import { ruleOf } from '../../data/settings';
-import { addToCalendar } from '../../platform/calendar';
-import { isAndroid } from '../../platform/native';
 import { partnerName } from '../../rules/partner';
 import { FRIENDS, KIND_NAME, kindOf, PARTNER, parsePlan, planWords, USUAL_LENGTH, WAY_NAME, WAY_SCENE, wayOf, WAYS, type GoingBy, type PlanKind, type TypedPlan } from '../../rules/planKinds';
 import { canLast } from '../../rules/planTime';
@@ -19,6 +17,7 @@ import { useFeedback } from '../feedback';
 import { SwitchRow } from '../settings/parts';
 import { SpecialDaySheet } from '../SpecialDaySheet';
 import { KIND_ICON, shortDate, weekday } from './planText';
+import { useCalendarChoice } from './useCalendarChoice';
 import css from './plans.module.css';
 
 type Kind = PlanKind | 'date';
@@ -66,7 +65,7 @@ function Body({ plan, initialDate, typed, title, from, top, onClose }: Omit<Plan
   const [bag, setBag] = useState<boolean | null>(plan ? !!plan.bag : null);
   const [more, setMore] = useState(!!(start?.leave_at || start?.place));
   const [allKinds, setAllKinds] = useState(false);
-  const [toCalendar, setToCalendar] = useState(false);
+  const cal = useCalendarChoice(plan, !!from?.calendar_event);
   const [note, setNote] = useState<string | null>(null);
 
   // Until he picks, the words decide: "Goa trip" is a trip, "with Coony" is with Coony.
@@ -109,9 +108,10 @@ function Body({ plan, initialDate, typed, title, from, top, onClose }: Omit<Plan
       with_name: withName || null,
       repeat_weekly: kind === 'gym' && weekly,
       bag: packs && wantsBag ? (plan?.bag ?? []) : null,
+      calendar: cal.value,
     };
-    const saved = plan ? (await updatePlan(plan.id, fields), { ...plan, ...fields }) : await addPlan(fields);
-    if (toCalendar && (await addToCalendar(saved)) === 'no-app') {
+    const saved = plan ? (await updatePlan(plan.id, fields), { ...plan, ...fields }) : await addPlan({ ...fields, calendar_event: from?.calendar_event ?? null });
+    if (!(await cal.finish(saved))) {
       setNote('No calendar app answered. The plan is saved here.');
       return;
     }
@@ -186,7 +186,7 @@ function Body({ plan, initialDate, typed, title, from, top, onClose }: Omit<Plan
 
         <div className={css.switches}>
           {kind === 'gym' && <SwitchRow label="Every week" hint={weekly ? everyDay : undefined} on={weekly} onChange={setWeekly} />}
-          <SwitchRow label={isAndroid() ? 'Also add to my phone’s calendar' : 'Also add to my calendar'} hint={isAndroid() ? undefined : 'Saves a small file to open there'} on={toCalendar} onChange={setToCalendar} />
+          {cal.view}
           {packs && <SwitchRow label={plan?.bag ? 'Bag list' : 'Start a bag list'} hint={kind === 'trip' ? 'Pops up the day before' : 'Opens from the plan'} on={wantsBag} onChange={setBag} />}
         </div>
 

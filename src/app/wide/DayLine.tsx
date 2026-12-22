@@ -55,7 +55,7 @@ export function DayLine({ d, range, onOpenTask, onOpenStop }: { d: Day; range: r
   }, []);
   const hung: Hanging[] = [
     ...d.route.done.filter((t) => t.completed_at).map((t) => ({ id: t.id, time: clockAt(t.completed_at!), title: t.title, note: t.estimate_min ? lengthLabel(t.actual_min ?? t.estimate_min) : 'Done', done: true, open: () => onOpenTask(t.id) })),
-    ...onLine(d).map((s) => ({ id: s.id, time: s.time!, title: s.title, note: [s.time, s.task?.estimate_min ? lengthLabel(s.task.estimate_min) : ''].filter(Boolean).join(', '), done: false, open: () => (s.task ? onOpenTask(s.task.id) : onOpenStop(s)) })),
+    ...onLine(d).map((s) => ({ id: s.id, time: s.time!, title: s.title, note: [s.time, s.task?.estimate_min ? lengthLabel(s.task.estimate_min) : '', s.note].filter(Boolean).join(', '), done: false, open: () => (s.task ? onOpenTask(s.task.id) : onOpenStop(s)) })),
   ].sort((a, b) => minuteOfDay(a.time, d.from) - minuteOfDay(b.time, d.from));
   const at = hung.map((h) => {
     const x = Math.round(lineAt(minuteOfDay(h.time, d.from), range) * w);

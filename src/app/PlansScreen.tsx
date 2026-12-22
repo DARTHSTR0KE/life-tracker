@@ -6,8 +6,9 @@ import { ScenePic } from '../components/ScenePic';
 import { ScreenHeader } from '../components/ScreenHeader';
 import ui from '../components/ui.module.css';
 import type { Plan } from '../data/db';
-import { useNow, usePlans, useSettings, useSpecialDays, useTodayKey } from '../data/hooks';
+import { useEventPlans, useNow, usePlans, useSettings, useSpecialDays, useTodayKey } from '../data/hooks';
 import { ruleOf } from '../data/settings';
+import { nextOfEach, type EventPlan } from '../rules/calendar';
 import { daysBetween } from '../rules/day';
 import { partnerName } from '../rules/partner';
 import { kindOf, sceneOf, withPartner } from '../rules/planKinds';
@@ -16,6 +17,7 @@ import { monthGrid } from '../rules/plans';
 import { onDate, titleOn } from '../rules/specialDays';
 import type { PlanScene } from '../scenes/plans';
 import { inDays, planIcon, planNote } from './plans/planText';
+import { eventIcon, EventSheet } from './plans/EventSheet';
 import { PlanSheet } from './plans/PlanSheet';
 import css from './plans/plans.module.css';
 import s from './special.module.css';
@@ -37,6 +39,8 @@ interface Item {
   scene: PlanScene | null;
   pair: boolean;
   icon: IconName;
+  /** From the phone's calendar. */
+  cal?: boolean;
   open: () => void;
 }
 
@@ -61,11 +65,21 @@ export function PlansScreen() {
     const first = planSpan(p, rule).first;
     return { id: p.id, day: first < today ? today : first, title: p.title, note: planNote(p, today, rule), scene: sceneOf(p), pair: withPartner(p), icon: planIcon(p), open: () => setEditing(plans.find((x) => x.id === p.id) ?? p) };
   };
+  const events = useEventPlans();
+  const [eventId, setEventId] = useState<string | null>(null);
+  const eventItem = (p: EventPlan): Item => {
+    const first = planSpan(p, rule).first;
+    return { id: p.id, day: first < today ? today : first, title: p.title, note: planNote(p, today, rule), scene: sceneOf(p), pair: false, icon: eventIcon(p), cal: true, open: () => setEventId(p.id) };
+  };
   const coming = comingPlans(plans, now, rule);
   // The big picture is the next trip, or the next thing that has one.
   const star = coming.find((p) => kindOf(p) === 'trip' && sceneOf(p) && planSpan(p, rule).first >= today) ?? coming.find((p) => sceneOf(p) && !p.repeat_weekly);
   const hero = star && toItem(star);
-  const rest = coming.filter((p) => p !== star).map(toItem);
+  // His plans and his calendar together, by date; something that comes every day is there once.
+  const from = new Map(plans.map((p) => [p.id, p]));
+  const rest = comingPlans<Plan | EventPlan>([...coming, ...nextOfEach(comingPlans(events, now, rule))], now, rule)
+    .filter((p) => p.id !== star?.id)
+    .map((p) => ('cal' in p ? eventItem(p) : toItem(coming.find((c) => c.id === p.id) ?? from.get(p.id)!)));
   const [week, later] = [rest.filter((i) => daysBetween(today, i.day) < WEEK), rest.filter((i) => daysBetween(today, i.day) >= WEEK)];
 
   return (
@@ -95,14 +109,14 @@ export function PlansScreen() {
             </span>
           </button>
         )}
-        {!month && coming.length === 0 && (
+        {!month && coming.length + rest.length === 0 && (
           <p className={s.empty}>
             Nothing planned yet. A trip, a film, a dinner: anything to look forward to. <TextLink onClick={() => setEditing('new')}>Add a plan</TextLink>
           </p>
         )}
         {!month && week.length > 0 && <Group title="This week" items={week} />}
         {!month && later.length > 0 && <Group title="Later" items={later} />}
-        {month && <Month month={month} onMonth={setMonth} today={today} picked={picked} onPick={setPicked} dots={(d) => ({ plans: plansOfDay(plans, d, rule).length, special: onDate(special, d).length })} />}
+        {month && <Month month={month} onMonth={setMonth} today={today} picked={picked} onPick={setPicked} dots={(d) => ({ plans: plansOfDay(plans, d, rule).length + plansOfDay(events, d, rule).length, special: onDate(special, d).length })} />}
         {month && (
           <>
             <h2 className={s.month}>{longDay(picked)}</h2>
@@ -121,12 +135,16 @@ export function PlansScreen() {
               {plansOfDay(plans, picked, rule).map((p) => (
                 <Row key={p.id} i={toItem(p)} />
               ))}
+              {plansOfDay(events, picked, rule).map((p) => (
+                <Row key={p.id} i={eventItem(p)} />
+              ))}
             </ul>
-            {plansOfDay(plans, picked, rule).length + onDate(special, picked).length === 0 && <p className={s.empty}>Nothing on this day.</p>}
+            {plansOfDay(plans, picked, rule).length + plansOfDay(events, picked, rule).length + onDate(special, picked).length === 0 && <p className={s.empty}>Nothing on this day.</p>}
             <TextLink onClick={() => setEditing('new')}>Add a plan on this day</TextLink>
           </>
         )}
       </div>
+      {eventId && <EventSheet id={eventId} onClose={() => setEventId(null)} />}
       <PlanSheet
         open={editing !== null || !!linked}
         plan={editing && editing !== 'new' ? editing : editing ? undefined : linked}
@@ -155,7 +173,7 @@ const Group = ({ title, items }: { title: string; items: Item[] }) => (
 function Row({ i }: { i: Item }) {
   return (
     <li>
-      <button type="button" className={css.row} onClick={i.open} aria-label={`${i.title}, ${i.note}`}>
+      <button type="button" className={css.row} onClick={i.open} aria-label={`${i.title}, ${i.note}${i.cal ? ', from your calendar' : ''}`}>
         <span className={css.pic} data-plain={i.scene ? undefined : true}>
           {i.scene ? <ScenePic scene={i.scene} pair={i.pair} w={66} h={50} /> : <Icon name={i.icon} />}
         </span>
@@ -163,6 +181,7 @@ function Row({ i }: { i: Item }) {
           <span className={cx(css.rowTitle, ui.cut)}>{i.title}</span>
           <span className={cx(css.rowNote, ui.cut)}>{i.note}</span>
         </span>
+        {i.cal && <Icon name="cal" size={18} />}
       </button>
     </li>
   );

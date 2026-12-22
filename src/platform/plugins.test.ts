@@ -39,6 +39,14 @@ vi.mock('@capacitor/core', () => ({
       pendingActions: { actions: [{ id: 'a' }] },
       clearActions: undefined,
       insert: { opened: true },
+      access: { read: true, write: true, denied: false },
+      ask: { read: true, write: false, denied: false },
+      calendars: { calendars: [{ id: '1' }] },
+      events: { events: [{ id: '7' }] },
+      own: { events: [] },
+      save: { id: '8' },
+      remove: { removed: true },
+      open: { opened: true },
       setPlan: undefined,
     }),
 }));
@@ -130,5 +138,19 @@ describe('native plugins that answer to every name, like Capacitor’s', () => {
     await finishes(leaveApp());
     await finishes(scanIsbn());
     expect(calls.list.filter((c) => c.endsWith('.then'))).toEqual([]);
+  });
+});
+
+describe('the calendar', () => {
+  it('every question to it comes back', async () => {
+    const c = await import('./calendar');
+    const f = { plan: 'p', title: 'Goa', place: '', begin: 1, end: 2, allDay: false, weekly: false };
+    const e = { event_id: '7', starts_at: '2026-12-22T10:00:00Z', ends_at: '2026-12-22T11:00:00Z' };
+    const all = Promise.all([c.calendarAccess(), c.askCalendar(), c.phoneCalendars(), c.phoneEvents(['1'], 0, 1), c.ownEvents(), c.saveEvent({ ...f, calendar: '1' }), c.removeEvent('8', 'p'), c.openEvent(e, '2026-12-22')]);
+    const stuck = new Promise((r) => setTimeout(r, 500, 'stuck'));
+    expect(await Promise.race([all, stuck])).toEqual([{ read: true, write: true, denied: false }, { read: true, write: false, denied: false }, [{ id: '1' }], [{ id: '7' }], [], '8', true, true]);
+    c.onCalendarChanged(() => {})();
+    await new Promise((r) => setTimeout(r));
+    expect(calls.list.filter((n) => n.endsWith('.then'))).toEqual([]);
   });
 });

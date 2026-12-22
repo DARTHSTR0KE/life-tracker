@@ -1,5 +1,7 @@
+import { nameCalendars, toEvents } from '../rules/calendar';
 import { addBook, readPages } from './booksRepo';
 import { now, today, updateSettings } from './base';
+import { CALENDARS } from './calendarState';
 import { db } from './db';
 import { addGame, finishGame } from './gamesRepo';
 import { addSampleHistory, updateToday } from './habitsRepo';
@@ -113,4 +115,31 @@ export async function seedPlans(show: 'eve' | 'day' | 'coming' = 'coming'): Prom
   await addPlan({ title: 'Movie with Coony', start_date: D(2), time: '21:30', place: 'PVR Juhu', kind: 'movie', with_name: PARTNER });
   await addPlan({ title: 'Train to Pune', start_date: D(4), time: '07:10', kind: 'trip', going_by: 'train', with_name: PARTNER });
   await addPlan({ title: 'Goa', start_date: D(45), end_date: D(48), time: '14:35', kind: 'trip', going_by: 'flight' });
+}
+
+/** Personal, Work, holidays and birthdays with a few events, as the phone would have sent them. */
+export async function seedCalendar(): Promise<void> {
+  const day = await today();
+  const calendars = nameCalendars([
+    { id: '1', name: 'home@gmail.com', owner: 'home@gmail.com', account: 'home@gmail.com', type: 'com.google', colour: '#4c8dff', primary: true, canWrite: true, visible: true },
+    { id: '2', name: 'desk@studio.example', owner: 'desk@studio.example', account: 'desk@studio.example', type: 'com.google', colour: '#5be3b4', primary: true, canWrite: true, visible: true },
+    { id: '3', name: 'Holidays in India', owner: 'en.indian#holiday@group.v.calendar.google.com', account: 'home@gmail.com', type: 'com.google', colour: '#ffb14e', primary: false, canWrite: false, visible: true },
+    { id: '4', name: 'Birthdays', owner: 'addressbook#contacts@group.v.calendar.google.com', account: 'home@gmail.com', type: 'com.google', colour: '#b9a6ff', primary: false, canWrite: false, visible: true },
+  ]);
+  const at = (n: number, hm: string) => Date.parse(`${addDays(day, n)}T${hm}:00+05:30`);
+  const e = (id: string, calendar: string, title: string, n: number, from: string, to: string, place = '') => ({ id, calendar, title, begin: at(n, from), end: at(n, to), allDay: false, place });
+  const events = toEvents(
+    [
+      e('1', '2', 'Edit review call', 0, '11:30', '12:15'),
+      e('2', '1', 'Game night with Vicky', 0, '21:00', '23:30', 'Vicky’s place'),
+      e('3', '2', 'Client review', 1, '15:00', '16:00'),
+      e('4', '1', 'Vicky’s birthday lunch', 3, '13:30', '15:00'),
+      { id: '5', calendar: '3', title: 'Christmas', begin: Date.parse(`${day.slice(0, 4)}-12-25T00:00:00Z`), end: Date.parse(`${day.slice(0, 4)}-12-26T00:00:00Z`), allDay: true, place: '' },
+      e('6', '2', 'Flight to Delhi', 16, '10:10', '12:25'),
+    ],
+    calendars,
+    new Set(),
+  );
+  await db.calendar_events.bulkPut(events);
+  await db.meta.put({ key: CALENDARS, value: { calendars: calendars.map(({ phoneIds: _, ...c }) => c), at: now().toISOString() } });
 }

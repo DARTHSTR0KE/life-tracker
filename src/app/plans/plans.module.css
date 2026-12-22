@@ -88,3 +88,11 @@
   .page { max-width: 760px; padding: 0 36px 36px; }
   .hero { height: 260px; }
 }
+
+/* ---- The calendar ---- */
+.askCal { margin: 2px 0 8px; padding: 12px 14px; background: var(--surface); font-size: 14px; line-height: 1.4; }
+.askCal p { margin: 0 0 10px; }
+.askBtns { display: flex; align-items: center; gap: 14px; }
+.about { margin: 0 0 6px; padding: 0; list-style: none; }
+.about li { min-height: 40px; display: flex; align-items: center; gap: 12px; font-size: 16px; font-weight: 500; overflow-wrap: anywhere; }
+.about svg { flex: none; color: var(--text-muted); }

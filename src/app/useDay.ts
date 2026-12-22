@@ -1,6 +1,6 @@
 // Everything about today that Today, the laptop, the floating panel and Focus share.
 import { useMemo } from 'react';
-import { useActiveFocus, useAllSteps, useNow, usePlans, useSettings, useSpecialDays, useTasks, useTodayKey } from '../data/hooks';
+import { useActiveFocus, useAllSteps, useEventPlans, useNow, usePlans, useSettings, useSpecialDays, useTasks, useTodayKey } from '../data/hooks';
 import { ruleOf, hoursOf } from '../data/settings';
 import { dayFrom, dayKey, istClock, minuteOfDay } from '../rules/day';
 import { isWorkDay, wrapUpNow } from '../rules/myDay';
@@ -8,6 +8,7 @@ import { aboutTime, dayRoute, minToHm, minutesLeft, todayTasks, wrapUpTime, type
 import { kindOf } from '../rules/planKinds';
 import { dayOff, planMoment, plansOfDay, planSpan, shortName } from '../rules/planTime';
 import { dayLineOf } from './plans/planText';
+import { calendarNote } from '../rules/calendar';
 import { onDate, titleOn } from '../rules/specialDays';
 import { orderedSteps } from '../rules/steps';
 import { partnerName } from '../rules/partner';
@@ -20,6 +21,7 @@ export function useDay() {
   const tasks = useTasks();
   const steps = useAllSteps();
   const plans = usePlans();
+  const calendar = useEventPlans();
   const specialDays = useSpecialDays();
   const focus = useActiveFocus();
   const { hour, minute } = istClock(now);
@@ -56,11 +58,13 @@ export function useDay() {
         if (kindOf(p) === 'trip' && s.first < day) return s.last === day && p.end_time ? [{ id: p.id, kind: 'plan' as const, title: `Home from ${shortName(p)}`, time: p.end_time }] : [];
         return p.id === cardId ? [] : [{ id: p.id, kind: 'plan' as const, title: p.place ? `${p.title}, ${p.place}` : p.title, time: s.first === day ? p.time : null }];
       }),
+      // From the phone's calendar: they have no box and earn nothing.
+      ...plansOfDay(calendar, day, rule).map((p) => ({ id: p.id, kind: 'event' as const, title: p.title, time: planSpan(p, rule).first === day ? p.time : null, note: calendarNote(p.cal), cal: true })),
     ];
     const doneToday = tasks.filter((t) => t.status === 'done' && t.completed_at && dayKey(t.completed_at, rule) === day).sort((a, b) => a.completed_at!.localeCompare(b.completed_at!));
     // On a date day work is out of sight: the route is the date (docs/SPEC.md "Special days").
     return dayRoute({ tasks: dateDay ? [] : away ? tasks.filter((t) => t.id === focus?.task_id) : tasks, steps, events, today: day, nowId: dateDay ? null : (focus?.task_id ?? (away ? null : settings.nowPin?.taskId) ?? null), doneToday, nowMin: Math.floor(clockMin / 5) * 5, from });
-  }, [Math.floor(clockMin / 5), tasks, steps, plans, special, day, partner, focus?.task_id, settings.nowPin?.taskId, rule, cardId, away]);
+  }, [Math.floor(clockMin / 5), tasks, steps, plans, calendar, special, day, partner, focus?.task_id, settings.nowPin?.taskId, rule, cardId, away]);
   // On a trip, at a wedding or comic con the tasks stay in sight, below.
   const waits = away ? todayTasks(tasks, day).filter((t) => t.id !== focus?.task_id) : [];
 

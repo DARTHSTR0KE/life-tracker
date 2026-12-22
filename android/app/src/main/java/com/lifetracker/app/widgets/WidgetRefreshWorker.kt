@@ -14,6 +14,7 @@ import java.util.concurrent.TimeUnit
  */
 class WidgetRefreshWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
+        WidgetStore.checkCalendar(applicationContext, System.currentTimeMillis())
         Widgets.updateAll(applicationContext)
         com.lifetracker.app.icons.AppIconSwitcher.apply(applicationContext)
         return Result.success()

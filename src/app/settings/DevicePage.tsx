@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Icon, type IconName } from '../../components/Icon';
 import { Btn, cx, TextLink } from '../../components/kit';
 import { Sheet } from '../../components/Sheet';
@@ -10,6 +11,8 @@ import { requestHealthAccess } from '../../platform/health';
 import { isAndroid } from '../../platform/native';
 import { requestNotificationPermission } from '../../platform/notifications';
 import { addWidget, openAppSettings, type PinWidget } from '../../platform/phone';
+import { useCalendarAccess } from './CalendarPage';
+import { pageTo } from './pages';
 import { Part, Row, SwitchRow, ValueButton } from './parts';
 import { usePhoneState } from './usePhoneState';
 import css from './settings.module.css';
@@ -39,6 +42,8 @@ const WIDGETS: { kind: PinWidget; name: string; hint: string }[] = [
 ];
 
 function PhonePage() {
+  const navigate = useNavigate();
+  const { access } = useCalendarAccess();
   const st = useSettings();
   const { health, setHealth, notify, setNotify } = usePhoneState();
   const [sheet, setSheet] = useState<'widgets' | 'note' | null>(null);
@@ -68,6 +73,7 @@ function PhonePage() {
           action="Allow"
           onAction={async () => setHealth(await requestHealthAccess())}
         />
+        <MayUse label="Calendar" icon="cal" ok={access && access.read && access.write} hint={access === null ? 'Checking…' : access.read && access.write ? 'Shows your events, adds your plans' : 'For your events and plans'} action="Allow" onAction={() => navigate(pageTo('calendar'))} />
       </Part>
       <Part title="App icon">
         <SwitchRow label="Follows my theme" on={st.appIcon.followTheme} onChange={(followTheme) => icon({ followTheme })} />

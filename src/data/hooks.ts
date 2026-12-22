@@ -1,7 +1,9 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { dayKey } from '../rules/day';
+import { eventPlan, withoutPlans, type CalEvent, type EventPlan } from '../rules/calendar';
 import { now } from './base';
+import type { CalendarState } from './calendarState';
 import { db, ME, type HabitDay, type Inventory, type Plan, type SpecialDay, type Task } from './db';
 import { kept, type Read, type Reads } from './reads';
 import { DEFAULT_SETTINGS, ruleOf, type Settings } from './settings';
@@ -161,6 +163,25 @@ export function useSecrets(): Set<string> {
 /** The game session timer that is running, if any. */
 export function useRunningSession() {
   return useKept('session', [], undefined);
+}
+
+const NO_EVENTS: CalEvent[] = [];
+/** Events from the calendars he picked, by time, without the ones that are his plans already. */
+export function useCalendarEvents(): CalEvent[] {
+  const events = useKept('events', [], undefined) ?? NO_EVENTS;
+  const plans = usePlans();
+  const { show } = useSettings().calendar;
+  return useMemo(() => (events.length ? withoutPlans(events.filter((e) => show[e.calendar] !== false), plans) : NO_EVENTS), [events, plans, show]);
+}
+/** The same events as the day sees them, with the scene their title asks for. */
+export function useEventPlans(): EventPlan[] {
+  const events = useCalendarEvents();
+  const { scene } = useSettings().calendar;
+  return useMemo(() => events.map((e) => eventPlan(e, scene)), [events, scene]);
+}
+/** Which calendars the phone has, and when it last read them (the laptop: sent them). Null: none yet. */
+export function useCalendars(): CalendarState | null {
+  return useKept('calendars', [], null);
 }
 
 const NO_PLANS: Plan[] = [];

@@ -2,7 +2,7 @@
 
 What the app does, screen by screen. How it looks is in `DESIGN.md`, the numbers are in `RULES.md`, the tables in `DATA-MODEL.md`.
 
-**First run:** three short screens (look, targets, permissions), each skippable. The first one also has "I already have an account, sign in": your saved settings come down and the rest is skipped. In Settings every group stands alone: if one breaks it shows a small card with the error, and the rest, Sign in included, still works.
+**First run:** three short screens (look, targets, permissions), each skippable. The first one also has "I already have an account, sign in": your saved settings come down and the rest is skipped. In Settings every page stands alone: if one can’t open, the others still do.
 
 ## Who and why
 One user with ADHD who wants daily habits, work tasks, books and games in one place, with game-style rewards that make finishing things feel good. Used on a Samsung Android phone (with a Galaxy Watch via Samsung Health) and a Windows laptop used mostly for work. Data syncs between both.
@@ -37,11 +37,12 @@ Five tabs: **Today, Tasks, Shelf, Us, Me**. From 1000 px wide the tabs become a 
 Old addresses (`/books`, `/games`, `/shop`, `/achievements`, `/settings`, `/time`, `/more`, `/special`, `/plans`, `/partner`, `/capture`) still open the right place: notifications, shortcuts and old links use them (`MOVED` in `src/app/App.tsx`). Deep links are `lifetracker://<address>`.
 
 ### Today
-- **The scene** on top: Ro doing what fits the moment (rules in `src/rules/scene.ts`). The date, "4 left, about 2 hours", points (opens Me). Birthdays and anniversaries show under the date. Tap Ro for his line and the next small thing: do it now, or "Remind me in 10".
+- **The scene** on top: Ro doing what fits the moment (rules in `src/rules/scene.ts`), including the 14 scenes for trips and outings while a plan is on. The date, "4 left, about 2 hours", points (opens Me). Birthdays and anniversaries show under the date. Tap Ro for his line and the next small thing: do it now, or "Remind me in 10".
 - **Every day:** steps, push-ups, plank and read as rings. Tap to tick push-ups; plank offers Done or a 60-second timer; read opens the page stepper; steps shows the count, a manual entry and when the watch last synced. Everything has Undo. If Samsung Health shares nothing, a card explains how to turn it on.
-- **The route:** the day in time order. "2 done this morning" folds away what is finished. The **Now** card has the title, step progress, the next step, points and Start. Later things follow with their times (tasks with a time, plans, date days, movie nights), then "Whenever" for things without one. Now is the task you pinned ("Do this now", Switch on the panel), else the timer's task, else the most important one. No time known: no time shown.
+- **The route:** the day in time order. "2 done this morning" folds away what is finished. The **Now** card has the title, step progress, the next step, points and Start. Later things follow with their times (tasks with a time, plans, calendar events, date days, movie nights), then "Whenever" for things without one. Now is the task you pinned ("Do this now", Switch on the panel), else the timer's task, else the most important one. No time known: no time shown.
 - **+** adds a task. Once a day in the morning it offers **Plan the day**. After 21:30 "Wrap up the day" opens Goodnight.
 - **Date day:** work tasks are hidden and the couple is dressed and ready; Start opens the live screen. **Movie night** the same from its evening. Random cute moments of the couple (switch in Settings).
+- **Plans:** the day before a trip, its card with the bag list is on top ("Alibaug is tomorrow. Time to pack."). On the day the card says when to leave home, with "On my way" and "Map"; "The rest can wait" folds away what is less important. The scene is the trip itself while he travels, the plan while it is on. While travelling there are no nudges. Rules in `src/rules/{planKinds,planTime,scene}.ts`.
 
 ### Focus
 Ro at his desk, the task, the timer dial, the steps, **Pause**, **Step done** (or **Done** without steps), and "Keep for later", which stops the timer, keeps the minutes and leaves the task open. +10 min and Break it up sit in a small menu. While a timer runs elsewhere, a small chip sits above the tabs.
@@ -63,7 +64,8 @@ The couple, days together, the next date day with **Plan it** and **Movie night*
 - **Special days:** date day, movie night (together or apart), birthday, anniversary, other; one-off or every year, own reminders. Seeded once from `seed/special-days.json`.
 - **Date plan:** stops with time, place and "tickets booked", "Plan's final", and "Clear the day" (moves that day's tasks to the next, with Undo).
 - **Live:** Date day ("Everything else can wait until tomorrow", the next stop, End the day) and Movie night (together or apart, minutes in, End the film). Going back shows the app with a small chip to return. Reminders pause.
-- **Plans:** trips and events with a day list, month view and "Add to my phone's calendar". No points.
+- **Coming up** (`/us/plans`): the next plan as a picture, then plans and calendar events by date, and a month view. **Add a plan** understands plain words ("Ferry to Alibaug tomorrow 8:15"): what kind (trip, movie, show, dinner, friends, date, beach, trek, match, gym, other), going by (flight, train, bus, car, ferry, two-wheeler), when, "Add to Google Calendar", "Start a bag list", and under More: place, who with, leave home at; every week for the gym. A date opens the date day instead. No points for plans.
+- **Calendar events** come from the phone's own calendars, the ones picked in Settings. They have no box and earn nothing; a small calendar mark shows where they are from. Tap one: when, where, which calendar, "Open in Calendar", "Make it a plan". Life Tracker never changes them. A plan with the switch on gets one event in his calendar; moved or deleted there, the plan follows (deleted: the plan stays, the switch goes off). The laptop gets the events from the phone whenever the app is open there.
 - **Partner notes:** likes, loves, enjoys, gift ideas, notes, ideas for a day.
 
 ### Me
@@ -71,7 +73,8 @@ Ro at home, points, day streak, level, the last seven days, the next treats, bad
 - **Treats:** your own rewards with a price (claim, edit, add), and power-ups: streak freeze, streak repair, double-XP hour.
 - **Badges:** streak milestones and badges with progress; hidden ones show as a mystery.
 - **Time:** minutes per task by day or week, and estimate against actual.
-- **Settings:** look, icon switches, nudges and quiet hours, focus and break lengths, work hours, targets, when the day starts, Health Connect and the Steps check, people, sounds, Reduce motion, cute moments, account and sync, export and import, and on Windows start-up and panel.
+- **Settings:** a front page (account, one yellow line when something needs you, then the pages with their current values) and small pages: **Look**, **My day**, **Habits and steps**, **Reminders and focus**, **Calendar**, **This phone** or **This laptop**; at the bottom Back up, Report a problem and About. On the laptop the list stays on the left. "Add or find anything" finds every setting by its old and new name, and old links open the right page (`src/app/settings/pages.ts`). Partner name, special days and notes are in Us; Time is in Me.
+- **My day:** awake 9:00 to 2:00, work 11:00 to 23:00 and a new day at 3:00, on a bar to drag or as times to type. Everything that depends on the hours follows it (`src/rules/myDay.ts`). Someone who used the app before is asked once, "Is this your day?".
 
 ### Goodnight
 Ro asleep, what got done today, points today, the streak. What is still open from Today is offered one by one: Tomorrow or Someday. **Goodnight** closes the day view. It changes no points.

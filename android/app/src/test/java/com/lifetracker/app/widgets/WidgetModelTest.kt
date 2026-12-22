@@ -219,4 +219,18 @@ class WidgetModelTest {
         assertEquals(2, list[0].records)
         assertEquals(3_000L, list[0].lastEnd)
     }
+
+    @Test fun aCalendarEventThatIsGoneLeavesTheWidget() {
+        val json = """{"v":2,"day":"2026-12-22","theme":"vice","scene":[{"from":0,"art":"work"},{"from":10,"art":"plan_flight","event":"7@10","live":{"title":"Flight to Delhi","line":"Until 12:00","route":"today"}},{"from":20,"art":"sleep"}]}"""
+        assertEquals(json, WidgetModel.withoutGone(json, setOf("7@10")))
+        val s = WidgetModel.parse(WidgetModel.withoutGone(json, setOf("7@99")))!!
+        assertEquals(listOf("work", "work", "sleep"), s.scene.map { it.art })
+        assertNull(s.scene[1].live)
+    }
+
+    @Test fun eventLengths() {
+        assertEquals(5_400_000L, com.lifetracker.app.PhoneCalendars.durationMs("P5400S"))
+        assertEquals(5_400_000L, com.lifetracker.app.PhoneCalendars.durationMs("PT1H30M"))
+        assertEquals(86_400_000L, com.lifetracker.app.PhoneCalendars.durationMs("P1D"))
+    }
 }

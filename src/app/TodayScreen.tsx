@@ -20,6 +20,7 @@ import { MyDayAsk } from './settings/MyDayAsk';
 import { useFeedback } from './feedback';
 import { MovieSheet } from './MovieSheet';
 import { AddSheet } from './AddSheet';
+import { EventSheet } from './plans/EventSheet';
 import { PlanCard } from './plans/PlanCard';
 import { PlanSheet } from './plans/PlanSheet';
 import { inDays } from './plans/planText';
@@ -158,6 +159,7 @@ export function useTodaySheets(d: Day) {
   // Always the plan as it is saved: a weekly one shows up with the day it is on.
   const [planId, setPlanId] = useState<string | null>(null);
   const plan = plans.find((p) => p.id === planId);
+  const [eventId, setEventId] = useState<string | null>(null);
   return {
     openPlan: (p: { id: string }) => setPlanId(p.id),
     openTask: setTaskId,
@@ -165,6 +167,7 @@ export function useTodaySheets(d: Day) {
     openStop: (s: RouteStop<Task>) => {
       if (s.kind === 'movie') setMovie(d.movie);
       else if (s.kind === 'date' && d.dateDay) navigate(`/us/days/${d.dateDay.id}/plan`);
+      else if (s.kind === 'event') setEventId(s.id);
       else setPlanId(s.id);
     },
     view: (
@@ -172,6 +175,7 @@ export function useTodaySheets(d: Day) {
         <TaskSheet taskId={taskId} onClose={() => setTaskId(null)} />
         {adding && <AddSheet onClose={() => setAdding(false)} />}
         {plan && <PlanSheet open plan={plan} onClose={() => setPlanId(null)} />}
+        {eventId && <EventSheet id={eventId} onClose={() => setEventId(null)} />}
         {movie && <MovieSheet day={movie} onClose={() => setMovie(null)} />}
       </>
     ),

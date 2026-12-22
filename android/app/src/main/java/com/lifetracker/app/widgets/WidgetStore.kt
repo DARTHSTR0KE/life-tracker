@@ -31,6 +31,14 @@ object WidgetStore {
         if (next != snap) prefs(c).edit().putString(SNAPSHOT, next).apply()
     }
 
+    /** Takes calendar events off the widgets that aren't in the calendar any more. */
+    @Synchronized
+    fun checkCalendar(c: Context, now: Long) {
+        val snap = snapshotJson(c)?.takeIf { it.contains("\"event\"") } ?: return
+        val next = WidgetModel.withoutGone(snap, com.lifetracker.app.PhoneCalendars.keys(c, now) ?: return)
+        if (next != snap) prefs(c).edit().putString(SNAPSHOT, next).apply()
+    }
+
     @Synchronized
     fun pending(c: Context): JSONArray = try {
         JSONArray(prefs(c).getString(ACTIONS, "[]"))

@@ -3,7 +3,7 @@ import { newRow, now, touched } from './base';
 import { db, type BagItem, type Plan } from './db';
 
 export type PlanFields = Pick<Plan, 'title' | 'start_date' | 'end_date' | 'time' | 'place' | 'kind' | 'going_by' | 'end_time' | 'leave_at' | 'with_name' | 'repeat_weekly' | 'bag' | 'calendar'>;
-export type NewPlan = Pick<Plan, 'title' | 'start_date'> & Partial<PlanFields>;
+export type NewPlan = Pick<Plan, 'title' | 'start_date'> & Partial<PlanFields> & { calendar_event?: string | null };
 
 /** Tidy the fields: an end before the start (or on it) means a one-day plan. */
 function clean(p: NewPlan): PlanFields {
@@ -28,7 +28,7 @@ function clean(p: NewPlan): PlanFields {
 }
 
 export async function addPlan(p: NewPlan): Promise<Plan> {
-  const row: Plan = { ...newRow(), ...clean(p), left_at: null, calendar_event: null };
+  const row: Plan = { ...newRow(), ...clean(p), left_at: null, calendar_event: p.calendar_event ?? null };
   await db.plans.add(row);
   return row;
 }
@@ -45,6 +45,11 @@ export async function updatePlan(id: string, p: Partial<NewPlan>): Promise<void>
 
 export async function deletePlan(id: string): Promise<void> {
   await db.plans.update(id, touched({ deleted_at: now().toISOString() }));
+}
+
+/** Which calendar it is in, and its event there (calendarSync.ts). */
+export async function linkPlan(id: string, link: Partial<Pick<Plan, 'calendar' | 'calendar_event'>>): Promise<void> {
+  await db.plans.update(id, touched({ ...link }));
 }
 
 /** Undo for Delete. */

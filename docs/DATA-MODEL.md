@@ -22,7 +22,7 @@ Migration: `supabase/migrations/20261218000000_phase2_sync.sql` (applied with th
 
 | Table | Key columns |
 |---|---|
-| `profiles` | `user_id` (pk), `settings jsonb` (theme, quiet hours, work hours, rollover time, nudge style, targets, reduce motion, sounds, treat factor, year book goal, `partnerName` (default "Coony"), `nowPin` `{taskId, at}` or null: the task you pinned as NOW on the panel and Today, `appIcon` `{followTheme, specialDays}`) |
+| `profiles` | `user_id` (pk), `settings jsonb` (theme, quiet hours, work hours, rollover time, nudge style, targets, reduce motion, sounds, treat factor, year book goal, `partnerName` (default "Coony"), `nowPin` `{taskId, at}` or null: the task you pinned as NOW on the panel and Today, `appIcon` `{followTheme, specialDays}`, `calendar` `{show, newPlans, scene, hideTitles}`) |
 | `habit_days` | `day date` (unique per user), `steps int`, `steps_source text` ('health_connect' \| 'manual'), `steps_synced_at timestamptz`, `pushups_done bool`, `plank_done bool`, `pages_read int`, `status text` ('open' \| 'done' \| 'full' \| 'frozen' \| 'missed' \| 'repaired'), `field_at jsonb` (per-habit change time, for the field-by-field merge) |
 | `tasks` | `list text` ('work' \| 'personal'), `quadrant smallint` (1–4), `title text`, `estimate_min int`, `due_date date`, `status text` ('open' \| 'done' \| 'parked'), `sort_order real`, `completed_at timestamptz`, `actual_min int`, `plan_day date` and `plan_time text` ('HH:MM'): its place on that day's route |
 | `task_steps` | `task_id uuid`, `title text`, `done bool`, `sort_order real`, `est_min int null` (optional rough time per step: 2/5/10/15/25; added in Phase 1b, local Dexie schema v2) |
@@ -39,7 +39,9 @@ Migration: `supabase/migrations/20261218000000_phase2_sync.sql` (applied with th
 | `achievements` | `code text`, `unlocked_at`; unique (`user_id`, `code`) |
 | `partner_notes` | `category text` ('likes' \| 'loves' \| 'enjoys' \| 'gifts' \| 'notes' \| 'ideas'), `text text`. Phase 4b; migration `20261221000000_phase4b_partner_notes.sql`; local Dexie schema v4 |
 | `special_days` | `kind text` ('date_day' \| 'movie_night' \| 'birthday' \| 'anniversary' \| 'other'), `group text` ('partner' \| 'family' \| 'friend' \| 'anniversary', null), `date date` (one-off) or `month`/`day` smallint (yearly), `since_year int`, `repeat_yearly bool`, `all_day bool`, `time text` (movie night start, 'HH:MM'), `title text` (`{partner}` is filled from Settings), `with_name text`, `film text`, `reminders jsonb` (null = the kind's defaults), `plan jsonb` (stops `{id, time, title, place, tickets}`), `plan_final bool`, `started_at timestamptz` (it is happening now), `apart bool` (movie night in two places). Phase 7; migration `20261222000000_phase7_special_days.sql`; local Dexie schema v5. Seeded on first run from `seed/special-days.json` with stable ids (seed timestamps, so real edits win) |
-| `plans` | `title text`, `start_date date`, `end_date date` (null = one day), `time text` ('HH:MM', null = all day), `place text`. Trips and events shown on Today, in the day list and month view (`/plans`). No points. Phase 7 fix; migration `20261223000000_plans.sql`; local Dexie schema v6 |
+| `plans` | `title text`, `start_date date`, `end_date date` (null = one day), `time text` ('HH:MM', null = all day), `end_time text`, `place text`, `kind text` (`src/rules/planKinds.ts`; null = an older plan, read as 'other'), `going_by text`, `leave_at text`, `with_name text` (`{partner}` is filled from Settings), `repeat_weekly bool`, `bag jsonb` (null = no list, else `[{id, title, done}]`), `left_at timestamptz` ("On my way"), `calendar text` (which calendar it goes to; 'default' = the phone picks) and `calendar_event text` (the event the phone made; `from:…` = made from a calendar event). No points. Migrations `20261223000000_plans.sql` and `20261225000000_phase9_plans.sql`; local Dexie schema v6 and v8 |
+| `calendar_events` | `id text`, `calendar`, `calendar_name`, `colour`, `title`, `starts_at`, `ends_at`, `all_day bool`, `place`. What the phone read from the calendars he picked, yesterday to 60 days ahead. Never guests, notes or e-mail addresses. Key (`user_id`, `id`). Not synced like the rest and really deleted when gone: `src/data/calendarSync.ts`. Migration `20261226000000_phase9_calendar.sql`; local Dexie schema v9 (a copy, not in backups) |
+| `calendar_state` | one row per user: `sent_at timestamptz`, `calendars jsonb` (`{key, name, colour, where, on, write}`). In realtime: when it changes the laptop reads the events again |
 | `secrets` | `code text`, `found_at timestamptz`; unique (`user_id`, `code`). The little secrets found, insert-only. Phase 8; migration `20261224000000_phase8_final_look.sql`, which also adds `plan_day`, `plan_time`, `apart` and `'ideas'`; local Dexie schema v7 |
 
 ## Row Level Security (every table)
@@ -48,7 +50,7 @@ alter table <t> enable row level security;
 create policy "own rows" on <t> for all to authenticated
   using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
 ```
-`anon` has no access; `authenticated` may select, insert and update (no hard deletes). Every table is in the `supabase_realtime` publication.
+`anon` has no access; `authenticated` may select, insert and update (no hard deletes, except the phone's own calendar copy). Every table but `calendar_events` is in the `supabase_realtime` publication.
 
 ## Storage
 - Bucket `characters` (private) — optional upload of the user's character images, path `<user_id>/<theme>/<slot>.png`. The app does not use it.
@@ -65,6 +67,9 @@ The app sends `AppIcon.setPlan({ entries: [{ fromMs, id }] })` (now, movie night
 ## Health Connect steps (Phase 4, device only)
 - `habit_days.steps_source = 'health_connect'` and `steps_synced_at` (last successful read) are set by `applyHealthSteps`. A reading never lowers steps; a manual value stays until a reading passes it.
 - The background job stores its last reading in the SharedPreferences file `lt-steps` (`steps`, `startMs` = midnight of the day it covers, `readAt`, `rolloverMin`, and `error`/`errorAt` from its last failed run, shown in the Steps check). Phase 7 fix: `steps` is null with `noRecords = true` when Health Connect has no step records today (not a 0). After each background read, `WidgetStore.applySteps` puts the count into the widget snapshot (same day only, never lower) and redraws.
+
+## Google Calendar (phone only)
+`android/app/src/main/java/com/lifetracker/app/PhoneCalendars.kt` uses Android's calendar provider; no Google sign-in and no web API. READ_CALENDAR and WRITE_CALENDAR are asked from Settings > Calendar or the first time a plan is to go there, always after a plain sentence. Events the app makes carry its package name and the plan's link (`CUSTOM_APP_PACKAGE`, `CUSTOM_APP_URI`); every change and delete first checks both, so nothing else can be touched. `src/rules/calendarLink.ts` compares the plan, the event and what both were last time (`meta` `calendar:links`) and decides what follows what. The app reads on open, on resume, every 15 minutes, when Android says the calendar changed, and after every plan. The 15-minute widget worker takes events that are gone off the widgets.
 
 ## Android widget bridge
 - Capacitor plugin `WidgetBridge` (Kotlin, `android/.../widgets/WidgetBridgePlugin.kt`): `saveSnapshot({json})` writes to SharedPreferences `lt-widgets` and redraws every widget; `pendingActions()` returns the taps waiting; `clearActions({ids})`.

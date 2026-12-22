@@ -1,7 +1,7 @@
 // What is going on right now, for the scenes: what Ro is doing, day or night, which secrets are out.
 import { useEffect, useMemo, useState } from 'react';
 import type { Plan, SpecialDay } from '../data/db';
-import { useActiveFocus, useLastPagesAt, useNow, usePlans, useRunningSession, useSettings, useSpecialDays, useStreakInfo, useTasks, useTodayKey } from '../data/hooks';
+import { useActiveFocus, useEventPlans, useLastPagesAt, useNow, usePlans, useRunningSession, useSettings, useSpecialDays, useStreakInfo, useTasks, useTodayKey } from '../data/hooks';
 import { dayFrom, dayKey, istClock, minuteOfDay } from '../rules/day';
 import { clearedBySix, todayTasks } from '../rules/route';
 import type { PlanMoment } from '../rules/planTime';
@@ -33,7 +33,9 @@ export function useWorld(): World {
   const now = useNow(30_000);
   const day = useTodayKey();
   const specialDays = useSpecialDays();
-  const plans = usePlans();
+  // A calendar event has the scene only while it is on.
+  const [own, events] = [usePlans(), useEventPlans()];
+  const plans = useMemo(() => (events.length ? [...own, ...events] : own), [own, events]);
   const focus = useActiveFocus();
   const game = useRunningSession();
   const tasks = useTasks();

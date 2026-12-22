@@ -3,6 +3,7 @@ import type { RealtimeChannel, SupabaseClient } from '@supabase/supabase-js';
 import { create } from 'zustand';
 import { useThemeStore } from '../../theme/themeStore';
 import { toTheme } from '../../theme/vocabulary';
+import { receiveCalendar } from '../calendarSync';
 import { db } from '../db';
 import { SyncEngine } from './engine';
 import { getSupabase, SupabaseRemote } from './supabase';
@@ -30,6 +31,10 @@ export const useSync = create<SyncState>(() => ({
 const PUSH_DEBOUNCE_MS = 1500;
 const PULL_DEBOUNCE_MS = 300;
 const HEARTBEAT_MS = 60_000;
+
+let signedInAs: string | null = null;
+/** Who is signed in, for what doesn't go through the sync engine (calendarSync.ts). */
+export const signedIn = (): string | null => signedInAs;
 
 let engine: SyncEngine | null = null;
 let channel: RealtimeChannel | null = null;
@@ -102,9 +107,14 @@ function subscribe(sb: SupabaseClient, userId: string): void {
   for (const table of SYNCED_TABLES) {
     channel.on('postgres_changes', { event: '*', schema: 'public', table, filter: `user_id=eq.${userId}` }, () => schedulePull(table));
   }
+  // The phone sent its calendar.
+  channel.on('postgres_changes', { event: '*', schema: 'public', table: 'calendar_state', filter: `user_id=eq.${userId}` }, () => void receiveCalendar());
   channel.subscribe((state) => {
     // After a reconnect, catch up on anything Realtime missed.
-    if (state === 'SUBSCRIBED') void syncNow();
+    if (state === 'SUBSCRIBED') {
+      void syncNow();
+      void receiveCalendar();
+    }
   });
 }
 
@@ -123,6 +133,8 @@ async function start(sb: SupabaseClient, userId: string, email: string | null): 
   useSync.setState({ email, status: 'syncing' });
   setLocalWriteListener(schedulePush);
   subscribe(sb, userId);
+  signedInAs = userId;
+  void receiveCalendar();
   await syncNow();
 }
 
@@ -131,6 +143,7 @@ async function stop(): Promise<void> {
   if (channel) await getSupabase()?.removeChannel(channel);
   channel = null;
   engine = null;
+  signedInAs = null;
   useSync.setState({ status: getSupabase() ? 'signed-out' : 'off', email: null, pending: 0, error: null });
 }
 
@@ -170,7 +183,9 @@ export function bootSync(): void {
   window.addEventListener('online', () => void syncNow());
   window.addEventListener('offline', () => useSync.setState({ status: 'offline' }));
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') void syncNow();
+    if (document.visibilityState !== 'visible') return;
+    void syncNow();
+    void receiveCalendar();
   });
   setInterval(() => void syncNow(), HEARTBEAT_MS);
 }

@@ -244,6 +244,8 @@ pub fn run() {
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| show_main_window(app)))
         .plugin(tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, Some(vec![AUTOSTART_ARG])))
         .plugin(tauri_plugin_notification::init())
+        // "Open in Calendar": Google Calendar in the browser, and nothing else (capabilities/default.json).
+        .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_window_state::Builder::default().with_state_flags(STATE_FLAGS).build())
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()
