@@ -209,8 +209,10 @@ class DateDayWidget : LtWidget() {
         ) {
             // Small: Ar's question takes the place of the words.
             if (view.bubble == null || !small) {
-                Heading(view.title, s.theme, width, sizeSp = if (small) 20f else 24f, lines = if (size.height >= 100.dp) 2 else 1)
-                Txt(view.line, WHITE, bold = true, modifier = GlanceModifier.padding(start = 4.dp).width(width))
+                // Small: only the name and the count, so the words stay above their heads.
+                val (title, line) = if (small && '\n' in view.title) view.title.split('\n', limit = 2) else listOf(view.title, view.line)
+                Heading(title, s.theme, width, sizeSp = if (small) 20f else 24f, lines = if (!small && size.height >= 100.dp) 2 else 1)
+                Txt(line, WHITE, bold = true, modifier = GlanceModifier.padding(start = 4.dp).width(width))
             }
         }
     }

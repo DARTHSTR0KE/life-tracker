@@ -170,6 +170,10 @@ private fun headingFont(context: Context, theme: String): Typeface = try {
     null
 } ?: Typeface.DEFAULT_BOLD
 
+/** The three fonts at the same number look different in size; the same factors as the app (src/theme/tokens.css). */
+private fun headingScale(theme: String) = when (theme) { "skyline" -> 0.88f; "firstlight" -> 1.12f; else -> 1f }
+private const val LINE_HEIGHT = 1.08f
+
 /** Words in the theme's heading font, over a picture. Follows the phone's text size. */
 @Composable
 fun Heading(text: String, theme: String, width: Dp, sizeSp: Float = 24f, lines: Int = 2, colour: Long = WHITE, shadow: Boolean = true) {
@@ -178,14 +182,14 @@ fun Heading(text: String, theme: String, width: Dp, sizeSp: Float = 24f, lines: 
     val room = context.px(4f)
     val p = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
         typeface = headingFont(context, theme)
-        textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, sizeSp, context.resources.displayMetrics)
+        textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, sizeSp * headingScale(theme), context.resources.displayMetrics)
         color = colour.toInt()
         if (shadow) setShadowLayer(context.px(3f), 0f, context.px(1f), 0x99000000.toInt())
     }
     val layout = StaticLayout.Builder.obtain(text, 0, text.length, p, max)
         .setAlignment(Layout.Alignment.ALIGN_NORMAL)
         .setIncludePad(false)
-        .setLineSpacing(0f, if (theme == "vice") 0.92f else 0.98f)
+        .setLineSpacing(0f, p.textSize * LINE_HEIGHT / (p.fontMetrics.descent - p.fontMetrics.ascent))
         .setMaxLines(lines)
         .setEllipsize(TextUtils.TruncateAt.END)
         .build()

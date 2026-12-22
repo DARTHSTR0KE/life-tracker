@@ -111,11 +111,11 @@ export function dateMoments(i: { now: number; rolloverMin?: number; specialDays:
       if (!next) return { from: t, art: 'street', title: '{days}', line: 'together', route: 'us', ask: true };
       const { d, date } = next;
       const n = daysBetween(day, date);
-      if (next.theirs) return { from: t, art: 'booked', title: titleOn(d, date, i.partner), line: 'today', route: 'us/days' };
+      if (next.theirs) return { from: t, art: 'date', title: titleOn(d, date, i.partner), line: 'today', route: 'us/days' };
       const film = d.kind === 'movie_night';
       return {
         from: t,
-        art: 'booked',
+        art: 'date',
         title: `${film ? 'Movie night' : 'Date day'}\n${inWords(n)}`,
         line: n === 0 ? (d.time ?? (film && d.film ? d.film : 'All day')) : whenLine(date, n, d.time),
         route: film ? 'us/days' : `us/days/${d.id}/plan`,

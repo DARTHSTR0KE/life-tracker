@@ -106,9 +106,9 @@ class WidgetModelTest {
     @Test fun theDateDayWidgetCountsDownByItself() {
         val s = WidgetModel.parse(json())!!
         fun at(t: String) = WidgetModel.dateView(s, t.take(10), ms(t), t.substring(11, 13).toInt())
-        assertEquals(DateView("booked", "Movie night\ntoday", "21:00", "us/days", null), at("2026-12-18T11:00"))
+        assertEquals(DateView("date", "Movie night\ntoday", "21:00", "us/days", null), at("2026-12-18T11:00"))
         assertEquals("Date day\ntomorrow", at("2026-12-19T08:00").title)
-        assertEquals(DateView("booked", "Date day\ntoday", "17:00", "us/days/dd/plan", null), at("2026-12-20T08:00"))
+        assertEquals(DateView("date", "Date day\ntoday", "17:00", "us/days/dd/plan", null), at("2026-12-20T08:00"))
     }
 
     @Test fun withNothingBookedItCountsTheDaysAndNowAndThenAsks() {

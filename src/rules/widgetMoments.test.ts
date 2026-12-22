@@ -12,7 +12,7 @@ describe('the Date day widget', () => {
 
   it('counts down by itself, midnight after midnight', () => {
     const list = run([mk({ date: '2026-12-23', time: '17:00' })]);
-    expect(at(list, '2026-12-18T11:00')).toMatchObject({ art: 'booked', title: 'Date day\nin 5 days', line: 'Wednesday, 17:00', route: 'us/days/x/plan' });
+    expect(at(list, '2026-12-18T11:00')).toMatchObject({ art: 'date', title: 'Date day\nin 5 days', line: 'Wednesday, 17:00', route: 'us/days/x/plan' });
     expect(at(list, '2026-12-18T23:59').title).toBe('Date day\nin 5 days');
     expect(at(list, '2026-12-19T00:00').title).toBe('Date day\nin 4 days');
     expect(at(list, '2026-12-22T09:00').title).toBe('Date day\ntomorrow');
@@ -47,7 +47,7 @@ describe('the Date day widget', () => {
   it('an anniversary shows on its own day only', () => {
     const list = run([mk({ kind: 'anniversary', month: 12, day: 20, since_year: 2025, repeat_yearly: true, title: 'Anniversary: made it official' })]);
     expect(list[0].art).toBe('street');
-    expect(at(list, '2026-12-20T10:00')).toMatchObject({ art: 'booked', title: '1 year since we made it official', line: 'today' });
+    expect(at(list, '2026-12-20T10:00')).toMatchObject({ art: 'date', title: '1 year since we made it official', line: 'today' });
     expect(at(list, '2026-12-21T10:00').art).toBe('street');
   });
 

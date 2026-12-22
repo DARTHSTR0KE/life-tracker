@@ -361,21 +361,21 @@
   "date": [
     {
       "from": 1797571800000,
-      "art": "booked",
+      "art": "date",
       "title": "Movie night\ntoday",
       "line": "21:00",
       "route": "us/days"
     },
     {
       "from": 1797618600000,
-      "art": "booked",
+      "art": "date",
       "title": "Date day\ntomorrow",
       "line": "Sunday, 17:00",
       "route": "us/days/dd/plan"
     },
     {
       "from": 1797705000000,
-      "art": "booked",
+      "art": "date",
       "title": "Date day\ntoday",
       "line": "17:00",
       "route": "us/days/dd/plan"
