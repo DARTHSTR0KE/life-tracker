@@ -11,6 +11,7 @@ export type Move =
   | 'ltr' | 'rtl' // something crossing the whole scene
   | 'walk' // the four-frame walk strip
   | 'bob' | 'sway' | 'hang' // breathing, dancing, swinging from above
+  | 'jog' | 'hop' | 'rock' | 'spin' // a moving car, jumping, a boat, a wheel
   | 'blink' | 'flick' // lights
   | 'rise' // hearts, z z z
   | 'drop' // the spider coming down

@@ -30,6 +30,7 @@ export const POSES = {
   walk2: pose({ la: [30, -30], ra: [-30, -24], ll: [24, 22], rl: [-26, 4] }),
   walk3: pose({ la: [12, -24], ra: [-12, -20], ll: [4, 40], rl: [-8, 2], bob: -4 }),
   hold: pose({ la: [14, -96], ra: [-14, 96] }),
+  reach: pose({ la: [8, -10], ra: [-96, 6], ll: [8, 0], rl: [-6, 0] }),
   sit: pose({ la: [18, -80], ra: [-18, 80], ll: [-74, 74], rl: [-86, 86] }),
   swing: pose({ la: [168, 6], ra: [150, 30], ll: [26, 46], rl: [-34, 60] }),
   pairLeft: pose({ ra: [-78, -14], ll: [8, 4], rl: [-14, 16] }),

@@ -4,10 +4,13 @@
 import type { ThemeId } from '../theme/vocabulary';
 import { circle, group, path, rect, uid } from '../characters/svg';
 import { isLoop, LOOP, loopCopies, repeat, SCENE_H, SceneBuilder, WALK_VIEW, type Layer, type Scene } from './layers';
+import { PLAN_SCENES, planScene } from './plans';
 import { HEART } from './props';
 import * as rooms from './rooms';
 
 export const FRAMES = 8;
+/** The plan scenes have three: there are many of them, and each is on show for a day or two. */
+export const PLAN_FRAMES = 3;
 /** Pictures each street scene comes in: another stretch of the street at each refresh. */
 export const STRETCHES = 3;
 
@@ -23,6 +26,7 @@ export interface ArtPicture {
   at: number;
   /** Keep what crosses the scene (a car, a helicopter), parked at a part of the width. */
   passing: boolean;
+  frames: number;
 }
 
 const WIDE = [656, 336] as const;
@@ -37,7 +41,7 @@ const RARE: Record<ThemeId, string> = { vice: 'alligator_hat', skyline: 'ledge_p
 
 export function widgetPictures(t: ThemeId): ArtPicture[] {
   const out: ArtPicture[] = [];
-  const add = (name: string, scene: Scene, view: ArtPicture['view'], size: ArtPicture['size'], at = 0, passing = false) => out.push({ name: `wscene_${t}_${name}`, scene, view, size, at, passing });
+  const add = (name: string, scene: Scene, view: ArtPicture['view'], size: ArtPicture['size'], at = 0, passing = false, frames = FRAMES) => out.push({ name: `wscene_${t}_${name}`, scene, view, size, at, passing, frames });
   // Skyline looks the same day and night.
   for (const night of t === 'skyline' ? [false] : [false, true]) {
     const s = night ? 'night' : 'day';
@@ -66,6 +70,14 @@ export function widgetPictures(t: ThemeId): ArtPicture[] {
   add('date_small', rooms.date(t, 400, { cx: 200, h: 260 }), [0, 0, 400, 400], SMALL);
   add('movie_small', rooms.movie(t, 400), [0, 0, 400, 400], SMALL);
   add('apart_small', apartSquare(t), [0, 0, 400, 400], SMALL);
+
+  // The wide ones stand to the right of the words, the small ones below them.
+  for (const kind of PLAN_SCENES)
+    for (const ar of [false, true]) {
+      const name = `plan_${kind.replace('-', '_')}${ar ? '_pair' : ''}`;
+      add(`${name}_wide`, planScene(kind, t, ar, { w: 780, left: -190 }), wide(), WIDE, 0, false, PLAN_FRAMES);
+      add(`${name}_small`, planScene(kind, t, ar, { w: 480, up: 80 }), [0, -80, 480, 480], SMALL, 0, false, PLAN_FRAMES);
+    }
   return out;
 }
 /** A movie night apart in a square: half of his room, half of hers, and the heart between them. */
@@ -92,18 +104,19 @@ const mix = (stops: readonly (readonly [number, number])[], p: number): number =
 };
 const part = (x: number) => x - Math.floor(x);
 /** Seconds each move takes in the app, to turn a layer's delay into a part of the loop. */
-const USUAL: Partial<Record<NonNullable<Layer['move']>, number>> = { bob: 2.4, sway: 3, hang: 3.6, blink: 2.2, flick: 2.6, rise: 3 };
+const USUAL: Partial<Record<NonNullable<Layer['move']>, number>> = { bob: 2.4, sway: 3, hang: 3.6, blink: 2.2, flick: 2.6, rise: 3, jog: 0.5, hop: 0.8, rock: 4, spin: 1.2 };
 
 /** One layer at moment p (0 to 1) of the loop, or nothing when it isn't in the picture. */
 function layerAt(l: Layer, w: number, k: number, a: ArtPicture): string {
-  const p = part(k / FRAMES + (l.delay ?? 0) / (l.seconds ?? USUAL[l.move!] ?? 1));
+  const p = part(k / a.frames + (l.delay ?? 0) / (l.seconds ?? USUAL[l.move!] ?? 1));
   const fade = (o: number, svg: string) => `<g opacity="${o.toFixed(3)}">${svg}</g>`;
   const by = (x: number, y: number, svg: string) => `<g transform="translate(${x.toFixed(2)} ${y.toFixed(2)})">${svg}</g>`;
   if (isLoop(l)) {
+    if (a.frames === PLAN_FRAMES) return repeat(l.svg, loopCopies(w));
     // The street stands still in the widget; only the road dashes move, by one dash in a loop.
     const speed = l.move === 'far' ? 140 : 46;
     const dash = a.name.includes('skyline') ? 112 : 100;
-    const x = l.move === 'near' ? (dash * k) / FRAMES : part(a.at / speed) * LOOP;
+    const x = l.move === 'near' ? (dash * k) / a.frames : part(a.at / speed) * LOOP;
     return by(-x, 0, repeat(l.svg, loopCopies(w)));
   }
   if (l.frames && l.box) return `<svg x="${l.box[0]}" y="${l.box[1]}" width="${l.box[2]}" height="${l.box[3]}" viewBox="${WALK_VIEW}">${l.frames[k % l.frames.length]}</svg>`;
@@ -111,6 +124,14 @@ function layerAt(l: Layer, w: number, k: number, a: ArtPicture): string {
   switch (l.move) {
     case 'bob':
       return by(0, -2.5 * (1 - Math.cos(2 * Math.PI * p)), l.svg);
+    case 'jog':
+      return by(0, -1.5 * (1 - Math.cos(2 * Math.PI * p)), l.svg);
+    case 'hop':
+      return by(0, -4.5 * (1 - Math.cos(2 * Math.PI * p)), l.svg);
+    case 'rock':
+      return `<g transform="rotate(${(-1.6 * Math.cos(2 * Math.PI * p)).toFixed(2)} ${bx + bw / 2} ${by0 + bh})">${l.svg}</g>`;
+    case 'spin':
+      return `<g transform="rotate(${(360 * p).toFixed(0)} ${bx + bw / 2} ${by0 + bh / 2})">${l.svg}</g>`;
     case 'sway':
     case 'hang':
       return `<g transform="rotate(${(-5 * Math.cos(2 * Math.PI * p)).toFixed(2)} ${bx + bw / 2} ${l.move === 'sway' ? by0 + bh : by0})">${l.svg}</g>`;

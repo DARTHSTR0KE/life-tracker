@@ -1,7 +1,7 @@
 // Draws the Android widgets' moving pictures from the scenes (src/scenes/widgetArt.ts).
 //   npm run widgets:art            all of them, into res/drawable-nodpi/wscene_*.webp
 //   npm run widgets:art -- vice    only the names with "vice" in them
-// Frame 0 of each picture is whole. Frames 1 to 7 hold only the 16 px blocks that changed, on a
+// Frame 0 of each picture is whole. The other frames hold only the 16 px blocks that changed, on a
 // clear background: the widget lays them over frame 0, so eight frames cost little more than one.
 // Also the six plain book and game covers, the widget picker's previews, and src/scenes/widgetArt.json (hashes, checked by a test).
 import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -13,7 +13,7 @@ const JSON_FILE = 'src/scenes/widgetArt.json';
 const only = process.argv[2] ?? '';
 
 const vite = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' });
-const { widgetPictures, widgetFrame, artHash, FRAMES } = await vite.ssrLoadModule('/src/scenes/widgetArt.ts');
+const { widgetPictures, widgetFrame, artHash } = await vite.ssrLoadModule('/src/scenes/widgetArt.ts');
 const { COVER_LOOKS, coverArt } = await vite.ssrLoadModule('/src/scenes/coverLooks.ts');
 const FONTS = { vice: ['Anton', 'anton/files/anton-latin-400-normal'], skyline: ['Saira', 'saira/files/saira-latin-700-normal'], firstlight: ['Rajdhani', 'rajdhani/files/rajdhani-latin-700-normal'] };
 const face = (t) => `<style>@font-face{font-family:${FONTS[t][0]};src:url(data:font/woff2;base64,${readFileSync(`node_modules/@fontsource/${FONTS[t][1]}.woff2`).toString('base64')})}</style>`;
@@ -81,9 +81,9 @@ await Promise.all(
   pages.map(async (page) => {
     for (let job = jobs.shift(); job; job = jobs.shift()) {
       const { t, a } = job;
-      const svgs = Array.from({ length: FRAMES }, (_, k) => widgetFrame(a, k));
+      const svgs = Array.from({ length: a.frames }, (_, k) => widgetFrame(a, k));
       hashes[a.name] = artHash(svgs.join(''));
-      const withFont = svgs.map((s) => (s.includes('<text') ? s.replace('>', `>${face(t)}`) : s));
+      const withFont = svgs.map((s) => (s.includes('<text') ? s.replace('>', `>${face(s.includes('"Anton"') ? 'vice' : t)}`) : s));
       // The first draw of a picture with a font can miss it, so it is drawn once before.
       if (withFont[0] !== svgs[0]) await page.evaluate(encode, { svgs: withFont.slice(0, 1), w: a.size[0], h: a.size[1] });
       (await page.evaluate(encode, { svgs: withFont, w: a.size[0], h: a.size[1] })).forEach((b, k) => write(`${a.name}_${k}`, b));

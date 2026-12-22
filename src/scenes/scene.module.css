@@ -33,6 +33,15 @@ svg.secret > *, .secret svg > * { pointer-events: auto; cursor: pointer; }
 .hang { transform-origin: 50% 0; animation: sway 3.6s ease-in-out infinite; }
 @keyframes sway { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
 
+.jog { animation: jog 0.5s ease-in-out infinite; }
+@keyframes jog { 50% { transform: translate3d(0, calc(var(--u) * -3), 0); } }
+.hop { animation: hop 0.8s ease-in-out infinite; }
+@keyframes hop { 50% { transform: translate3d(0, calc(var(--u) * -9), 0); } }
+.rock { transform-origin: 50% 100%; animation: rock 4s ease-in-out infinite; }
+@keyframes rock { 0%, 100% { transform: rotate(-1.6deg); } 50% { transform: rotate(1.6deg); } }
+.spin { animation: spin 1.2s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
 .blink { animation: blink 2.2s linear infinite; }
 @keyframes blink { 0%, 60% { opacity: 1; } 70%, 90% { opacity: 0.35; } }
 .flick { animation: flick 2.6s ease-in-out infinite; }

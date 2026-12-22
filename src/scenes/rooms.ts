@@ -27,7 +27,7 @@ export const ROOMS: Record<ThemeId, Room> = {
 const feet = (t: ThemeId) => (t === 'skyline' ? 360 : 386);
 
 // ---------- people ----------
-interface Standing extends FigureOptions {
+export interface Standing extends FigureOptions {
   flip?: boolean;
 }
 export function person(who: Who, t: ThemeId, x: number, y: number, h: number, { flip, ...o }: Standing = {}): string {
@@ -35,7 +35,7 @@ export function person(who: Who, t: ThemeId, x: number, y: number, h: number, { 
   const body = figure(who, t, o);
   return `<g transform="translate(${n(x)} ${(y - 307 * s).toFixed(1)}) scale(${s.toFixed(3)})">${flip ? `<g transform="translate(200 0) scale(-1 1)">${body}</g>` : body}</g>`;
 }
-const personBox = (x: number, y: number, h: number): Box => [x - (h / 320) * 50, y - (h / 320) * 317, (h / 320) * 300, h * 1.03];
+export const personBox = (x: number, y: number, h: number): Box => [x - (h / 320) * 50, y - (h / 320) * 317, (h / 320) * 300, h * 1.03];
 
 export function walker(t: ThemeId, x: number, y: number, h: number, o: FigureOptions = {}): Layer {
   const s = h / 320;
@@ -71,9 +71,9 @@ function lamp(b: SceneBuilder, t: ThemeId, x: number, y: number, h = 170): void 
   b.add({ move: 'flick', svg: defs + circle(x, y - h, 90, glow, 'opacity=".55"'), box: [x - 90, y - h - 90, 180, 180], opacity: 0.5 });
   b.still(stroke(`M${x},${y} V${y - h}`, dark(m.wood, 0.3), 5) + ellipse(x, y, 20, 5, dark(m.wood, 0.3)) + path(`M${x - 20},${y - h - 22} H${x + 20} L${x + 30},${y - h + 14} H${x - 30}Z`, m.lamp));
 }
-const plant = (x: number, y: number, c = '#2E9C6B'): string =>
+export const plant = (x: number, y: number, c = '#2E9C6B'): string =>
   each([[-34, -44], [34, -50], [-12, -72], [16, -70], [-44, -14], [44, -18]], ([dx, dy], i) => path(`M${x},${y - 26} Q${n(x + dx * 0.3)},${n(y - 26 + dy * 0.9)} ${x + dx},${y - 26 + dy} Q${n(x + dx * 0.7)},${n(y - 26 + dy * 0.3)} ${x},${y - 26}Z`, i % 2 ? c : light(c, 0.18))) + path(`M${x - 18},${y - 28} H${x + 18} L${x + 13},${y} H${x - 13}Z`, '#E98A5B');
-function shelf(t: ThemeId, x: number, y: number): string {
+export function shelf(t: ThemeId, x: number, y: number): string {
   const books: [number, string][] = [[34, '#FF7A8A'], [40, '#FFD04A'], [30, '#2FC7B5'], [38, '#F1ECE4'], [28, '#7C5CFF']];
   const keepsake: Record<ThemeId, () => string> = {
     vice: () => group(flamingo(), x + 92, y, 0, 0, 0, 0.62),
@@ -103,7 +103,7 @@ export interface RoomOptions {
   /** Skyline's photo of the day, hung on Ro's wall. */
   photo?: boolean;
 }
-function room(t: ThemeId, o: RoomOptions = {}): SceneBuilder {
+export function room(t: ThemeId, o: RoomOptions = {}): SceneBuilder {
   const m = ROOMS[t];
   const { w = 640, windowX = 196 } = o;
   const b = new SceneBuilder(w);
@@ -181,7 +181,7 @@ export function gaming(t: ThemeId, o: RoomOptions = {}): Scene {
     b.still(rect(230, 384, 180, 30, 4, '#0B0912') + rect(236, 390, 168, 30, 2, '#7DE6F2'));
   });
 }
-const FONT: Record<ThemeId, string> = { vice: 'Anton', skyline: 'Saira', firstlight: 'Rajdhani' };
+export const FONT: Record<ThemeId, string> = { vice: 'Anton', skyline: 'Saira', firstlight: 'Rajdhani' };
 export function asleep(t: ThemeId, o: RoomOptions = {}): Scene {
   const m = ROOMS[t];
   const w = o.w ?? 640;
@@ -246,7 +246,7 @@ export function visit(t: ThemeId, w: number, { cx = 0.42, h = 190, always = true
 }
 
 // ---------- the two of them ----------
-const lights = (b: SceneBuilder, w: number, y: number) => {
+export const lights = (b: SceneBuilder, w: number, y: number) => {
   const colours = ['#FFD98A', '#FF7FB0', '#7DE6F2', '#FFD98A', '#B9FF7A'];
   const drop = [10, 20, 21, 12, 1];
   const strings = Array.from({ length: Math.floor(w / 160) + 1 }, (_, i) => i * 160 - 20);
