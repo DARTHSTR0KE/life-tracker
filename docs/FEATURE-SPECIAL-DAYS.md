@@ -75,6 +75,7 @@ characters fix the partner per theme, Mia, Noor, Zara and Rose.)
 - Phase 4: reminder plumbing in `src/rules/notify.ts`: `planReminders` (yearly and one-off days, `DEFAULT_REMINDERS` per kind, "only if the plan isn't final", the 23:30 birthday-eve quiet-hours exception), `remindersFromSeed` (reads `seed/special-days.json`'s reminder format) and `occurrences`. `src/app/NativeBridge.tsx` already passes a special-days list (empty until Phase 7 adds the table) into the phone's notification schedule.
 
 - Phase 7 (Dec 2026): the table, sync and seed import (`src/data/specialDaysRepo.ts`); Settings → Special days (list by month from today, partner's name, add/edit/delete with Undo, a quick "+" on Today); the plan screen (`/special/:id/plan`: timed stops, tickets booked, add/remove stops, Plan's final, clear the day with Undo); Today's date-day home and movie-night card; the couple on Today, the desktop panel and three widgets (Date day 4×2, Movie night 2×2 with a live countdown, Days together 2×1); random cute moments; occasion app icons. Rules in `docs/RULES.md` "Special days". Special days give no points.
+- Phase 7 fix: the Movie night widget was removed (Date day and Days together stay). Today gained a **Next date day** row (the day and "In N days", or "Add next date day" suggesting the next Sunday) and **Plans** for trips and events (`plans` table, `/plans` with a day list and month view, special days shown in the month, "Also add to my phone's calendar"). Plans give no points.
 
 ## Done when
 

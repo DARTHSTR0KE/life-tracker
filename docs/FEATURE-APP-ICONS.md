@@ -1,5 +1,7 @@
 # Feature: app icons you can choose (22 Dec 2026)
 
+> **Paused (Phase 7 fix):** one fixed icon for now, the Vice Nights everyday ring (`ring-vice`), on Android, Windows and the web. Switching is off and the picker in Settings is hidden (`APP_ICON_SWITCHING` in `src/rules/appIcon.ts`). On update, phones on another icon are moved back to the ring while the app is closed: the ring's launcher entry is turned on before any other is turned off, so there is never no icon and never two for long. The final icon comes in a later update; the design below is kept for then.
+
 Mockups: `design/app-icons/IconConcepts`, `IconOccasions`, `IconHome` (`.dc.html`).
 Every icon as SVG (200 × 200 viewBox): `design/app-icons/svg/{style}-{theme}.svg`,
 theme = `vice` | `firstlight` | `skyline` | `frontier`. `build_icons.py` drew them (reference).

@@ -32,6 +32,7 @@ Reference mockups are in `design/` — file names in brackets. Since Phase 1b th
 - Shop teaser (A) / requisition-ready card (D).
 - Character strip at top of screen on first open of the day (morning line), dismissible.
 - **Phone in hand (Phase 1b):** lock-screen hero with date, big streak number and a level pill (level, XP to next, points; tap → Achievements). Under it the character notification: a moment line after a win, otherwise a nudge for the next open habit or the first open step, with one action ("Plank done", "+5 pages", "Step done") and "Remind me in 10" (hides it for 10 min). Then the four habit rings ("1 of 4 done"), the rule line, the 60 s plank timer, and a list: the first open step of the top task (tick it to see the next), now playing, current book.
+- **Phase 7 fix:** a **Next date day** row ("Next date day · In 3 days", or "Add next date day · How about Sun, 27 Dec?"), and **Plans** (trips and events: title, start, optional end, time and place; no points), with a day list and a month view at `/plans` and "Also add to my phone's calendar" (Android opens the calendar's new-event screen filled in; Windows and web save an `.ics` file). Every playing game shows in the list. With no step records today, a card says "Samsung Health isn't sharing steps yet" with a "How to turn it on" sheet.
 - **Pinned NOW (Dec 2026):** if you picked a task as NOW (panel or task sheet), that row shows it instead: its first open step, or the task itself with a Done tick when it has no open steps, marked "· Your pick" / "· Your call". The character's action follows it. Tapping the row opens the task.
 
 ### 2. Jobs board / Desk  [TasksA.dc.html, DeskD.dc.html]
@@ -62,6 +63,7 @@ If the chosen box already has 5 open tasks, show the cap prompt (finish / move /
 - Stats: books finished this year / year goal (default 12), pages this month.
 - Up next list, Finished list (+500 earned).
 - Add book: search Open Library by title/author, or scan the ISBN barcode with the phone camera; manual entry fallback.
+- **Phase 7 fix:** up to 3 games Playing, each with its own player (compact when there are several), timer and **Add time** (hours, minutes, Today / Yesterday / pick a day; edit or undo from the Play log). The options sheet has Move to Up next and Play this now.
 - **Built (Phase 6):** the add sheet opens on search (covers, author, year, pages). On Android a scan button uses Google's code scanner (no camera permission); the ISBN is looked up on Open Library, and an unknown one keeps the ISBN and asks for the title. "Type it in instead" is always there. The empty state shows the theme's character holding a book.
 - **Phone in hand (Phase 1b):** a "Now reading" player: cover (placeholder with the title until covers arrive), title, author, a scrubber with "p. X" and "N pages, done by <date>", big +5 between +1 and Set page (each with Undo), today's line ("Today: 6 of 10 pages. 4 more ticks the habit."), "Finished it · +500" once the last page is reached. Up next list (tap → start reading or remove), Finished list (collapsed). Until Phase 6, Add book is a manual form: title, author, pages. The first book added becomes the current one.
 
@@ -96,6 +98,7 @@ If the chosen box already has 5 open tasks, show the cap prompt (finish / move /
 - Footer disclaimer: "Personal, non-commercial project. Not affiliated with or endorsed by any game publisher. Theme styles are inspired by, not taken from, the games they reference."
 
 ### 8b. App icon (Settings → Look)  [design/app-icons/, docs/FEATURE-APP-ICONS.md]
+> **Paused (Phase 7 fix):** one fixed icon for now, the Vice Nights everyday ring, on Android, Windows and the web. Switching is off and this picker is hidden (`APP_ICON_SWITCHING` in `src/rules/appIcon.ts`). Phones on another icon move back to the ring while the app is closed. The final icon comes later; what follows is the earlier design.
 - Today's icon at the top, then **Follow my theme** (with Ring / Character / Monogram), **Keep one** and **Surprise me daily** as a stacked list.
 - A grid of every icon (Everyday, then Occasions). Tap to keep one; in Surprise me daily, tap to tick or untick it for the mix.
 - **Occasion icons** switch (on), date-day icon (both of you / just the heart) and festival ticks (Diwali, Holi, Christmas, New Year; none ticked at first).
@@ -103,11 +106,10 @@ If the chosen box already has 5 open tasks, show the cap prompt (finish / move /
 - Windows: the window, taskbar and tray icon follow; the installer and shortcut keep the Vice Nights ring. Web: the favicon follows.
 
 ### 9. Android home-screen widgets  [WidgetsA.dc.html, WidgetsD.dc.html]
-- **Large 4×2:** character image (Main or Nudge pose by state), speech line, NOW item, Done button, footer (streak · points · habits n/4).
-- **Steps 2×2:** ring with steps / 10k and "N to go".
-- **Brain dump 2×2:** tap + opens the app straight into capture (deep link `lifetracker://capture`).
-- **Timer 4×1:** current focus countdown with pause; shows "Start focus" when idle.
-- **More widgets** (`design/widgets/`, Phase 5): Day at a glance 4×4 (streak, four rings, up next with Done, book and game bars), Your day listed 4×3, Up next one at a time 4×2 (Done / Later; Later shows the next one, since widgets can't swipe), Week strip 4×2 (filled = all four, outline = three), Level and points 2×2, Book and game 2×2 (tap to log), Streak 1×1, Quick add 1×1 (opens capture).
+> **Phase 7 fix:** only three widgets remain; the other twelve (Large/Now, Steps, Brain dump, Focus timer, Your day listed, Up next, Week strip, Level and points, Book and game, Streak, Quick add, Movie night) were removed. A full redesign comes next.
+- **Day at a glance 4×4:** date, streak, character, points and level; the four habit rings; up next with Done (the button has its own width, so the name always shows); then the book and game, each with its cover, title and Reading / Playing status (page or hours), filling the rest of the height. Covers: the app passes each cover's web address and a file name; the phone downloads it, shrinks it to 160 px and keeps it; a plain cover with the first letter shows until then. A snapshot from an earlier day shows today empty (0 steps).
+- **Date day 4×2** and **Days together 2×1** (Phase 7, `FEATURE-SPECIAL-DAYS.md`).
+- **Steps while the app is closed:** each background read (every 15 min) puts the new count into the widget data, only for the same day and never lower, and redraws.
 - **Done on a widget** ticks it on the widget straight away and queues the tap; the points come when the app next opens or resumes, through the rules engine and the ledger (never directly). Only push-ups and plank can be ticked from a widget (steps come from the watch; pages are counted in the app: the widget offers "Log pages" instead). A tick from a day that has passed is dropped.
 - Themed by the current theme (all four) with its v2 character. Updated whenever data changes in the app, plus every 15 minutes (WorkManager) to rotate lines.
 - NOW item = first unfinished habit in order (steps excluded if auto-synced) during morning/evening; during work hours = top Q1 work task.
@@ -154,7 +156,7 @@ If the chosen box already has 5 open tasks, show the cap prompt (finish / move /
 - Nudge style: Gentle = max 3/day; Normal = max 6/day; Persistent = max 10/day.
 
 ## Data sources
-- Steps: Health Connect (Samsung Health writes the Galaxy Watch steps there). Read today's aggregated steps on app open, on resume, and every 15 min in background on Android. Manual override allowed.
+- Steps: Health Connect (Samsung Health writes the Galaxy Watch steps there). Read today's aggregated steps on app open, on resume, and every 15 min (in the app, and in the background on Android). Each read has a 20 s time limit so one stuck call can't block the next. When there are no step records today the app says so (not "synced, 0"); Settings → Steps check lists which apps wrote steps today and when the newest record ended. Manual override allowed.
 - Books: Open Library search and covers APIs (no key).
 - Games: IGDB via Twitch credentials (server side only, Edge Function `igdb-search`); HowLongToBeat via community library in Edge Function `hltb-lookup` (unofficial — wrap in try/catch, fall back to manual hours).
 

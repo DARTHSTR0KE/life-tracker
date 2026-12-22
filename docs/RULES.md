@@ -14,7 +14,7 @@ All numbers here are the single source of truth. Implement them as pure function
 ## Daily habits
 | Habit | Target | Source | XP | Points |
 |---|---|---|---|---|
-| Walk | ≥ 10,000 steps | Health Connect (Samsung Health via Galaxy Watch); manual entry as fallback | 50 | 50 |
+| Walk | ≥ 10,000 steps | Health Connect (Samsung Health via Galaxy Watch); manual entry as fallback. "No step records" (nothing written today) is told apart from a real 0 and never counts as a synced read | 50 | 50 |
 | Push-ups | daily set (tick) | manual tick | 30 | 30 |
 | Plank | 1 minute (tick or built-in 60 s timer) | manual | 30 | 30 |
 | Read | ≥ 10 pages (minimum, not a cap) | pages logged on the current book | 30 | 30 |
@@ -53,7 +53,10 @@ All numbers here are the single source of truth. Implement them as pure function
 - Finishing a game: points = hours-to-beat × 40, rounded to the nearest 50, minimum 300, maximum 2,500. XP = same number.
   - Hours-to-beat = HowLongToBeat "main story" hours if found, otherwise the user's own estimate.
 - Logging play sessions gives no points (avoid rewarding more gaming); it only fills the progress bar.
-  - +30 min / +1 h add to hours logged (with Undo). The session timer adds its minutes when stopped; a forgotten timer counts at most 6 hours. One timer at a time: starting it on another game stops the first.
+  - +30 min / +1 h add to hours logged (with Undo). The session timer adds its minutes when stopped; a forgotten timer counts at most 6 hours. One timer at a time: starting it on another game stops and saves the first.
+  - **Up to 3 games Playing at once** (Phase 7 fix). Each has its own total and its own timer button; only one timer runs. A new game starts as Playing while fewer than 3 are; with 3 playing, "Play this now" waits until one moves to Up next or is finished.
+  - **Add time** (each game): hours and minutes (up to 12 h) on Today, Yesterday or a picked day. It is saved as a session (anchored at 12:00 so it never counts as a late night) and can be edited, deleted or undone. Like timed play it pays nothing, so nothing is paid twice, and it never changes streaks for past days.
+  - Hours beyond the hours-to-beat never show as finished: the bar stops at 92% and the line reads "N h played". Only **Finished it** finishes a game.
   - A session is **late** (for Night owl reformed) when it was still going after 00:00: started between 00:00 and 05:00 (counts for the evening before), or started before midnight and ended after it.
 - **Bedtime nudge:** at 23:30, if a game session timer is running or today's habits are below 3 of 4, send one gentle notification.
 
