@@ -82,3 +82,7 @@ Done when:
 - [x] Shop, Achievements and Settings follow the rules in `docs/DESIGN-PHONE-IN-HAND.md`.
 - [x] No uniform bordered card grids remain anywhere.
 - [ ] All tests pass; the preview works on the phone. *(tests pass; phone check pending)*
+
+## Phase 9 — Watch face
+
+After Phase 8 is merged. Build `docs/FEATURE-WATCH-FACE.md` with the artwork in `design/watch/`. Its "Done when" list is this phase's list.

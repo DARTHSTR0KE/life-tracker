@@ -1,0 +1,137 @@
+# Watch face: Round trip (Phase 9)
+
+A face for Rohit's **Galaxy Watch6 Classic** (round, Wear OS 6, One UI 8 Watch). The road round the edge is his day, the car is
+now, and inside it Ro does what fits the hour. Look: `design/watch/` (start with its `README.md`). Personal use only: nothing goes
+to Google Play, nothing costs money, no AI, and no change to points, XP or streaks (`docs/RULES.md`).
+
+## 1. What it shows
+| Part | Behaviour |
+|---|---|
+| Road | 07:00 at the lower left (sun) to 23:00 at the lower right (moon): 300 degrees, clockwise. Before 07:00 the car waits at the start. After 23:00 it is parked, lights off. |
+| Car | Now. Moves with the minutes. Vice Nights: turquoise car. Skyline: train. First Light: silver car. |
+| Green line | The part of the day that has passed. It says nothing about what got done. |
+| Dots | Today's timed plans. **Done: green. Next: large, with a hole. Later: small white. Passed and not done: small, muted, never red.** |
+| Date, time, next plan | "Tue 22 Dec", "10:24", "Lunch, 13:00". Nothing left: "All done". Nothing planned: "Free day". After 22:30: "Goodnight". |
+| Steps | Bottom, between sun and moon. From the watch itself. |
+| Ro | See § 2. |
+| Wrist down | Black. Thin dashed road, one dot for now, dots still to come, time, next plan. No Ro, no steps. At most 15% of the screen lit. |
+
+12 or 24 hour time follows the watch.
+
+## 2. What Ro does
+| Time | Weekday | Saturday and Sunday |
+|---|---|---|
+| 06:00 to 10:00 | walk | walk |
+| 10:00 to 18:00 | work | read until 14:00, then walk |
+| 18:00 to 20:00 | read | read |
+| 20:00 to 22:30 | game | game |
+| 22:30 to 06:00 | sleep | sleep |
+
+- **Date day** (from the plan's start until it ends, the same times the Date day widget uses): `date`, both of them.
+- **Movie night:** `movie` when together, `apart` when apart.
+- Keep these hours as named constants in one place.
+- Each scene plays when the wrist comes up (3 loops, about 9 seconds), then rests on its first frame. A tap on Ro plays it again.
+  Nothing animates with the wrist down.
+- A tap on the next plan opens the app on the phone at that task, if this can be done simply. Otherwise leave it out and say so.
+
+## 3. Geometry (450 × 450 units, centre 225,225; the pictures are made for 480 px)
+Angles are clock angles: 0 at the top, clockwise. `angle(hour) = 210 + (clamp(hour, 7, 23) - 7) / 16 * 300`.
+
+| Part | Place |
+|---|---|
+| Scene | square 53,53 to 397,397. It sits **under** the ring picture, which covers its corners |
+| Ring picture | full screen, transparent hole of radius 172 |
+| Passed line | circle of radius 200, from 217 degrees to the car (at most 490), 7 wide, #5CE0A4, round ends |
+| Dots, on radius 200 | normal: radius 8 with a 3-unit rim in the road colour. Next: radius 12, 3-unit rim, hole of radius 5 |
+| Car | centre on radius 200 at `angle(now)`, turned by that angle + 90. In the 96 × 144 picture the centre is at 48,96 |
+| Parked car | at 490 degrees (which is 130), turned by 220 |
+| Date | centre 225, baseline 90, Inter 600, 23 |
+| Time | centre 225. Vice: Anton 84, baseline 178. Skyline: Saira 700, 77, baseline 174. First Light: Rajdhani 700, 98, baseline 174 |
+| Next plan | centre 225, baseline 209, Inter 600, 24, one line, cut with "…" at 190 units |
+| Steps | shoe at 190,420 and number centred on 243, baseline 429, Inter 600, 24 |
+| Wrist down | time centre 225, baseline 238 (Vice 116, Skyline 93, First Light 118, #CFC9DE), next plan baseline 288, 25, #8F88A6 |
+
+| Colour | Vice Nights | Skyline | First Light |
+|---|---|---|---|
+| road | #2A1A4E | #0B2C3B | #221A14 |
+| dashes and rims | #FFC98A | #3FB9D6 | #E7A85A |
+| date and next dot | #FFC23D | #FF8C93 | #FFF1DC |
+| wrist-down dashes | #FF6FA8 | #45D7F5 | #F0B45F |
+
+## 4. How to build it
+Check each API in its current docs before using it. Facts below were checked on 22 Dec 2026.
+
+**Three pieces, all inside `android/`:**
+1. **`:wear`**, a small native Kotlin watch app. Same `applicationId` (`com.lifetracker.app`) and the **same release key** as the
+   phone app, because the Data Layer only connects apps whose package name and signature match. minSdk 36, `uses-feature android.hardware.type.watch`.
+2. **Watch faces** in Watch Face Format (XML, version 4, `hasCode="false"`, minSdk 33 or higher). One APK each. Package names must be
+   `com.lifetracker.app.watchfacepush.<name>`.
+3. **Phone side** in `:app`: sends today's plans and the right face to the watch.
+
+**Faces.** Complication data can't switch an animated scene, so special days are separate faces: for each theme `<theme>`,
+`<theme>date`, `<theme>movie` and `<theme>apart` (12 in all, generated from one template by a script, not written by hand).
+The everyday face picks its scene from the hour and the day of the week with conditions in the XML.
+- Sign all faces with **one separate key** (`android/keystore/watchface.jks`, made once in this phase, committed like the first one, its own
+  password in `android.yml`, described in `docs/ANDROID-KEYSTORE.md`). Google requires it to differ from the app's key.
+  **Never touch `android/keystore/release.jks`.**
+- In CI: build the faces, run Google's `validator-push-cli` on each with package `com.lifetracker.app`, and put the APKs and
+  their tokens in the phone app's assets. A face that fails validation fails the build.
+- Memory limits: 100 MB in use, 10 MB with the wrist down. Run Google's memory check in CI. If a face is over, use fewer frames before smaller pictures.
+
+**Getting a face onto the watch** (Watch Face Push, Wear OS 6):
+- The phone sends the one face it needs, with its token, over `ChannelClient`. The watch app adds or updates it. One slot only, so
+  a change of theme or a special day **replaces** the face. Send again only when the face really changed.
+- The watch app also ships the everyday Vice Nights face as its default, so there is a face before the phone has spoken.
+- Permissions: `PUSH_WATCH_FACES`, and `SET_PUSHED_WATCH_FACE_AS_ACTIVE`, which can be asked for and used **only once**. Explain it on
+  the watch in one plain sentence first. If it is refused, show how to pick the face by hand (hold the watch face, choose Round trip).
+- Special days: the phone sends the list of coming changes in advance (as `AppIconPlan` already does for icons) and the faces they
+  need, so the watch can switch on time while the phone app is closed. Keep at most two faces waiting on the watch.
+
+**Plans on the face.** The snapshot in `src/rules/widgets.ts` carries tasks without all their times. Add a small `watch` part to it, built by a pure, tested
+function in `src/rules/`: for today and tomorrow, each timed plan's id, title, start and whether it is done, plus the words for the empty
+states. The phone puts it in a `DataItem` whenever the snapshot is saved and from the 15-minute worker. The watch keeps the last one and
+never shows yesterday's plans after midnight. Two complication sources in `:wear` feed the face:
+1. **Next plan**, `SHORT_TEXT` or `LONG_TEXT`, with a timeline so it moves on by itself when a plan starts.
+2. **Dots**, one transparent full-size picture (`SMALL_IMAGE` with an ambient version, or `PHOTO_IMAGE`) drawn by the watch app,
+   sent as compressed PNG data. It must not catch taps meant for Ro. If a picture turns out not to work well, use up to six
+   `RANGED_VALUE` slots turned to the right angle. A face can have eight slots at most.
+
+Both are the face's default sources and not customisable. List the twelve faces in the sources' `SAFE_WATCH_FACES`, so the watch
+doesn't ask for permission.
+
+**Fallback.** If the push doesn't work on this watch, the same face APKs must also install directly from the laptop and appear in the watch's own
+list. Then only the automatic change of theme is lost. The installer below offers this.
+
+**Phone settings.** Me, Settings, new group **Watch**: whether a watch and the watch app are found, which face is on it, when plans were last
+sent, and one button, "Send to my watch". Hidden on the laptop. If no watch is found, one plain line and no error.
+
+## 5. Installing it the first time (Rohit is not technical)
+Android can't install a watch app from the phone without Google Play, so the first install is from the Windows laptop over Wi-Fi.
+- CI publishes `life-tracker-watch.zip` next to the phone APK in the same release. Inside: `Install on watch.cmd`, the watch APK, the everyday faces, and a short
+  `Read me.txt` with the same steps.
+- The script asks for the address, port and code shown on the watch, one at a time in plain words, downloads Google's platform-tools (adb) from
+  Google if missing, pairs, connects and installs. Every error says what to do next. It ends with "Done. You can turn Wireless debugging off now."
+- Reinstalling must keep working over the old version. After the first time, new faces and pictures arrive through the phone app.
+  Only a change to the watch app itself needs the laptop again; say so in the pull request when that happens.
+- Write the steps in `docs/WATCH-INSTALL.md`: turn on Developer options (Settings, About watch, Software information, tap Software version 5 times), then ADB
+  debugging and Wireless debugging, same Wi-Fi as the laptop, "Pair new device", run the script.
+
+## 6. Testing without a watch
+- Unit tests: road angles, scene by hour and weekday, dot states, midnight, special-day changes, snapshot parsing.
+- Validator and memory check in CI for all twelve faces.
+- Try a Wear OS 6 emulator in GitHub Actions: install, set the clock and take pictures of each theme at 08:10, 10:24, 18:15,
+  20:40, 23:30, a date day, a movie night and wrist down. Compare them with `design/watch/reference/` and put them on the screenshots branch. If the
+  emulator can't be made to work after a fair try, say so plainly; don't claim the look was checked.
+- Measure the lit part of each wrist-down picture. Over 15% fails.
+
+## 7. Done when
+- [ ] The face looks like `design/watch/reference/` in all three themes and all eight scenes.
+- [ ] The car, line and dots are at the right angle at any minute, and nothing on the road or in the words is red or guilty.
+- [ ] Changing the theme on the phone changes the watch face, with no taps on the watch.
+- [ ] A date day and a movie night switch by themselves, start and end, with the phone app closed.
+- [ ] Plans added, moved or ticked on the phone or laptop reach the watch within about 15 minutes, at once when the phone app is open.
+- [ ] After midnight there is nothing from yesterday.
+- [ ] Phone away or off: time, steps, Ro and the last plans for today still work.
+- [ ] Wrist down: 15% or less lit, no movement.
+- [ ] The laptop installer works from a clean Windows, and the phone app still installs over the old one with its data.
+- [ ] All old tests pass. No change to points, streaks, widgets or icons.
