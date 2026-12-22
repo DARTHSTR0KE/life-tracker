@@ -1,6 +1,8 @@
 /* Skyline (Dec 2026, docs/DESIGN-THEMES-V2.md): dark teal glass on a faint grid, cyan and red. */
 :root[data-theme='skyline'],
 [data-preview='skyline'] {
+  /* Header colour for the Android widgets (src/theme/widgetPalette.ts). */
+  --widget-header: #d3283f;
   --font-display: 'Saira', 'Arial Narrow', sans-serif;
   --font-body: 'Inter', system-ui, sans-serif;
   --font-ui: 'Inter', system-ui, sans-serif;

@@ -28,7 +28,7 @@ import { celebrateHabits, celebratePages, celebrateTask } from './moments';
 import { HabitRows, NowCard, TodayHero } from './TodayHero';
 import s from './today.module.css';
 
-// Formats the app day (which rolls over at 04:00), not the calendar date.
+// Formats the app day (which starts at the day start in Settings, midnight by default), not the calendar date.
 const dateFmt = new Intl.DateTimeFormat('en-IN', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' });
 const nf = (n: number) => n.toLocaleString('en-IN');
 const SNOOZE_KEY = 'lt-notif-snooze';

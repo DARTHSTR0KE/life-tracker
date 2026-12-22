@@ -1,0 +1,199 @@
+package com.lifetracker.app.widgets
+
+import org.json.JSONArray
+import org.json.JSONObject
+
+/**
+ * The snapshot the app writes for the home-screen widgets (built by src/rules/widgets.ts, saved
+ * through WidgetBridgePlugin). Everything here is plain Kotlin with org.json, no Android views,
+ * so it is unit-tested on the JVM (app/src/test).
+ */
+data class Palette(
+    val bg: Long, val card: Long, val card2: Long, val text: Long, val muted: Long, val faint: Long,
+    val accent: Long, val header: Long, val points: Long, val primary: Long, val primaryInk: Long,
+    val primaryBorder: Long, val rule: Long,
+)
+
+data class Item(val kind: String, val id: String, val title: String, val sub: String, val eyebrow: String)
+data class Habit(val id: String, val label: String, val done: Boolean, val progress: Float)
+data class Media(val label: String, val title: String, val line: String, val progress: Float)
+data class WeekDay(val label: String, val mark: String, val today: Boolean)
+data class Timer(val endsAt: Long, val title: String, val label: String, val sessionId: String)
+
+data class Snapshot(
+    val day: String,
+    val theme: String,
+    val sharp: Boolean,
+    val palette: Palette,
+    val character: String,
+    val pose: String,
+    val lines: List<String>,
+    val date: String,
+    val streak: Int,
+    val streakLabel: String,
+    val money: String,
+    val level: Int,
+    val levelLabel: String,
+    val xpProgress: Float,
+    val xpLine: String,
+    val habits: List<Habit>,
+    val habitsDone: Int,
+    val steps: Int,
+    val stepsTarget: Int,
+    val stepsLine: String,
+    val upNext: List<Item>,
+    val doFirstLabel: String,
+    val doFirstLine: String,
+    val book: Media?,
+    val game: Media?,
+    val week: List<WeekDay>,
+    val timer: Timer?,
+    val words: Map<String, String>,
+) {
+    val now: Item? get() = upNext.firstOrNull()
+    fun word(key: String, fallback: String = ""): String = words[key] ?: fallback
+}
+
+object WidgetModel {
+    /** '#AARRGGBB' → ARGB long for Compose Color. */
+    fun colour(hex: String?, fallback: Long): Long {
+        if (hex == null) return fallback
+        val h = hex.removePrefix("#")
+        return when (h.length) {
+            8 -> h.toLongOrNull(16) ?: fallback
+            6 -> h.toLongOrNull(16)?.let { it or 0xFF000000L } ?: fallback
+            else -> fallback
+        }
+    }
+
+    /** Vice Nights colours, used until the app has written its first snapshot. */
+    val DEFAULT_PALETTE = Palette(
+        bg = 0xFF111222, card = 0xFF18182D, card2 = 0xFF252644, text = 0xFFFFF1DC, muted = 0xFFF1B7BB,
+        faint = 0xFFB586C3, accent = 0xFFE9639B, header = 0xFFE9639B, points = 0xFFFFA948, primary = 0xFFE9639B,
+        primaryInk = 0xFF1D002E, primaryBorder = 0xFFE9639B, rule = 0xFF252644,
+    )
+
+    private fun palette(o: JSONObject?): Palette {
+        val d = DEFAULT_PALETTE
+        if (o == null) return d
+        return Palette(
+            bg = colour(o.optString("bg", null), d.bg),
+            card = colour(o.optString("card", null), d.card),
+            card2 = colour(o.optString("card2", null), d.card2),
+            text = colour(o.optString("text", null), d.text),
+            muted = colour(o.optString("muted", null), d.muted),
+            faint = colour(o.optString("faint", null), d.faint),
+            accent = colour(o.optString("accent", null), d.accent),
+            header = colour(o.optString("header", null), d.header),
+            points = colour(o.optString("points", null), d.points),
+            primary = colour(o.optString("primary", null), d.primary),
+            primaryInk = colour(o.optString("primaryInk", null), d.primaryInk),
+            primaryBorder = colour(o.optString("primaryBorder", null), d.primaryBorder),
+            rule = colour(o.optString("rule", null), d.rule),
+        )
+    }
+
+    private fun item(o: JSONObject) = Item(o.optString("kind"), o.optString("id"), o.optString("title"), o.optString("sub"), o.optString("eyebrow"))
+    private fun media(o: JSONObject?) = o?.let { Media(it.optString("label"), it.optString("title"), it.optString("line"), it.optDouble("progress", 0.0).toFloat()) }
+    private inline fun <T> list(a: JSONArray?, f: (JSONObject) -> T): List<T> =
+        if (a == null) emptyList() else (0 until a.length()).mapNotNull { a.optJSONObject(it)?.let(f) }
+
+    /** Reads a snapshot; null when there is none yet or it can't be read. */
+    fun parse(json: String?): Snapshot? {
+        if (json.isNullOrBlank()) return null
+        return try {
+            val o = JSONObject(json)
+            val character = o.optJSONObject("character")
+            val doFirst = o.optJSONObject("doFirst")
+            val timer = o.optJSONObject("timer")
+            val words = o.optJSONObject("words")
+            Snapshot(
+                day = o.optString("day"),
+                theme = o.optString("theme", "vice"),
+                sharp = o.optString("look") == "sharp",
+                palette = palette(o.optJSONObject("palette")),
+                character = character?.optString("id", "rio") ?: "rio",
+                pose = character?.optString("pose", "idle") ?: "idle",
+                lines = o.optJSONArray("lines")?.let { a -> (0 until a.length()).map { a.optString(it) } } ?: emptyList(),
+                date = o.optString("date"),
+                streak = o.optInt("streak"),
+                streakLabel = o.optString("streakLabel"),
+                money = o.optString("money"),
+                level = o.optInt("level", 1),
+                levelLabel = o.optString("levelLabel"),
+                xpProgress = o.optDouble("xpProgress", 0.0).toFloat(),
+                xpLine = o.optString("xpLine"),
+                habits = list(o.optJSONArray("habits")) { Habit(it.optString("id"), it.optString("label"), it.optBoolean("done"), it.optDouble("progress", 0.0).toFloat()) },
+                habitsDone = o.optInt("habitsDone"),
+                steps = o.optInt("steps"),
+                stepsTarget = o.optInt("stepsTarget", 10000),
+                stepsLine = o.optString("stepsLine"),
+                upNext = list(o.optJSONArray("upNext")) { item(it) },
+                doFirstLabel = doFirst?.optString("label") ?: "",
+                doFirstLine = doFirst?.optString("line") ?: "",
+                book = media(o.optJSONObject("book")),
+                game = media(o.optJSONObject("game")),
+                week = list(o.optJSONArray("week")) { WeekDay(it.optString("label"), it.optString("mark"), it.optBoolean("today")) },
+                timer = timer?.let { Timer(it.optLong("endsAt"), it.optString("title"), it.optString("label"), it.optString("sessionId")) },
+                words = words?.let { w -> w.keys().asSequence().associateWith { w.optString(it) } } ?: emptyMap(),
+            )
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    /** One line per 15 minutes, so the widgets rotate through the app's lines. */
+    fun lineAt(lines: List<String>, nowMs: Long): String =
+        if (lines.isEmpty()) "" else lines[((nowMs / (15 * 60_000L)) % lines.size).toInt()]
+
+    /**
+     * The widget ticks itself straight away after a Done tap (the points follow when the app
+     * opens). Returns the snapshot JSON with the item done: a habit marked done and its ring
+     * full, the item gone from the queue, the timer cleared for a stop.
+     */
+    fun markDone(json: String, kind: String, id: String): String {
+        val o = JSONObject(json)
+        if (kind == "timer") {
+            o.put("timer", JSONObject.NULL)
+            return o.toString()
+        }
+        val queue = o.optJSONArray("upNext") ?: JSONArray()
+        val kept = JSONArray()
+        for (i in 0 until queue.length()) {
+            val x = queue.optJSONObject(i) ?: continue
+            if (!(x.optString("kind") == kind && x.optString("id") == id)) kept.put(x)
+        }
+        o.put("upNext", kept)
+        if (kind == "habit") {
+            val habits = o.optJSONArray("habits") ?: JSONArray()
+            var newly = false
+            for (i in 0 until habits.length()) {
+                val h = habits.optJSONObject(i) ?: continue
+                if (h.optString("id") == id && !h.optBoolean("done")) {
+                    h.put("done", true)
+                    h.put("progress", 1.0)
+                    newly = true
+                }
+            }
+            if (newly) o.put("habitsDone", (o.optInt("habitsDone") + 1).coerceAtMost(4))
+        }
+        return o.toString()
+    }
+
+    /** A tap waiting for the app (src/data/widgetActions.ts reads these). */
+    fun action(id: String, type: String, target: String, day: String, ts: Long): JSONObject =
+        JSONObject().put("id", id).put("type", type).put("target", target).put("day", day).put("ts", ts)
+
+    /** The queue without the given ids. */
+    fun withoutIds(queue: JSONArray, ids: Set<String>): JSONArray {
+        val out = JSONArray()
+        for (i in 0 until queue.length()) {
+            val x = queue.optJSONObject(i) ?: continue
+            if (x.optString("id") !in ids) out.put(x)
+        }
+        return out
+    }
+
+    /** Which item the "Up next, one at a time" widget shows after some Later taps. */
+    fun laterIndex(index: Int, size: Int): Int = if (size <= 0) 0 else ((index % size) + size) % size
+}

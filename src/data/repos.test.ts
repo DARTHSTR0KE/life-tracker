@@ -78,6 +78,58 @@ describe('habits through the ledger', () => {
   });
 });
 
+describe('midnight boundary (00:00 India time)', () => {
+  it('a tick at 23:59 counts for that day, and the day settles at 00:00', async () => {
+    await updateToday({ steps: 10_000, pushups_done: true });
+    at('2026-12-17T18:29:00Z'); // 23:59 IST on the 17th
+    await updateToday({ plank_done: true });
+    let days = await db.habit_days.orderBy('day').toArray();
+    expect(days.map((d) => [d.day, d.status])).toEqual([['2026-12-17', 'open']]);
+    at('2026-12-17T18:30:00Z'); // 00:00 IST on the 18th
+    await settleDays();
+    days = await db.habit_days.orderBy('day').toArray();
+    expect(days.map((d) => [d.day, d.status])).toEqual([
+      ['2026-12-17', 'done'],
+      ['2026-12-18', 'open'],
+    ]);
+  });
+
+  it('the full-day bonus is paid on the day the fourth habit is ticked, before midnight', async () => {
+    await updateToday({ steps: 10_000, pushups_done: true, plank_done: true });
+    at('2026-12-17T18:29:00Z'); // 23:59 IST
+    const out = await updateToday({ pages_read: 12 });
+    expect(out.moment).toBe('full_day');
+    const bonus = await db.ledger.filter((r) => r.kind === 'full_day').toArray();
+    expect(bonus.map((r) => r.day)).toEqual(['2026-12-17']);
+  });
+
+  it('after midnight the fourth habit counts for the new day, with no bonus', async () => {
+    await updateToday({ steps: 10_000, pushups_done: true, plank_done: true });
+    at('2026-12-17T18:31:00Z'); // 00:01 IST on the 18th
+    await settleDays();
+    const out = await updateToday({ pages_read: 12 });
+    expect(out.moment).not.toBe('full_day');
+    expect(await db.ledger.filter((r) => r.kind === 'full_day').count()).toBe(0);
+  });
+
+  it('a repair can be bought until the next midnight, not after', async () => {
+    await updateToday({ steps: 10_000, pushups_done: true, plank_done: true }); // 17th done
+    await db.ledger.add({ id: 'seed', user_id: null, created_at: '', updated_at: '', deleted_at: null, ts: '', kind: 'seed', xp_delta: 0, pts_delta: 2000, ref_type: 'x', ref_id: 'x', day: 'x', note: null });
+    at('2026-12-19T18:29:00Z'); // 23:59 IST on the 19th: the 18th was missed, still repairable
+    await settleDays();
+    await buyPowerUp('repair');
+    expect((await db.habit_days.where('day').equals('2026-12-18').first())?.status).toBe('repaired');
+  });
+
+  it('the repair window closes at midnight', async () => {
+    await updateToday({ steps: 10_000, pushups_done: true, plank_done: true });
+    await db.ledger.add({ id: 'seed', user_id: null, created_at: '', updated_at: '', deleted_at: null, ts: '', kind: 'seed', xp_delta: 0, pts_delta: 2000, ref_type: 'x', ref_id: 'x', day: 'x', note: null });
+    at('2026-12-19T18:30:00Z'); // 00:00 IST on the 20th: the 18th is now two days back
+    await settleDays();
+    await expect(buyPowerUp('repair')).rejects.toThrow();
+  });
+});
+
 describe('day rollover', () => {
   it('settles yesterday, uses a freeze, and keeps the streak', async () => {
     await updateToday({ steps: 10_000, pushups_done: true, plank_done: true });
@@ -104,8 +156,8 @@ describe('day rollover', () => {
     expect(statuses).toEqual(['missed', 'missed', 'missed', 'open']);
   });
 
-  it('03:59 still counts as the same day', async () => {
-    at('2026-12-17T22:29:00Z'); // 03:59 IST on the 18th
+  it('23:59 still counts as the same day', async () => {
+    at('2026-12-17T18:29:00Z'); // 23:59 IST on the 17th
     await settleDays();
     expect(await db.habit_days.count()).toBe(1);
   });

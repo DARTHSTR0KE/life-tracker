@@ -7,8 +7,7 @@ import { db } from '../data/db';
 import { applyHealthSteps } from '../data/habitsRepo';
 import { useAllSteps, useHabitDay, useNow, useSettings, useStreakInfo, useTasks, useTodayKey } from '../data/hooks';
 import { RULES } from '../rules/config';
-import { dayStart } from '../rules/day';
-import { readingDue } from '../rules/health';
+import { readingDue, stepsRange } from '../rules/health';
 import { habitCompletion } from '../rules/habits';
 import { planDay, planReminders, type SpecialDayLike } from '../rules/notify';
 import { partnerName } from '../rules/partner';
@@ -17,9 +16,11 @@ import { firstOpenStep } from '../rules/steps';
 import { backgroundReading, healthStatus, readTodaySteps, requestHealthAccess, scheduleBackgroundSteps } from '../platform/health';
 import { isAndroid, routeFromDeepLink } from '../platform/native';
 import { pausedUntil } from '../platform/nudgeLog';
+import { useStepsCheck } from '../platform/stepsCheck';
 import { notificationPermission, onNotificationTap, requestNotificationPermission, reschedule } from '../platform/notifications';
 import { useThemeStore, useVocab } from '../theme/themeStore';
 import { useFeedback } from './feedback';
+import { useWidgets } from './useWidgets';
 
 /**
  * The Android app's glue (Capacitor). Renders nothing; does nothing outside Android.
@@ -46,6 +47,7 @@ function AndroidBridge() {
   useFirstRunPermissions();
   useHealthSteps();
   useNotificationSchedule();
+  useWidgets();
   return null;
 }
 
@@ -97,6 +99,7 @@ function useFirstRunPermissions() {
 
 function useHealthSteps() {
   const report = useFeedback((s) => s.report);
+  const record = useStepsCheck((s) => s.record);
   const lastRead = useRef<number | null>(null);
   const busy = useRef(false);
   const tick = useNow(60_000);
@@ -108,16 +111,20 @@ function useHealthSteps() {
     busy.current = true;
     try {
       const status = await healthStatus();
-      if (status.kind !== 'granted') return;
+      if (status.kind !== 'granted') {
+        record(t, status.kind, null);
+        return;
+      }
       const { rolloverMin } = await getSettings();
       const day = await today();
       await scheduleBackgroundSteps(rolloverMin, RULES.health.refreshMin);
       // A reading the background job took while the app was closed (applied first, never lowers).
-      const bg = await backgroundReading(dayStart(day, rolloverMin).getTime());
+      const bg = await backgroundReading(stepsRange(day, t).start.getTime());
       if (bg) report(await applyHealthSteps(bg.steps, new Date(bg.readAt)));
-      const steps = await readTodaySteps(day, t, rolloverMin);
-      if (steps !== null) {
-        report(await applyHealthSteps(steps, t));
+      const reading = await readTodaySteps(day, t);
+      record(t, status.kind, reading);
+      if (reading.steps !== null) {
+        report(await applyHealthSteps(reading.steps, t));
         lastRead.current = t.getTime();
       }
     } finally {

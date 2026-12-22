@@ -1,0 +1,188 @@
+{
+  "v": 1,
+  "updatedAt": "2026-12-18T05:30:00.000Z",
+  "day": "2026-12-18",
+  "theme": "firstlight",
+  "look": "sharp",
+  "palette": {
+    "bg": "#FF0E0B09",
+    "card": "#FF1C1916",
+    "card2": "#FF29241F",
+    "text": "#FFF1ECE4",
+    "muted": "#FFABA296",
+    "faint": "#FF8F877C",
+    "accent": "#FFE7A85A",
+    "header": "#FFE7A85A",
+    "points": "#FFE7A85A",
+    "primary": "#FF2A231C",
+    "primaryInk": "#FFE7A85A",
+    "primaryBorder": "#FFE7A85A",
+    "rule": "#FF2B2621"
+  },
+  "character": {
+    "id": "ash",
+    "pose": "idle"
+  },
+  "lines": [
+    "First move only: Send proposal draft. I'll handle the rest of the briefing.",
+    "Two objectives from keeping cover. Push-ups. Now.",
+    "Five minutes on Send proposal draft. Report back.",
+    "Open the file. That's the whole order for now.",
+    "Your desk has a priority item waiting."
+  ],
+  "date": "Fri 18 Dec",
+  "streak": 23,
+  "streakLabel": "days under cover",
+  "money": "1,840 CR",
+  "level": 8,
+  "levelLabel": "Clearance 8",
+  "xpProgress": 0.3,
+  "xpLine": "700 XP to clearance 9",
+  "habits": [
+    {
+      "id": "walk",
+      "label": "Steps",
+      "done": false,
+      "progress": 0.6412
+    },
+    {
+      "id": "pushups",
+      "label": "Push-ups",
+      "done": false,
+      "progress": 0
+    },
+    {
+      "id": "plank",
+      "label": "Plank",
+      "done": true,
+      "progress": 1
+    },
+    {
+      "id": "read",
+      "label": "Read",
+      "done": false,
+      "progress": 0.4
+    }
+  ],
+  "habitsDone": 1,
+  "habitsLine": "Today: 1 of 4",
+  "steps": 6412,
+  "stepsTarget": 10000,
+  "stepsLine": "3,588 steps to go",
+  "now": {
+    "kind": "task",
+    "id": "t1",
+    "title": "Send proposal draft",
+    "sub": "Next phase: open last month’s proposal, 2 min",
+    "eyebrow": "Now, from Priority"
+  },
+  "upNext": [
+    {
+      "kind": "task",
+      "id": "t1",
+      "title": "Send proposal draft",
+      "sub": "Next phase: open last month’s proposal, 2 min",
+      "eyebrow": "Now, from Priority"
+    },
+    {
+      "kind": "habit",
+      "id": "pushups",
+      "title": "Push-ups",
+      "sub": "Objectives",
+      "eyebrow": "Objectives"
+    },
+    {
+      "kind": "open",
+      "id": "books",
+      "title": "Read",
+      "sub": "6 more clears the objective.",
+      "eyebrow": "Objectives"
+    },
+    {
+      "kind": "task",
+      "id": "t2",
+      "title": "Book the plumber",
+      "sub": "Delegate",
+      "eyebrow": "Now, from Delegate"
+    }
+  ],
+  "doFirst": {
+    "label": "Priority",
+    "line": "1 of 1 open, next: Send proposal draft"
+  },
+  "book": {
+    "label": "Intel",
+    "title": "The Long Walk Home",
+    "line": "p. 142 of 320",
+    "progress": 0.44375
+  },
+  "game": {
+    "label": "Ops",
+    "title": "Harbour Lights",
+    "line": "71%",
+    "progress": 0.7100000000000001
+  },
+  "week": [
+    {
+      "label": "M",
+      "mark": "full",
+      "today": false
+    },
+    {
+      "label": "T",
+      "mark": "full",
+      "today": false
+    },
+    {
+      "label": "W",
+      "mark": "kept",
+      "today": false
+    },
+    {
+      "label": "T",
+      "mark": "full",
+      "today": false
+    },
+    {
+      "label": "F",
+      "mark": "open",
+      "today": true
+    },
+    {
+      "label": "S",
+      "mark": "future",
+      "today": false
+    },
+    {
+      "label": "S",
+      "mark": "future",
+      "today": false
+    }
+  ],
+  "timer": {
+    "endsAt": 1797572700000,
+    "title": "Send proposal draft",
+    "label": "Op running",
+    "sessionId": "f1"
+  },
+  "words": {
+    "done": "Cleared",
+    "later": "Later",
+    "stop": "Stop",
+    "startFocus": "Begin timer",
+    "idle": "No op running",
+    "yourDay": "Your day",
+    "habitsTitle": "Objectives",
+    "thisWeek": "This week",
+    "todayOf": "Today: 1 of 4",
+    "weekNote": "Filled: all four. Outline: three, streak kept.",
+    "upNextLabel": "Next objective",
+    "upNextOf": "Next objective, {i} of {n}",
+    "brainDump": "Field notes",
+    "dumpLine": "Something came up? Log it, sort it later.",
+    "tapToLog": "Tap to log pages or time",
+    "ofTarget": "of 10k",
+    "focusLeft": "{t} left",
+    "allClear": "All clear"
+  }
+}

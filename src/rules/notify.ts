@@ -103,7 +103,7 @@ export function nudgeSlots(input: {
   const rollover = input.rolloverMin ?? RULES.defaultRolloverMin;
   const dayFrom = dayStart(input.day, rollover).getTime();
   const dayTo = dayStart(addDays(input.day, 1), rollover).getTime();
-  // Calendar date of the app day's daytime (the app day starts at 04:00 on that date).
+  // Calendar date of the app day's daytime (the app day starts at its day start on that date).
   const date = input.day;
   const workStart = istAt(date, input.workHours.start);
   let workEnd = istAt(date, input.workHours.end);
@@ -163,7 +163,7 @@ export interface DayPlanInput {
   };
 }
 
-/** Clock time `hm` on the calendar date whose 04:00 app day is `day`, or the next one if passed. */
+/** Clock time `hm` on the calendar date of app day `day`, or the next one if passed. */
 function nextAt(now: number, hm: string): number {
   const today = istAt(istDate(now), hm);
   return today > now ? today : istAt(addDays(istDate(now), 1), hm);

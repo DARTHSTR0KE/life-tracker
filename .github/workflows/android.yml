@@ -62,7 +62,8 @@ jobs:
           ANDROID_KEY_PASSWORD: lt-5126d3cdcf75b6a212d12162
         run: |
           chmod +x gradlew
-          ./gradlew assembleRelease --no-daemon -PltVersionCode=${{ github.run_number }}
+          # Widget logic unit tests (app/src/test) first, then the APK.
+          ./gradlew testReleaseUnitTest assembleRelease --no-daemon -PltVersionCode=${{ github.run_number }}
           cp app/build/outputs/apk/release/app-release.apk ../life-tracker.apk
 
       - uses: actions/upload-artifact@v4

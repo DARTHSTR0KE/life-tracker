@@ -83,7 +83,7 @@ If the chosen box already has 5 open tasks, show the cap prompt (finish / move /
 
 ### 8. Settings / Configuration  [SettingsA.dc.html, SettingsD.dc.html]
 - Theme picker. Character images: 3 slots per theme (Main, Win pose, Nudge pose) — images picked from device, stored locally only (app data dir), synced as files to Supabase Storage only if the user turns that on.
-- Focus & nudges: nudge style, quiet hours (default 22:30–07:30), focus timer (default 25 min), break reminder (default 50 min), work hours (default 10:00–19:00, for the work-day bar), day rollover time (default 04:00), Reduce motion & sparkle, sounds on/off.
+- Focus & nudges: nudge style, quiet hours (default 22:30–07:30), focus timer (default 25 min), break reminder (default 50 min), work hours (default 10:00–19:00, for the work-day bar), day start time (default 00:00, midnight), Reduce motion & sparkle, sounds on/off.
 - Daily habits: targets, Health Connect status + "Open Health Connect settings".
 - Estimate accuracy (estimate vs actual over last 30 tasks).
 - Account: sign in/out (Supabase email + password, email code as fallback), export all data as JSON, import.
@@ -96,7 +96,9 @@ If the chosen box already has 5 open tasks, show the cap prompt (finish / move /
 - **Steps 2×2:** ring with steps / 10k and "N to go".
 - **Brain dump 2×2:** tap + opens the app straight into capture (deep link `lifetracker://capture`).
 - **Timer 4×1:** current focus countdown with pause; shows "Start focus" when idle.
-- Themed by the current theme. Updated whenever data changes in the app, plus every 15 minutes (WorkManager) to rotate lines.
+- **More widgets** (`design/widgets/`, Phase 5): Day at a glance 4×4 (streak, four rings, up next with Done, book and game bars), Your day listed 4×3, Up next one at a time 4×2 (Done / Later; Later shows the next one, since widgets can't swipe), Week strip 4×2 (filled = all four, outline = three), Level and points 2×2, Book and game 2×2 (tap to log), Streak 1×1, Quick add 1×1 (opens capture).
+- **Done on a widget** ticks it on the widget straight away and queues the tap; the points come when the app next opens or resumes, through the rules engine and the ledger (never directly). Only push-ups and plank can be ticked from a widget (steps come from the watch; pages are counted in the app: the widget offers "Log pages" instead). A tick from a day that has passed is dropped.
+- Themed by the current theme (all four) with its v2 character. Updated whenever data changes in the app, plus every 15 minutes (WorkManager) to rotate lines.
 - NOW item = first unfinished habit in order (steps excluded if auto-synced) during morning/evening; during work hours = top Q1 work task.
 
 ### 10. Desktop floating panel (Windows)  [OverlayA.dc.html, OverlayD.dc.html]

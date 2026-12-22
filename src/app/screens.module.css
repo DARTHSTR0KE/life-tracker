@@ -328,3 +328,30 @@
 .nameInput {
   width: 140px;
 }
+
+/* Steps check (Settings, Android) */
+.checkBlock {
+  display: flex;
+  flex-direction: column;
+}
+.checkList {
+  margin: 0;
+  padding: 4px 0 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13px;
+}
+.checkItem {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.checkItem dt {
+  flex: 0 0 45%;
+}
+.checkItem dd {
+  margin: 0;
+  text-align: right;
+  overflow-wrap: anywhere;
+}

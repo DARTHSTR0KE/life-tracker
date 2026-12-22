@@ -6,8 +6,9 @@ import com.getcapacitor.BridgeActivity;
 public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
-        // Our own plugin (background steps); npm plugins are registered by Capacitor.
+        // Our own plugins (background steps, home-screen widgets); npm plugins are registered by Capacitor.
         registerPlugin(StepsBackgroundPlugin.class);
+        registerPlugin(com.lifetracker.app.widgets.WidgetBridgePlugin.class);
         super.onCreate(savedInstanceState);
     }
 }

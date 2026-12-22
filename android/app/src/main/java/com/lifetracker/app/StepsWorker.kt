@@ -26,20 +26,24 @@ class StepsWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
                 HealthPermission.getReadPermission(StepsRecord::class),
                 HealthPermission.PERMISSION_READ_HEALTH_DATA_IN_BACKGROUND,
             )
-            if (!granted.containsAll(needed)) return Result.success()
+            if (!granted.containsAll(needed)) {
+                StepsStore.saveError(ctx, "Background read not allowed", System.currentTimeMillis())
+                return Result.success()
+            }
             val now = ZonedDateTime.now(StepsStore.INDIA)
-            val start = StepsStore.dayStart(now, StepsStore.rolloverMin(ctx))
+            val start = StepsStore.stepsStart(now, StepsStore.rolloverMin(ctx))
             val result = client.aggregate(
                 AggregateRequest(
                     metrics = setOf(StepsRecord.COUNT_TOTAL),
-                    timeRangeFilter = TimeRangeFilter.between(start.toInstant(), now.toInstant()),
+                    timeRangeFilter = TimeRangeFilter.between(start.toInstant(), StepsStore.stepsEnd(now, start).toInstant()),
                 ),
             )
             val steps = result[StepsRecord.COUNT_TOTAL] ?: 0L
             StepsStore.save(ctx, steps, start.toInstant().toEpochMilli(), System.currentTimeMillis())
             Result.success()
         } catch (e: Exception) {
-            // Rate limits or a sleeping provider: try again on the next run.
+            // Rate limits or a sleeping provider: try again on the next run (the Steps check shows it).
+            StepsStore.saveError(ctx, e.message ?: e.javaClass.simpleName, System.currentTimeMillis())
             Result.success()
         }
     }
