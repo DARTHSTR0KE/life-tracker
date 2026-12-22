@@ -1,4 +1,6 @@
 import { NoStepsNotice } from './NoStepsNotice';
+import { gameHours } from '../data/gamesRepo';
+import { playProgress } from '../rules/media';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { BookOpen, Check, Footprints, Gamepad2, Pin, Timer } from 'lucide-react';
@@ -16,7 +18,7 @@ import { achievementPoints } from '../rules/achievements';
 import { openingMoment, yesterdayOf } from '../rules/moments';
 import { readPages } from '../data/booksRepo';
 import { updateToday, type HabitPatch } from '../data/habitsRepo';
-import { useAllSteps, useBalances, useCurrentBook, useHabitDay, useInventory, useLevel, useNow, useSettings, useStreakInfo, useTasks, useTodayKey } from '../data/hooks';
+import { useAllSteps, useBalances, useCurrentBook, useGames, useHabitDay, useInventory, useLevel, useNow, useSettings, useStreakInfo, useTasks, useTodayKey } from '../data/hooks';
 import { completeTask, toggleStep } from '../data/tasksRepo';
 import { RULES } from '../rules/config';
 import { habitCompletion } from '../rules/habits';
@@ -27,7 +29,7 @@ import { fill } from '../theme/vocabulary';
 import { useFeedback } from './feedback';
 import { celebrateHabits, celebratePages, celebrateTask } from './moments';
 import { HabitRows, NowCard, TodayHero } from './TodayHero';
-import { CuteMoments, DateDayHome, MovieNightHome, SpecialDaysRow, TodaysOccasions, useSpecialToday } from './SpecialHome';
+import { CuteMoments, DateDayHome, MovieNightHome, NextDateDayRow, PlansRow, SpecialDaysRow, TodaysOccasions, useSpecialToday } from './SpecialHome';
 import s from './today.module.css';
 
 // Formats the app day (which starts at the day start in Settings, midnight by default), not the calendar date.
@@ -78,6 +80,9 @@ export function TodayScreen() {
   const book = useCurrentBook();
   const tasks = useTasks();
   const steps = useAllSteps();
+  const playingNow = useGames()
+    .filter((g) => g.status === 'playing')
+    .sort((a, b) => a.created_at.localeCompare(b.created_at));
   const report = useFeedback((st) => st.report);
   const moment = useFeedback((st) => st.moment);
   const dismissMoment = useFeedback((st) => st.dismissMoment);
@@ -387,8 +392,14 @@ export function TodayScreen() {
                 <Gamepad2 size={22} strokeWidth={2} aria-hidden />
               </RowIcon>
             }
-            title="Nothing playing yet"
-            sub={`${v.titles.games} opens with game search later`}
+            title={playingNow.length ? playingNow.map((g) => g.title).join(' · ') : v.games.addGame}
+            sub={
+              playingNow.length === 1
+                ? playProgress(playingNow[0].hours_logged, gameHours(playingNow[0])).line
+                : playingNow.length > 1
+                  ? `${playingNow.length} games playing`
+                  : v.titles.games
+            }
             to="/games"
           />
           <ListRow
@@ -403,6 +414,8 @@ export function TodayScreen() {
             progress={book?.pages_total ? bookPct : undefined}
             to="/books"
           />
+          <NextDateDayRow />
+          <PlansRow />
           <SpecialDaysRow />
         </List>
       </section>

@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CalendarHeart, Plus } from 'lucide-react';
+import { CalendarDays, CalendarHeart, Heart, Plus } from 'lucide-react';
 import { CoupleScene, type CoupleScene as Scene } from '../components/CoupleScene';
 import { ListRow, RowIcon } from '../components/ListRow';
 import ui from '../components/ui.module.css';
 import type { SpecialDay } from '../data/db';
-import { useNow, useSettings, useSpecialDays, useTasks, useTodayKey } from '../data/hooks';
+import { useNow, usePlans, useSettings, useSpecialDays, useTasks, useTodayKey } from '../data/hooks';
+import { nextDateDayCard, planWhen, plansOn, upcomingPlans } from '../rules/plans';
+import { PlanSheet } from './PlanSheet';
 import { NOTHING } from '../data/outcome';
 import { clearTheDay, setMovieTime, startMovieNight, stopMovieNight, unclearTheDay } from '../data/specialDaysRepo';
 import { CUTE_MOMENT_MS, cuteMomentNow, type CuteMoment } from '../rules/cuteMoments';
@@ -195,6 +197,71 @@ export function SpecialDaysRow() {
         }
       />
       <SpecialDaySheet open={adding} onClose={() => setAdding(false)} />
+    </>
+  );
+}
+
+/**
+ * Today's "Next date day" card: the day and a countdown, or, with none planned, "Add next date
+ * day" with the coming Sunday filled in.
+ */
+export function NextDateDayRow() {
+  const days = useSpecialDays();
+  const today = useTodayKey();
+  const partner = partnerName(useSettings().partnerName);
+  const [adding, setAdding] = useState(false);
+  const card = nextDateDayCard(days, today, partner);
+  const longDay = (d: string) => new Intl.DateTimeFormat('en-IN', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${d}T00:00:00Z`));
+  const count = (n: number) => (n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : `In ${n} days`);
+  return (
+    <>
+      <ListRow
+        leading={
+          <RowIcon tone="warm">
+            <Heart size={22} strokeWidth={2} aria-hidden />
+          </RowIcon>
+        }
+        title={card.kind === 'next' ? `Next date day · ${count(card.inDays)}` : 'Add next date day'}
+        sub={card.kind === 'next' ? `${longDay(card.date)} · ${card.title}` : `How about ${longDay(card.date)}?`}
+        to={card.kind === 'next' ? `/special/${card.id}/plan` : undefined}
+        onClick={card.kind === 'suggest' ? () => setAdding(true) : undefined}
+      />
+      <SpecialDaySheet open={adding} initialKind="date_day" initialDate={card.date} onClose={() => setAdding(false)} />
+    </>
+  );
+}
+
+/** Plans on Today: what's on now or next, and a quick "+". */
+export function PlansRow() {
+  const plans = usePlans();
+  const today = useTodayKey();
+  const [adding, setAdding] = useState(false);
+  const now = plansOn(plans, today);
+  const next = upcomingPlans(plans, today);
+  const first = now[0] ?? next[0];
+  const sub = !first
+    ? 'Trips and events, with a month view'
+    : now.length > 1
+      ? `Today: ${now.map((p) => p.title).join(', ')}`
+      : `${now.length ? 'Today · ' : ''}${planWhen(first)}`;
+  return (
+    <>
+      <ListRow
+        leading={
+          <RowIcon>
+            <CalendarDays size={22} strokeWidth={2} aria-hidden />
+          </RowIcon>
+        }
+        title={first ? first.title : 'Plans'}
+        sub={sub}
+        to="/plans"
+        trailing={
+          <button type="button" className={s.plus} aria-label="Add a plan" onClick={() => setAdding(true)}>
+            <Plus size={20} strokeWidth={2.4} aria-hidden />
+          </button>
+        }
+      />
+      <PlanSheet open={adding} onClose={() => setAdding(false)} />
     </>
   );
 }

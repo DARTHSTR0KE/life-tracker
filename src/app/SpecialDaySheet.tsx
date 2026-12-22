@@ -32,19 +32,32 @@ function dateValue(d: SpecialDay | undefined, today: string): string {
 const same = (a: readonly ReminderSpec[], b: readonly ReminderSpec[]) => JSON.stringify(a) === JSON.stringify(b);
 
 /** Add a special day, or edit one (docs/FEATURE-SPECIAL-DAYS.md, DateAddV mockup). */
-export function SpecialDaySheet({ open, day, onClose, initialKind = 'date_day' }: { open: boolean; day?: SpecialDay; onClose: () => void; initialKind?: SpecialKind }) {
+export function SpecialDaySheet({
+  open,
+  day,
+  onClose,
+  initialKind = 'date_day',
+  initialDate,
+}: {
+  open: boolean;
+  day?: SpecialDay;
+  onClose: () => void;
+  initialKind?: SpecialKind;
+  /** A suggested date for a new day (Today's "Add next date day" suggests next Sunday). */
+  initialDate?: string;
+}) {
   if (!open) return null;
-  return <SheetBody key={day?.id ?? 'new'} day={day} onClose={onClose} initialKind={initialKind} />;
+  return <SheetBody key={day?.id ?? 'new'} day={day} onClose={onClose} initialKind={initialKind} initialDate={initialDate} />;
 }
 
-function SheetBody({ day, onClose, initialKind }: { day?: SpecialDay; onClose: () => void; initialKind: SpecialKind }) {
+function SheetBody({ day, onClose, initialKind, initialDate }: { day?: SpecialDay; onClose: () => void; initialKind: SpecialKind; initialDate?: string }) {
   const settings = useSettings();
   const partner = partnerName(settings.partnerName);
   const today = useTodayKey();
   const report = useFeedback((st) => st.report);
   const [kind, setKind] = useState<SpecialKind>(day?.kind ?? initialKind);
   const [title, setTitle] = useState(day ? day.title : DEFAULT_TITLE[initialKind]);
-  const [date, setDate] = useState(dateValue(day, today));
+  const [date, setDate] = useState(day ? dateValue(day, today) : (initialDate ?? dateValue(day, today)));
   const [yearly, setYearly] = useState(day?.repeat_yearly ?? (initialKind === 'birthday' || initialKind === 'anniversary'));
   const [group, setGroup] = useState<SpecialGroup>(day?.group ?? 'friend');
   const [since, setSince] = useState(day?.since_year ? String(day.since_year) : '');

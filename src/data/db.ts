@@ -84,6 +84,16 @@ export interface PlanStop {
 }
 
 /** A special day (Phase 7, docs/FEATURE-SPECIAL-DAYS.md). Changes no points or streaks. */
+/** A trip or event on one or more days (Today, the day list, the month view). No points. */
+export interface Plan extends Row {
+  title: string;
+  start_date: string;
+  end_date: string | null;
+  /** 'HH:MM' India time, or null for all day. */
+  time: string | null;
+  place: string | null;
+}
+
 export interface SpecialDay extends Row {
   kind: SpecialKind;
   group: 'partner' | 'family' | 'friend' | 'anniversary' | null;
@@ -204,6 +214,7 @@ export class LifeDb extends Dexie {
   achievements!: EntityTable<Achievement, 'id'>;
   partner_notes!: EntityTable<PartnerNote, 'id'>;
   special_days!: EntityTable<SpecialDay, 'id'>;
+  plans!: EntityTable<Plan, 'id'>;
   meta!: EntityTable<Meta, 'key'>;
 
   constructor(name = 'life-tracker') {
@@ -298,6 +309,8 @@ export class LifeDb extends Dexie {
     this.version(4).stores({ partner_notes: 'id, category, _dirty' });
     // v5 (Phase 7): special days.
     this.version(5).stores({ special_days: 'id, kind, date, _dirty' });
+    // v6: plans (trips and events).
+    this.version(6).stores({ plans: 'id, start_date, _dirty' });
     installTracking(this);
   }
 }

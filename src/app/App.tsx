@@ -25,6 +25,7 @@ const QuickNoteScreen = lazy(() => import('./QuickNoteScreen').then((m) => ({ de
 const TimeScreen = lazy(() => import('./TimeScreen').then((m) => ({ default: m.TimeScreen })));
 const MoreScreen = lazy(() => import('./MoreScreen').then((m) => ({ default: m.MoreScreen })));
 const SpecialDaysScreen = lazy(() => import('./SpecialDaysScreen').then((m) => ({ default: m.SpecialDaysScreen })));
+const PlansScreen = lazy(() => import('./PlansScreen').then((m) => ({ default: m.PlansScreen })));
 const DatePlanScreen = lazy(() => import('./DatePlanScreen').then((m) => ({ default: m.DatePlanScreen })));
 
 export function AppRoutes() {
@@ -50,6 +51,7 @@ export function AppRoutes() {
         <Route path="more" element={<MoreScreen />} />
         <Route path="partner" element={<PartnerScreen />} />
         <Route path="special" element={<SpecialDaysScreen />} />
+        <Route path="plans" element={<PlansScreen />} />
         <Route path="special/:id/plan" element={<DatePlanScreen />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>

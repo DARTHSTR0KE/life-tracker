@@ -5,7 +5,7 @@ import { habitsDoneCount } from '../rules/habits';
 import { levelProgress } from '../rules/levels';
 import { bestStreak, currentStreak, repairableDay } from '../rules/streak';
 import { now } from './base';
-import { db, ME, type HabitDay, type Inventory, type SpecialDay } from './db';
+import { db, ME, type HabitDay, type Inventory, type Plan, type SpecialDay } from './db';
 import { DEFAULT_SETTINGS, withDefaults, type Settings } from './settings';
 
 /** Re-renders every `ms` so time-based labels stay fresh. */
@@ -171,4 +171,10 @@ export function useGames() {
 /** The game session timer that is running, if any. */
 export function useRunningSession() {
   return useLiveQuery(() => db.game_sessions.filter((s) => !s.deleted_at && !s.ended_at).first(), []);
+}
+
+const NO_PLANS: Plan[] = [];
+/** Plans (trips and events), not deleted. */
+export function usePlans(): Plan[] {
+  return useLiveQuery(() => db.plans.filter((p) => !p.deleted_at).toArray(), []) ?? NO_PLANS;
 }
