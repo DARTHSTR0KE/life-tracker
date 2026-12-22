@@ -1,6 +1,6 @@
 // Renders the v2 characters to PNGs for the Android widgets (Glance can't draw SVG).
 // Run after changing src/characters/draw.ts or the cast:   npm run widgets:art
-// Writes android/app/src/main/res/drawable-nodpi/char_<id>_<pose>.png and avatar_<id>.png, and
+// Writes android/app/src/main/res/drawable-nodpi/char_<id>_<pose>.png, and
 // src/characters/widgetArt.json (a hash of each picture's markup, checked by a unit test so the
 // PNGs can't go stale).
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -33,14 +33,6 @@ for (const id of WIDGET_ART_IDS) {
     await shoot(`char_${id}_${pose}`, `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${VB_W} ${VB_H}" width="${FULL_W}" height="${FULL_H}">${STILL}${inner}</svg>`, FULL_W, FULL_H);
     manifest[`char_${id}_${pose}`] = artHash(inner);
   }
-  const inner = characterMarkup(id, 'idle');
-  await shoot(
-    `avatar_${id}`,
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="30 30 140 140" width="${AV}" height="${AV}"><defs><clipPath id="c"><circle cx="100" cy="100" r="70"/></clipPath></defs><g clip-path="url(#c)">${inner}</g></svg>`,
-    AV,
-    AV,
-  );
-  manifest[`avatar_${id}`] = artHash(inner);
 }
 // The couple for the special-day widgets (Phase 7): couple_<theme>_<scene>.png, 96 dp tall at 3x.
 for (const [theme, [a, b]] of Object.entries(COUPLE_ART)) {

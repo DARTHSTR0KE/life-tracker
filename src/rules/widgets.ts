@@ -45,6 +45,34 @@ export interface WidgetHabit {
 
 export type WeekMark = 'full' | 'kept' | 'missed' | 'open' | 'future';
 
+/**
+ * A book or game card. cover: the file name the phone saves the cover under (the widget can't
+ * load a web image); coverUrl: where the phone downloads it from. Both null without a cover.
+ */
+export interface WidgetMedia {
+  label: string;
+  title: string;
+  line: string;
+  progress: number;
+  cover: string | null;
+  coverUrl: string | null;
+}
+
+/** A short, stable file name for a cover URL: cover-<base36 hash>.png. */
+export function coverFile(url: string): string {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < url.length; i++) {
+    h ^= url.charCodeAt(i);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return `cover-${h.toString(36)}.png`;
+}
+
+function coverFields(url: string | null | undefined): { cover: string | null; coverUrl: string | null } {
+  // Only https covers (Open Library, IGDB); anything else shows a plain cover.
+  return url && url.startsWith('https://') ? { cover: coverFile(url), coverUrl: url } : { cover: null, coverUrl: null };
+}
+
 export interface WidgetSnapshot {
   v: number;
   updatedAt: string;
@@ -73,8 +101,8 @@ export interface WidgetSnapshot {
   now: WidgetItem | null;
   upNext: WidgetItem[];
   doFirst: { label: string; line: string };
-  book: { label: string; title: string; line: string; progress: number } | null;
-  game: { label: string; title: string; line: string; progress: number } | null;
+  book: WidgetMedia | null;
+  game: WidgetMedia | null;
   week: { label: string; mark: WeekMark; today: boolean }[];
   timer: { endsAt: number; title: string; label: string; sessionId: string } | null;
   /** The special-day widgets (Phase 7): the theme's couple and what the day holds. */
@@ -120,8 +148,8 @@ export interface WidgetInput {
   pts: number;
   tasks: readonly (TaskLike & { title: string })[];
   steps: readonly StepLike[];
-  book: { title: string; current_page: number; pages_total: number | null } | null;
-  game: { title: string; hours_logged: number; hltb_main_hours: number | null; est_hours: number | null } | null;
+  book: { title: string; current_page: number; pages_total: number | null; cover_url?: string | null } | null;
+  game: { title: string; hours_logged: number; hltb_main_hours: number | null; est_hours: number | null; cover_url?: string | null } | null;
   /** Settled days (status other than open), any range; the week strip picks this week's. */
   records: readonly { day: string; status: string }[];
   focus: { id: string; started_at: string; planned_min: number; title: string } | null;
@@ -273,6 +301,7 @@ export function buildWidgetSnapshot(i: WidgetInput): WidgetSnapshot {
           title: i.book.title,
           line: i.book.pages_total ? `p. ${n(i.book.current_page)} of ${n(i.book.pages_total)}` : `p. ${n(i.book.current_page)}`,
           progress: clamp01(i.book.pages_total ? i.book.current_page / i.book.pages_total : 0),
+          ...coverFields(i.book.cover_url),
         }
       : null,
     game: i.game
@@ -281,6 +310,7 @@ export function buildWidgetSnapshot(i: WidgetInput): WidgetSnapshot {
           title: i.game.title,
           line: playProgress(i.game.hours_logged, gameHours).line,
           progress: playProgress(i.game.hours_logged, gameHours).pct,
+          ...coverFields(i.game.cover_url),
         }
       : null,
     week: weekStrip(i),

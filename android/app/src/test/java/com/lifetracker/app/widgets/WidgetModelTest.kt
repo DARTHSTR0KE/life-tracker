@@ -135,7 +135,8 @@ class WidgetModelTest {
         assertEquals("movie", c.movie.scene)
         assertTrue((c.movie.startsAt ?: 0L) > 0L)
         assertEquals(null, c.date.startsAt)
-        assertEquals("couple_firstlight_movie", WidgetModel.coupleArt(c.theme, c.movie.scene))
+        // The movie night widget is gone; its scene falls back to the couple together.
+        assertEquals("couple_firstlight_together", WidgetModel.coupleArt(c.theme, c.movie.scene))
         assertEquals("couple_vice_together", WidgetModel.coupleArt("other", "nope"))
         // Older snapshots without the couple still read.
         assertEquals(null, WidgetModel.parse("{\"day\":\"2026-12-18\"}")!!.couple)
@@ -174,5 +175,39 @@ class WidgetModelTest {
         assertEquals("com.sec.android.app.shealth", list[0].app)
         assertEquals(2, list[0].records)
         assertEquals(3_000L, list[0].lastEnd)
+    }
+
+    @Test fun buttonsHaveTheirOwnWidthSoTheNameKeepsTheRest() {
+        // A 4x4 widget row is about 300 dp; the button must leave the name most of it.
+        assertTrue(WidgetModel.buttonWidthDp("Done") in 64..120)
+        assertTrue(WidgetModel.buttonWidthDp("Confirm Push-ups and more words") <= 120)
+    }
+
+    @Test fun aSnapshotFromAnEarlierDayStartsTodayEmpty() {
+        val s = WidgetModel.parse(snapshot)!!
+        val same = WidgetModel.forToday(s, "2026-12-18")
+        assertEquals(s, same)
+        val next = WidgetModel.forToday(s, "2026-12-19")
+        assertEquals(0, next.steps)
+        assertEquals(0, next.habitsDone)
+        assertTrue(next.habits.none { it.done || it.progress > 0f })
+    }
+
+    @Test fun mediaCarriesItsCoverFileAndStatus() {
+        val json = JSONObject(snapshot)
+            .put("book", JSONObject().put("label", "Reading").put("title", "The Midnight Library").put("line", "p. 136 of 320").put("progress", 0.4)
+                .put("cover", "cover-1a2b3c.png").put("coverUrl", "https://covers.openlibrary.org/b/id/1-M.jpg"))
+            .toString()
+        val s = WidgetModel.parse(json)!!
+        assertEquals("cover-1a2b3c.png", s.book!!.cover)
+        assertEquals("https://covers.openlibrary.org/b/id/1-M.jpg", s.book!!.coverUrl)
+        assertNull(s.game!!.cover)
+    }
+
+    @Test fun onlyPlainCoverFileNamesAreAccepted() {
+        assertTrue(WidgetModel.safeCoverName("cover-1a2b3c.png"))
+        assertFalse(WidgetModel.safeCoverName("../prefs.xml"))
+        assertFalse(WidgetModel.safeCoverName("cover-x/y.png"))
+        assertFalse(WidgetModel.safeCoverName(null))
     }
 }

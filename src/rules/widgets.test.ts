@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { THEMES, vocabulary, type ThemeId } from '../theme/vocabulary';
 import { widgetPalette } from '../theme/widgetPalette';
-import { buildWidgetSnapshot, widgetPose, widgetQueue, type WidgetInput } from './widgets';
+import { coverFile, buildWidgetSnapshot, widgetPose, widgetQueue, type WidgetInput } from './widgets';
 
 const task = (id: string, over: Record<string, unknown> = {}) => ({
   id,
@@ -55,6 +55,13 @@ describe('widget snapshot', () => {
     const over = buildWidgetSnapshot(input({ game: { title: 'G', hours_logged: 32, hltb_main_hours: 30, est_hours: null } }));
     expect(over.game?.line).toBe('32 h played');
     expect(over.game?.progress).toBeLessThan(1);
+    // Covers: a stable local file name and where to fetch it; none without an https URL.
+    const withCover = buildWidgetSnapshot(input({ book: { title: 'B', current_page: 10, pages_total: 100, cover_url: 'https://covers.openlibrary.org/b/id/1-M.jpg' } }));
+    expect(withCover.book?.cover).toMatch(/^cover-[a-z0-9]{1,32}\.png$/);
+    expect(withCover.book?.coverUrl).toBe('https://covers.openlibrary.org/b/id/1-M.jpg');
+    expect(coverFile('https://a/x.jpg')).toBe(coverFile('https://a/x.jpg'));
+    expect(coverFile('https://a/x.jpg')).not.toBe(coverFile('https://a/y.jpg'));
+    expect(over.game?.cover).toBeNull();
     expect(s.character).toEqual({ id: 'rio', pose: 'idle' });
   });
 

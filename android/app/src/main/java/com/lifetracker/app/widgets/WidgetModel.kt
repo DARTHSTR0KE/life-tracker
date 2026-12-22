@@ -16,7 +16,8 @@ data class Palette(
 
 data class Item(val kind: String, val id: String, val title: String, val sub: String, val eyebrow: String)
 data class Habit(val id: String, val label: String, val done: Boolean, val progress: Float)
-data class Media(val label: String, val title: String, val line: String, val progress: Float)
+/** A book or game card: label (Reading / Playing), status line, and its cover's local file (null: plain cover). */
+data class Media(val label: String, val title: String, val line: String, val progress: Float, val cover: String? = null, val coverUrl: String? = null)
 data class WeekDay(val label: String, val mark: String, val today: Boolean)
 data class Timer(val endsAt: Long, val title: String, val label: String, val sessionId: String)
 /** A special-day widget card (src/rules/coupleWidgets.ts). startsAt: movie night's start for the countdown. */
@@ -98,7 +99,16 @@ object WidgetModel {
     }
 
     private fun item(o: JSONObject) = Item(o.optString("kind"), o.optString("id"), o.optString("title"), o.optString("sub"), o.optString("eyebrow"))
-    private fun media(o: JSONObject?) = o?.let { Media(it.optString("label"), it.optString("title"), it.optString("line"), it.optDouble("progress", 0.0).toFloat()) }
+    private fun media(o: JSONObject?) = o?.let {
+        Media(
+            it.optString("label"), it.optString("title"), it.optString("line"), it.optDouble("progress", 0.0).toFloat(),
+            cover = if (it.isNull("cover")) null else it.optString("cover").takeIf { c -> safeCoverName(c) },
+            coverUrl = if (it.isNull("coverUrl")) null else it.optString("coverUrl").takeIf { u -> u.startsWith("https://") },
+        )
+    }
+
+    /** Cover files live in the app's own folder; only plain names like cover-1a2b3c.png are used. */
+    fun safeCoverName(name: String?): Boolean = name != null && Regex("^cover-[a-z0-9]{1,32}\\.png$").matches(name)
     private inline fun <T> list(a: JSONArray?, f: (JSONObject) -> T): List<T> =
         if (a == null) emptyList() else (0 until a.length()).mapNotNull { a.optJSONObject(it)?.let(f) }
 
@@ -123,7 +133,7 @@ object WidgetModel {
     /** The pre-rendered couple picture's name (couple_<theme>_<scene>.png). */
     fun coupleArt(theme: String, scene: String): String {
         val t = if (theme in setOf("vice", "firstlight", "skyline", "frontier")) theme else "vice"
-        val sc = if (scene in setOf("sway", "highfive", "movie", "together")) scene else "together"
+        val sc = if (scene in setOf("sway", "highfive", "together")) scene else "together"
         return "couple_${t}_$sc"
     }
 
@@ -272,6 +282,25 @@ object WidgetModel {
         records.groupBy({ it.first }, { it.second })
             .map { (app, ends) -> StepSource(app, ends.size, ends.max()) }
             .sortedWith(compareByDescending<StepSource> { it.records }.thenBy { it.app })
+
+    /**
+     * A button's own width (dp) from its label, so a row's title keeps the rest of the width.
+     * (A button that filled its box took the whole row and left the name no room.)
+     */
+    fun buttonWidthDp(label: String): Int = (32 + label.length * 8).coerceIn(64, 120)
+
+    /**
+     * The snapshot as it should look today. One from an earlier day (the app hasn't opened yet
+     * today) starts today empty: no steps, no habits ticked.
+     */
+    fun forToday(s: Snapshot, today: String): Snapshot {
+        if (s.day == today || today.isEmpty()) return s
+        return s.copy(
+            steps = 0,
+            habitsDone = 0,
+            habits = s.habits.map { it.copy(done = false, progress = 0f) },
+        )
+    }
 
     /** Which item the "Up next, one at a time" widget shows after some Later taps. */
     fun laterIndex(index: Int, size: Int): Int = if (size <= 0) 0 else ((index % size) + size) % size

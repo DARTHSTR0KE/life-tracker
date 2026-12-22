@@ -1085,17 +1085,6 @@
                 android:resource="@xml/widget_dateday" />
         </receiver>
         <receiver
-            android:name=".widgets.MovieNightWidgetReceiver"
-            android:label="@string/widget_movie_label"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_movie" />
-        </receiver>
-        <receiver
             android:name=".widgets.TogetherWidgetReceiver"
             android:label="@string/widget_together_label"
             android:exported="true">
@@ -1107,50 +1096,6 @@
                 android:resource="@xml/widget_together" />
         </receiver>
         <receiver
-            android:name=".widgets.LargeWidgetReceiver"
-            android:label="@string/widget_large_label"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_large" />
-        </receiver>
-        <receiver
-            android:name=".widgets.StepsWidgetReceiver"
-            android:label="@string/widget_steps_label"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_steps" />
-        </receiver>
-        <receiver
-            android:name=".widgets.DumpWidgetReceiver"
-            android:label="@string/widget_dump_label"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_dump" />
-        </receiver>
-        <receiver
-            android:name=".widgets.TimerWidgetReceiver"
-            android:label="@string/widget_timer_label"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_timer" />
-        </receiver>
-        <receiver
             android:name=".widgets.DayWidgetReceiver"
             android:label="@string/widget_day_label"
             android:exported="true">
@@ -1160,83 +1105,6 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_day" />
-        </receiver>
-        <receiver
-            android:name=".widgets.ListWidgetReceiver"
-            android:label="@string/widget_list_label"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_list" />
-        </receiver>
-        <receiver
-            android:name=".widgets.UpNextWidgetReceiver"
-            android:label="@string/widget_upnext_label"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_upnext" />
-        </receiver>
-        <receiver
-            android:name=".widgets.WeekWidgetReceiver"
-            android:label="@string/widget_week_label"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_week" />
-        </receiver>
-        <receiver
-            android:name=".widgets.LevelWidgetReceiver"
-            android:label="@string/widget_level_label"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_level" />
-        </receiver>
-        <receiver
-            android:name=".widgets.MediaWidgetReceiver"
-            android:label="@string/widget_media_label"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_media" />
-        </receiver>
-        <receiver
-            android:name=".widgets.StreakWidgetReceiver"
-            android:label="@string/widget_streak_label"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_streak" />
-        </receiver>
-        <receiver
-            android:name=".widgets.QuickAddWidgetReceiver"
-            android:label="@string/widget_quickadd_label"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_quickadd" />
         </receiver>
 
         <provider

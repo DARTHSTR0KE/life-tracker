@@ -7,34 +7,10 @@
     <string name="quick_note">Quick note</string>
     <string name="quick_note_long">Quick note: add a task or a note</string>
     <!-- Home-screen widgets (Phase 5) -->
-    <string name="widget_large_label">Now</string>
-    <string name="widget_large_desc">Your character, the next thing to do and a Done button</string>
-    <string name="widget_steps_label">Steps</string>
-    <string name="widget_steps_desc">Steps today against your target</string>
-    <string name="widget_dump_label">Brain dump</string>
-    <string name="widget_dump_desc">Tap + to drop a thought into the app</string>
-    <string name="widget_timer_label">Focus timer</string>
-    <string name="widget_timer_desc">The running focus timer, with Stop</string>
     <string name="widget_day_label">Day at a glance</string>
-    <string name="widget_day_desc">Streak, the four habits, up next, book and game</string>
-    <string name="widget_list_label">Your day, listed</string>
-    <string name="widget_list_desc">Habits, Do first, book, game and points in rows</string>
+    <string name="widget_day_desc">Streak, the four habits, up next, and your book and game with covers</string>
     <string name="widget_dateday_label">Date day</string>
     <string name="widget_dateday_desc">Date day tomorrow, the plan on the day, the next special day</string>
-    <string name="widget_movie_label">Movie night</string>
-    <string name="widget_movie_desc">Countdown to movie night with your partner</string>
     <string name="widget_together_label">Days together</string>
     <string name="widget_together_desc">Days together, with the couple</string>
-    <string name="widget_upnext_label">Up next</string>
-    <string name="widget_upnext_desc">One thing at a time, with Done and Later</string>
-    <string name="widget_week_label">Week strip</string>
-    <string name="widget_week_desc">This week, Monday to Sunday</string>
-    <string name="widget_level_label">Level and points</string>
-    <string name="widget_level_desc">Your level, points and XP to the next level</string>
-    <string name="widget_media_label">Book and game</string>
-    <string name="widget_media_desc">What you are reading and playing</string>
-    <string name="widget_streak_label">Streak</string>
-    <string name="widget_streak_desc">Your streak</string>
-    <string name="widget_quickadd_label">Quick add</string>
-    <string name="widget_quickadd_desc">One tap to add a thought</string>
 </resources>

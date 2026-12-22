@@ -114,13 +114,17 @@
     "label": "Intel",
     "title": "The Long Walk Home",
     "line": "p. 142 of 320",
-    "progress": 0.44375
+    "progress": 0.44375,
+    "cover": null,
+    "coverUrl": null
   },
   "game": {
     "label": "Ops",
     "title": "Harbour Lights",
     "line": "71%",
-    "progress": 0.7100000000000001
+    "progress": 0.7100000000000001,
+    "cover": null,
+    "coverUrl": null
   },
   "week": [
     {

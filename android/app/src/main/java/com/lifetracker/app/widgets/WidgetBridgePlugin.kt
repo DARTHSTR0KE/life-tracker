@@ -34,6 +34,8 @@ class WidgetBridgePlugin : Plugin() {
         scope.launch {
             Widgets.updateAll(context)
             call.resolve()
+            // Then fetch any new covers and draw again with them.
+            if (CoverStore.ensure(context, WidgetModel.parse(json))) Widgets.updateAll(context)
         }
     }
 

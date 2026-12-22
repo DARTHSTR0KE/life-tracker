@@ -33,6 +33,7 @@ import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
 import androidx.glance.layout.padding
 import androidx.glance.layout.size
+import androidx.glance.layout.width
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextAlign
@@ -96,9 +97,10 @@ fun PrimaryButton(s: Snapshot, label: String, action: Action, modifier: GlanceMo
     val p = s.palette
     val r = radius(s, 22.dp)
     // Glance has no borders: a border is an outer box in the border colour around the fill.
-    Box(modifier = modifier.height(44.dp).background(col(p.primaryBorder)).cornerRadius(r).padding(1.5.dp).clickable(action)) {
+    // Its own width from the label: filling the box made it take the whole row (the name got none).
+    Box(modifier = modifier.width(WidgetModel.buttonWidthDp(label).dp).height(44.dp).background(col(p.primaryBorder)).cornerRadius(r).padding(1.5.dp).clickable(action)) {
         Box(
-            modifier = GlanceModifier.fillMaxSize().background(col(p.primary)).cornerRadius(r).padding(horizontal = 16.dp),
+            modifier = GlanceModifier.fillMaxSize().background(col(p.primary)).cornerRadius(r).padding(horizontal = 6.dp),
             contentAlignment = Alignment.Center,
         ) {
             Txt(label, p.primaryInk, size = 14, bold = true)
@@ -111,9 +113,9 @@ fun PrimaryButton(s: Snapshot, label: String, action: Action, modifier: GlanceMo
 fun GhostButton(s: Snapshot, label: String, action: Action, modifier: GlanceModifier = GlanceModifier) {
     val p = s.palette
     val r = radius(s, 22.dp)
-    Box(modifier = modifier.height(44.dp).background(col(p.card2)).cornerRadius(r).padding(1.dp).clickable(action)) {
+    Box(modifier = modifier.width(WidgetModel.buttonWidthDp(label).dp).height(44.dp).background(col(p.card2)).cornerRadius(r).padding(1.dp).clickable(action)) {
         Box(
-            modifier = GlanceModifier.fillMaxSize().background(col(p.card)).cornerRadius(r).padding(horizontal = 16.dp),
+            modifier = GlanceModifier.fillMaxSize().background(col(p.card)).cornerRadius(r).padding(horizontal = 6.dp),
             contentAlignment = Alignment.Center,
         ) {
             Txt(label, p.text, size = 14, bold = true)
@@ -187,11 +189,6 @@ fun characterRes(context: Context, s: Snapshot?, pose: String? = null): Int {
     return if (res != 0) res else R.drawable.char_rio_idle
 }
 
-fun avatarRes(context: Context, s: Snapshot?): Int {
-    val res = context.resources.getIdentifier("avatar_${s?.character ?: "rio"}", "drawable", context.packageName)
-    return if (res != 0) res else R.drawable.avatar_rio
-}
-
 @Composable
 fun CharacterImage(context: Context, s: Snapshot?, height: Dp, pose: String? = null, modifier: GlanceModifier = GlanceModifier) {
     Image(
@@ -200,11 +197,6 @@ fun CharacterImage(context: Context, s: Snapshot?, height: Dp, pose: String? = n
         contentScale = ContentScale.Fit,
         modifier = modifier.size(height * 0.625f, height),
     )
-}
-
-@Composable
-fun Avatar(context: Context, s: Snapshot?, size: Dp) {
-    Image(provider = ImageProvider(avatarRes(context, s)), contentDescription = null, modifier = GlanceModifier.size(size))
 }
 
 /** Before the app has written a snapshot: a gentle nudge to open it once. */

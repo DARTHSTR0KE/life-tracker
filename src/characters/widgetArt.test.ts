@@ -23,16 +23,21 @@ describe('widget character pictures', () => {
         expect(existsSync(`${DIR}/${name}.png`), name).toBe(true);
         expect(hashes[name], name).toBe(artHash(characterMarkup(id, pose)));
       }
-      expect(existsSync(`${DIR}/avatar_${id}.png`)).toBe(true);
-      expect(hashes[`avatar_${id}`]).toBe(artHash(characterMarkup(id, 'idle')));
     }
+  });
+
+  it('no pictures left over from removed widgets', () => {
+    const names = Object.keys(hashes);
+    expect(names.filter((n) => n.startsWith('avatar_') || n.endsWith('_movie'))).toEqual([]);
+    for (const n of names) expect(existsSync(`${DIR}/${n}.png`), n).toBe(true);
   });
 });
 
 describe('couple pictures for the special-day widgets', () => {
   it('match each theme’s couple, every scene, and the current drawing', () => {
     expect(COUPLE_ART).toEqual(Object.fromEntries(Object.entries(CAST).map(([t, c]) => [t, [c.companion, c.partner]])));
-    expect([...COUPLE_ART_SCENES]).toEqual([...COUPLE_SCENES]);
+    // Every scene the kept widgets can draw (the movie night widget was removed).
+    expect([...COUPLE_ART_SCENES]).toEqual(COUPLE_SCENES.filter((x) => x !== 'movie'));
     for (const [theme, [a, b]] of Object.entries(COUPLE_ART)) {
       for (const scene of COUPLE_ART_SCENES) {
         const name = `couple_${theme}_${scene}`;
