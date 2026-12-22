@@ -33,19 +33,21 @@ interface StepsBackgroundPlugin {
 
 const StepsBackground = registerPlugin<StepsBackgroundPlugin>('StepsBackground');
 
-async function health() {
-  return (await import('@capgo/capacitor-health')).Health;
-}
+/**
+ * The module, never the plugin itself: a Capacitor plugin is a Proxy that answers every name, so
+ * `await plugin` (or returning one from an async function) calls plugin.then() and never ends.
+ */
+const health = () => import('@capgo/capacitor-health');
 
 const STEPS = { read: ['steps' as const] };
 
 export async function healthStatus(): Promise<HealthStatus> {
   if (!isAndroid()) return { kind: 'unsupported' };
   try {
-    const h = await health();
-    const avail = await withTimeout(h.isAvailable(), HEALTH_TIMEOUT_MS, 'Health Connect check');
+    const { Health } = await health();
+    const avail = await withTimeout(Health.isAvailable(), HEALTH_TIMEOUT_MS, 'Health Connect check');
     if (!avail.available) return { kind: 'unavailable', reason: avail.reason };
-    const auth = await withTimeout(h.checkAuthorization(STEPS), HEALTH_TIMEOUT_MS, 'permission check');
+    const auth = await withTimeout(Health.checkAuthorization(STEPS), HEALTH_TIMEOUT_MS, 'permission check');
     if (!auth.readAuthorized.includes('steps')) return { kind: 'denied' };
     const bg = await withTimeout(StepsBackground.status(), HEALTH_TIMEOUT_MS, 'background check').catch(() => ({ background: false }));
     return { kind: 'granted', background: bg.background };
@@ -58,8 +60,8 @@ export async function healthStatus(): Promise<HealthStatus> {
 export async function requestHealthAccess(): Promise<HealthStatus> {
   if (!isAndroid()) return { kind: 'unsupported' };
   try {
-    const h = await health();
-    const res = await h.requestAuthorization(STEPS);
+    const { Health } = await health();
+    const res = await Health.requestAuthorization(STEPS);
     if (res.readAuthorized.includes('steps')) await StepsBackground.requestBackground().catch(() => undefined);
   } catch {
     /* status below says what happened */
@@ -75,8 +77,9 @@ export async function requestHealthAccess(): Promise<HealthStatus> {
 export interface StepsReading {
   steps: number | null;
   noRecords: boolean;
-  start: string;
-  end: string;
+  /** The range that was read (ISO), or null when the read never got that far. */
+  start: string | null;
+  end: string | null;
   error: string | null;
 }
 
@@ -90,11 +93,11 @@ export async function readTodaySteps(day: string, now: Date): Promise<StepsReadi
   const out = { start: start.toISOString(), end: end.toISOString(), noRecords: false };
   if (!isAndroid()) return { ...out, steps: null, error: 'Only on the Android app' };
   try {
-    const h = await health();
+    const { Health } = await health();
     // A one-day bucket starting at midnight covers the whole range in one sum; Health Connect
     // removes the overlap between the phone and the watch.
     const res = await withTimeout(
-      h.queryAggregated({ dataType: 'steps', startDate: out.start, endDate: out.end, bucket: 'day', aggregation: 'sum' }),
+      Health.queryAggregated({ dataType: 'steps', startDate: out.start, endDate: out.end, bucket: 'day', aggregation: 'sum' }),
       HEALTH_TIMEOUT_MS,
       'steps read',
     );
@@ -189,7 +192,8 @@ export async function scheduleBackgroundSteps(rolloverMin: number, everyMin: num
 export async function openHealthConnectSettings(): Promise<void> {
   if (!isAndroid()) return;
   try {
-    await (await health()).openHealthConnectSettings();
+    const { Health } = await health();
+    await Health.openHealthConnectSettings();
   } catch {
     /* Health Connect not installed: nothing to open */
   }

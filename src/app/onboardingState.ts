@@ -1,8 +1,11 @@
 import { create } from 'zustand';
 
 const KEY = 'lt-onboarded';
-/** Set once the Android first-run permissions were asked (by onboarding or the pop-ups). */
-export const FIRST_RUN_KEY = 'lt-android-permissions-asked';
+/**
+ * Set once the Android first-run permissions were asked (by onboarding or the pop-ups). "-2":
+ * earlier versions set the old key but the questions never reached the phone, so ask once more.
+ */
+export const FIRST_RUN_KEY = 'lt-android-permissions-asked-2';
 
 function read(): boolean {
   try {
