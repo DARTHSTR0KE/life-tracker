@@ -1,5 +1,5 @@
 .page {
-  padding: 12px var(--side-pad) 24px;
+  padding: 0 var(--side-pad) 24px;
 }
 
 .addRow {
@@ -18,12 +18,11 @@
 
 .groupLabel {
   margin: 0 0 6px;
-  font-family: var(--font-ui);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: var(--label-tracking);
-  text-transform: uppercase;
-  color: var(--text-muted);
+  font-family: var(--font-head);
+  font-weight: var(--head-weight);
+  font-size: calc(19px * var(--fs));
+  line-height: 1.1;
+  color: var(--text);
 }
 
 .list {
@@ -40,7 +39,6 @@
 
 .editRow {
   padding: 10px 0;
-  border-top: 1px solid var(--row-rule);
 }
 
 .iconBtn {
@@ -50,6 +48,6 @@
   place-items: center;
   background: none;
   border: none;
-  color: var(--text-faint);
+  color: var(--text-muted);
   cursor: pointer;
 }

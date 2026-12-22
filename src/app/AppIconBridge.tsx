@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
-import { DEFAULT_ICON } from '../rules/appIcon';
 import { isPanelWindow } from '../platform/desktop';
 import { setDesktopIcon, setFavicon } from '../platform/appIcon';
+
+const DEFAULT_ICON = 'ring-vice';
 
 /**
  * One fixed app icon for now (src/rules/appIcon.ts APP_ICON_SWITCHING): the favicon and the

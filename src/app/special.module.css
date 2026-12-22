@@ -1,5 +1,5 @@
 .page {
-  padding: 12px var(--side-pad) 28px;
+  padding: 0 var(--side-pad) 28px;
 }
 
 .next {
@@ -16,7 +16,6 @@
   align-items: center;
   gap: 10px;
   min-height: 52px;
-  border-bottom: 1px solid var(--row-rule);
 }
 
 .nameRow > div {
@@ -26,12 +25,11 @@
 
 .month {
   margin: 22px 0 4px;
-  font-family: var(--font-ui);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: var(--label-tracking);
-  text-transform: uppercase;
-  color: var(--text-muted);
+  font-family: var(--font-head);
+  font-weight: var(--head-weight);
+  font-size: calc(19px * var(--fs));
+  line-height: 1.1;
+  color: var(--text);
 }
 
 .list {
@@ -48,7 +46,6 @@
   min-height: 60px;
   padding: 8px 0;
   border: none;
-  border-bottom: 1px solid var(--row-rule);
   background: none;
   color: inherit;
   font: inherit;
@@ -65,16 +62,11 @@
   line-height: 1.1;
 }
 
-.when b {
-  font-family: var(--font-display);
-  font-size: 20px;
-  font-weight: 400;
-}
+.when b { font-family: var(--font-head); font-size: calc(22px * var(--fs)); font-weight: var(--head-weight); }
 
 .when small {
-  font-size: 11px;
+  font-size: 13px;
   color: var(--text-muted);
-  text-transform: uppercase;
 }
 
 .body {
@@ -94,18 +86,11 @@
 
 .tag {
   flex: none;
-  padding: 3px 8px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-pill, 999px);
-  font-size: 12px;
+  font-size: 13px;
   color: var(--text-muted);
 }
-
-.tagDate,
-.tagMovie {
-  border-color: var(--accent);
-  color: var(--accent);
-}
+.tagDate, .tagMovie { color: var(--accent); }
+.under { margin: 0 0 8px 58px; }
 
 .field {
   display: flex;
@@ -134,7 +119,6 @@
   min-width: 0;
 }
 
-
 .remRow input {
   width: 140px;
 }
@@ -147,13 +131,13 @@
   place-items: center;
   border: none;
   background: none;
-  color: var(--text-faint);
+  color: var(--text-muted);
   cursor: pointer;
 }
 
 .note {
   font-size: 12px;
-  color: var(--text-faint);
+  color: var(--text-muted);
 }
 
 .status {
@@ -175,12 +159,13 @@
   gap: 8px;
   align-items: start;
   padding: 10px 0;
-  border-bottom: 1px solid var(--row-rule);
 }
 
 .stopNow {
-  box-shadow: inset 3px 0 0 var(--accent);
-  padding-left: 8px;
+  box-shadow: none;
+  background: var(--surface);
+  border-radius: var(--r-small);
+  padding: 10px 8px;
 }
 
 .stopFields {
@@ -216,7 +201,6 @@
 
 .jobs li {
   padding: 10px 0;
-  border-bottom: 1px solid var(--row-rule);
 }
 
 .empty {
@@ -252,7 +236,7 @@
 .dow {
   text-align: center;
   font-size: 12px;
-  color: var(--text-faint);
+  color: var(--text-muted);
 }
 .cell {
   min-height: 44px;
@@ -262,14 +246,14 @@
   justify-content: center;
   gap: 3px;
   border: 1px solid transparent;
-  border-radius: 8px;
+  border-radius: var(--r-small);
   background: none;
   color: var(--text);
   font: inherit;
   cursor: pointer;
 }
 .cellToday {
-  border-color: var(--border);
+  border-color: var(--surface-2);
 }
 .cellPicked {
   border-color: var(--accent);

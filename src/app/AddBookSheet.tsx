@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { ScanLine } from 'lucide-react';
+import { Icon } from '../components/Icon';
 import { Sheet } from '../components/Sheet';
 import ui from '../components/ui.module.css';
 import { addBook, type NewBook } from '../data/booksRepo';
@@ -63,7 +63,7 @@ export function AddBookSheet({ open, onClose }: { open: boolean; onClose: () => 
             <input className={ui.input} value={q} autoFocus placeholder="Title or author" aria-label="Search books by title or author" onChange={(e) => setQ(e.target.value)} autoComplete="off" />
             {canScan() && (
               <button type="button" className={`${ui.btn} ${ui.ghost}`} onClick={scan} aria-label="Scan the barcode">
-                <ScanLine size={20} aria-hidden />
+                <Icon name="scan" size={20} />
               </button>
             )}
           </div>
@@ -79,7 +79,7 @@ export function AddBookSheet({ open, onClose }: { open: boolean; onClose: () => 
                     {h.coverUrl ? <img className={a.thumb} src={h.coverUrl} alt="" loading="lazy" /> : <span className={a.thumb} aria-hidden />}
                     <span className={a.hitText}>
                       <span className={a.hitTitle}>{h.title}</span>
-                      <span className={a.hitSub}>{[h.author, h.year, h.pages ? `${h.pages} pages` : null].filter(Boolean).join(' · ')}</span>
+                      <span className={a.hitSub}>{[h.author, h.year, h.pages ? `${h.pages} pages` : null].filter(Boolean).join(', ')}</span>
                     </span>
                   </button>
                 </li>

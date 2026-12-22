@@ -19,8 +19,11 @@ export function pickLine(
 ): { line: string; template: string } | null {
   if (!lines.length) return null;
   const avoid = new Set(recent.slice(-5));
-  const pool = lines.filter((l) => !avoid.has(l));
-  const choices = pool.length ? pool : lines;
+  // "Day 0 of the run" says nothing: a line about something you don't have yet waits its turn.
+  const said = lines.filter((l) => ![...l.matchAll(/\{(\w+)\}/g)].some(([, k]) => k in vars && !vars[k]));
+  const fits = said.length ? said : lines;
+  const pool = fits.filter((l) => !avoid.has(l));
+  const choices = pool.length ? pool : fits;
   const template = choices[Math.floor(rand() * choices.length)];
   const line = template.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m));
   return { line, template };

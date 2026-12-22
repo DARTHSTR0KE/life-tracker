@@ -12,34 +12,21 @@
   color: var(--text-muted);
 }
 
-:global([data-look='sharp']) .fieldLabel {
-  font-weight: 400;
-}
-
 .title {
   height: 52px;
   padding: 0 16px;
-  border: 1.5px solid var(--accent);
-  border-radius: 16px;
-  background: var(--field-bg);
+  border: none;
+  border-radius: var(--r-small);
+  background: var(--surface-2);
   color: var(--text);
   font-size: 17px;
   font-weight: 600;
-  outline: none;
-}
-
-:global([data-look='sharp']) .title {
-  border-width: 1px;
-  border-radius: 0;
-  padding: 0 14px;
-  font-family: var(--font-ui);
-  font-size: 20px;
 }
 
 .hint {
   margin: 0;
-  font-size: 12px;
-  color: var(--text-faint);
+  font-size: 13px;
+  color: var(--text-muted);
 }
 
 .chips {
@@ -83,9 +70,10 @@
   min-height: 44px;
   display: grid;
   place-items: center;
-  border: 1px dashed var(--border);
-  border-radius: var(--radius-pill);
-  color: var(--text-faint);
+  background: var(--surface);
+  opacity: 0.6;
+  border-radius: var(--r-small);
+  color: var(--text-muted);
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 500;
 }

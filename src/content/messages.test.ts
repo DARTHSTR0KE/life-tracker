@@ -29,6 +29,13 @@ describe('character lines', () => {
     const lines = ['a', 'b', 'c', 'd', 'e', 'f'];
     for (let i = 0; i < 20; i++) expect(pickLine(lines, ['a', 'b', 'c', 'd', 'e'])!.line).toBe('f');
   });
+  it('leaves out a line about a number that is still 0, if there is another', () => {
+    const lines = ['Day {streak} of the run.', 'Good morning.'];
+    expect(pickLine(lines, [], { streak: 0 }, () => 0)?.line).toBe('Good morning.');
+    expect(pickLine(lines, [], { streak: 6 }, () => 0)?.line).toBe('Day 6 of the run.');
+    expect(pickLine(lines.slice(0, 1), [], { streak: 0 })?.line).toBe('Day 0 of the run.');
+  });
+
   it('fills placeholders', () => {
     expect(pickLine(['+{n} for {task}'], [], { n: 40, task: 'Invoice' }, () => 0)!.line).toBe('+40 for Invoice');
   });

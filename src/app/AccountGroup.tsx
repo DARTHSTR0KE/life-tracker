@@ -34,15 +34,15 @@ export function syncLine(
       return "Syncing…";
     case "synced":
       return pending
-        ? `Synced ${ago(lastSyncedAt)} · ${waiting}`
+        ? `Synced ${ago(lastSyncedAt)}, ${waiting}`
         : `Synced ${ago(lastSyncedAt)}`;
     case "offline":
       return pending
-        ? `Offline · ${waiting}. They go up when you’re back online.`
+        ? `Offline, ${waiting}. They go up when you’re back online.`
         : "Offline. Changes go up when you’re back online.";
     case "error":
       return pending
-        ? `Couldn’t reach the server · ${waiting}. Trying again soon.`
+        ? `Couldn’t reach the server, ${waiting}. Trying again soon.`
         : "Couldn’t reach the server. Trying again soon.";
     default:
       return "";

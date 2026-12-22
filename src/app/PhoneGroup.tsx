@@ -55,7 +55,7 @@ export function healthLine(status: HealthStatus | null, syncedAt: string | null 
       return 'Not connected. Allow Steps so the watch fills this in.';
     case 'granted': {
       const synced = syncedAt ? `Synced ${ago(syncedAt, now)}` : 'Connected';
-      return status.background ? `${synced} · every 15 min` : `${synced} · when the app is open`;
+      return status.background ? `${synced}, every 15 min` : `${synced}, when the app is open`;
     }
   }
 }
@@ -75,7 +75,7 @@ export function HealthRows() {
   }, []);
   return (
     <>
-      <Row label="Steps from Samsung Health" hint={noRecords ? `${NO_STEPS_TITLE} · no step records today` : healthLine(status, row?.steps_synced_at, now)}>
+      <Row label="Steps from Samsung Health" hint={noRecords ? `${NO_STEPS_TITLE}, no step records today` : healthLine(status, row?.steps_synced_at, now)}>
         {status?.kind === 'denied' && (
           <button type="button" className={ui.btn} onClick={async () => setStatus(await requestHealthAccess())}>
             Allow
@@ -105,7 +105,7 @@ function permissionLine(status: HealthStatus | null): string {
   if (!status) return 'Checking…';
   switch (status.kind) {
     case 'granted':
-      return status.background ? 'Steps allowed · background reads allowed' : 'Steps allowed · background reads not allowed';
+      return status.background ? 'Steps allowed, background reads allowed' : 'Steps allowed, background reads not allowed';
     case 'denied':
       return 'Steps not allowed';
     case 'unavailable':
@@ -161,14 +161,14 @@ export function StepsCheckRow({ status, onStatus }: { status: HealthStatus | nul
     ['Range read', range],
     ['Direct read (same range)', direct ? (direct.noRecords ? 'No step records' : direct.steps === null ? `Failed: ${direct.error ?? 'no value'}` : direct.steps.toLocaleString('en-IN')) : 'Tap Check now'],
     ['Background job', bg ? (bg.readAt ? `${bg.noRecords ? 'No step records' : (bg.steps ?? 0).toLocaleString('en-IN')} at ${when(bg.readAt, now)}` : 'Has not run yet') : 'Tap Check now'],
-    ['Background error', bg?.error ? `${bg.error}${bg.errorAt ? ` · ${when(bg.errorAt, now)}` : ''}` : 'None'],
+    ['Background error', bg?.error ? `${bg.error}${bg.errorAt ? `, ${when(bg.errorAt, now)}` : ''}` : 'None'],
     ['In the app today', row ? `${row.steps.toLocaleString('en-IN')} (${row.steps_source === 'manual' ? 'typed' : 'from Health Connect'})` : '—'],
     ['Error', check.error ?? 'None'],
   ];
 
   return (
     <div className={s.checkBlock}>
-      <Row label="Steps check" hint={check.error ? `Last try: ${check.error}` : check.readAt ? `Read ${ago(check.readAt, now)} · ${(check.raw ?? 0).toLocaleString('en-IN')} steps` : 'Not read yet'}>
+      <Row label="Steps check" hint={check.error ? `Last try: ${check.error}` : check.readAt ? `Read ${ago(check.readAt, now)}, ${(check.raw ?? 0).toLocaleString('en-IN')} steps` : 'Not read yet'}>
         <button type="button" className={ui.btn} disabled={busy} onClick={() => void run()}>
           {busy ? 'Checking…' : 'Check now'}
         </button>
@@ -211,7 +211,7 @@ export function NotificationRow() {
   }, []);
   const hint =
     perm === 'granted'
-      ? 'On · morning 08:30, nudges by style, bedtime 23:30. Quiet hours apply.'
+      ? 'On, morning 08:30, nudges by style, bedtime 23:30. Quiet hours apply.'
       : perm === 'denied'
         ? 'Off. Turn them on in Android settings > Apps > Life Tracker > Notifications.'
         : 'Off for now';

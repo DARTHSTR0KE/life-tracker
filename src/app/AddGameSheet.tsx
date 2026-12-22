@@ -77,7 +77,7 @@ export function AddGameSheet({ open, onClose }: { open: boolean; onClose: () => 
                     {h.coverUrl ? <img className={a.thumb} src={h.coverUrl} alt="" loading="lazy" /> : <span className={a.thumb} aria-hidden />}
                     <span className={a.hitText}>
                       <span className={a.hitTitle}>{h.title}</span>
-                      <span className={a.hitSub}>{[h.year, h.platforms.slice(0, 3).join(', ')].filter(Boolean).join(' · ')}</span>
+                      <span className={a.hitSub}>{[h.year, h.platforms.slice(0, 3).join(', ')].filter(Boolean).join(', ')}</span>
                     </span>
                   </button>
                 </li>

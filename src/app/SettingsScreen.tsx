@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { partnerName } from '../rules/partner';
 import { Segmented } from '../components/Segmented';
-import { ThemePicker } from '../components/ThemeToggle';
+import { ThemePicker } from '../components/ThemePicker';
 import ui from '../components/ui.module.css';
 import { updateSettings } from '../data/base';
 import { addSampleHistory, resetLocalData } from '../data/habitsRepo';
@@ -11,8 +11,6 @@ import { useSettings } from '../data/hooks';
 import type { NudgeStyle } from '../data/settings';
 import { useVocab } from '../theme/themeStore';
 import { AccountGroup } from './AccountGroup';
-import { AppIconGroup } from './AppIconGroup';
-import { APP_ICON_SWITCHING } from '../rules/appIcon';
 import { autostartEnabled, isDesktop, setAutostart, showPanel } from '../platform/desktop';
 import { HealthRows, NotificationRow } from './PhoneGroup';
 import { isAndroid } from '../platform/native';
@@ -103,16 +101,9 @@ export function SettingsScreen() {
 
   return (
     <>
-      <ScreenHeader title={v.titles.settings} backTo="/shop" />
+      <ScreenHeader title={v.titles.settings} backTo="/me" />
       <Group label="Look">
         <ThemePicker />
-        {/* One fixed icon for now; the picker comes back with the final icons. */}
-        {APP_ICON_SWITCHING && (
-          <>
-            <h3 className={s.groupLabel}>App icon</h3>
-            <AppIconGroup />
-          </>
-        )}
       </Group>
 
       <Group label={"Focus & nudges"}>
@@ -151,7 +142,7 @@ export function SettingsScreen() {
         <Row label="Reduce motion & sparkle">
           <Toggle on={st.reduceMotion} label="Reduce motion" onChange={(reduceMotion) => updateSettings({ reduceMotion })} />
         </Row>
-        <Row label="Cute moments" hint="Now and then, the couple plays on Today for a few seconds">
+        <Row label="Cute moments" hint="Now and then, Ro and Ar play on Today for a few seconds">
           <Toggle on={st.cuteMoments} label="Cute moments" onChange={(cuteMoments) => updateSettings({ cuteMoments })} />
         </Row>
         <Row label="Sounds">
@@ -167,7 +158,7 @@ export function SettingsScreen() {
           <NumberField value={st.targets.pages} label="Pages target" onChange={(pages) => updateSettings({ targets: { ...st.targets, pages } })} />
         </Row>
         {isAndroid() && <HealthRows />}
-        <Row label="Push-ups · Plank" hint="Daily set · 1 min">
+        <Row label="Push-ups, Plank" hint="Daily set, 1 min">
           <span />
         </Row>
         <Row label={`${v.stat.streak} rule`} hint={v.ruleLine}>
@@ -193,17 +184,17 @@ export function SettingsScreen() {
           />
         </Row>
         <Row label="Special days" hint="Birthdays, anniversaries, date days and movie nights">
-          <Link className={ui.btn} to="/special">
+          <Link className={ui.btn} to="/us/days">
             Open
           </Link>
         </Row>
         <Row label={`${partnerName(st.partnerName)} notes`} hint="Likes, loves, enjoys, gift ideas">
-          <Link className={ui.btn} to="/partner">
+          <Link className={ui.btn} to="/us/notes">
             Open
           </Link>
         </Row>
         <Row label={v.time.title} hint="Focus time per task, by day and week, and estimate vs actual">
-          <Link className={ui.btn} to="/time">
+          <Link className={ui.btn} to="/me/time">
             Open
           </Link>
         </Row>
@@ -246,7 +237,7 @@ export function SettingsScreen() {
       </Group>
 
       <p className={s.footer}>
-        Personal, non-commercial project. Not affiliated with or endorsed by any game publisher. Theme styles are inspired by, not taken from, the games they reference.
+        Personal, non-commercial project. Not affiliated with any game publisher.
       </p>
     </>
   );

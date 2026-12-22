@@ -1,102 +1,94 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
-// A fixed morning so the date, streak and "done by" lines never change between runs.
-const NOW = new Date('2026-12-18T10:30:00+05:30');
+// The day in the pictures in design/final, so the date, streak and times never change between runs.
+const NOW = new Date('2026-12-22T10:41:56+05:30');
+const THEMES = ['vice', 'skyline', 'firstlight'] as const;
+type Lt = { __lt: { seedDemo: (o?: { timer?: boolean }) => Promise<void>; db: { tasks: { toArray: () => Promise<{ id: string; title: string }[]> } } } };
 
-const screens = [
-  ['today', '#/'],
-  ['tasks', '#/tasks'],
-  ['new-task', '#/tasks/new'],
-  ['books', '#/books'],
-  ['games', '#/games'],
-  ['shop', '#/shop'],
-  ['achievements', '#/achievements'],
-  ['settings', '#/settings'],
+const PHONE = [
+  ['today', '#/'], ['tasks', '#/tasks'], ['shelf', '#/shelf'], ['us', '#/us'], ['me', '#/me'],
+  ['new-task', '#/tasks/new'], ['treats', '#/me/treats'], ['badges', '#/me/badges'], ['settings', '#/me/settings'], ['secrets', '#/me/secrets'],
 ] as const;
+const LAPTOP = [['today', '#/'], ['tasks', '#/tasks'], ['shelf', '#/shelf'], ['us', '#/us'], ['me', '#/me']] as const;
 
-for (const theme of ['vice', 'firstlight', 'skyline', 'frontier'] as const) {
+async function start(page: Page, theme: string, demo: { timer?: boolean } | null) {
+  await page.addInitScript((t) => {
+    localStorage.setItem('lt-theme', JSON.stringify({ state: { theme: t }, version: 0 }));
+    localStorage.setItem('lt-last-open-day', '2026-12-22');
+  }, theme);
+  if (!demo) return void (await page.goto('/'));
+  await page.goto('/');
+  await page.waitForFunction(() => !!(window as unknown as Partial<Lt>).__lt?.seedDemo);
+  await page.evaluate((o) => (window as unknown as Lt).__lt.seedDemo(o), demo);
+}
+async function shoot(page: Page, name: string) {
+  await page.evaluate(() => document.fonts.ready);
+  await expect(page).toHaveScreenshot(`${name}.png`);
+}
+
+for (const theme of THEMES) {
   test.describe(theme, () => {
-    test.beforeEach(async ({ page }) => {
-      await page.clock.setFixedTime(NOW);
-      await page.addInitScript((t) => localStorage.setItem('lt-theme', JSON.stringify({ state: { theme: t }, version: 0 })), theme);
-      await page.goto('/');
-      await page.waitForFunction(() => 'seedDemo' in ((window as unknown as { __lt?: object }).__lt ?? {}));
-      await page.evaluate(() => (window as unknown as { __lt: { seedDemo: () => Promise<void> } }).__lt.seedDemo());
-    });
+    test.beforeEach(({ page }) => page.clock.setFixedTime(NOW));
 
-    // The three themes with a More tab (Phase 4c).
-    if (theme !== 'vice') {
-      test('more', async ({ page }) => {
-        await page.goto('/#/more');
-        await page.locator('h1').first().waitFor();
-        await page.evaluate(() => document.fonts.ready);
-        await expect(page).toHaveScreenshot(`${theme}-more.png`);
-      });
-    }
-
-    // Character moments (Phase 4c): the habit celebration sheet and the morning greeting.
-    test('moment-habit', async ({ page }) => {
-      await page.goto('/#/');
-      await page.getByRole('button', { name: /^Plank:/ }).click();
-      await page.getByRole('dialog', { name: /Plank/ }).waitFor();
-      await page.evaluate(() => document.fonts.ready);
-      await expect(page).toHaveScreenshot(`${theme}-moment-habit.png`);
-    });
-
-    test('moment-greeting', async ({ page }) => {
-      await page.evaluate(() => localStorage.removeItem('lt-last-open'));
-      await page.goto('/#/');
-      await page.reload();
-      await page.locator('h1').first().waitFor();
-      await page.getByRole('button', { name: 'Dismiss' }).first().waitFor();
-      // The card can show before the saved data has loaded after the reload: wait for the demo task.
-      await page.getByText('Send the invoice to Meera').first().waitFor({ state: 'attached' });
-      await page.evaluate(() => document.fonts.ready);
-      await expect(page).toHaveScreenshot(`${theme}-moment-greeting.png`);
-    });
-
-    for (const [name, hash] of screens) {
+    for (const [name, hash] of PHONE)
       test(name, async ({ page }) => {
+        await start(page, theme, {});
         await page.goto(`/${hash}`);
         await page.locator('h1').first().waitFor();
-        await page.evaluate(() => document.fonts.ready);
-        await expect(page).toHaveScreenshot(`${theme}-${name}.png`);
+        await shoot(page, `${theme}-${name}`);
       });
-    }
 
-    // Desktop floating panel (Phase 3), as the Windows app's panel window shows it.
-    // The panel fills its window, so use the window's fixed size (PANEL_SIZE.expanded).
+    test('focus', async ({ page }) => {
+      await start(page, theme, { timer: true });
+      const id = await page.evaluate(async () => (await (window as unknown as Lt).__lt.db.tasks.toArray()).find((t) => t.title === 'Edit the event reel')!.id);
+      await page.goto(`/#/focus/${id}`);
+      await page.getByRole('timer').waitFor();
+      await shoot(page, `${theme}-focus`);
+    });
+
+    test('goodnight', async ({ page }) => {
+      await page.clock.setFixedTime(new Date('2026-12-22T23:14:00+05:30'));
+      await start(page, theme, {});
+      await page.goto('/#/goodnight');
+      await page.getByRole('button', { name: 'Goodnight' }).waitFor();
+      await shoot(page, `${theme}-goodnight`);
+    });
+
+    for (const [name, hash] of LAPTOP)
+      test(`laptop ${name}`, async ({ page }) => {
+        await page.setViewportSize({ width: 1440, height: 900 });
+        await start(page, theme, { timer: name === 'today' });
+        await page.goto(`/${hash}`);
+        await page.locator('h1').first().waitFor();
+        await shoot(page, `${theme}-laptop-${name}`);
+      });
+
+    // The Windows app's floating panel fills its window, so use the window's size.
     test('panel', async ({ page }) => {
       await page.setViewportSize({ width: 360, height: 640 });
+      await start(page, theme, { timer: true });
       await page.goto('/panel.html');
-      await page.getByRole('main', { name: 'Floating panel' }).waitFor();
-      await page.getByText('Step 1 of 3').or(page.getByText('Phase 1 of 3')).waitFor();
+      const panel = page.getByRole('main', { name: 'Floating panel' });
+      await panel.getByText('Edit the event reel').first().waitFor();
       await page.evaluate(() => document.fonts.ready);
-      await expect(page.getByRole('main', { name: 'Floating panel' })).toHaveScreenshot(`${theme}-panel.png`);
+      await expect(panel).toHaveScreenshot(`${theme}-panel.png`);
       await page.getByRole('button', { name: 'Shrink to a pill' }).click();
       const expand = page.getByRole('button', { name: 'Expand panel' });
       await expand.waitFor();
       await expect(expand.locator('..')).toHaveScreenshot(`${theme}-panel-pill.png`);
-      await page.getByRole('button', { name: 'Expand panel' }).click();
     });
-  });
-}
 
-// First-run onboarding (Phase 7): a fresh device, all three steps, in every theme. The screen
-// must be solid (in First Light, Skyline and Frontier `--bg` alone is see-through).
-for (const theme of ['vice', 'firstlight', 'skyline', 'frontier'] as const) {
-  test(`${theme} onboarding`, async ({ page }) => {
-    await page.clock.setFixedTime(NOW);
-    await page.addInitScript((t) => localStorage.setItem('lt-theme', JSON.stringify({ state: { theme: t }, version: 0 })), theme);
-    await page.goto('/');
-    await page.getByRole('dialog', { name: 'Pick your look' }).waitFor();
-    await page.evaluate(() => document.fonts.ready);
-    await expect(page).toHaveScreenshot(`${theme}-onboarding-1.png`);
-    await page.getByRole('button', { name: 'Next' }).click();
-    await page.getByRole('button', { name: 'Next' }).waitFor();
-    await expect(page).toHaveScreenshot(`${theme}-onboarding-2.png`);
-    await page.getByRole('button', { name: 'Next' }).click();
-    await page.getByRole('button', { name: 'Start' }).waitFor();
-    await expect(page).toHaveScreenshot(`${theme}-onboarding-3.png`);
+    // A fresh device: all three steps.
+    test('onboarding', async ({ page }) => {
+      await start(page, theme, null);
+      await page.getByRole('dialog', { name: 'Pick your look' }).waitFor();
+      await shoot(page, `${theme}-onboarding-1`);
+      await page.getByRole('button', { name: 'Next' }).click();
+      await page.getByRole('button', { name: 'Next' }).waitFor();
+      await shoot(page, `${theme}-onboarding-2`);
+      await page.getByRole('button', { name: 'Next' }).click();
+      await page.getByRole('button', { name: 'Start' }).waitFor();
+      await shoot(page, `${theme}-onboarding-3`);
+    });
   });
 }

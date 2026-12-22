@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
+import { Icon } from '../components/Icon';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { Segmented } from '../components/Segmented';
 import ui from '../components/ui.module.css';
@@ -59,10 +59,10 @@ export function PlansScreen() {
 
   return (
     <>
-      <ScreenHeader title="Plans" backTo="/" />
+      <ScreenHeader title="Plans" backTo="/us" />
       <div className={s.page}>
         <button type="button" className={`${ui.btn} ${ui.primary} ${s.addBtn}`} onClick={() => setEditing('new')}>
-          <Plus size={18} aria-hidden /> Add a plan
+          <Icon name="plus" size={18} /> Add a plan
         </button>
         <Segmented label="View" value={view} onChange={setView} options={[{ value: 'list', label: 'Day list' }, { value: 'month', label: 'Month' }]} />
 
@@ -76,7 +76,7 @@ export function PlansScreen() {
               return (
                 <section key={g.day} aria-label={DAY.format(at(g.day))}>
                   <h2 className={s.month}>
-                    {DAY.format(at(g.day))} · {when}
+                    {DAY.format(at(g.day))}, {when}
                   </h2>
                   <ul className={s.list}>{g.items.map(row)}</ul>
                 </section>
@@ -88,11 +88,11 @@ export function PlansScreen() {
           <>
             <div className={s.monthNav}>
               <button type="button" className={s.iconBtn} aria-label="Previous month" onClick={() => setMonth(shiftMonth(month, -1))}>
-                <ChevronLeft size={22} aria-hidden />
+                <Icon name="back" size={22} />
               </button>
               <h2 className={s.month}>{MONTH.format(at(`${month}-01`))}</h2>
               <button type="button" className={s.iconBtn} aria-label="Next month" onClick={() => setMonth(shiftMonth(month, 1))}>
-                <ChevronRight size={22} aria-hidden />
+                <Icon name="chev" size={22} />
               </button>
             </div>
             <div className={s.grid} role="grid" aria-label={MONTH.format(at(`${month}-01`))}>

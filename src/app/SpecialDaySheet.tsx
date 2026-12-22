@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Plus, Trash2 } from 'lucide-react';
+import { Icon } from '../components/Icon';
 import { Segmented } from '../components/Segmented';
 import { Sheet } from '../components/Sheet';
 import ui from '../components/ui.module.css';
@@ -61,7 +61,8 @@ function SheetBody({ day, onClose, initialKind, initialDate }: { day?: SpecialDa
   const [yearly, setYearly] = useState(day?.repeat_yearly ?? (initialKind === 'birthday' || initialKind === 'anniversary'));
   const [group, setGroup] = useState<SpecialGroup>(day?.group ?? 'friend');
   const [since, setSince] = useState(day?.since_year ? String(day.since_year) : '');
-  const [time, setTime] = useState(day?.time ?? '21:00');
+  const [time, setTime] = useState(day?.time ?? (initialKind === 'date_day' ? '' : '21:00'));
+  const [apart, setApart] = useState(day?.apart ?? false);
   const [film, setFilm] = useState(day?.film ?? '');
   const [reminders, setReminders] = useState<ReminderSpec[]>(day?.reminders ?? DEFAULT_REMINDERS[day?.kind ?? initialKind]);
   const [touchedReminders, setTouchedReminders] = useState(false);
@@ -71,6 +72,7 @@ function SheetBody({ day, onClose, initialKind, initialDate }: { day?: SpecialDa
     if (!title.trim() || title === DEFAULT_TITLE[kind]) setTitle(DEFAULT_TITLE[k]);
     if (!touchedReminders) setReminders(DEFAULT_REMINDERS[k]);
     setYearly(k === 'birthday' || k === 'anniversary');
+    if (k === 'movie_night' && !time) setTime('21:00');
     if (k === 'anniversary') setGroup('anniversary');
     else if (group === 'anniversary') setGroup('friend');
     setKind(k);
@@ -92,7 +94,8 @@ function SheetBody({ day, onClose, initialKind, initialDate }: { day?: SpecialDa
       repeat_yearly: yearly,
       group: kind === 'birthday' ? group : kind === 'anniversary' ? ('anniversary' as const) : null,
       since_year: kind === 'anniversary' && /^\d{4}$/.test(since) ? Number(since) : null,
-      time: kind === 'movie_night' ? time : null,
+      time: kind === 'movie_night' || kind === 'date_day' ? time || null : null,
+      apart: kind === 'movie_night' && apart,
       film: kind === 'movie_night' ? film : null,
       // The kind's defaults stay null, so later changes to the defaults reach this day too.
       reminders: same(reminders, DEFAULT_REMINDERS[kind]) ? null : reminders,
@@ -134,7 +137,7 @@ function SheetBody({ day, onClose, initialKind, initialDate }: { day?: SpecialDa
             <span className={ui.label}>Day</span>
             <input className={ui.input} type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
           </label>
-          {kind === 'movie_night' && (
+          {(kind === 'movie_night' || kind === 'date_day') && (
             <label className={s.field}>
               <span className={ui.label}>Time</span>
               <input className={ui.input} type="time" value={time} onChange={(e) => setTime(e.target.value)} />
@@ -148,6 +151,9 @@ function SheetBody({ day, onClose, initialKind, initialDate }: { day?: SpecialDa
           )}
         </div>
 
+        {kind === 'movie_night' && (
+          <Segmented label="Where you watch" value={apart ? 'apart' : 'together'} onChange={(x) => setApart(x === 'apart')} options={[{ value: 'together', label: 'Together' }, { value: 'apart', label: 'Apart' }]} />
+        )}
         {kind === 'movie_night' && (
           <label className={s.field}>
             <span className={ui.label}>Film (optional)</span>
@@ -168,7 +174,7 @@ function SheetBody({ day, onClose, initialKind, initialDate }: { day?: SpecialDa
           </>
         )}
 
-        {(kind === 'date_day' || kind === 'movie_night') && <p className={s.note}>With {partner}. The couple in your theme shows on the day.</p>}
+        {(kind === 'date_day' || kind === 'movie_night') && <p className={s.note}>With {partner}. Ro and Ar show up on the day.</p>}
 
         <label className={s.tick}>
           <input type="checkbox" checked={yearly} onChange={(e) => setYearly(e.target.checked)} />
@@ -200,7 +206,7 @@ function SheetBody({ day, onClose, initialKind, initialDate }: { day?: SpecialDa
                 setReminders(reminders.filter((_, j) => j !== i));
               }}
             >
-              <Trash2 size={18} aria-hidden />
+              <Icon name="bin" size={18} />
             </button>
           </div>
         ))}
@@ -216,10 +222,10 @@ function SheetBody({ day, onClose, initialKind, initialDate }: { day?: SpecialDa
             setReminders([...reminders, { daysBefore: 0, time: '09:00' }]);
           }}
         >
-          <Plus size={16} aria-hidden /> Add a reminder
+          <Icon name="plus" size={16} /> Add a reminder
         </button>
 
-        <button type="submit" className={`${ui.btn} ${ui.primary} ${ui.big}`} disabled={!canSave}>
+        <button type="submit" className={`${ui.btn} ${ui.primary} ${ui.lg}`} disabled={!canSave}>
           Save special day
         </button>
         {day && (

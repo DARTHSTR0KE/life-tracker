@@ -1,28 +1,30 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { Check, ChevronUp, Minus, Plus, X } from 'lucide-react';
-import { Character } from '../../components/Character';
-import { PanelCouple } from '../SpecialHome';
+import { Icon } from '../../components/Icon';
+import { Bar, Btn, cx, Heading, IconBtn, TextLink, Tick } from '../../components/kit';
+import ui from '../../components/ui.module.css';
+import { Face } from '../../characters/Person';
 import { breakLines, linesFor, pickLine } from '../../content/messages';
-import { CAST } from '../../characters/cast';
 import { ensureSeeded } from '../../data/base';
 import { readPages } from '../../data/booksRepo';
 import { updateToday } from '../../data/habitsRepo';
 import { useActiveFocus, useAllSteps, useCurrentBook, useHabitDay, useNow, useSettings, useTasks, useTodayKey } from '../../data/hooks';
 import { db } from '../../data/db';
-import { completeTask, extendFocus, finishFocus, pinNow, startFocus, toggleStep } from '../../data/tasksRepo';
+import { completeTask, extendFocus, finishFocus, pauseFocus, pinNow, startFocus, toggleStep } from '../../data/tasksRepo';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { RULES } from '../../rules/config';
 import { habitCompletion, type HabitId } from '../../rules/habits';
-import { breakStatus, continuousFocusMin, focusRunStart, formatDuration, PANEL_SIZE, panelPlan, panelSteps, panelTransition, switchChoices, workDay } from '../../rules/panel';
+import { breakStatus, continuousFocusMin, focusRunStart, formatDuration, mmss, panelHeight, PANEL_SIZE, panelPlan, panelSteps, panelTransition, switchChoices, workDay } from '../../rules/panel';
 import { hidePanelFor, onDesktopEvent, openInMain, openStepsEditor, setPanelWindowSize, startPanelDrag, type PanelMode } from '../../platform/desktop';
 import { CapturePicker } from '../../components/CapturePicker';
 import { cleanCapture } from '../../rules/capture';
+import { lengthLabel, todayTasks } from '../../rules/route';
 import { pauseNudges } from '../../platform/nudgeLog';
 import { useThemeStore, useVocab } from '../../theme/themeStore';
 import { fill } from '../../theme/vocabulary';
 import { useFeedback } from '../feedback';
-import { estimateLabel } from '../taskLabels';
+import { useWorld } from '../useWorld';
+import { WorldScene } from '../WorldScene';
 import { usePanelNudges } from './usePanelNudges';
 import s from './panel.module.css';
 
@@ -37,11 +39,6 @@ function readMode(): PanelMode {
   }
 }
 
-function mmss(ms: number): string {
-  const sec = Math.max(0, Math.round(ms / 1000));
-  return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
-}
-
 /** Stable pseudo-random 0..1 from a string, so the line doesn't change on every render. */
 function seeded(key: string): () => number {
   let h = 2166136261;
@@ -50,9 +47,8 @@ function seeded(key: string): () => number {
 }
 
 /**
- * The Windows floating panel (Phase 3): a phone-sized notification stack that stays above other
- * windows. Character line, the NOW task with a countdown ring, Done / +10 min / Break it up,
- * Up next, brain dump and the work-day bar. Shrinks to a pill. Also works in a browser at #/panel.
+ * The Windows floating panel: Ro in his world, what is now with its timer, the next things, and a
+ * place to note something. Shrinks to one line. Also works in a browser at #/panel.
  */
 export function PanelScreen() {
   const v = useVocab();
@@ -123,6 +119,8 @@ export function PanelScreen() {
 
   const habits = row ?? { steps: 0, pushups_done: false, plank_done: false, pages_read: 0 };
   const done = habitCompletion(habits, settings.targets);
+  const world = useWorld();
+  const leftToday = todayTasks(tasks, day).length;
   const plan = panelPlan({ tasks, steps, habitsDone: done, now, workHours: settings.workHours, pin: settings.nowPin });
   const choices = switchChoices(tasks, steps, plan.list);
   const item = plan.now;
@@ -205,54 +203,39 @@ export function PanelScreen() {
   };
   const nowSteps = nowTask ? panelSteps(steps, nowTask.id) : null;
 
-  const boxName = nowTask ? v.boxes[nowTask.quadrant - 1] : v.habits;
-  const sub =
-    item?.kind === 'task'
-      ? item.step
-        ? fill(v.panel.stepOf, { i: item.stepIndex + 1, n: item.stepTotal, s: item.step.title })
-        : item.stepTotal > 0
-          ? v.panel.allStepsDone
-          : nowTask?.estimate_min
-            ? estimateLabel(nowTask.estimate_min)
-            : ''
-      : item
-        ? v.panel.habitSub
-        : '';
-  const timerText = left !== null ? mmss(left) : nowTask?.estimate_min ? `~${nowTask.estimate_min}` : '—';
-  // No estimate and no timer: offer quick timer chips instead of a ring with a dash.
-  const showRing = !!focusOnNow || !!nowTask?.estimate_min;
-  const showChips = !!nowTask && !focusOnNow && !nowTask.estimate_min;
-  const ringValue = left !== null && focusOnNow ? Math.max(0, left) / (focusOnNow.planned_min * 60_000) : 0;
+  const f = item?.kind === 'task' && item.stepTotal ? item.stepIndex / item.stepTotal : left !== null && focusOnNow ? 1 - Math.max(0, left) / (focusOnNow.planned_min * 60_000) : 0;
+  const timeLine = left !== null ? (left > 60_000 ? `${Math.round(left / 60_000)} min left` : left > 0 ? 'under a minute left' : 'time is up') : nowTask?.estimate_min ? `about ${nowTask.estimate_min} min` : '';
   const workLabel =
-    work.phase === 'during'
-      ? fill(v.panel.workLeft, { t: formatDuration(work.minutesLeft) })
-      : work.phase === 'before'
-        ? fill(v.panel.workBefore, { t: settings.workHours.start })
-        : v.panel.workAfter;
+    work.phase === 'during' ? fill(v.panel.workLeft, { t: formatDuration(work.minutesLeft) }) : work.phase === 'before' ? fill(v.panel.workBefore, { t: settings.workHours.start }) : v.panel.workAfter;
   const breakLabel = focus && settings.breakMin > 0 ? (brk.due ? v.panel.breakNow : fill(v.panel.breakIn, { t: formatDuration(brk.inMin) })) : '';
-  const character = CAST[theme].companion;
+  const next = plan.upNext.slice(0, 2);
+  const message = showBreak || moment ? line : '';
+
+  // The window is as tall as what is in it, worked out from the counts (never measured: following
+  // the content made Windows loop).
+  const height = panelHeight({ item: !!item, steps: nowSteps?.shown.length ?? 0, more: !!nowSteps?.more, next: next.length, message: !!message, buttons: showBreak, open: !!picking || switching });
+  useEffect(() => {
+    if (mode === 'expanded') void setPanelWindowSize({ width: PANEL_SIZE.expanded.width, height }).catch(() => {});
+  }, [mode, height]);
 
   if (mode === 'pill') {
     return (
       <div className={s.stage}>
         <div className={s.pill} onPointerDown={startPanelDrag} onDoubleClick={() => changeMode('expanded')}>
-          <span className={s.pillAvatar} aria-hidden>
-            <Character id={character} avatar size={36} />
+          <Face mood={focusOnNow ? 'ring' : 'open'} size={44} />
+          <span className={ui.grow}>
+            <span className={s.pillTitle} title={nowTitle}>
+              {nowTitle || v.panel.clear}
+            </span>
+            {item && <Bar value={f} />}
           </span>
-          <span className={s.pillTitle} title={nowTitle}>
-            {nowTitle || v.panel.clear}
-          </span>
-          <span className={s.pillTime} role="timer" aria-label={left !== null ? `${mmss(left)} left` : 'No timer running'}>
-            {left !== null ? mmss(left) : ''}
-          </span>
-          <button type="button" className={s.iconBtn} onClick={() => changeMode('expanded')} aria-label="Expand panel">
-            <ChevronUp size={18} aria-hidden />
-          </button>
-          {item && (
-            <button type="button" className={s.pillDone} onClick={onDone} aria-label={`${doneLabel}: ${nowTitle}`}>
-              <Check size={18} strokeWidth={2.6} aria-hidden />
-            </button>
+          {left !== null && (
+            <span className={cx(ui.h, s.pillTime)} role="timer" aria-label={`${mmss(left)} left`}>
+              {mmss(left)}
+            </span>
           )}
+          <IconBtn icon="up" size={20} label="Expand panel" onClick={() => changeMode('expanded')} className={s.pillBtn} />
+          {item && <Tick done={false} size={26} label={`${doneLabel}: ${nowTitle}`} onChange={() => void onDone()} />}
         </div>
       </div>
     );
@@ -260,209 +243,142 @@ export function PanelScreen() {
 
   return (
     <div className={s.stage}>
-      <main className={s.panel} aria-label="Floating panel">
-        <header className={s.head} onPointerDown={startPanelDrag} onDoubleClick={() => changeMode('pill')}>
-          <span className={s.headLabel}>
-            {v.panel.header}
-          </span>
-          <button type="button" className={s.iconBtn} onClick={() => changeMode('pill')} aria-label="Shrink to a pill">
-            <Minus size={18} aria-hidden />
-          </button>
-          <button type="button" className={s.iconBtn} onClick={() => void hidePanelFor(RULES.panel.hideMin)} aria-label={`Hide for ${RULES.panel.hideMin} minutes`}>
-            <X size={18} aria-hidden />
-          </button>
+      <main className={s.panel} style={{ height }} aria-label="Floating panel">
+        <header className={s.scene} onPointerDown={startPanelDrag} onDoubleClick={() => changeMode('pill')}>
+          <WorldScene world={world} at={0.3} h={260} viewH={400} />
+          <div className={ui.scrim} />
+          <span className={cx(s.left, ui.shade)}>{leftToday ? `${leftToday} left today` : 'All done for today'}</span>
+          <IconBtn icon="minus" size={20} label="Shrink to a pill" onClick={() => changeMode('pill')} className={s.winBtn} />
+          <IconBtn icon="close" size={20} label={`Hide for ${RULES.panel.hideMin} minutes`} onClick={() => void hidePanelFor(RULES.panel.hideMin)} className={s.winBtn} />
         </header>
 
         <div className={s.scroll}>
-          <PanelCouple />
-          <section className={s.message} aria-label={`${v.characterName}: ${line}`}>
-            <span className={s.character}>
-              <Character id={character} pose={showBreak ? 'hold' : 'idle'} prop="mug" size={84} />
-            </span>
-            <div className={s.bubbleWrap}>
-              <p className={s.bubble}>{line}</p>
-              {showBreak && (
-                <div className={s.breakActions}>
-                  <button
-                    type="button"
-                    className={s.smallBtn}
-                    onClick={async () => {
-                      if (focus) await finishFocus(focus.id, true);
-                      setBreakDismissedAt(now.getTime());
-                    }}
-                  >
-                    {v.moments.startBreak}
-                  </button>
-                  <button type="button" className={s.smallBtn} onClick={() => setBreakDismissedAt(now.getTime())}>
-                    {v.moments.skipOnce}
-                  </button>
-                </div>
-              )}
-            </div>
-          </section>
+          {message && (
+            <section className={s.message} aria-label={`${v.characterName}: ${message}`}>
+              <Face mood={showBreak ? 'happy' : 'star'} size={40} />
+              <div className={ui.grow}>
+                <p>{message}</p>
+                {showBreak && (
+                  <div className={ui.row}>
+                    <TextLink
+                      onClick={async () => {
+                        if (focus) await finishFocus(focus.id, true);
+                        setBreakDismissedAt(now.getTime());
+                      }}
+                    >
+                      {v.moments.startBreak}
+                    </TextLink>
+                    <TextLink quiet onClick={() => setBreakDismissedAt(now.getTime())}>
+                      {v.moments.skipOnce}
+                    </TextLink>
+                  </div>
+                )}
+              </div>
+            </section>
+          )}
 
           {picking ? (
-            <section className={s.picker} aria-label={v.capture.pickTitle}>
+            <section aria-label={v.capture.pickTitle}>
               <CapturePicker key={picking} text={picking} compact onSaved={onCaptured} />
-              <button type="button" className={s.linkBtn} onClick={() => setPicking(null)}>
+              <TextLink quiet onClick={() => setPicking(null)}>
                 {v.panel.back}
-              </button>
+              </TextLink>
             </section>
           ) : switching ? (
-            <section className={s.switcher} aria-label={v.panel.switchTitle}>
-              <div className={s.switchHead}>
-                <h2 className={s.sectionLabel}>{v.panel.switchTitle}</h2>
-                <button type="button" className={s.linkBtn} onClick={() => setSwitching(false)}>
+            <section aria-label={v.panel.switchTitle}>
+              <div className={ui.between}>
+                <Heading>{v.panel.switchTitle}</Heading>
+                <TextLink quiet onClick={() => setSwitching(false)}>
                   {v.panel.back}
-                </button>
+                </TextLink>
               </div>
               <ul className={s.list}>
-                {choices.map(({ task: t, step }) => {
-                  const current = nowTask?.id === t.id;
-                  return (
-                    <li key={t.id}>
-                      <button type="button" className={s.choice} aria-current={current || undefined} onClick={() => void doNow(t.id)}>
-                        <span className={s.choiceTitle}>{t.title}</span>
-                        <span className={s.choiceSub}>
-                          {v.boxes[t.quadrant - 1]}
-                          {step ? ` · ${step.title}` : ''}
-                        </span>
-                      </button>
-                    </li>
-                  );
-                })}
+                {choices.map(({ task: t, step }) => (
+                  <li key={t.id}>
+                    <button type="button" className={s.choice} aria-current={nowTask?.id === t.id || undefined} onClick={() => void doNow(t.id)}>
+                      <span className={ui.cut}>{t.title}</span>
+                      <span className={cx(ui.faint, ui.cut)}>{step ? step.title : v.boxes[t.quadrant - 1]}</span>
+                    </button>
+                  </li>
+                ))}
               </ul>
-              {plan.pinned && (
-                <button type="button" className={s.btn} onClick={() => void doNow(null)}>
-                  {v.panel.unpin}
-                </button>
-              )}
+              {plan.pinned && <TextLink onClick={() => void doNow(null)}>{v.panel.unpin}</TextLink>}
             </section>
           ) : (
-          <>
-            {item && (
-              <section className={s.now} aria-label="Now">
-                {showRing && (
-                  <button
-                    type="button"
-                    className={s.ring}
-                    onClick={onRing}
-                    disabled={!!focusOnNow}
-                    aria-label={focusOnNow ? `${timerText} left` : `${v.panel.startTimer}, ${settings.focusMin} min`}
-                    title={focusOnNow ? undefined : `${v.panel.startTimer} · ${settings.focusMin} min`}
-                  >
-                    <svg viewBox="0 0 64 64" width="64" height="64" aria-hidden focusable="false">
-                      <circle className={s.ringTrack} cx="32" cy="32" r="27" />
-                      {ringValue > 0 && (
-                        <circle
-                          className={s.ringBar}
-                          cx="32"
-                          cy="32"
-                          r="27"
-                          strokeDasharray={`${ringValue * 169.6} 169.6`}
-                          transform="rotate(-90 32 32)"
-                        />
-                      )}
-                    </svg>
-                    <span className={s.ringText} role={focusOnNow ? 'timer' : undefined}>
-                      {timerText}
+            <>
+              {item ? (
+                <section aria-label="Now">
+                  <div className={ui.between}>
+                    <span className={s.nowLabel} role={left !== null ? 'timer' : undefined}>
+                      {[v.panel.nowLabel, timeLine, plan.pinned ? v.panel.pinned.toLowerCase() : ''].filter(Boolean).join(', ')}
                     </span>
-                  </button>
-                )}
-                <div className={s.nowText}>
-                  <div className={s.nowLabelRow}>
-                    <span className={s.nowLabel}>
-                      {fill(v.panel.nowLabel, { box: boxName })}
-                      {plan.pinned ? ` · ${v.panel.pinned}` : ''}
-                    </span>
-                    {choices.length > 0 && (
-                      <button type="button" className={s.switchBtn} onClick={() => setSwitching(true)}>
-                        {v.panel.switchNow}
-                      </button>
-                    )}
+                    {choices.length > 0 && <TextLink onClick={() => setSwitching(true)}>{v.panel.switchNow}</TextLink>}
                   </div>
-                  <span className={s.nowTitle}>{nowTitle}</span>
-                  {sub && <span className={s.nowSub}>{sub}</span>}
-                  {showChips && nowTask && (
-                    <div className={s.chips} role="group" aria-label={v.panel.timerChips}>
-                      {RULES.panel.timerChips.map((m) => (
-                        <button key={m} type="button" className={s.chip} onClick={() => void startFocus(nowTask.id, m)} aria-label={`${v.panel.startTimer}, ${m} min`}>
-                          {m} min
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </section>
-            )}
+                  <Heading size="title" className={s.title}>
+                    {nowTitle}
+                  </Heading>
+                  <Bar value={f} />
+                  <div className={s.buttons}>
+                    {focusOnNow ? (
+                      <Btn ghost size="mid" onClick={() => void pauseFocus(focusOnNow.id)}>
+                        Pause
+                      </Btn>
+                    ) : (
+                      <Btn ghost size="mid" onClick={() => void onRing()} aria-label={`${v.panel.startTimer}, ${settings.focusMin} min`}>
+                        Start
+                      </Btn>
+                    )}
+                    <Btn size="mid" icon="tick" className={ui.grow} onClick={() => void onDone()}>
+                      {item.kind === 'task' && item.step ? 'Step done' : doneLabel}
+                    </Btn>
+                  </div>
+                  <div className={s.more}>
+                    {nowTask && !focusOnNow && RULES.panel.timerChips.map((m) => (
+                      <TextLink key={m} quiet onClick={() => void startFocus(nowTask.id, m)} label={`${v.panel.startTimer}, ${m} min`}>
+                        {`${m} min`}
+                      </TextLink>
+                    ))}
+                    {focusOnNow && <TextLink quiet onClick={() => void onPlus10()}>{v.panel.plus10}</TextLink>}
+                    {nowTask && <TextLink quiet onClick={() => void openStepsEditor(nowTask.id)}>{v.breakItUp}</TextLink>}
+                  </div>
+                </section>
+              ) : (
+                <Heading size="title" className={s.title}>
+                  {v.panel.clear}
+                </Heading>
+              )}
 
-            {item && (
-              <div className={s.actions} style={{ gridTemplateColumns: nowTask ? '1fr 1fr 1fr' : '1fr 1fr' }}>
-                <button type="button" className={s.doneBtn} onClick={onDone}>
-                  {doneLabel}
-                </button>
-                <button type="button" className={s.btn} onClick={onPlus10}>
-                  {v.panel.plus10}
-                </button>
-                {nowTask && (
-                  <button type="button" className={s.btn} onClick={() => void openStepsEditor(nowTask.id)}>
-                    {v.breakItUp}
-                  </button>
-                )}
-              </div>
-            )}
-
-            {nowTask && nowSteps && nowSteps.total > 0 && (
-              <section className={s.steps} aria-label={`${v.stepsLabel}: ${nowTask.title}`}>
-                <h2 className={s.sectionLabel}>
-                  {v.stepsLabel} · {nowSteps.done}/{nowSteps.total}
-                </h2>
-                <ul className={s.list}>
+              {nowTask && nowSteps && nowSteps.total > 0 && (
+                <ul className={s.list} aria-label={`${v.stepsLabel}: ${nowTask.title}`}>
                   {nowSteps.shown.map((st) => (
-                    <li key={st.id}>
-                      <button
-                        type="button"
-                        role="checkbox"
-                        aria-checked={st.done}
-                        className={`${s.stepRow} ${st.done ? s.stepDone : ''} ${st.id === nowSteps.shown.find((x) => !x.done)?.id ? `${s.stepCurrent} lt-selected` : ''}`}
-                        onClick={async () => report(await toggleStep(st.id))}
-                      >
-                        <span className={s.stepBox} aria-hidden>
-                          {st.done && <Check size={14} strokeWidth={3} />}
-                        </span>
-                        <span className={s.stepTitle}>{st.title}</span>
-                        {st.est_min ? <span className={s.rowValue}>{st.est_min} min</span> : null}
-                      </button>
+                    <li key={st.id} className={cx(s.step, st.done && s.stepDone, st.id === nowSteps.shown.find((x) => !x.done)?.id && s.current)}>
+                      <Tick done={st.done} size={22} label={st.title} onChange={async () => report(await toggleStep(st.id))} />
+                      <span className={cx(ui.grow, ui.cut)}>{st.title}</span>
+                      {st.est_min ? <span className={ui.faint}>{st.est_min} min</span> : null}
                     </li>
                   ))}
+                  {nowSteps.more > 0 && (
+                    <li>
+                      <TextLink quiet onClick={() => void openStepsEditor(nowTask.id)}>{`${nowSteps.more} more steps`}</TextLink>
+                    </li>
+                  )}
                 </ul>
-                {nowSteps.more > 0 && (
-                  <button type="button" className={s.linkBtn} onClick={() => void openStepsEditor(nowTask.id)}>
-                    +{nowSteps.more} more
-                  </button>
-                )}
-              </section>
-            )}
+              )}
 
-            {plan.upNext.length > 0 && (
-              <section className={s.upNext} aria-label={v.panel.upNext}>
-                <h2 className={s.sectionLabel}>{fill(v.panel.upNextMore, { n: plan.upNext.length })}</h2>
-                <ul className={s.list}>
-                  {plan.upNext.map((t) => (
-                    <li key={t.id}>
-                      <button type="button" className={s.row} onClick={() => void doNow(t.id)} aria-label={`${v.panel.doNow}: ${t.title}`}>
-                        <span className={s.rowTitle}>{t.title}</span>
-                        {t.estimate_min ? <span className={s.rowValue}>~{t.estimate_min} min</span> : null}
-                        <span className={s.rowHint} aria-hidden>
-                          {v.panel.doNow}
-                        </span>
+              {next.length > 0 && (
+                <ul className={s.list} aria-label={v.panel.upNext}>
+                  {next.map((t) => (
+                    <li key={t.id} className={s.next}>
+                      <Tick done={false} label={t.title} onChange={async () => report(await completeTask(t.id), { vars: { task: t.title } })} />
+                      <button type="button" className={s.choice} onClick={() => void doNow(t.id)} aria-label={`${v.panel.doNow}: ${t.title}`}>
+                        <span className={ui.cut}>{t.title}</span>
+                        <span className={ui.faint}>{t.plan_day === day && t.plan_time ? t.plan_time : t.estimate_min ? lengthLabel(t.estimate_min) : v.boxes[t.quadrant - 1]}</span>
                       </button>
                     </li>
                   ))}
                 </ul>
-              </section>
-            )}
-          </>
+              )}
+            </>
           )}
         </div>
 
@@ -473,28 +389,14 @@ export function PanelScreen() {
             void saveNote();
           }}
         >
-          <input
-            ref={inputRef}
-            className={s.captureInput}
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-            placeholder={captured ?? v.panel.capture}
-            aria-label={v.brainDump}
-            enterKeyHint="done"
-          />
-          <button type="submit" className={s.captureAdd} aria-label={`Add to ${v.brainDump}`}>
-            <Plus size={18} aria-hidden />
-          </button>
+          <Icon name="plus" size={20} weight={2.6} />
+          <input ref={inputRef} className={s.captureInput} value={note} onChange={(e) => setNote(e.target.value)} placeholder={captured ?? v.panel.capture} aria-label={v.brainDump} enterKeyHint="done" />
         </form>
 
         <footer className={s.work}>
-          <div className={s.workText}>
-            <span>{workLabel}</span>
-            {breakLabel && <span>{breakLabel}</span>}
-          </div>
-          <div className={s.workTrack} role="progressbar" aria-label="Work day" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(work.fraction * 100)}>
-            <div className={s.workFill} style={{ width: `${work.fraction * 100}%` }} />
-          </div>
+          <span className={s.workFill} role="progressbar" aria-label="Work day" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(work.fraction * 100)} style={{ transform: `scaleX(${work.fraction})` }} />
+          <span>{workLabel}</span>
+          <span>{breakLabel}</span>
         </footer>
       </main>
     </div>

@@ -14,54 +14,12 @@
   display: inline-block;
 }
 
-.capFirst::first-letter {
-  text-transform: uppercase;
-}
-
-/* Lock-screen style hero text (inside LockHero) */
-.heroEyebrow {
-  margin: 0;
-  font-family: var(--font-ui);
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: var(--label-tracking);
-  text-transform: uppercase;
-  opacity: 0.85;
-}
-
-.heroValue {
-  font-family: var(--font-display);
-  font-size: 64px;
-  line-height: 1;
-  margin-top: 6px;
-}
-
-.heroValue small {
-  font-size: 22px;
-}
-
-:global([data-look='sharp']) .heroValue {
-  font-weight: 600;
-  color: var(--accent);
-}
-
-/* Skyline's hero is red: cyan and pink text on it are too faint (accessibility pass, Phase 7). */
-:global([data-theme='skyline']) .heroValue,
-:global([data-theme='skyline']) .heroEyebrow,
-:global([data-theme='skyline']) .heroSub {
-  color: #ffffff;
-  opacity: 1;
-}
-
-.heroSub {
-  margin-top: 8px;
-  font-size: 14px;
-  opacity: 0.9;
-  text-align: center;
-}
+/* The big number at the top of Treats and Badges. */
+.lead { padding: 0 var(--side-pad); display: grid; gap: 6px; font-size: 16px; }
+.big small { font-size: 0.5em; }
 
 .section {
-  padding: 20px var(--side-pad) 0;
+  padding: 24px var(--side-pad) 0;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -96,42 +54,22 @@
 }
 
 .chev {
-  color: var(--text-faint);
+  color: var(--text-muted);
 }
 
 .footer {
   margin: 20px var(--side-pad) 0;
   font-size: 12px;
-  color: var(--text-faint);
+  color: var(--text-muted);
 }
 
 /* Achievements */
-.milestones {
-  list-style: none;
-  margin: 0;
-  padding: 0 0 4px;
-  display: flex;
-  gap: 12px;
-  overflow-x: auto;
-}
-
-.milestone {
-  flex: none;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-}
-
-.milestoneDays {
-  font-family: var(--font-display);
-  font-size: 16px;
-}
-
-.milestonePts {
-  font-size: 11px;
-  color: var(--text-faint);
-}
+.milestones { list-style: none; margin: 0 calc(var(--side-pad) * -1); padding: 0 var(--side-pad) 4px; display: flex; gap: 12px; overflow-x: auto; }
+.milestone { flex: none; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.milestoneDays { width: 60px; height: 60px; display: grid; place-items: center; border-radius: var(--r-small); clip-path: var(--cut-small); background: var(--surface); color: var(--text-muted); font-family: var(--font-head); font-weight: var(--head-weight); font-size: calc(20px * var(--fs)); }
+.milestonePts { font-size: 13px; color: var(--text-muted); }
+.badge { width: 44px; height: 44px; display: grid; place-items: center; border-radius: var(--check-radius); background: var(--surface); color: var(--text-muted); }
+.milestoneDays.got, .badge.got { background: var(--done); color: var(--ink); }
 
 .badgePts {
   font-size: 13px;
@@ -142,38 +80,31 @@
 .badgePtsOn {
   font-size: 13px;
   font-weight: 700;
-  color: var(--accent-3);
+  color: var(--points);
 }
 
 /* Settings: grouped phone settings list */
 .group {
-  padding: 18px var(--side-pad) 0;
+  padding: 0 var(--side-pad) 24px;
 }
 
 .groupLabel {
-  margin: 0 0 6px 4px;
-  font-family: var(--font-ui);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: var(--label-tracking);
-  text-transform: uppercase;
-  color: var(--text-muted);
-}
-
-:global([data-look='sharp']) .groupLabel {
-  font-size: 15px;
-  letter-spacing: 0;
-  text-transform: none;
+  margin: 0 2px 10px;
+  font-family: var(--font-head);
+  font-weight: var(--head-weight);
+  font-size: calc(19px * var(--fs));
+  line-height: 1.1;
+  color: var(--text);
 }
 
 .groupBody {
   padding: 4px 14px 12px;
-  background: var(--field-bg);
-  border: 1px solid var(--field-border);
-  border-radius: var(--radius-tile);
+  background: var(--surface);
+  border-radius: var(--r-big);
+  clip-path: var(--cut-big);
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 4px;
 }
 
 .groupBody > :first-child {
@@ -186,7 +117,6 @@
   align-items: center;
   gap: 12px;
   padding: 6px 0;
-  border-top: 1px solid var(--row-rule);
 }
 
 .groupBody > .settingRow:first-child {
@@ -219,16 +149,13 @@
   top: 10px;
   height: 24px;
   border-radius: 12px;
-  background: var(--track);
-}
-
-:global([data-look='sharp']) .switch::before {
-  border-radius: 0;
+  background: var(--surface-2);
 }
 
 .switchOn::before {
   background: var(--accent);
 }
+.switchOn .knob { background: var(--ink); }
 
 .knob {
   position: absolute;
@@ -241,58 +168,12 @@
   transition: transform 150ms ease;
 }
 
-:global([data-look='sharp']) .knob {
-  border-radius: 0;
-}
-
 .switchOn .knob {
   transform: translateX(28px);
 }
 
 .switchWord {
   display: none;
-}
-
-/* First Light: a small square switch with an amber knob and the word On/Off. */
-:global([data-theme='firstlight']) .switch {
-  width: 76px;
-}
-
-:global([data-theme='firstlight']) .switch::before {
-  right: auto;
-  width: 30px;
-  top: 14px;
-  height: 16px;
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-}
-
-:global([data-theme='firstlight']) .knob {
-  left: 3px;
-  top: 17px;
-  width: 10px;
-  height: 10px;
-  background: var(--text-muted);
-}
-
-:global([data-theme='firstlight']) .switchOn .knob {
-  transform: translateX(16px);
-  background: var(--accent);
-}
-
-:global([data-theme='firstlight']) .switchWord {
-  display: block;
-  position: absolute;
-  left: 40px;
-  top: 11px;
-  font-family: var(--font-ui);
-  font-weight: 600;
-  font-size: 15px;
-  color: var(--text-muted);
-}
-
-:global([data-theme='firstlight']) .switchOn .switchWord {
-  color: var(--text);
 }
 
 .numInput {
@@ -310,27 +191,6 @@
 .timeInput {
   width: 100%;
   min-width: 0;
-}
-
-/* Games empty state */
-.emptyPlayer {
-  padding: 24px var(--side-pad);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 14px;
-  text-align: center;
-}
-
-.emptyCover {
-  width: 210px;
-  height: 210px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 1.5px dashed var(--border);
-  border-radius: var(--radius-tile);
-  color: var(--text-faint);
 }
 
 .nameInput {

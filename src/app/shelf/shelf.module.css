@@ -1,0 +1,48 @@
+.scene { position: relative; height: 236px; overflow: hidden; }
+.fade { position: absolute; inset: auto 0 0; height: 70px; background: linear-gradient(to bottom, transparent, var(--bg)); }
+.title { position: absolute; left: 22px; top: calc(var(--head-top) + 10px); }
+.page { padding: 0 20px; }
+.seg { position: relative; margin-top: -30px; }
+
+.going { margin: 14px 2px 0; padding: 0; list-style: none; }
+.item { min-height: 98px; display: flex; align-items: center; gap: 14px; }
+.itemMain { flex: 1; min-width: 0; padding: 5px 0; display: flex; align-items: center; gap: 14px; border: none; background: none; text-align: left; cursor: pointer; }
+.name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
+.sub { display: block; margin-top: 1px; font-size: 13px; color: var(--text-muted); }
+.bar { display: block; margin-top: 8px; }
+.quickBtn { flex: none; min-width: 62px; height: 44px; padding: 0 8px; border: none; background: var(--surface-2); font-size: 14px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+
+.cover { position: relative; flex: none; display: block; overflow: hidden; border-radius: 6px; object-fit: cover; background: var(--surface-2); }
+.cover svg { width: 100%; height: 100%; display: block; }
+.coverName { position: absolute; left: 0; right: 0; max-height: 40%; padding: 0 8%; color: #fff; font-weight: 700; line-height: 1.15; text-align: left; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55); overflow: hidden; overflow-wrap: anywhere; }
+
+.next { margin: 24px 2px 0; }
+.covers { margin-top: 14px; display: flex; gap: 11px; }
+.coverBtn { padding: 0; border: none; background: none; cursor: pointer; }
+.pick { width: 78px; height: 111px; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; border: none; background: var(--surface); color: var(--text); font-size: 13px; font-weight: 600; cursor: pointer; }
+.pick svg { color: var(--accent); }
+
+.empty { margin-top: 20px; }
+.empty p { margin: 6px 0 14px; }
+.two { display: flex; gap: 10px; }
+.two > * { flex: 1; padding: 0 12px; }
+
+.listTop { margin: 16px 2px 12px; display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 14px; }
+.none { margin: 20px 2px; color: var(--text-muted); font-size: 15px; }
+.list { margin: 8px 0 0; padding: 0; list-style: none; }
+.listItem { width: 100%; min-height: 70px; padding: 6px 0; display: flex; align-items: center; gap: 14px; border: none; background: none; text-align: left; color: var(--text); cursor: pointer; }
+.listItem > svg { color: var(--text-muted); }
+.fold { width: 100%; min-height: 44px; padding: 0; display: flex; align-items: center; gap: 10px; border: none; background: none; text-align: left; cursor: pointer; }
+.fold > :first-child { flex: 1; }
+.up { transform: rotate(180deg); }
+
+.sheetTop { margin-bottom: 18px; display: flex; gap: 16px; }
+.sheetTop p + p { margin-top: 4px; }
+.sheetBar { margin: 10px 0; }
+.stepper { display: flex; align-items: center; justify-content: center; gap: 24px; margin: 6px 0 14px; }
+.step { width: 56px; height: 56px; background: var(--surface-2); color: var(--text); border-radius: var(--r-small); }
+.stepNow { min-width: 104px; display: flex; flex-direction: column; align-items: center; font-variant-numeric: tabular-nums; }
+.quick { display: flex; justify-content: center; gap: 8px; }
+.center { margin: 14px 0; text-align: center; }
+.picked { margin: 4px 0 20px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
+.picked > :first-child { margin-bottom: 6px; }

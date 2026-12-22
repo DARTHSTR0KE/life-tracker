@@ -8,7 +8,6 @@ import { partnerName } from '../rules/partner';
 import { applyWidgetActions } from '../data/widgetActions';
 import { buildWidgetSnapshot } from '../rules/widgets';
 import { clearWidgetActions, pendingWidgetActions, saveWidgetSnapshot } from '../platform/widgets';
-import { LAYOUT } from '../theme/layout';
 import { useThemeStore, useVocab } from '../theme/themeStore';
 import { widgetPalette } from '../theme/widgetPalette';
 import { useFeedback } from './feedback';
@@ -62,7 +61,7 @@ export function useWidgets() {
     () =>
       buildWidgetSnapshot({
         theme,
-        look: LAYOUT[theme].look,
+        look: 'soft',
         palette: widgetPalette(theme),
         v,
         now: now(),

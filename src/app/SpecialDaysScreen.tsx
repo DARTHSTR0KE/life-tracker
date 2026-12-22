@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Plus } from 'lucide-react';
+import { Icon } from '../components/Icon';
 import { ScreenHeader } from '../components/ScreenHeader';
 import ui from '../components/ui.module.css';
 import { updateSettings } from '../data/base';
@@ -52,7 +52,7 @@ export function SpecialDaysScreen() {
 
   return (
     <>
-      <ScreenHeader title="Special days" backTo="/settings" />
+      <ScreenHeader title="Special days" backTo="/us" />
       <div className={s.page}>
         {next && (
           <p className={s.next}>
@@ -60,7 +60,7 @@ export function SpecialDaysScreen() {
           </p>
         )}
         <button type="button" className={`${ui.btn} ${ui.primary} ${s.addBtn}`} onClick={() => setEditing('new')}>
-          <Plus size={18} aria-hidden /> Add a day
+          <Icon name="plus" size={18} /> Add a day
         </button>
 
         <div className={s.nameRow}>
@@ -106,7 +106,7 @@ export function SpecialDaysScreen() {
                     <span className={s.body}>
                       <div>{u.title}</div>
                       <div>
-                        {u.day.kind === 'movie_night' && u.day.time ? `${u.day.film ? `${u.day.film} · ` : ''}${u.day.time} · ` : ''}
+                        {u.day.kind === 'movie_night' && u.day.time ? `${u.day.apart ? 'Apart, ' : ''}${u.day.film ? `${u.day.film}, ` : ''}${u.day.time}, ` : ''}
                         {reminderSummary(u.day.reminders ?? DEFAULT_REMINDERS[u.day.kind])}
                       </div>
                     </span>
@@ -115,8 +115,8 @@ export function SpecialDaysScreen() {
                     </span>
                   </button>
                   {u.day.kind === 'date_day' && (
-                    <Link className={`${ui.btn} ${ui.ghost}`} to={`/special/${u.day.id}/plan`}>
-                      {u.day.plan_final ? 'Plan’s final · open' : 'Plan the day'}
+                    <Link className={`${ui.btn} ${ui.mid} ${s.under}`} to={`/us/days/${u.day.id}/plan`}>
+                      {u.day.plan_final ? 'Plan’s final' : 'Plan the day'}
                     </Link>
                   )}
                 </li>

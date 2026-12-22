@@ -1,162 +1,58 @@
 import { useEffect, useState } from 'react';
-import { Link, useMatch, useNavigate, useSearchParams } from 'react-router-dom';
-import { ChevronRight, ListTodo, Plus } from 'lucide-react';
-import { BoxPicker } from '../components/BoxPicker';
-import { ScreenHeader, SectionTitle } from '../components/ScreenHeader';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { Icon } from '../components/Icon';
+import { cx, Heading, IconBtn } from '../components/kit';
 import { Segmented } from '../components/Segmented';
 import ui from '../components/ui.module.css';
-import { useAllSteps, useNotes, useTasks, useTodayKey } from '../data/hooks';
-import type { Task, TaskStep } from '../data/db';
-import { RULES, type Quadrant } from '../rules/config';
-import { firstOpenStep, orderedSteps } from '../rules/steps';
-import { sortBoxTasks } from '../rules/tasks';
-import type { ThemeLayout } from '../theme/layout';
-import { money, useLayout, useVocab } from '../theme/themeStore';
-import { fill } from '../theme/vocabulary';
-import { BrainDumpSheet } from './BrainDumpSheet';
-import { NewTaskSheet } from './NewTaskScreen';
-import { dueLabel, estimateLabel } from './taskLabels';
+import { useNotes } from '../data/hooks';
+import type { Quadrant } from '../rules/config';
+import { lengthLabel, type TaskView } from '../rules/route';
+import type { TaskList } from '../rules/tasks';
+import { useVocab } from '../theme/themeStore';
+import { useWide } from '../theme/useWide';
+import { NewTaskSheet } from './NewTaskSheet';
+import { QuickAddBar } from './QuickAdd';
+import { SortCard } from './SortCard';
+import { TaskGroup } from './TaskRow';
 import { TaskSheet } from './TaskSheet';
-import s from './tasks.module.css';
+import { loadFilter, saveFilter, useTaskLists, type ListFilter } from './useTaskLists';
+import { WideTasks } from './wide/WideTasks';
+import css from './tasks.module.css';
 
-type ListFilter = 'work' | 'personal' | 'all';
-const FILTER_KEY = 'lt-task-filter';
-const BOX_KEY = 'lt-task-box';
+const NEXT: Record<ListFilter, ListFilter> = { all: 'work', work: 'personal', personal: 'all' };
+const FILTER_WORD: Record<ListFilter, string> = { all: 'All', work: 'Work', personal: 'Personal' };
+const viewOf = (q: Quadrant): TaskView => (q === 2 ? 'week' : q === 4 ? 'someday' : 'today');
 
-function readStored<T extends string>(key: string, allowed: readonly T[], fallback: T): T {
-  try {
-    const v = localStorage.getItem(key) as T | null;
-    return v && allowed.includes(v) ? v : fallback;
-  } catch {
-    return fallback;
-  }
-}
-
-function store(key: string, value: string) {
-  try {
-    localStorage.setItem(key, value);
-  } catch {
-    /* ignore */
-  }
-}
-
-/** Jobs board / Desk: a compact 2×2 picker, and the chosen box's list fills the screen (rule 6). */
+/** Tasks by when they are for: today, this week, someday. */
 export function TasksScreen() {
-  const v = useVocab();
-  const layout = useLayout();
-  const tasks = useTasks();
-  const steps = useAllSteps();
-  const notes = useNotes();
-  const today = useTodayKey();
-  const navigate = useNavigate();
-  const newOpen = !!useMatch('/tasks/new');
+  const wide = useWide();
   const [params, setParams] = useSearchParams();
-  const [filter, setFilter] = useState<ListFilter>(() => readStored(FILTER_KEY, ['work', 'personal', 'all'], 'work'));
-  const [box, setBox] = useState<Quadrant>(() => Number(readStored(BOX_KEY, ['1', '2', '3', '4'], '1')) as Quadrant);
-  const [openId, setOpenId] = useState<string | null>(null);
-  const [showParked, setShowParked] = useState(false);
-  const dumpOpen = params.get('capture') === '1';
-  const [focusSteps, setFocusSteps] = useState(false);
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const [view, setView] = useState<TaskView>('today');
+  const [filter, setF] = useState<ListFilter>(loadFilter);
+  const [openId, setOpenId] = useState<string | null>(params.get('task'));
+  const [focusSteps, setFocusSteps] = useState(params.get('steps') === '1');
+  const [searching, setSearching] = useState(false);
+  const [draft, setDraft] = useState<string | null>(null);
 
-  // Deep link from the desktop panel's "Break it up": /tasks?task=<id>&steps=1 opens that task's steps editor.
-  const linkTask = params.get('task');
+  // A link to one task (widgets, panel, notifications) opens it, also when the tab is already here.
+  const linked = params.get('task');
   useEffect(() => {
-    if (!linkTask) return;
-    setOpenId(linkTask);
+    if (!linked) return;
+    setOpenId(linked);
     setFocusSteps(params.get('steps') === '1');
-    const next = new URLSearchParams(params);
-    next.delete('task');
-    next.delete('steps');
-    setParams(next, { replace: true });
-  }, [linkTask, params, setParams]);
+    setParams({}, { replace: true });
+  }, [linked, params, setParams]);
 
-  const visible = tasks.filter((t) => filter === 'all' || t.list === filter);
-  const open = visible.filter((t) => t.status === 'open');
-  const parked = visible.filter((t) => t.status === 'parked');
-  const counts = { 1: 0, 2: 0, 3: 0, 4: 0 } as Record<Quadrant, number>;
-  for (const t of open) counts[t.quadrant] += 1;
-  const inBox = sortBoxTasks(open.filter((t) => t.quadrant === box).map((t) => ({ ...t, completed_day: null })));
-  const room = filter === 'all' ? 0 : Math.max(0, RULES.tasks.capPerBox - inBox.length);
-  const reward = RULES.tasks.byQuadrant[box].pts;
-
-  const setF = (f: ListFilter) => {
-    setFilter(f);
-    store(FILTER_KEY, f);
+  const lists = useTaskLists(filter);
+  const setFilter = (f: ListFilter) => {
+    setF(f);
+    saveFilter(f);
   };
-  const pick = (q: Quadrant) => {
-    setBox(q);
-    store(BOX_KEY, String(q));
-  };
-
-  return (
+  const isNew = pathname === '/tasks/new' || draft !== null;
+  const sheets = (
     <>
-      <ScreenHeader title={v.titles.tasks} meta={`${open.length} open`} />
-      <div className={ui.pad}>
-        <Segmented
-          label="List"
-          value={filter}
-          onChange={setF}
-          options={[
-            { value: 'work', label: 'Work' },
-            { value: 'personal', label: 'Personal' },
-            { value: 'all', label: 'All' },
-          ]}
-        />
-      </div>
-
-      <div className={s.picker}>
-        <BoxPicker label="Boxes" value={box} onChange={pick} counts={counts} />
-        <p className={s.caption}>{v.boxCaption}</p>
-      </div>
-
-      <section className={s.boxList} aria-label={v.boxes[box - 1]}>
-        <SectionTitle
-          title={v.boxes[box - 1]}
-          color={`var(--q${box}-title, var(--q${box}))`}
-          note={filter === 'all' ? `${inBox.length} open` : `${inBox.length} of ${RULES.tasks.capPerBox} · +${money(v, reward)} each`}
-        />
-        <ul className={s.rows}>
-          {inBox.map((t) => (
-            <TaskRow key={t.id} task={t} steps={steps} today={today} layout={layout} onOpen={() => setOpenId(t.id)} />
-          ))}
-        </ul>
-        {room > 0 && (
-          <div className={s.room}>
-            {Array.from({ length: room }, (_, i) => (
-              <span key={i} className={s.slot} aria-hidden />
-            ))}
-            <span className={s.roomText}>{fill(v.roomFor, { n: room })}</span>
-          </div>
-        )}
-        {inBox.length === 0 && filter === 'all' && <p className={s.roomText}>Nothing here.</p>}
-      </section>
-
-      {parked.length > 0 && (
-        <div className={s.parked}>
-          <button type="button" className={s.parkedToggle} onClick={() => setShowParked(!showParked)} aria-expanded={showParked}>
-            {v.parked} · {parked.length}
-          </button>
-          {showParked && (
-            <ul className={s.rows}>
-              {parked.map((t) => (
-                <TaskRow key={t.id} task={t} steps={steps} today={today} layout={layout} onOpen={() => setOpenId(t.id)} parked />
-              ))}
-            </ul>
-          )}
-        </div>
-      )}
-
-      {/* Brain dump bar and + share one row pinned above the nav, so the + never covers the bar. */}
-      <div className={s.actionRow}>
-        <button type="button" className={s.dumpBar} onClick={() => setParams({ capture: '1' })}>
-          <span className={s.dumpName}>{v.brainDump}</span>
-          <span className={s.dumpCount}>{notes.length ? `${notes.length} waiting to sort` : 'Get it out of your head'}</span>
-        </button>
-        <Link to={`/tasks/new${filter === 'personal' ? '?list=personal' : ''}`} className={s.fab} aria-label={v.newTask}>
-          <Plus size={26} strokeWidth={2.6} aria-hidden />
-        </Link>
-      </div>
-
       <TaskSheet
         taskId={openId}
         focusSteps={focusSteps}
@@ -165,63 +61,127 @@ export function TasksScreen() {
           setFocusSteps(false);
         }}
       />
-      <BrainDumpSheet open={dumpOpen} onClose={() => (params.get('capture') ? navigate('/tasks', { replace: true }) : undefined)} />
-      {newOpen && <NewTaskSheet onDone={(q) => q && pick(q)} />}
+      {isNew && (
+        <NewTaskSheet
+          startTitle={draft ?? undefined}
+          noteId={params.get('note')}
+          startList={(params.get('list') as TaskList | null) ?? (filter === 'all' ? undefined : filter)}
+          onClose={(box) => {
+            setDraft(null);
+            if (box) setView(viewOf(box));
+            if (pathname === '/tasks/new') navigate('/tasks', { replace: true });
+          }}
+        />
+      )}
+    </>
+  );
+  const props = { lists, filter, setFilter, view, setView, onOpen: setOpenId, onMore: setDraft, capture: params.get('capture') === '1' };
+  if (wide)
+    return (
+      <>
+        <WideTasks {...props} />
+        {sheets}
+      </>
+    );
+  return (
+    <>
+      <header className={css.head}>
+        <Heading as="h1" size="screen">
+          Tasks
+        </Heading>
+        <button type="button" className={cx(css.filter, filter !== 'all' && css.filterOn)} onClick={() => setFilter(NEXT[filter])} aria-label={`Showing: ${FILTER_WORD[filter]}. Tap for ${FILTER_WORD[NEXT[filter]]}`}>
+          {FILTER_WORD[filter]}
+        </button>
+        <IconBtn icon={searching ? 'close' : 'search'} label={searching ? 'Close search' : 'Find a task or note'} onClick={() => setSearching(!searching)} />
+      </header>
+      <div className={css.page}>{searching ? <Search lists={lists} onOpen={setOpenId} /> : <Lists {...props} />}</div>
+      {!searching && <QuickAddBar tab={view} focus={props.capture} onMore={setDraft} />}
+      {sheets}
     </>
   );
 }
 
-function TaskRow({
-  task,
-  steps,
-  today,
-  layout,
-  onOpen,
-  parked = false,
-}: {
-  task: Task;
-  steps: readonly TaskStep[];
-  today: string;
-  layout: ThemeLayout;
-  onOpen: () => void;
-  parked?: boolean;
-}) {
+export type TasksProps = {
+  lists: ReturnType<typeof useTaskLists>;
+  filter: ListFilter;
+  setFilter: (f: ListFilter) => void;
+  view: TaskView;
+  setView: (v: TaskView) => void;
+  onOpen: (id: string) => void;
+  onMore: (title: string) => void;
+  capture: boolean;
+};
+
+function Lists({ lists: l, view, setView, onOpen }: TasksProps) {
   const v = useVocab();
-  const own = orderedSteps(steps, task.id);
-  const next = firstOpenStep(own);
-  const doneCount = own.filter((x) => x.done).length;
-  const word = v.stepWord.charAt(0).toUpperCase() + v.stepWord.slice(1);
-  const sub = parked
-    ? v.boxes[task.quadrant - 1]
-    : [next ? `${doneCount === 0 ? `First ${v.stepWord}` : `Next ${v.stepWord}`}: ${next.title}` : own.length ? `All ${v.stepWord}s done` : '', dueLabel(task.due_date, today)]
-        .filter(Boolean)
-        .join(' · ');
+  const row = { steps: l.steps, today: l.day, onOpen };
+  const nothing = !l.matters.length && !l.quick.length && !l.done.matters.length && !l.done.quick.length;
   return (
-    <li>
-      <button type="button" className={s.row} onClick={onOpen} aria-label={`${task.title}. ${sub}`}>
-        {layout.look === 'soft' ? (
-          <span className={`${s.avatar} ${s[`av${task.quadrant}`]}`} aria-hidden>
-            <ListTodo size={22} strokeWidth={2} />
-          </span>
-        ) : (
-          <span className={s.marker} style={{ background: `var(--q${task.quadrant})` }} aria-hidden />
-        )}
-        <span className={s.rowMain}>
-          <span className={s.rowLine}>
-            <span className={s.rowTitle}>{task.title}</span>
-            {task.estimate_min ? <span className={s.rowTime}>{estimateLabel(task.estimate_min).replace('~', '')}</span> : null}
-          </span>
-          {sub && <span className={s.rowSub}>{sub}</span>}
-          {layout.levelSegments && own.length > 0 && (
-            <span className={s.phases} aria-label={`${word}s: ${doneCount} of ${own.length} done`}>
-              {own.map((x) => (
-                <span key={x.id} className={x.done ? `${s.phase} ${s.phaseDone}` : s.phase} />
-              ))}
-            </span>
-          )}
-        </span>
-        {layout.levelSegments && <ChevronRight size={18} className={s.chev} aria-hidden />}
-      </button>
-    </li>
+    <>
+      <Segmented<TaskView>
+        label="When"
+        value={view}
+        onChange={setView}
+        options={[
+          { value: 'today', label: 'Today' },
+          { value: 'week', label: 'This week' },
+          { value: 'someday', label: 'Someday' },
+        ]}
+      />
+      {view === 'today' && <SortBox />}
+      {view === 'today' && (
+        <>
+          <TaskGroup title={v.boxes[0]} note={lengthLabel(l.minutes(l.matters))} tasks={[...l.matters, ...l.done.matters]} {...row} empty={nothing ? 'A clear list. One small thing is enough to start.' : undefined} />
+          <TaskGroup title={v.boxes[2]} note={lengthLabel(l.minutes(l.quick))} tasks={[...l.quick, ...l.done.quick]} {...row} />
+        </>
+      )}
+      {view === 'week' && <TaskGroup title={v.boxes[1]} note={lengthLabel(l.minutes(l.week))} tasks={l.week} {...row} empty="Nothing for this week yet. Things that matter but can wait a few days go here." />}
+      {view === 'someday' && (
+        <>
+          <TaskGroup title={v.boxes[3]} tasks={l.someday} {...row} empty={l.parked.length ? undefined : 'Nothing waiting. Ideas for later go here.'} />
+          <TaskGroup title={v.parked} tasks={l.parked} {...row} />
+        </>
+      )}
+    </>
+  );
+}
+
+function SortBox() {
+  const notes = useNotes();
+  if (!notes.length) return null;
+  return (
+    <section className={cx(ui.card, ui.main, css.sort)} aria-label="To sort">
+      <SortCard title />
+    </section>
+  );
+}
+
+function Search({ lists, onOpen }: { lists: TasksProps['lists']; onOpen: (id: string) => void }) {
+  const [q, setQ] = useState('');
+  const notes = useNotes();
+  const words = q.trim().toLowerCase();
+  const hit = (s: string | null | undefined) => !!s && s.toLowerCase().includes(words);
+  const inSteps = (id: string) => lists.steps.some((s) => s.task_id === id && hit(s.title));
+  const found = words ? lists.all.filter((t) => hit(t.title) || inSteps(t.id)).sort((a, b) => Number(a.status === 'done') - Number(b.status === 'done')).slice(0, 40) : [];
+  const foundNotes = words ? notes.filter((n) => hit(n.text)) : [];
+  return (
+    <>
+      <input className={ui.input} type="search" autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find a task or note" aria-label="Find a task or note" />
+      <TaskGroup tasks={found} steps={lists.steps} today={lists.day} onOpen={onOpen} empty={words && !foundNotes.length ? 'Nothing found. Try one word of it.' : undefined} />
+      {foundNotes.length > 0 && (
+        <section className={css.group}>
+          <Heading>Notes</Heading>
+          <ul className={css.rows}>
+            {foundNotes.map((n) => (
+              <li key={n.id} className={css.row}>
+                <Icon name="note" size={20} />
+                <span className={cx(ui.grow, css.title)}>{n.text}</span>
+              </li>
+            ))}
+          </ul>
+          <p className={ui.faint}>Sort them on the Today tab.</p>
+        </section>
+      )}
+    </>
   );
 }

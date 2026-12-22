@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { Check, Plus, Trash2 } from 'lucide-react';
+import { Icon } from '../components/Icon';
 import { ScreenHeader } from '../components/ScreenHeader';
 import ui from '../components/ui.module.css';
 import { useNow, useSettings, useSpecialDay, useTasks, useTodayKey } from '../data/hooks';
@@ -31,11 +31,11 @@ export function DatePlanScreen() {
   const now = useNow(60_000);
   const [title, setTitle] = useState('');
 
-  if (day === undefined) return <ScreenHeader title="Plan" backTo="/special" />;
+  if (day === undefined) return <ScreenHeader title="Plan" backTo="/us/days" />;
   if (!day || day.deleted_at) {
     return (
       <>
-        <ScreenHeader title="Plan" backTo="/special" />
+        <ScreenHeader title="Plan" backTo="/us/days" />
         <p className={`${s.page} ${s.empty}`}>This day was deleted.</p>
       </>
     );
@@ -49,7 +49,7 @@ export function DatePlanScreen() {
 
   return (
     <>
-      <ScreenHeader title={`${weekday}’s plan`} backTo="/special" />
+      <ScreenHeader title={`${weekday}’s plan`} backTo="/us/days" />
       <div className={s.page}>
         <p className={ui.faint}>
           {fillPartner(day.title, partner)}, {SHORT.format(at(date))}
@@ -57,7 +57,7 @@ export function DatePlanScreen() {
         <p className={day.plan_final ? `${s.status} ${s.final}` : s.status} aria-live="polite">
           {day.plan_final ? (
             <>
-              <Check size={16} aria-hidden /> Plan’s final. No more reminders about it.
+              <Icon name="tick" size={16} /> Plan’s final. No more reminders about it.
             </>
           ) : (
             'Not final yet. One more reminder comes at 9 pm the day before.'
@@ -96,7 +96,7 @@ export function DatePlanScreen() {
                 )}
               </div>
               <button type="button" className={s.iconBtn} aria-label={`Remove ${stop.title}`} onClick={() => void removeStop(day.id, stop.id)}>
-                <Trash2 size={18} aria-hidden />
+                <Icon name="bin" size={18} />
               </button>
             </li>
           ))}
@@ -113,7 +113,7 @@ export function DatePlanScreen() {
         >
           <input className={ui.input} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="A new stop" aria-label="A new stop" />
           <button type="submit" className={ui.btn} disabled={!title.trim()}>
-            <Plus size={16} aria-hidden /> Add a stop
+            <Icon name="plus" size={16} /> Add a stop
           </button>
         </form>
 
@@ -146,7 +146,7 @@ export function DatePlanScreen() {
         </section>
 
         <div className={s.section}>
-          <button type="button" className={`${ui.btn} ${ui.primary} ${ui.big} ${ui.block}`} aria-pressed={day.plan_final} onClick={() => void setPlanFinal(day.id, !day.plan_final)}>
+          <button type="button" className={`${ui.btn} ${ui.primary} ${ui.lg} ${ui.block}`} aria-pressed={day.plan_final} onClick={() => void setPlanFinal(day.id, !day.plan_final)}>
             {day.plan_final ? 'Plan’s final ✓ (tap to reopen)' : 'Plan’s final'}
           </button>
         </div>

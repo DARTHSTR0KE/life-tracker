@@ -85,7 +85,7 @@ export function AddTimeSheet({
   };
 
   return (
-    <Sheet open={open} title={editing ? `Edit time · ${title}` : `Add time · ${title}`} onClose={onClose}>
+    <Sheet open={open} title={editing ? `Edit time, ${title}` : `Add time, ${title}`} onClose={onClose}>
       <div className={ui.stack}>
         <div className={s.pair}>
           <label className={s.field}>

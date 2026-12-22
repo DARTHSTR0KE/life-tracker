@@ -14,7 +14,6 @@
   min-height: 64px;
   padding: 8px 4px;
   border: 0;
-  border-bottom: 1px solid var(--rule, var(--surface-2));
   background: none;
   color: inherit;
   font: inherit;
@@ -31,7 +30,7 @@
   flex: 0 0 auto;
   width: 40px;
   height: 56px;
-  border-radius: var(--radius-sm, 6px);
+  border-radius: var(--r-small, 6px);
   background: var(--surface-2);
   object-fit: cover;
 }

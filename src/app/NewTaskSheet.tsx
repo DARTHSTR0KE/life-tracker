@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { BoxPicker } from '../components/BoxPicker';
+import { BOXES_BY_TIME, BoxPicker } from '../components/BoxPicker';
+import { Btn } from '../components/kit';
 import { Segmented } from '../components/Segmented';
 import { Sheet } from '../components/Sheet';
 import { StepsEditor, type EditableStep } from '../components/StepsEditor';
@@ -11,7 +11,7 @@ import { useTasks, useTodayKey } from '../data/hooks';
 import { addTask, BoxFullError, boxHasRoom, completeTask, parkTask } from '../data/tasksRepo';
 import { addDays } from '../rules/day';
 import { RULES, type Quadrant } from '../rules/config';
-import { BOX_DISPLAY_ORDER, openInBox, sortBoxTasks, type TaskList } from '../rules/tasks';
+import { openInBox, sortBoxTasks, type TaskList } from '../rules/tasks';
 import { useVocab } from '../theme/themeStore';
 import { fill } from '../theme/vocabulary';
 import { useFeedback } from './feedback';
@@ -21,24 +21,39 @@ import s from './newTask.module.css';
 type When = 'today' | 'tomorrow' | 'pick' | 'none';
 let draftSeq = 0;
 
-/** New job / New operation as a bottom sheet over the board (rule 7), with the steps editor. */
-export function NewTaskSheet({ onDone }: { onDone?: (box: Quadrant | null) => void }) {
+const LIST_KEY = 'lt-last-list';
+/** Work or Personal, as you chose last time. */
+export function lastList(): TaskList {
+  try {
+    return localStorage.getItem(LIST_KEY) === 'personal' ? 'personal' : 'work';
+  } catch {
+    return 'work';
+  }
+}
+export function rememberList(list: TaskList): void {
+  try {
+    localStorage.setItem(LIST_KEY, list);
+  } catch {
+    /* fine: it starts on Work */
+  }
+}
+
+/** A new task with everything: which box, how long, when, and its steps. */
+export function NewTaskSheet({ onClose, noteId, startList, startBox, startTitle }: { onClose: (box: Quadrant | null) => void; noteId?: string | null; startList?: TaskList; startBox?: Quadrant; startTitle?: string }) {
   const v = useVocab();
-  const navigate = useNavigate();
-  const [params] = useSearchParams();
-  const noteId = params.get('note');
   const note = useLiveQuery(() => (noteId ? db.brain_dump.get(noteId) : undefined), [noteId]);
   const today = useTodayKey();
   const tasks = useTasks();
   const report = useFeedback((st) => st.report);
 
-  const [title, setTitle] = useState('');
-  const [list, setList] = useState<TaskList>(params.get('list') === 'personal' ? 'personal' : 'work');
-  const [quadrant, setQuadrant] = useState<Quadrant | null>(null);
+  const [title, setTitle] = useState(startTitle ?? '');
+  const [list, setList] = useState<TaskList>(startList ?? lastList());
+  const [quadrant, setQuadrant] = useState<Quadrant | null>(startBox ?? null);
   const [estimate, setEstimate] = useState<number | null>(null);
   const [steps, setSteps] = useState<EditableStep[]>([]);
-  const [when, setWhen] = useState<When>('today');
+  const [day, setWhen] = useState<When | null>(null);
   const [picked, setPicked] = useState(addDays(today, 2));
+  const [time, setTime] = useState('');
   const [capOpen, setCapOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const titleRef = useRef<HTMLInputElement>(null);
@@ -49,10 +64,9 @@ export function NewTaskSheet({ onDone }: { onDone?: (box: Quadrant | null) => vo
   }, [note]);
   useEffect(() => titleRef.current?.focus(), []);
 
-  const close = (box: Quadrant | null = null) => {
-    onDone?.(box);
-    navigate('/tasks', { replace: true });
-  };
+  const close = (box: Quadrant | null = null) => onClose(box);
+  // This week and Someday have no day unless you pick one.
+  const when: When = day ?? (quadrant === 2 || quadrant === 4 ? 'none' : 'today');
   const due = when === 'today' ? today : when === 'tomorrow' ? addDays(today, 1) : when === 'pick' ? picked : null;
   const boxName = quadrant ? v.boxes[quadrant - 1] : '';
   const inBox = (q: Quadrant) => openInBox(tasks, list, q).length;
@@ -61,10 +75,11 @@ export function NewTaskSheet({ onDone }: { onDone?: (box: Quadrant | null) => vo
   const save = async (box: Quadrant | null = quadrant) => {
     setError(null);
     if (!title.trim()) return setError('Give it a short title first.');
-    if (!box) return setError('Pick a box — it decides the points and where it sits.');
+    if (!box) return setError('Say when it is for. That decides the points.');
     if (!(await boxHasRoom(list, box))) return setCapOpen(true);
     try {
-      await addTask({ title, list, quadrant: box, estimate_min: estimate, due_date: due, steps, fromNoteId: noteId ?? undefined });
+      await addTask({ title, plan_day: time && due ? due : null, plan_time: time && due ? time : null, list, quadrant: box, estimate_min: estimate, due_date: due, steps, fromNoteId: noteId ?? undefined });
+      rememberList(list);
       close(box);
     } catch (e) {
       if (e instanceof BoxFullError) setCapOpen(true);
@@ -95,9 +110,9 @@ export function NewTaskSheet({ onDone }: { onDone?: (box: Quadrant | null) => vo
           ]}
         />
 
-        <span className={s.fieldLabel}>Which box?</span>
-        <BoxPicker label="Which box?" size="sheet" value={quadrant} onChange={setQuadrant} detail={(q) => `${inBox(q)} of ${RULES.tasks.capPerBox}`} />
-        <p className={s.hint}>Does it matter in a week? Does it need doing today?</p>
+        <span className={s.fieldLabel}>Where does it go?</span>
+        <BoxPicker label="Where does it go?" value={quadrant} onChange={setQuadrant} detail={(q) => `${inBox(q)} of ${RULES.tasks.capPerBox}, +${RULES.tasks.byQuadrant[q].pts}`} />
+        <p className={s.hint}>Matters: worth it even if nothing else gets done. Quick: over in minutes.</p>
 
         <span className={s.fieldLabel}>Rough time</span>
         <div className={s.chips} role="radiogroup" aria-label="Rough time">
@@ -131,9 +146,9 @@ export function NewTaskSheet({ onDone }: { onDone?: (box: Quadrant | null) => vo
           />
         </div>
 
-        <span className={s.fieldLabel}>When</span>
+        <span className={s.fieldLabel}>Which day?</span>
         <Segmented
-          label="When"
+          label="Which day?"
           fill={false}
           small
           value={when}
@@ -142,24 +157,31 @@ export function NewTaskSheet({ onDone }: { onDone?: (box: Quadrant | null) => vo
             { value: 'today', label: 'Today' },
             { value: 'tomorrow', label: 'Tomorrow' },
             { value: 'pick', label: 'Pick a day' },
-            { value: 'none', label: 'Someday' },
+            { value: 'none', label: 'Any day' },
           ]}
         />
         {when === 'pick' && (
-          <input type="date" className={ui.input} style={{ marginTop: 8 }} value={picked} min={today} onChange={(e) => setPicked(e.target.value)} aria-label="Due date" />
+          <input type="date" className={ui.input} style={{ marginTop: 8 }} value={picked} min={today} onChange={(e) => setPicked(e.target.value)} aria-label="Which day" />
+        )}
+        {when !== 'none' && (
+          <>
+            <label className={s.fieldLabel} htmlFor="task-time">
+              At a time? It joins the route
+            </label>
+            <input id="task-time" type="time" className={ui.input} value={time} onChange={(e) => setTime(e.target.value)} />
+          </>
         )}
 
         {error && <p className={ui.error}>{error}</p>}
         <span className={s.spacer} />
-        <button type="submit" className={`${ui.btn} ${ui.primary} ${ui.block} ${ui.big} ${s.save}`}>
+        <Btn type="submit" block size="lg" className={s.save}>
           {quadrant ? fill(v.saveTask, { box: boxName }) : v.newTask}
-        </button>
+        </Btn>
       </form>
 
       <Sheet open={capOpen} title={fill(v.boxFull, { box: boxName })} onClose={() => setCapOpen(false)}>
         <p className={ui.muted}>
-          {boxName} holds {RULES.tasks.capPerBox} at a time so it stays doable. Finish one, park one, or pick another box. Notes in the{' '}
-          {v.brainDump.toLowerCase()} are never limited.
+          {boxName} holds {RULES.tasks.capPerBox} at a time so it stays doable. Finish one, park one, or pick another.
         </p>
         <ul className={s.capList}>
           {fullTasks.map((t) => (
@@ -194,7 +216,7 @@ export function NewTaskSheet({ onDone }: { onDone?: (box: Quadrant | null) => vo
           </button>
           <span className={ui.label}>Or put it in another box</span>
           <div className={s.otherBoxes}>
-            {BOX_DISPLAY_ORDER.map((q) =>
+            {BOXES_BY_TIME.map((q) =>
               q === quadrant ? (
                 <span key={q} className={s.otherBoxSelf} aria-hidden>
                   {v.boxes[q - 1]}

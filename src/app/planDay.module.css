@@ -1,0 +1,13 @@
+.stepNo { font-size: 14px; font-weight: 600; color: var(--accent); }
+.body { flex: 1; margin-top: 16px; overflow-y: auto; }
+.list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; }
+.pick { min-height: 62px; padding: 8px 18px; display: flex; align-items: center; gap: 16px; background: var(--surface); }
+.picked { background: var(--surface-2); }
+.name { display: block; font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
+.detail { font-size: 13px; color: var(--text-muted); }
+.time { min-height: 44px; padding: 0 10px; border: none; border-radius: var(--r-small); background: var(--bg); font-size: 16px; }
+.total { margin-bottom: 14px; }
+.total > span:first-child { margin-bottom: 10px; display: flex; align-items: baseline; justify-content: space-between; }
+.foot { padding-top: 16px; }
+.buttons { display: flex; gap: 12px; }
+.buttons > :first-child { flex: none; min-width: 120px; }

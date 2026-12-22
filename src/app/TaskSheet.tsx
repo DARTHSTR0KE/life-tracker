@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Check } from 'lucide-react';
 import { BoxPicker } from '../components/BoxPicker';
+import { Btn } from '../components/kit';
 import { Sheet } from '../components/Sheet';
 import { StepsEditor } from '../components/StepsEditor';
 import ui from '../components/ui.module.css';
@@ -11,26 +11,27 @@ import { taskMinutes } from '../rules/time';
 import {
   addStep,
   BoxFullError,
-  completeTask,
   deleteStep,
   deleteTask,
   moveTask,
   parkTask,
   pinNow,
   reorderSteps,
-  startFocus,
+  restoreTask,
   toggleStep,
   unparkTask,
   updateStep,
+  updateTask,
 } from '../data/tasksRepo';
 import { useVocab } from '../theme/themeStore';
 import { fill } from '../theme/vocabulary';
 import { useFeedback } from './feedback';
-import { celebrateTask } from './moments';
+import { useTaskActions } from './useTaskActions';
+import { NOTHING } from '../data/outcome';
 import { dueLabel, estimateLabel } from './taskLabels';
-import s from './tasks.module.css';
+import s from './taskSheet.module.css';
 
-/** Task detail: steps (editable), focus timer, move, done, park. */
+/** One task: focus on it, its steps, its place on the route, move, park, delete. */
 export function TaskSheet({ taskId, onClose, focusSteps = false }: { taskId: string | null; onClose: () => void; focusSteps?: boolean }) {
   const v = useVocab();
   const task = useTask(taskId);
@@ -38,6 +39,7 @@ export function TaskSheet({ taskId, onClose, focusSteps = false }: { taskId: str
   const today = useTodayKey();
   const settings = useSettings();
   const report = useFeedback((st) => st.report);
+  const act = useTaskActions();
   const [message, setMessage] = useState<string | null>(null);
   const stepsRef = useRef<HTMLDivElement>(null);
   const ready = !!task;
@@ -72,59 +74,49 @@ export function TaskSheet({ taskId, onClose, focusSteps = false }: { taskId: str
     }
   };
 
+  const open = task.status === 'open';
+  const paused = settings.focusPaused?.taskId === task.id;
+  const setPlan = (day: string | null, time: string | null) => updateTask(task.id, { plan_day: day, plan_time: day ? time : null });
+
   return (
     <Sheet open title={task.title} onClose={close}>
-      <p className={s.meta}>
-        {v.boxes[task.quadrant - 1]} · {task.list === 'work' ? 'Work' : 'Personal'} · {dueLabel(task.due_date, today)}
-        {task.estimate_min ? ` · ${estimateLabel(task.estimate_min)}` : ''}
+      <p className={ui.faint}>
+        {[v.boxes[task.quadrant - 1], task.list === 'work' ? 'Work' : 'Personal', task.due_date ? dueLabel(task.due_date, today) : '', task.estimate_min ? estimateLabel(task.estimate_min) : ''].filter(Boolean).join(', ')}
+        {focused > 0 && (
+          <>
+            {'. '}
+            <Link to="/me/time">{fill(v.time.total, { t: formatDuration(focused) })}</Link>
+          </>
+        )}
       </p>
-      {focused > 0 && (
-        <p className={s.meta}>
-          <Link to="/time">{fill(v.time.total, { t: formatDuration(focused) })}</Link>
-        </p>
-      )}
 
-      {task.status === 'open' && (
-        <div className={s.sheetActions}>
-          <button
-            type="button"
-            className={`${ui.btn} ${ui.primary}`}
-            onClick={async () => {
-              const out = await completeTask(task.id);
-              report(out, { vars: { task: task.title } });
-              void celebrateTask(task.id, task.title, out);
-              close();
-            }}
-          >
-            <Check size={16} aria-hidden /> {v.done}
-          </button>
-          <button
-            type="button"
-            className={ui.btn}
-            onClick={async () => {
-              await startFocus(task.id, settings.focusMin);
-              close();
-            }}
-          >
-            {v.startFocus} · {settings.focusMin} min
-          </button>
-          {settings.nowPin?.taskId === task.id ? (
-            <button type="button" className={`${ui.btn} ${ui.ghost}`} onClick={() => void pinNow(null)}>
-              {v.panel.unpin}
-            </button>
-          ) : (
-            <button
-              type="button"
-              className={ui.btn}
+      {open && (
+        <>
+          <div className={s.actions}>
+            <Btn
+              icon="play"
               onClick={async () => {
-                await pinNow(task.id);
                 close();
+                await act.start(task);
               }}
             >
-              {v.panel.doThisNow}
-            </button>
-          )}
-        </div>
+              {paused ? 'Go on' : `Focus ${settings.focusMin} min`}
+            </Btn>
+            <Btn
+              ghost
+              icon="tick"
+              onClick={async () => {
+                close();
+                await act.done(task);
+              }}
+            >
+              {v.done}
+            </Btn>
+          </div>
+          <Btn ghost block size="mid" onClick={() => void pinNow(settings.nowPin?.taskId === task.id ? null : task.id)}>
+            {settings.nowPin?.taskId === task.id ? v.panel.unpin : v.panel.doThisNow}
+          </Btn>
+        </>
       )}
 
       <div className={s.block} ref={stepsRef}>
@@ -138,25 +130,47 @@ export function TaskSheet({ taskId, onClose, focusSteps = false }: { taskId: str
         />
       </div>
 
-      <span className={ui.label}>Move to</span>
-      <BoxPicker label="Move to" size="sheet" value={task.quadrant} onChange={(q) => q !== task.quadrant && guard(() => moveTask(task.id, q))} />
-      {message && <p className={ui.error}>{message}</p>}
+      {open && (
+        <>
+          <span className={ui.label}>On the day’s route</span>
+          <div className={s.plan}>
+            <input type="date" className={ui.input} min={today} value={task.plan_day ?? ''} aria-label="Day" onChange={(e) => void setPlan(e.target.value || null, task.plan_time)} />
+            <input type="time" className={ui.input} value={task.plan_time ?? ''} aria-label="Time" onChange={(e) => void setPlan(task.plan_day ?? today, e.target.value || null)} />
+          </div>
+        </>
+      )}
 
-      <div className={s.sheetActions}>
+      <span className={ui.label}>Move to</span>
+      <BoxPicker label="Move to" value={task.quadrant} onChange={(q) => q !== task.quadrant && guard(() => moveTask(task.id, q))} />
+      {message && (
+        <p className={ui.error} style={{ marginTop: 8 }} role="status">
+          {message}
+        </p>
+      )}
+
+      <div className={s.actions}>
         {task.status === 'parked' ? (
-          <button type="button" className={ui.btn} onClick={() => guard(() => unparkTask(task.id))}>
-            Back on the board
-          </button>
+          <Btn ghost size="mid" onClick={() => guard(() => unparkTask(task.id))}>
+            Put it back
+          </Btn>
         ) : (
-          task.status === 'open' && (
-            <button type="button" className={`${ui.btn} ${ui.ghost}`} onClick={() => parkTask(task.id).then(close)}>
+          open && (
+            <Btn ghost size="mid" onClick={() => parkTask(task.id).then(close)}>
               {v.park}
-            </button>
+            </Btn>
           )
         )}
-        <button type="button" className={`${ui.btn} ${ui.ghost}`} onClick={() => deleteTask(task.id).then(close)}>
+        <Btn
+          ghost
+          size="mid"
+          onClick={async () => {
+            await deleteTask(task.id);
+            report(NOTHING, { undo: () => restoreTask(task.id) });
+            close();
+          }}
+        >
           Delete
-        </button>
+        </Btn>
       </div>
     </Sheet>
   );

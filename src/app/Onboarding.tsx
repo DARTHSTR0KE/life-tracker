@@ -1,16 +1,14 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useState } from 'react';
-import { Character } from '../components/Character';
-import { ThemePicker } from '../components/ThemeToggle';
+import { Person } from '../characters/Person';
+import { ThemePicker } from '../components/ThemePicker';
 import ui from '../components/ui.module.css';
-import { CAST } from '../characters/cast';
 import { updateSettings } from '../data/base';
 import { db } from '../data/db';
 import { useSettings } from '../data/hooks';
 import { isAndroid } from '../platform/appIcon';
 import { requestHealthAccess } from '../platform/health';
 import { requestNotificationPermission } from '../platform/notifications';
-import { useThemeStore, useVocab } from '../theme/themeStore';
 import s from './onboarding.module.css';
 import { useOnboarding } from './onboardingState';
 
@@ -33,8 +31,6 @@ export function Onboarding() {
 
 function Steps({ onDone }: { onDone: () => void }) {
   const [step, setStep] = useState(0);
-  const theme = useThemeStore((st) => st.theme);
-  const v = useVocab();
   const settings = useSettings();
   const [steps, setSteps] = useState(String(settings.targets.steps));
   const [pages, setPages] = useState(String(settings.targets.pages));
@@ -58,11 +54,11 @@ function Steps({ onDone }: { onDone: () => void }) {
 
       {step === 0 && (
         <section className={s.body}>
-          <Character id={CAST[theme].companion} pose="wave" size={150} />
+          <Person pose="wave" mood="happy" height={190} />
           <h1 id="ob-title" className={s.title}>
             Pick your look
           </h1>
-          <p className={ui.muted}>Four themes, each with its own character and words. You can change it any time in Settings.</p>
+          <p className={ui.muted}>Three worlds, each with its own Ro. You can change it any time in Settings.</p>
           <ThemePicker />
         </section>
       )}
@@ -70,7 +66,7 @@ function Steps({ onDone }: { onDone: () => void }) {
       {step === 1 && (
         <section className={s.body}>
           <h1 id="ob-title" className={s.title}>
-            {v.ringsTitle}
+            Every day
           </h1>
           <p className={ui.muted}>Four small habits a day: steps, push-ups, a plank and a few pages. Three keeps the streak going. Set targets that feel easy.</p>
           <label className={s.field}>
@@ -92,19 +88,19 @@ function Steps({ onDone }: { onDone: () => void }) {
           {android ? (
             <>
               <p className={ui.muted}>Gentle reminders for habits and special days (quiet hours stay quiet), and your steps from Health Connect. Both are optional.</p>
-              <button type="button" className={`${ui.btn} ${ui.big}`} onClick={async () => setNotify(await requestNotificationPermission())} disabled={notify === 'granted'}>
-                {notify === 'granted' ? 'Reminders on ✓' : 'Allow reminders'}
+              <button type="button" className={`${ui.btn} ${ui.lg}`} onClick={async () => setNotify(await requestNotificationPermission())} disabled={notify === 'granted'}>
+                {notify === 'granted' ? 'Reminders are on' : 'Allow reminders'}
               </button>
               {notify === 'denied' && <p className={ui.faint}>No problem. You can allow them later in Android settings.</p>}
               <button
                 type="button"
-                className={`${ui.btn} ${ui.big}`}
+                className={`${ui.btn} ${ui.lg}`}
                 onClick={async () => setHealth((await requestHealthAccess()).kind)}
                 disabled={health === 'granted'}
               >
-                {health === 'granted' ? 'Steps connected ✓' : 'Connect Health Connect'}
+                {health === 'granted' ? 'Steps connected' : 'Connect Health Connect'}
               </button>
-              {health && health !== 'granted' && <p className={ui.faint}>Steps can be typed in by hand instead. Settings → Daily habits has this again.</p>}
+              {health && health !== 'granted' && <p className={ui.faint}>Steps can be typed in by hand instead. Settings, Daily habits has this again.</p>}
             </>
           ) : (
             <p className={ui.muted}>On the phone, this is where you allow reminders and connect your steps. Here, steps are typed in, and everything else works as is.</p>
@@ -114,7 +110,7 @@ function Steps({ onDone }: { onDone: () => void }) {
 
       <button
         type="button"
-        className={`${ui.btn} ${ui.primary} ${ui.big} ${ui.block}`}
+        className={`${ui.btn} ${ui.primary} ${ui.lg} ${ui.block}`}
         onClick={async () => {
           if (step === 1) {
             const st = Math.max(1000, Math.min(50_000, Number(steps) || settings.targets.steps));

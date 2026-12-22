@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { Icon } from '../components/Icon';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { Segmented } from '../components/Segmented';
 import ui from '../components/ui.module.css';
@@ -45,7 +45,7 @@ export function TimeScreen() {
 
   return (
     <>
-      <ScreenHeader title={v.time.title} backTo="/settings" />
+      <ScreenHeader title={v.time.title} backTo="/me" />
       <div className={s.page}>
       <Segmented<TimeRange>
         label="Day or week"
@@ -61,14 +61,14 @@ export function TimeScreen() {
       />
       <div className={s.nav}>
         <button type="button" className={ui.btn} aria-label={range === 'day' ? 'Previous day' : 'Previous week'} onClick={() => setOffset((o) => o - 1)}>
-          <ChevronLeft size={18} aria-hidden />
+          <Icon name="back" size={18} />
         </button>
         <div className={s.heading}>
           <span>{heading}</span>
           <strong className={ui.num}>{fill(v.time.total, { t: formatDuration(r.total) })}</strong>
         </div>
         <button type="button" className={ui.btn} aria-label={range === 'day' ? 'Next day' : 'Next week'} disabled={offset >= 0} onClick={() => setOffset((o) => Math.min(0, o + 1))}>
-          <ChevronRight size={18} aria-hidden />
+          <Icon name="chev" size={18} />
         </button>
       </div>
 
