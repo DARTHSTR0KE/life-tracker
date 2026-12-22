@@ -1,4 +1,7 @@
-# Watch face: Round trip (Phase 9)
+# Watch face: Round trip (Phase 10)
+
+> Updated 22 Dec 2026, evening: the hours follow "My day" from Phase 9 (awake 9:00 to 2:00). The pictures in `design/watch/reference/` still show the car
+> and dots on the old 7:00 to 23:00 road. Take the look from them and the angles and hours from this page. Build after Phase 9 is merged.
 
 A face for Rohit's **Galaxy Watch6 Classic** (round, Wear OS 6, One UI 8 Watch). The road round the edge is his day, the car is
 now, and inside it Ro does what fits the hour. Look: `design/watch/` (start with its `README.md`). Personal use only: nothing goes
@@ -7,11 +10,11 @@ to Google Play, nothing costs money, no AI, and no change to points, XP or strea
 ## 1. What it shows
 | Part | Behaviour |
 |---|---|
-| Road | 07:00 at the lower left (sun) to 23:00 at the lower right (moon): 300 degrees, clockwise. Before 07:00 the car waits at the start. After 23:00 it is parked, lights off. |
+| Road | 09:00 at the lower left (sun) to 02:00 at the lower right (moon): 300 degrees, clockwise. From 02:00 to 09:00 the car is parked at the end, lights off. |
 | Car | Now. Moves with the minutes. Vice Nights: turquoise car. Skyline: train. First Light: silver car. |
 | Green line | The part of the day that has passed. It says nothing about what got done. |
 | Dots | Today's timed plans. **Done: green. Next: large, with a hole. Later: small white. Passed and not done: small, muted, never red.** |
-| Date, time, next plan | "Tue 22 Dec", "10:24", "Lunch, 13:00". Nothing left: "All done". Nothing planned: "Free day". After 22:30: "Goodnight". |
+| Date, time, next plan | "Tue 22 Dec", "10:24", "Lunch, 13:00". Nothing left: "All done". Nothing planned: "Free day". From 02:00: "Goodnight". |
 | Steps | Bottom, between sun and moon. From the watch itself. |
 | Ro | See § 2. |
 | Wrist down | Black. Thin dashed road, one dot for now, dots still to come, time, next plan. No Ro, no steps. At most 15% of the screen lit. |
@@ -21,11 +24,10 @@ to Google Play, nothing costs money, no AI, and no change to points, XP or strea
 ## 2. What Ro does
 | Time | Weekday | Saturday and Sunday |
 |---|---|---|
-| 06:00 to 10:00 | walk | walk |
-| 10:00 to 18:00 | work | read until 14:00, then walk |
-| 18:00 to 20:00 | read | read |
-| 20:00 to 22:30 | game | game |
-| 22:30 to 06:00 | sleep | sleep |
+| 09:00 to 11:00 | walk | walk |
+| 11:00 to 23:00 | work | read until 13:00, then game |
+| 23:00 to 02:00 | game | game |
+| 02:00 to 09:00 | sleep | sleep |
 
 - **Date day** (from the plan's start until it ends, the same times the Date day widget uses): `date`, both of them.
 - **Movie night:** `movie` when together, `apart` when apart.
@@ -35,7 +37,7 @@ to Google Play, nothing costs money, no AI, and no change to points, XP or strea
 - A tap on the next plan opens the app on the phone at that task, if this can be done simply. Otherwise leave it out and say so.
 
 ## 3. Geometry (450 × 450 units, centre 225,225; the pictures are made for 480 px)
-Angles are clock angles: 0 at the top, clockwise. `angle(hour) = 210 + (clamp(hour, 7, 23) - 7) / 16 * 300`.
+Angles are clock angles: 0 at the top, clockwise. `angle(hour) = 210 + (clamp(h, 9, 26) - 9) / 17 * 300`, where `h` is the hour, plus 24 from 00:00 to 02:00.
 
 | Part | Place |
 |---|---|
@@ -90,7 +92,7 @@ The everyday face picks its scene from the hour and the day of the week with con
 **Plans on the face.** The snapshot in `src/rules/widgets.ts` carries tasks without all their times. Add a small `watch` part to it, built by a pure, tested
 function in `src/rules/`: for today and tomorrow, each timed plan's id, title, start and whether it is done, plus the words for the empty
 states. The phone puts it in a `DataItem` whenever the snapshot is saved and from the 15-minute worker. The watch keeps the last one and
-never shows yesterday's plans after midnight. Two complication sources in `:wear` feed the face:
+never shows the old day's plans once a new day has started (03:00). Two complication sources in `:wear` feed the face:
 1. **Next plan**, `SHORT_TEXT` or `LONG_TEXT`, with a timeline so it moves on by itself when a plan starts.
 2. **Dots**, one transparent full-size picture (`SMALL_IMAGE` with an ambient version, or `PHOTO_IMAGE`) drawn by the watch app,
    sent as compressed PNG data. It must not catch taps meant for Ro. If a picture turns out not to work well, use up to six
@@ -117,10 +119,10 @@ Android can't install a watch app from the phone without Google Play, so the fir
   debugging and Wireless debugging, same Wi-Fi as the laptop, "Pair new device", run the script.
 
 ## 6. Testing without a watch
-- Unit tests: road angles, scene by hour and weekday, dot states, midnight, special-day changes, snapshot parsing.
+- Unit tests: road angles, scene by hour and weekday, dot states, 00:00 to 03:00, special-day changes, snapshot parsing.
 - Validator and memory check in CI for all twelve faces.
-- Try a Wear OS 6 emulator in GitHub Actions: install, set the clock and take pictures of each theme at 08:10, 10:24, 18:15,
-  20:40, 23:30, a date day, a movie night and wrist down. Compare them with `design/watch/reference/` and put them on the screenshots branch. If the
+- Try a Wear OS 6 emulator in GitHub Actions: install, set the clock and take pictures of each theme at 09:40, 14:30 (weekday),
+  12:00 (Sunday), 00:40, 04:00, a date day, a movie night and wrist down. Compare them with `design/watch/reference/` and put them on the screenshots branch. If the
   emulator can't be made to work after a fair try, say so plainly; don't claim the look was checked.
 - Measure the lit part of each wrist-down picture. Over 15% fails.
 
@@ -130,7 +132,7 @@ Android can't install a watch app from the phone without Google Play, so the fir
 - [ ] Changing the theme on the phone changes the watch face, with no taps on the watch.
 - [ ] A date day and a movie night switch by themselves, start and end, with the phone app closed.
 - [ ] Plans added, moved or ticked on the phone or laptop reach the watch within about 15 minutes, at once when the phone app is open.
-- [ ] After midnight there is nothing from yesterday.
+- [ ] Between 00:00 and 02:00 the car keeps moving on the same road; after 03:00 nothing is left from the day before.
 - [ ] Phone away or off: time, steps, Ro and the last plans for today still work.
 - [ ] Wrist down: 15% or less lit, no movement.
 - [ ] The laptop installer works from a clean Windows, and the phone app still installs over the old one with its data.
