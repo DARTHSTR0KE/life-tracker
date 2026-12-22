@@ -1,8 +1,7 @@
 // What is going on right now, for the scenes: what Ro is doing, day or night, which secrets are out.
-import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useMemo, useState } from 'react';
-import { db, type SpecialDay } from '../data/db';
-import { useActiveFocus, useNow, useRunningSession, useSettings, useSpecialDays, useStreakInfo, useTasks, useTodayKey } from '../data/hooks';
+import type { SpecialDay } from '../data/db';
+import { useActiveFocus, useLastPagesAt, useNow, useRunningSession, useSettings, useSpecialDays, useStreakInfo, useTasks, useTodayKey } from '../data/hooks';
 import { dayKey, istClock } from '../rules/day';
 import { clearedBySix, todayTasks } from '../rules/route';
 import { activityNow, isNightOutside, liveDay, type Activity } from '../rules/scene';
@@ -34,10 +33,7 @@ export function useWorld(): World {
   const game = useRunningSession();
   const tasks = useTasks();
   const { streak, best, doneCount } = useStreakInfo(day);
-  const lastPagesAt = useLiveQuery(async () => {
-    const logs = await db.reading_logs.where('day').equals(day).filter((l) => !l.deleted_at && l.pages > 0).toArray();
-    return logs.map((l) => l.updated_at).sort().at(-1) ?? null;
-  }, [day], null);
+  const lastPagesAt = useLastPagesAt(day);
   const paused = usePaused(theme === 'skyline');
 
   const { hour, minute } = istClock(now);

@@ -134,6 +134,18 @@ export function useCurrentBook() {
   return useLiveQuery(() => db.books.where('status').equals('reading').filter((b) => !b.deleted_at).first(), []);
 }
 
+/** When pages were last logged today, for "he is reading". */
+export function useLastPagesAt(day: string): string | null {
+  return useLiveQuery(
+    async () => {
+      const logs = await db.reading_logs.where('day').equals(day).filter((l) => !l.deleted_at && l.pages > 0).toArray();
+      return logs.map((l) => l.updated_at).sort().at(-1) ?? null;
+    },
+    [day],
+    null,
+  );
+}
+
 /** Every focus session (time tracking, Phase 4b). */
 export function useFocusSessions() {
   return useLiveQuery(() => db.focus_sessions.filter((f) => !f.deleted_at).toArray(), [], []);

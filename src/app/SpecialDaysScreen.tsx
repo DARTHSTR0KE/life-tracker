@@ -10,6 +10,7 @@ import { useSettings, useSpecialDaysLoading, useTodayKey } from '../data/hooks';
 import { DEFAULT_REMINDERS } from '../rules/notify';
 import { partnerName } from '../rules/partner';
 import { KIND_LABEL, GROUP_LABEL, reminderSummary, upcoming } from '../rules/specialDays';
+import { nextSunday } from '../rules/plans';
 import { SpecialDaySheet } from './SpecialDaySheet';
 import s from './special.module.css';
 
@@ -38,6 +39,8 @@ export function SpecialDaysScreen() {
   // A link to one day opens it.
   const [params, setParams] = useSearchParams();
   const linked = loaded?.find((d) => d.id === params.get('open'));
+  // "Free on Sunday?" on the widget opens a new date day.
+  const adding = params.get('add') === 'date';
   const [nameEdit, setNameEdit] = useState(false);
 
   const next = list[0];
@@ -130,11 +133,12 @@ export function SpecialDaysScreen() {
         ))}
       </div>
       <SpecialDaySheet
-        open={editing !== null || !!linked}
+        open={editing !== null || !!linked || adding}
         day={editing && editing !== 'new' ? editing : editing ? undefined : linked}
+        initialDate={adding ? nextSunday(today) : undefined}
         onClose={() => {
           setEditing(null);
-          if (linked) setParams({}, { replace: true });
+          if (linked || adding) setParams({}, { replace: true });
         }}
       />
     </>

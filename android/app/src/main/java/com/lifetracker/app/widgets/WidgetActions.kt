@@ -22,18 +22,9 @@ class DoneCallback : ActionCallback {
         val type = when (kind) {
             "habit" -> "habit_done"
             "task" -> "task_done"
-            "timer" -> "timer_stop"
             else -> return
         }
-        WidgetStore.recordDone(context, type, kind, id)
-        Widgets.updateAll(context)
-    }
-}
-
-/** Later on the "one at a time" widget: show the next item. Nothing is recorded. */
-class LaterCallback : ActionCallback {
-    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
-        WidgetStore.later(context)
+        WidgetStore.recordDone(context, type, kind, id, WidgetClock.now(context).day)
         Widgets.updateAll(context)
     }
 }

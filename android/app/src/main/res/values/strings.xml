@@ -6,11 +6,11 @@
     <string name="custom_url_scheme">com.lifetracker.app</string>
     <string name="quick_note">Quick note</string>
     <string name="quick_note_long">Quick note: add a task or a note</string>
-    <!-- Home-screen widgets (Phase 5) -->
-    <string name="widget_day_label">Day at a glance</string>
-    <string name="widget_day_desc">Streak, the four habits, up next, and your book and game with covers</string>
+    <!-- Home-screen widgets -->
+    <string name="widget_day_label">Today</string>
+    <string name="widget_day_desc">What is now, with a box to tick, the four habits, your game and your book</string>
     <string name="widget_dateday_label">Date day</string>
-    <string name="widget_dateday_desc">Date day tomorrow, the plan on the day, the next special day</string>
+    <string name="widget_dateday_desc">Counts down to your next date day or movie night, or the days together</string>
     <string name="widget_together_label">Days together</string>
-    <string name="widget_together_desc">Days together, with the couple</string>
+    <string name="widget_together_desc">A heart and the number of days</string>
 </resources>
