@@ -78,6 +78,22 @@ export interface Vocabulary {
     doneBy: string;
     empty: string;
   };
+  games: {
+    nowPlaying: string;
+    upNext: string;
+    finished: string;
+    year: string;
+    addGame: string;
+    finishGame: string;
+    logged: string;
+    toBeat: string;
+    noHours: string;
+    pays: string;
+    startSession: string;
+    stopSession: string;
+    bedtime: string;
+    empty: string;
+  };
   boxFull: string;
   park: string;
   parked: string;
@@ -250,6 +266,22 @@ export const vocabulary: Record<ThemeId, Vocabulary> = {
       finishBook: 'Finished it',
       doneBy: 'done by {date}',
       empty: 'Nothing on the go. Add the book you are reading and log pages here.',
+    },
+    games: {
+      nowPlaying: 'Now playing',
+      upNext: 'Up next',
+      finished: 'Finished',
+      year: '{n} finished this year',
+      addGame: 'Add a game',
+      finishGame: 'Finished it',
+      logged: '{h} h logged',
+      toBeat: '~{h} h to beat',
+      noHours: 'Hours to beat not set',
+      pays: 'finish pays {pts}',
+      startSession: 'Start session',
+      stopSession: 'Stop session',
+      bedtime: 'Playing past midnight? The app nudges at 11:30 pm so tomorrow’s streak stays safe.',
+      empty: 'Nothing in the garage. Add the game you are playing and log your time here.',
     },
     boxFull: '{box} is full',
     park: 'Park for later',
@@ -424,6 +456,22 @@ export const vocabulary: Record<ThemeId, Vocabulary> = {
       doneBy: 'ETA {date}',
       empty: 'No active file. Add what you are reading and log pages here.',
     },
+    games: {
+      nowPlaying: 'Active op',
+      upNext: 'Queued ops',
+      finished: 'Completed ops',
+      year: '{n} completed this year',
+      addGame: 'Add an op',
+      finishGame: 'Op complete',
+      logged: '{h} h in the field',
+      toBeat: '~{h} h to complete',
+      noHours: 'Op length not set',
+      pays: 'completion pays {pts}',
+      startSession: 'Start session',
+      stopSession: 'End session',
+      bedtime: 'Still in the field after midnight? A check-in comes at 23:30 so tomorrow stays on track.',
+      empty: 'No active op. Add the game you are playing and log your time here.',
+    },
     boxFull: '{box} at capacity',
     park: 'Stand down',
     parked: 'Stood down',
@@ -597,6 +645,22 @@ export const vocabulary: Record<ThemeId, Vocabulary> = {
       doneBy: 'done by {date}',
       empty: 'Nothing on the go. Add the book you are reading and log pages here.',
     },
+    games: {
+      nowPlaying: 'Now playing',
+      upNext: 'Backlog',
+      finished: 'Finished',
+      year: 'Finished this year: {n}',
+      addGame: 'Add a game',
+      finishGame: 'Finished it',
+      logged: '{h} h played',
+      toBeat: '~{h} h main story',
+      noHours: 'Main story length not set',
+      pays: 'finish pays {pts}',
+      startSession: 'Log a session',
+      stopSession: 'Stop session',
+      bedtime: 'Still playing after midnight? A nudge comes at 11:30 pm so tomorrow’s run stays safe.',
+      empty: 'Nothing playing. Add the game you are on and log your time here.',
+    },
     boxFull: '{box} is full',
     park: 'Move to Cold case',
     parked: 'In Cold case',
@@ -769,6 +833,22 @@ export const vocabulary: Record<ThemeId, Vocabulary> = {
       finishBook: 'Finished it',
       doneBy: 'done by {date}',
       empty: 'Nothing on the go. Add the book you are reading and log pages here.',
+    },
+    games: {
+      nowPlaying: 'Now playing',
+      upNext: 'Up next',
+      finished: 'Finished',
+      year: '{n} finished this year',
+      addGame: 'Add a game',
+      finishGame: 'Finished it',
+      logged: '{h} h ridden',
+      toBeat: 'About {h} h to the end',
+      noHours: 'Length not set',
+      pays: 'finish pays {pts}',
+      startSession: 'Start session',
+      stopSession: 'Stop session',
+      bedtime: 'Riding past midnight? A nudge comes at 11:30 pm so tomorrow’s chores stay on track.',
+      empty: 'Nothing on the trail. Add the game you are playing and log your time here.',
     },
     boxFull: '{box} is full',
     park: 'Put in the saddlebag',

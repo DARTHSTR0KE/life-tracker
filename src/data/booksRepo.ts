@@ -7,11 +7,14 @@ import { db, type Book } from './db';
 import { getOrCreateDay, updateToday } from './habitsRepo';
 import { NOTHING, type Outcome } from './outcome';
 
-/** Manual entry for now; Open Library search and covers arrive in Phase 6. */
+/** From Open Library search, an ISBN scan, or typed in by hand. */
 export interface NewBook {
   title: string;
   author?: string | null;
   pages_total?: number | null;
+  isbn?: string | null;
+  ol_key?: string | null;
+  cover_url?: string | null;
 }
 
 const live = (b: Book) => !b.deleted_at;
@@ -28,9 +31,9 @@ export async function addBook(input: NewBook): Promise<Book> {
       ...newRow(),
       title: input.title.trim(),
       author: input.author?.trim() || null,
-      isbn: null,
-      ol_key: null,
-      cover_url: null,
+      isbn: input.isbn ?? null,
+      ol_key: input.ol_key ?? null,
+      cover_url: input.cover_url ?? null,
       pages_total: input.pages_total && input.pages_total > 0 ? Math.round(input.pages_total) : null,
       status: reading ? 'want' : 'reading',
       current_page: 0,
@@ -50,6 +53,11 @@ export async function startReading(id: string): Promise<void> {
     const b = await db.books.get(id);
     if (b) await db.books.update(id, touched({ status: 'reading' as const, started_at: b.started_at ?? now().toISOString() }));
   });
+}
+
+/** Fix the page count later (Open Library often doesn't know it). */
+export async function setBookPages(id: string, pages: number | null): Promise<void> {
+  await db.books.update(id, touched({ pages_total: pages && pages > 0 ? Math.round(pages) : null }));
 }
 
 export async function removeBook(id: string): Promise<void> {

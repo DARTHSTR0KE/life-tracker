@@ -12,6 +12,7 @@ import { GamesScreen } from './screens';
 import { useBoot } from './useBoot';
 import { PanelScreen } from './panel/PanelScreen';
 import { DesktopBridge } from './DesktopBridge';
+import { AppIconBridge } from './AppIconBridge';
 import { NativeBridge } from './NativeBridge';
 import { PartnerScreen } from './PartnerScreen';
 import { QuickNoteScreen } from './QuickNoteScreen';
@@ -57,6 +58,7 @@ export function App() {
     <HashRouter>
       <Boot />
       <DesktopBridge />
+      <AppIconBridge />
       <NativeBridge />
       <AppRoutes />
     </HashRouter>

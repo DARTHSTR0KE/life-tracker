@@ -53,6 +53,8 @@ All numbers here are the single source of truth. Implement them as pure function
 - Finishing a game: points = hours-to-beat × 40, rounded to the nearest 50, minimum 300, maximum 2,500. XP = same number.
   - Hours-to-beat = HowLongToBeat "main story" hours if found, otherwise the user's own estimate.
 - Logging play sessions gives no points (avoid rewarding more gaming); it only fills the progress bar.
+  - +30 min / +1 h add to hours logged (with Undo). The session timer adds its minutes when stopped; a forgotten timer counts at most 6 hours. One timer at a time: starting it on another game stops the first.
+  - A session is **late** (for Night owl reformed) when it was still going after 00:00: started between 00:00 and 05:00 (counts for the evening before), or started before midnight and ended after it.
 - **Bedtime nudge:** at 23:30, if a game session timer is running or today's habits are below 3 of 4, send one gentle notification.
 
 ## Shop
@@ -92,3 +94,10 @@ Award once; each writes a ledger row and shows a full-screen moment (skippable, 
 
 ## Character moments (which line set to show)
 `morning` (first open of the day), `nudge` (a task or habit pending, at most every 90 min, never in quiet hours), `win` (task/habit done), `full_day`, `miss` (after a missed or frozen day — kind, never blaming), `late` (after 22:30), `comeback`. Lines are in `docs/messages.json`.
+
+## App icon (docs/FEATURE-APP-ICONS.md, Phase 6)
+The pick is a pure function, `iconFor` in `src/rules/appIcon.ts` (date, settings, special days, streak → icon id `{style}-{theme}`).
+- **Follow my theme** (default): the chosen everyday style (ring, character, monogram) in the current theme. **Keep one**: that icon. **Surprise me daily**: from the ticked icons (default: all 12 everyday icons), the same on every device, never the same two days running.
+- **Occasion icons** (default on) win for that day, in the current theme's colours (or the kept icon's theme), in this order: date day (couple or heart, your choice), movie night from 17:00, partner's birthday, a friend's birthday, anniversaries (17 May, 18 Oct), the day a streak reaches 100, 200 or 365, and each festival only if ticked: Diwali and Holi from the table in `appIcon.ts` (2026–2030; add a year when it runs out), Christmas 24–25 Dec, New Year 31 Dec–1 Jan. The next day it goes back.
+- Date day, movie night and birthdays come from Special days (Phase 7); until then only anniversaries, streak milestones and ticked festivals bring occasion icons.
+- Android switches at most once a day, only while the app is closed; switching to an occasion icon (movie night at 17:00) may be the day's second switch.

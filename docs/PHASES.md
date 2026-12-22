@@ -86,6 +86,8 @@ Goal: real covers and data.
 - Game session timer + bedtime nudge.
 Done when: you can add a real book by search or barcode and a real PS5 game by search, see covers, finish one of each and receive the right points.
 
+**Built (Dec 2026), together with the app icon picker (`docs/FEATURE-APP-ICONS.md`):** Open Library search and ISBN scan (ML Kit code scanner), IGDB search and HowLongToBeat lookup as Edge Functions (deployed; the two Twitch secrets are entered in the Supabase dashboard), the Games player with the session timer, finish rewards through the ledger, and the app icon picker with `src/rules/appIcon.ts` on Android, Windows and the web. Also fixed: Night owl reformed now counts sessions that run past 00:00 (the midnight day start had turned it off).
+
 ## Phase 7 — Characters, polish and ADHD tuning
 Goal: the finished feel.
 - Character image slots (pick from device, store locally; optional Supabase Storage sync), messages.json lines by moment, widget/panel use the right pose.

@@ -85,10 +85,24 @@ describe('Phone in hand flows', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Add a book' }));
     const dialog = await screen.findByRole('dialog');
     const q = within(dialog);
-    fireEvent.change(q.getByLabelText('Title'), { target: { value: 'Malgudi Days' } });
+    fireEvent.click(q.getByRole('button', { name: 'Type it in instead' }));
+    fireEvent.change(await q.findByLabelText('Title'), { target: { value: 'Malgudi Days' } });
     fireEvent.change(q.getByLabelText('Pages'), { target: { value: '240' } });
     fireEvent.click(q.getByRole('button', { name: 'Save' }));
     expect(await screen.findByRole('heading', { level: 1, name: 'Malgudi Days' })).toBeTruthy();
     expect(screen.getByText(/240 pages/)).toBeTruthy();
+  });
+
+  it('adds a game by hand with its hours, and shows what finishing pays', async () => {
+    renderAt('/games');
+    fireEvent.click(await screen.findByRole('button', { name: 'Add a game' }));
+    const q = within(await screen.findByRole('dialog'));
+    fireEvent.click(q.getByRole('button', { name: 'Type it in instead' }));
+    fireEvent.change(await q.findByLabelText('Title'), { target: { value: 'Harbour Lights' } });
+    fireEvent.change(q.getByLabelText('Hours to beat (main story)'), { target: { value: '25' } });
+    fireEvent.click(q.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Harbour Lights' })).toBeTruthy();
+    expect(screen.getByText(/finish pays 1,000/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Plus 1 hour' })).toBeTruthy();
   });
 });

@@ -127,6 +127,20 @@ fn hide_panel_for(app: AppHandle, minutes: u64) -> Result<(), String> {
 }
 
 /// Open a route in the main window (the panel's "Break it up" opens the task's steps editor).
+/// Settings → App icon on Windows: the windows (title bar and taskbar) and the tray follow the
+/// chosen icon. The installer and shortcut icon stay the everyday ring (docs/FEATURE-APP-ICONS.md).
+#[tauri::command]
+fn set_app_icon(app: AppHandle, png: Vec<u8>) -> Result<(), String> {
+    let icon = tauri::image::Image::from_bytes(&png).map_err(|e| e.to_string())?;
+    for w in app.webview_windows().values() {
+        let _ = w.set_icon(icon.clone());
+    }
+    if let Some(tray) = app.tray_by_id("main") {
+        let _ = tray.set_icon(Some(icon.clone()));
+    }
+    Ok(())
+}
+
 #[tauri::command]
 fn open_main(app: AppHandle, path: String) -> Result<(), String> {
     show_main_window(&app);
@@ -200,7 +214,7 @@ pub fn run() {
                 .build(),
         )
         .manage(PanelState::default())
-        .invoke_handler(tauri::generate_handler![show_panel, panel_resize, hide_panel_for, open_main])
+        .invoke_handler(tauri::generate_handler![show_panel, panel_resize, hide_panel_for, open_main, set_app_icon])
         .setup(|app| {
             let handle = app.handle().clone();
             // Another app may own the shortcut; the panel still works without it.

@@ -11,6 +11,7 @@ import { useSettings } from '../data/hooks';
 import type { NudgeStyle } from '../data/settings';
 import { useVocab } from '../theme/themeStore';
 import { AccountGroup } from './AccountGroup';
+import { AppIconGroup } from './AppIconGroup';
 import { autostartEnabled, isDesktop, setAutostart, showPanel } from '../platform/desktop';
 import { HealthRows, NotificationRow } from './PhoneGroup';
 import { isAndroid } from '../platform/native';
@@ -102,8 +103,10 @@ export function SettingsScreen() {
   return (
     <>
       <ScreenHeader title={v.titles.settings} backTo="/shop" />
-      <Group label={"Theme"}>
+      <Group label="Look">
         <ThemePicker />
+        <h3 className={s.groupLabel}>App icon</h3>
+        <AppIconGroup />
       </Group>
 
       <Group label={"Focus & nudges"}>

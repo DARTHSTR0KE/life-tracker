@@ -15,9 +15,11 @@
     "test:watch": "vitest",
     "test:visual": "playwright test --trace off",
     "tauri": "tauri",
-    "widgets:art": "node --experimental-strip-types --no-warnings scripts/widget-art.mjs"
+    "widgets:art": "node --experimental-strip-types --no-warnings scripts/widget-art.mjs",
+    "icons:art": "node scripts/app-icons.mjs"
   },
   "dependencies": {
+    "@capacitor-mlkit/barcode-scanning": "^8.2.2",
     "@capacitor/android": "^8.7.1",
     "@capacitor/app": "^8.1.2",
     "@capacitor/core": "^8.7.1",
