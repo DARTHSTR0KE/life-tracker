@@ -1,3 +1,4 @@
+import Dexie from 'dexie';
 import type { RealtimeChannel, SupabaseClient } from '@supabase/supabase-js';
 import { create } from 'zustand';
 import { useThemeStore } from '../../theme/themeStore';
@@ -62,8 +63,7 @@ export function syncNow(tables?: readonly SyncedTable[]): Promise<void> {
     }
     useSync.setState({ status: 'syncing' });
     try {
-      await e.push();
-      await e.pull(tables);
+      await e.syncNow(tables);
       useSync.setState({ status: 'synced', lastSyncedAt: new Date().toISOString(), error: null });
     } catch (err) {
       useSync.setState({ status: online() ? 'error' : 'offline', error: err instanceof Error ? err.message : String(err) });
@@ -81,7 +81,8 @@ export function syncNow(tables?: readonly SyncedTable[]): Promise<void> {
 
 function schedulePush(): void {
   if (!engine) return;
-  void refreshPending();
+  // Called from inside the write's own transaction, which may be over before the count starts.
+  void Dexie.ignoreTransaction(refreshPending).catch(() => undefined);
   clearTimeout(pushTimer);
   pushTimer = setTimeout(() => void syncNow([]), PUSH_DEBOUNCE_MS);
 }
@@ -107,8 +108,8 @@ function subscribe(sb: SupabaseClient, userId: string): void {
   });
 }
 
-/** A theme switched on another device: apply it when that newer profile arrives. */
-function followSyncedTheme(table: SyncedTable, rows: Record<string, unknown>[]): void {
+/** A theme switched on another device (or saved before this install): apply it when that profile arrives. */
+export function followSyncedTheme(table: SyncedTable, rows: Record<string, unknown>[]): void {
   if (table !== 'profiles') return;
   const raw = (rows[rows.length - 1]?.settings as { theme?: string } | undefined)?.theme;
   const theme = raw ? toTheme(raw) : undefined;

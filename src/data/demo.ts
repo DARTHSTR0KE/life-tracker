@@ -9,6 +9,7 @@ import { findSecret } from './secretsRepo';
 import { addStop, addSpecialDay } from './specialDaysRepo';
 import { addNote, addTask, completeTask, startFocus, toggleStep } from './tasksRepo';
 import { addDays } from '../rules/day';
+import { useThemeStore } from '../theme/themeStore';
 
 /**
  * Dev-only demo data for screenshot checks and trying the look in a browser: the day in the
@@ -19,7 +20,7 @@ export async function seedDemo({ timer = false } = {}): Promise<void> {
   const day = await today();
   const task = { list: 'personal' as const, due_date: null, steps: [], estimate_min: null };
   await addSampleHistory();
-  await updateSettings({ partnerName: 'Coony' });
+  await updateSettings({ partnerName: 'Coony', theme: useThemeStore.getState().theme });
   await updateToday({ pushups_done: true, steps: 6200 });
 
   for (const [title, quadrant] of [['Morning walk', 4], ['Website copy', 1]] as const) await completeTask((await addTask({ ...task, title, quadrant, estimate_min: 30 })).id);

@@ -1,4 +1,5 @@
 import type { Table } from 'dexie';
+import { now } from '../clock';
 import { fillNewFields, ME, type HabitDay, type LifeDb, type Row } from '../db';
 import { mergeHabitDay, sameHabitDay } from './merge';
 import type { Remote, RemoteRow } from './remote';
@@ -92,7 +93,7 @@ export class SyncEngine {
   }
 
   /** Fetch server changes since the last pull and apply them. Returns how many rows came down. */
-  async pull(tables: readonly SyncedTable[] = SYNCED_TABLES): Promise<number> {
+  async pull(tables: readonly SyncedTable[] = SYNCED_TABLES, onlineSettingsWin = false): Promise<number> {
     let got = 0;
     for (const name of tables) {
       const cursor = (await this.db.meta.get(this.cursorKey(name)))?.value as string | undefined;
@@ -101,7 +102,7 @@ export class SyncEngine {
       for (;;) {
         const rows = await this.remote.pull(name, since, PULL_PAGE);
         if (!rows.length) break;
-        await this.apply(name, rows);
+        await this.apply(name, rows, onlineSettingsWin && name === 'profiles');
         got += rows.length;
         since = rows[rows.length - 1].server_at;
         if (!latest || iso(since)! > iso(latest)!) latest = since;
@@ -112,11 +113,30 @@ export class SyncEngine {
     return got;
   }
 
-  /** Push then pull: the usual round. */
-  async syncNow(): Promise<{ pushed: number; pulled: number }> {
+  /**
+   * One round: push, then pull. On a device that has never synced this account, everything comes
+   * down first and the saved online settings win: what a new install set up by itself (or picked
+   * in onboarding, a minute ago) must never replace the settings you already had.
+   */
+  async syncNow(tables?: readonly SyncedTable[]): Promise<{ pushed: number; pulled: number }> {
+    let pulled = 0;
+    const first = !(await this.hasSynced());
+    if (first) {
+      pulled = await this.pull(SYNCED_TABLES, true);
+      await this.db.meta.put({ key: this.syncedKey(), value: now().toISOString() });
+    }
     const pushed = await this.push();
-    const pulled = await this.pull();
+    if (!first) pulled = await this.pull(tables);
     return { pushed, pulled };
+  }
+
+  private syncedKey(): string {
+    return `synced:${this.userId}`;
+  }
+
+  /** Devices from before this mark have a cursor for the profile instead. */
+  private async hasSynced(): Promise<boolean> {
+    return !!(await this.db.meta.get(this.syncedKey())) || !!(await this.db.meta.get(this.cursorKey('profiles')));
   }
 
   /** Forget pull cursors so the next pull reads everything (used after import or a fresh sign-in). */
@@ -124,7 +144,7 @@ export class SyncEngine {
     await this.db.meta.bulkDelete(SYNCED_TABLES.map((t) => this.cursorKey(t)));
   }
 
-  private async apply(name: SyncedTable, rows: RemoteRow[]): Promise<void> {
+  private async apply(name: SyncedTable, rows: RemoteRow[], serverWins = false): Promise<void> {
     const table = this.table(name);
     const written: AnyRow[] = [];
     await this.db.transaction('rw', table, async (tx) => {
@@ -155,7 +175,7 @@ export class SyncEngine {
           continue;
         }
         const local = await table.get(incoming.id);
-        if (!local || local._dirty !== 1 || incoming.updated_at >= local.updated_at) {
+        if (serverWins || !local || local._dirty !== 1 || incoming.updated_at >= local.updated_at) {
           await table.put(incoming);
           written.push(incoming);
         }

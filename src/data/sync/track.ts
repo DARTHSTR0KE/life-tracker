@@ -52,8 +52,11 @@ export function installTracking(db: Dexie): void {
       const obj = objIn as Obj;
       if (isRemote(tx)) return undefined;
       const extra: Obj = { _dirty: 1 };
-      const ts = typeof mods.updated_at === 'string' ? mods.updated_at : now().toISOString();
-      if (!('updated_at' in mods)) extra.updated_at = ts;
+      let ts = typeof mods.updated_at === 'string' ? mods.updated_at : now().toISOString();
+      // Newest wins, so a settings change must count as later than what it replaces, even when the
+      // other device's clock runs ahead of this one. Otherwise the server would drop it silently.
+      if (name === 'profiles' && ts <= String(obj.updated_at)) ts = new Date(Date.parse(String(obj.updated_at)) + 1).toISOString();
+      if (ts !== mods.updated_at) extra.updated_at = ts;
       if (name === 'habit_days') {
         const changed = HABIT_FIELDS.filter((f) => f in mods && mods[f] !== obj[f]);
         if (changed.length) extra.field_at = { ...obj.field_at, ...Object.fromEntries(changed.map((f) => [f, ts])) };

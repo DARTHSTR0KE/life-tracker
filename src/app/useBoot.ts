@@ -1,9 +1,9 @@
 import { useEffect } from 'react';
 import { dayKey, istClock } from '../rules/day';
 import { seedSpecialDays } from '../data/specialDaysRepo';
-import { ensureSeeded, getSettings, now, updateSettings } from '../data/base';
+import { ensureSeeded, getSettings, now } from '../data/base';
 import { settleDays } from '../data/habitsRepo';
-import { useThemeStore } from '../theme/themeStore';
+import { followSavedTheme } from '../data/theme';
 import { useSettings } from '../data/hooks';
 import { useFeedback } from './feedback';
 
@@ -34,6 +34,7 @@ export function useBoot(): void {
     let cancelled = false;
     const run = async (firstOpenCheck: boolean) => {
       await ensureSeeded();
+      if (firstOpenCheck) await followSavedTheme();
       await seedSpecialDays();
       const out = await settleDays();
       if (cancelled) return;
@@ -58,15 +59,9 @@ export function useBoot(): void {
     };
   }, [report, showMoment]);
 
-  // Keep the saved settings in step with the theme and apply Reduce motion.
-  // (A theme switched on another device is applied by sync, see data/sync/syncStore.ts.)
-  const theme = useThemeStore((s) => s.theme);
+  // The theme is saved when you pick one (data/theme.ts), never from here: a new install must not
+  // stamp its own look as your latest choice. One switched on another device arrives by sync.
   const settings = useSettings();
-  useEffect(() => {
-    void getSettings().then(async (s) => {
-      if (s.theme !== theme) await updateSettings({ theme });
-    });
-  }, [theme]);
   useEffect(() => {
     document.documentElement.dataset.reduceMotion = settings.reduceMotion ? 'true' : 'false';
   }, [settings.reduceMotion]);
