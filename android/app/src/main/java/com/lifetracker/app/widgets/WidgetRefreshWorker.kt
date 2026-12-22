@@ -8,10 +8,14 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import java.util.concurrent.TimeUnit
 
-/** Every 15 minutes: redraw the widgets so the character's line changes and the timer clears. */
+/**
+ * Every 15 minutes: redraw the widgets so the character's line changes and the timer clears,
+ * and change the app icon when its plan says so (midnight, movie night) while the app is closed.
+ */
 class WidgetRefreshWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         Widgets.updateAll(applicationContext)
+        com.lifetracker.app.icons.AppIconSwitcher.applyIfDue(applicationContext)
         return Result.success()
     }
 

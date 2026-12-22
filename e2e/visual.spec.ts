@@ -8,6 +8,7 @@ const screens = [
   ['tasks', '#/tasks'],
   ['new-task', '#/tasks/new'],
   ['books', '#/books'],
+  ['games', '#/games'],
   ['shop', '#/shop'],
   ['achievements', '#/achievements'],
   ['settings', '#/settings'],

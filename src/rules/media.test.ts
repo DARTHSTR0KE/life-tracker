@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bookFinishAward, bookFinishDay, gameFinishPoints, hoursToBeat, pagesGained } from './media';
+import { bookFinishAward, bookFinishDay, gameFinishPoints, hoursToBeat, pagesGained, sessionMinutes, addPlayHours, lateSessionDay } from './media';
 
 describe('books', () => {
   it('finishing a book gives +500 points and +500 XP', () => {
@@ -32,5 +32,33 @@ describe('games', () => {
   it('uses HowLongToBeat main story, else the estimate', () => {
     expect(hoursToBeat(22, 30)).toBe(22);
     expect(hoursToBeat(null, 30)).toBe(30);
+  });
+});
+
+describe('play sessions', () => {
+  it('counts whole minutes and caps a forgotten timer at 6 hours', () => {
+    expect(sessionMinutes('2026-12-18T14:00:00Z', '2026-12-18T14:44:40Z')).toBe(45);
+    expect(sessionMinutes('2026-12-18T14:00:00Z', '2026-12-18T13:00:00Z')).toBe(0);
+    expect(sessionMinutes('2026-12-18T00:00:00Z', '2026-12-19T00:00:00Z')).toBe(360);
+  });
+
+  it('adds minutes to hours logged, to one decimal', () => {
+    expect(addPlayHours(9, 30)).toBe(9.5);
+    expect(addPlayHours(0, 20)).toBe(0.3);
+    expect(addPlayHours(2, -10)).toBe(2);
+  });
+
+  // India time = UTC + 5:30.
+  it('a session still going after midnight is late for that evening', () => {
+    // 23:00 → 00:40 IST on the 18th/19th: late on the 18th.
+    expect(lateSessionDay('2026-12-18T17:30:00Z', '2026-12-18T19:10:00Z')).toBe('2026-12-18');
+    // Started 01:00 IST on the 19th: late on the 18th.
+    expect(lateSessionDay('2026-12-18T19:30:00Z', '2026-12-18T20:30:00Z')).toBe('2026-12-18');
+    // 21:00 → 23:50 IST: not late.
+    expect(lateSessionDay('2026-12-18T15:30:00Z', '2026-12-18T18:20:00Z')).toBeNull();
+    // Started 06:00 IST: morning play, not late.
+    expect(lateSessionDay('2026-12-19T00:30:00Z', '2026-12-19T01:30:00Z')).toBeNull();
+    // Still running from 22:00 IST: not late yet.
+    expect(lateSessionDay('2026-12-18T16:30:00Z', null)).toBeNull();
   });
 });

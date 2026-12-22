@@ -35,7 +35,16 @@ export const RULES = {
   book: { xp: 500, pts: 500 },
   /** Pace used for a book's projected finish date (the reading habit target). */
   booksPagesPerDay: 10,
-  game: { ptsPerHour: 40, roundTo: 50, min: 300, max: 2500 },
+  game: {
+    ptsPerHour: 40,
+    roundTo: 50,
+    min: 300,
+    max: 2500,
+    /** A forgotten session timer counts at most this long. */
+    sessionCapMin: 6 * 60,
+    /** Playing between 00:00 and 05:00 counts as a late session (Night owl reformed). */
+    lateUntilMin: 5 * 60,
+  },
 
   shop: { freeze: 300, repair: 800, doubleXp: 250, doubleXpMinutes: 60 },
   defaultRewards: [

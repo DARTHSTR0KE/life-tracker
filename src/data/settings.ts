@@ -1,3 +1,4 @@
+import { DEFAULT_APP_ICON, withIconDefaults, type AppIconSettings } from '../rules/appIcon';
 import { RULES } from '../rules/config';
 import type { NowPin } from '../rules/panel';
 import { DEFAULT_PARTNER_NAME } from '../rules/partner';
@@ -22,6 +23,8 @@ export interface Settings {
   nowPin: NowPin | null;
   /** Partner's name, used for notes, special days and notifications (blank → Coony). */
   partnerName: string;
+  /** App icon: follow the theme, keep one, or surprise me daily; occasion icons (FEATURE-APP-ICONS). */
+  appIcon: AppIconSettings;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -39,6 +42,7 @@ export const DEFAULT_SETTINGS: Settings = {
   yearBookGoal: 12,
   nowPin: null,
   partnerName: DEFAULT_PARTNER_NAME,
+  appIcon: DEFAULT_APP_ICON,
 };
 
 export function withDefaults(s: Partial<Settings> | undefined): Settings {
@@ -48,5 +52,6 @@ export function withDefaults(s: Partial<Settings> | undefined): Settings {
     targets: { ...DEFAULT_SETTINGS.targets, ...s?.targets },
     quietHours: { ...DEFAULT_SETTINGS.quietHours, ...s?.quietHours },
     workHours: { ...DEFAULT_SETTINGS.workHours, ...s?.workHours },
+    appIcon: withIconDefaults(s?.appIcon),
   };
 }

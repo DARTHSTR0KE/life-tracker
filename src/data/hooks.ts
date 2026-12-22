@@ -148,3 +148,12 @@ export function useAllTaskTitles(): Map<string, string> {
 export function usePartnerNotes() {
   return useLiveQuery(() => db.partner_notes.filter((n) => !n.deleted_at).toArray(), [], []);
 }
+
+export function useGames() {
+  return useLiveQuery(() => db.games.filter((g) => !g.deleted_at).toArray(), [], []);
+}
+
+/** The game session timer that is running, if any. */
+export function useRunningSession() {
+  return useLiveQuery(() => db.game_sessions.filter((s) => !s.deleted_at && !s.ended_at).first(), []);
+}

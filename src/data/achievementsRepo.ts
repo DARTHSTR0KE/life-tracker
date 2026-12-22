@@ -1,5 +1,5 @@
 import { achievementAward, isEarlyBird, newlyEarned, nightOwlRun, type AchievementStats } from '../rules/achievements';
-import { dayKey, istClock } from '../rules/day';
+import { lateSessionDay } from '../rules/media';
 import { habitsDoneCount } from '../rules/habits';
 import { baseRefId, grantOnce, UNDO_SUFFIX } from '../rules/ledger';
 import { currentStreak, freezeSlots, fullDayRun, isComeback, type DayRecord } from '../rules/streak';
@@ -37,9 +37,7 @@ export async function computeStats(): Promise<AchievementStats> {
   for (const [d, g] of lastGrant) if (g.active > 0 && isEarlyBird(g.ts, d, settings.rolloverMin)) earlyBirdDays += 1;
 
   const sessions = await db.game_sessions.filter((s) => !s.deleted_at).toArray();
-  const lateDays = new Set(
-    sessions.filter((s) => istClock(s.started_at).hour * 60 < settings.rolloverMin).map((s) => dayKey(s.started_at, settings.rolloverMin)),
-  );
+  const lateDays = new Set(sessions.map((s) => lateSessionDay(s.started_at, s.ended_at)).filter((d): d is string => !!d));
   const tracked = records.map((r) => r.day).sort();
 
   return {

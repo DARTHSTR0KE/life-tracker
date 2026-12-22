@@ -1,4 +1,5 @@
 import { RULES } from './config';
+import { addDays, dayKey, istClock } from './day';
 import type { AwardSlot } from './types';
 
 export function bookFinishAward(bookId: string, day: string): AwardSlot {
@@ -39,4 +40,32 @@ export function bookFinishDay(currentPage: number, pagesTotal: number | null | u
 /** Pages read in a page change (moving the bookmark back never removes pages already logged). */
 export function pagesGained(fromPage: number, toPage: number): number {
   return Math.max(0, Math.round(toPage) - Math.round(fromPage));
+}
+
+/** Minutes a play session counts for: whole minutes, never negative, capped for a forgotten timer. */
+export function sessionMinutes(startedAt: string, endedAt: string): number {
+  const min = Math.round((Date.parse(endedAt) - Date.parse(startedAt)) / 60_000);
+  return Math.min(RULES.game.sessionCapMin, Math.max(0, min));
+}
+
+/** Hours logged after adding minutes, to one decimal place. */
+export function addPlayHours(hoursLogged: number, minutes: number): number {
+  return Math.round((Math.max(0, hoursLogged) + Math.max(0, minutes) / 60) * 10) / 10;
+}
+
+const lateMinute = (ts: string) => {
+  const c = istClock(ts);
+  return c.hour * 60 + c.minute < RULES.game.lateUntilMin;
+};
+
+/**
+ * The evening (day key) a play session ran late on, or null. Late means it was still going after
+ * 00:00: started between 00:00 and 05:00 (that counts for the evening before), or started before
+ * midnight and ended after it. Days are calendar days in India time.
+ */
+export function lateSessionDay(startedAt: string, endedAt: string | null): string | null {
+  const startDay = dayKey(startedAt, 0);
+  if (lateMinute(startedAt)) return addDays(startDay, -1);
+  if (endedAt && dayKey(endedAt, 0) > startDay) return startDay;
+  return null;
 }

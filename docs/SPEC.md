@@ -62,13 +62,15 @@ If the chosen box already has 5 open tasks, show the cap prompt (finish / move /
 - Stats: books finished this year / year goal (default 12), pages this month.
 - Up next list, Finished list (+500 earned).
 - Add book: search Open Library by title/author, or scan the ISBN barcode with the phone camera; manual entry fallback.
+- **Built (Phase 6):** the add sheet opens on search (covers, author, year, pages). On Android a scan button uses Google's code scanner (no camera permission); the ISBN is looked up on Open Library, and an unknown one keeps the ISBN and asks for the title. "Type it in instead" is always there. The empty state shows the theme's character holding a book.
 - **Phone in hand (Phase 1b):** a "Now reading" player: cover (placeholder with the title until covers arrive), title, author, a scrubber with "p. X" and "N pages, done by <date>", big +5 between +1 and Set page (each with Undo), today's line ("Today: 6 of 10 pages. 4 more ticks the habit."), "Finished it · +500" once the last page is reached. Up next list (tap → start reading or remove), Finished list (collapsed). Until Phase 6, Add book is a manual form: title, author, pages. The first book added becomes the current one.
 
 ### 5. Garage / Ops (games)  [GamesA.dc.html, OpsD.dc.html]
 - Now playing: cover (IGDB), hours logged vs hours-to-beat (HowLongToBeat), +30 min / +1 h / Finished.
 - Optional session timer (start/stop) — feeds the bedtime nudge.
 - Up next, Finished lists with points earned.
-- Add game: search IGDB (via Supabase Edge Function), platform default PS5. No PlayStation account linking.
+- Add game: search IGDB (via Supabase Edge Function), platform default PS5 ("every platform" box for others). No PlayStation account linking.
+- **Built (Phase 6):** a "Now playing" player like Books: cover from IGDB, hours logged against hours-to-beat, +30m, +1 h (each with Undo) and the session timer, "finish pays N" and **Finished it**, Up next and Finished lists with points. HowLongToBeat hours are fetched after the game is added; if that fails (it isn't an official API), "Hours to beat not set · Set" lets you type them. Adding a game never waits for it. Search needs you signed in; without sign-in or a connection you type the game in.
 
 ### 6. Shop / Q-Lab  [ShopA.dc.html, QLab.dc.html]
 - Balance and "≈ ₹ treat budget".
@@ -90,6 +92,13 @@ If the chosen box already has 5 open tasks, show the cap prompt (finish / move /
 - **Cloud sync (Phase 2):** Settings > Account shows "Sign in" (a sheet with a Password | Email code switch: email + password by default; the email code is the fallback). There is no sign-up in the app: the account is created in the Supabase dashboard. Once signed in it shows the email, the sync state ("Synced just now", "Syncing…", "Offline · N changes waiting", "Couldn't reach the server · trying again soon" — never red) with "Sync now", and "Sign out" (data stays on the device). The app works fully without signing in. Export downloads one JSON file; import merges a file in without ever doubling points. A theme switched on one device follows on the other.
 - **Phone in hand (Phase 1b):** a grouped phone settings list (switches, number and time fields, pills); testing aids (sample days, reset) in their own group.
 - Footer disclaimer: "Personal, non-commercial project. Not affiliated with or endorsed by any game publisher. Theme styles are inspired by, not taken from, the games they reference."
+
+### 8b. App icon (Settings → Look)  [design/app-icons/, docs/FEATURE-APP-ICONS.md]
+- Today's icon at the top, then **Follow my theme** (with Ring / Character / Monogram), **Keep one** and **Surprise me daily** as a stacked list.
+- A grid of every icon (Everyday, then Occasions). Tap to keep one; in Surprise me daily, tap to tick or untick it for the mix.
+- **Occasion icons** switch (on), date-day icon (both of you / just the heart) and festival ticks (Diwali, Holi, Christmas, New Year; none ticked at first).
+- Android: a one-time note about the home-screen shortcut when Surprise me daily is on. The icon changes while the app is closed, at most once a day.
+- Windows: the window, taskbar and tray icon follow; the installer and shortcut keep the Vice Nights ring. Web: the favicon follows.
 
 ### 9. Android home-screen widgets  [WidgetsA.dc.html, WidgetsD.dc.html]
 - **Large 4×2:** character image (Main or Nudge pose by state), speech line, NOW item, Done button, footer (streak · points · habits n/4).

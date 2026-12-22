@@ -1,15 +1,18 @@
 import { useState } from 'react';
-import { BookOpen, Plus } from 'lucide-react';
+import { Plus } from 'lucide-react';
+import { CAST } from '../characters/cast';
+import { Character } from '../components/Character';
 import { ListRow, List } from '../components/ListRow';
 import { SectionTitle } from '../components/ScreenHeader';
 import { Sheet } from '../components/Sheet';
 import ui from '../components/ui.module.css';
 import type { Book } from '../data/db';
-import { addBook, finishBook, readPages, removeBook, restorePages, setPage, startReading } from '../data/booksRepo';
+import { finishBook, readPages, removeBook, restorePages, setPage, startReading } from '../data/booksRepo';
 import { useBooks, useHabitDay, useSettings, useTodayKey } from '../data/hooks';
 import { RULES } from '../rules/config';
 import { bookFinishDay } from '../rules/media';
-import { useVocab, money, moneyShort } from '../theme/themeStore';
+import { useVocab, money, moneyShort, useThemeStore } from '../theme/themeStore';
+import { AddBookSheet } from './AddBookSheet';
 import { fill } from '../theme/vocabulary';
 import { useFeedback } from './feedback';
 import { celebratePages } from './moments';
@@ -19,9 +22,10 @@ import s from './books.module.css';
 const dayFmt = new Intl.DateTimeFormat('en-IN', { timeZone: 'UTC', day: 'numeric', month: 'short' });
 const nf = (n: number) => n.toLocaleString('en-IN');
 
-/** Library / Intel as a "now reading" player (Phone in hand). Books are typed in by hand until Phase 6. */
+/** Library / Intel as a "now reading" player (Phone in hand). Add by Open Library search, barcode or by hand. */
 export function BooksScreen() {
   const v = useVocab();
+  const theme = useThemeStore((st) => st.theme);
   const books = useBooks();
   const day = useTodayKey();
   const settings = useSettings();
@@ -71,9 +75,7 @@ export function BooksScreen() {
         />
       ) : (
         <div className={s.empty}>
-          <div className={`${s.cover} ${s.coverEmpty}`}>
-            <BookOpen size={40} strokeWidth={1.4} aria-hidden />
-          </div>
+          <Character id={CAST[theme].companion} pose="hold" prop="book" size={150} />
           <h1 className={s.title}>{v.titles.books}</h1>
           <p className={s.emptyText}>{v.books.empty}</p>
           <button type="button" className={`${ui.btn} ${ui.primary} ${ui.big} ${ui.block}`} onClick={() => setAdding(true)}>
@@ -88,7 +90,7 @@ export function BooksScreen() {
           {queue.map((b) => (
             <ListRow
               key={b.id}
-              leading={<span className={s.thumb} aria-hidden />}
+              leading={<BookThumb book={b} />}
               title={b.title}
               sub={[b.author, b.pages_total ? `${nf(b.pages_total)} pages` : ''].filter(Boolean).join(', ') || undefined}
               value={<span className={s.reward}>+{moneyShort(v, RULES.book.pts)}</span>}
@@ -113,7 +115,7 @@ export function BooksScreen() {
               {finished.map((b) => (
                 <ListRow
                   key={b.id}
-                  leading={<span className={s.thumb} aria-hidden />}
+                  leading={<BookThumb book={b} />}
                   title={b.title}
                   sub={b.finished_at ? dayFmt.format(new Date(b.finished_at)) : undefined}
                   value={<span className={s.reward}>+{moneyShort(v, RULES.book.pts)} earned</span>}
@@ -257,45 +259,6 @@ function Player({
   );
 }
 
-function AddBookSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const v = useVocab();
-  const [title, setTitle] = useState('');
-  const [author, setAuthor] = useState('');
-  const [pages, setPages] = useState('');
-  const reset = () => {
-    setTitle('');
-    setAuthor('');
-    setPages('');
-    onClose();
-  };
-  return (
-    <Sheet open={open} title={v.books.addBook} onClose={reset}>
-      <form
-        className={ui.stack}
-        onSubmit={async (e) => {
-          e.preventDefault();
-          if (!title.trim()) return;
-          await addBook({ title, author, pages_total: Number(pages) || null });
-          reset();
-        }}
-      >
-        <label className={ui.label} htmlFor="book-title">
-          Title
-        </label>
-        <input id="book-title" className={ui.input} value={title} autoFocus onChange={(e) => setTitle(e.target.value)} autoComplete="off" />
-        <label className={ui.label} htmlFor="book-author">
-          Author
-        </label>
-        <input id="book-author" className={ui.input} value={author} onChange={(e) => setAuthor(e.target.value)} autoComplete="off" />
-        <label className={ui.label} htmlFor="book-pages">
-          Pages
-        </label>
-        <input id="book-pages" className={ui.input} inputMode="numeric" value={pages} onChange={(e) => setPages(e.target.value.replace(/[^\d]/g, ''))} />
-        <p className={ui.faint}>Search and covers come later. For now, type it in.</p>
-        <button type="submit" className={`${ui.btn} ${ui.primary}`} disabled={!title.trim()}>
-          Save
-        </button>
-      </form>
-    </Sheet>
-  );
+function BookThumb({ book }: { book: Book }) {
+  return book.cover_url ? <img className={s.thumb} src={book.cover_url} alt="" loading="lazy" /> : <span className={s.thumb} aria-hidden />;
 }

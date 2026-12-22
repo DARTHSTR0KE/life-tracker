@@ -1,5 +1,6 @@
 import { addBook, readPages } from './booksRepo';
 import { db } from './db';
+import { addGame, finishGame } from './gamesRepo';
 import { addSampleHistory, updateToday } from './habitsRepo';
 import { addTask } from './tasksRepo';
 
@@ -20,4 +21,10 @@ export async function seedDemo(): Promise<void> {
   await addBook({ title: 'Atomic Habits', author: 'James Clear', pages_total: 320 });
   await db.books.update(book.id, { current_page: 136 }); // pages read on earlier days
   await readPages(book.id, 6); // today
+  // Made-up game titles (covers come from IGDB on a real device).
+  const done = await addGame({ title: 'Paper Comets', est_hours: 30 });
+  await finishGame(done.id);
+  const game = await addGame({ title: 'Harbour Lights', hltb_main_hours: 25 });
+  await addGame({ title: 'Lantern Road', est_hours: 12 });
+  await db.games.update(game.id, { hours_logged: 9 });
 }

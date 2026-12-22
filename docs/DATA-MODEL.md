@@ -20,7 +20,7 @@ Migration: `supabase/migrations/20261218000000_phase2_sync.sql` (applied with th
 
 | Table | Key columns |
 |---|---|
-| `profiles` | `user_id` (pk), `settings jsonb` (theme, quiet hours, work hours, rollover time, nudge style, targets, reduce motion, sounds, treat factor, year book goal, `partnerName` (default "Coony"), `nowPin` `{taskId, at}` or null: the task you pinned as NOW on the panel and Today) |
+| `profiles` | `user_id` (pk), `settings jsonb` (theme, quiet hours, work hours, rollover time, nudge style, targets, reduce motion, sounds, treat factor, year book goal, `partnerName` (default "Coony"), `nowPin` `{taskId, at}` or null: the task you pinned as NOW on the panel and Today, `appIcon` `{mode: 'theme'|'fixed'|'daily', style, fixed, mix[], occasions, festivals[], dateIcon, shortcutNoteSeen}`) |
 | `habit_days` | `day date` (unique per user), `steps int`, `steps_source text` ('health_connect' \| 'manual'), `steps_synced_at timestamptz`, `pushups_done bool`, `plank_done bool`, `pages_read int`, `status text` ('open' \| 'done' \| 'full' \| 'frozen' \| 'missed' \| 'repaired'), `field_at jsonb` (per-habit change time, for the field-by-field merge) |
 | `tasks` | `list text` ('work' \| 'personal'), `quadrant smallint` (1–4), `title text`, `estimate_min int`, `due_date date`, `status text` ('open' \| 'done' \| 'parked'), `sort_order real`, `completed_at timestamptz`, `actual_min int` |
 | `task_steps` | `task_id uuid`, `title text`, `done bool`, `sort_order real`, `est_min int null` (optional rough time per step: 2/5/10/15/25; added in Phase 1b, local Dexie schema v2) |
@@ -49,8 +49,15 @@ create policy "own rows" on <t> for all to authenticated
 - Bucket `characters` (private) — optional upload of the user's character images, path `<user_id>/<theme>/<slot>.png`. Off by default.
 
 ## Edge Functions
-- `igdb-search` — input `{ q }`; gets a Twitch app token (client credentials, cached), queries IGDB `games` with cover and platforms; returns `[{ igdb_id, title, cover_url, year }]`. Secrets: `TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET` (set with `supabase secrets set`).
-- `hltb-lookup` — input `{ title }`; returns `{ main_hours | null }`. Unofficial source: always return null on any error.
+Source in `supabase/functions/`, deployed with the Supabase connector. Both need a signed-in user (JWT checked), so nobody else can spend the Twitch quota.
+- `igdb-search` — POST `{ q, platform?: 'ps5' | 'any' }` (PS5 by default); gets a Twitch app token (client credentials, cached), queries IGDB `games` (main games only) with cover and platforms; returns `{ results: [{ igdbId, title, year, coverUrl, platforms }] }`, or `{ error: 'not_configured' }` (503) without the secrets. Secrets: `TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET` (Edge Function secrets, entered in the Supabase dashboard).
+- `hltb-lookup` — POST `{ q }`; returns `{ hours, title }` (main story, to the nearest half hour) or `{ hours: null, reason }`. HowLongToBeat has no official API: the function reads the search the website uses, and answers `hours: null` on any error, so the app asks for the hours by hand.
+- Open Library needs no function: the app calls `search.json` and `api/books?bibkeys=ISBN:…&jscmd=data` directly; covers come from `covers.openlibrary.org`.
+
+## App icon (Phase 6)
+- The choice is `settings.appIcon` (synced with the profile). Pictures: `npm run icons:art` renders `design/app-icons/svg/` to `public/app-icons/<id>.png` (web favicon, Settings grid, Windows) and to Android adaptive icons (`res/mipmap-anydpi-v26/appicon_<id>.xml`, picture inset into the 108 dp layer, shared monochrome layer), plus one `<activity-alias>` per icon in the manifest (`.icon.RingVice` …; only `ring-vice` enabled at install). `src/rules/appIconArt.json` holds a hash of each SVG; a test fails if the renders are stale.
+- Android: the app sends `AppIcon.setPlan({ entries: [{ fromMs, id }] })` (now, movie night 17:00, tomorrow 00:00), kept in SharedPreferences `lt-appicon`. `AppIconSwitcher` applies it in `MainActivity.onStop` and from the 15-minute widget worker, never while the app is in front.
+- Windows: the Rust command `set_app_icon(png)` sets both windows' icon and the tray icon.
 
 ## Health Connect steps (Phase 4, device only)
 - `habit_days.steps_source = 'health_connect'` and `steps_synced_at` (last successful read) are set by `applyHealthSteps`. A reading never lowers steps; a manual value stays until a reading passes it.
