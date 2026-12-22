@@ -45,6 +45,14 @@
   color: var(--accent);
 }
 
+/* Skyline's hero is red: cyan and pink text on it are too faint (accessibility pass, Phase 7). */
+:global([data-theme='skyline']) .heroValue,
+:global([data-theme='skyline']) .heroEyebrow,
+:global([data-theme='skyline']) .heroSub {
+  color: #ffffff;
+  opacity: 1;
+}
+
 .heroSub {
   margin-top: 8px;
   font-size: 14px;

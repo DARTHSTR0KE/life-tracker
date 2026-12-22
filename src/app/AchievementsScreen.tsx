@@ -41,7 +41,7 @@ export function AchievementsScreen() {
 
       <section className={s.section}>
         <SectionTitle title={v.milestones} />
-        <ul className={s.milestones} aria-label={v.milestones}>
+        <ul className={s.milestones} aria-label={v.milestones} tabIndex={0}>
           {STREAK_MILESTONES.map((m) => {
             const got = unlocked.has(m.code);
             return (

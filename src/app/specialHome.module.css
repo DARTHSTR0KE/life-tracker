@@ -21,8 +21,8 @@
 .badge {
   padding: 4px 12px;
   border-radius: 999px;
-  background: var(--accent);
-  color: var(--on-accent, #1d002e);
+  background: var(--primary-bg);
+  color: var(--primary-ink);
   font-weight: 800;
   font-size: 13px;
 }

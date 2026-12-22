@@ -16,12 +16,13 @@ function renderAt(path: string) {
 describe('app shell', () => {
   beforeEach(() => useThemeStore.setState({ theme: 'vice' }));
 
-  it('shows the five tabs and switches screens', () => {
+  it('shows the five tabs and switches screens', async () => {
     renderAt('/');
     const nav = screen.getByRole('navigation', { name: 'Main' });
     expect(nav.querySelectorAll('a')).toHaveLength(5);
     fireEvent.click(screen.getByRole('link', { name: 'Tasks' }));
-    expect(screen.getByRole('heading', { level: 1, name: 'Jobs board' })).toBeTruthy();
+    // Screens other than Today load on first open (lazy routes).
+    expect(await screen.findByRole('heading', { level: 1, name: 'Jobs board' })).toBeTruthy();
   });
 
   it('theme toggle swaps the words', () => {
@@ -32,9 +33,9 @@ describe('app shell', () => {
     expect(screen.getByRole('link', { name: 'Desk' })).toBeTruthy();
   });
 
-  it('settings picker changes the theme', () => {
+  it('settings picker changes the theme', async () => {
     renderAt('/settings');
-    fireEvent.click(screen.getByRole('radio', { name: 'First Light' }));
+    fireEvent.click(await screen.findByRole('radio', { name: 'First Light' }));
     expect(useThemeStore.getState().theme).toBe('firstlight');
     expect(screen.getByRole('heading', { level: 1, name: 'Configuration' })).toBeTruthy();
   });

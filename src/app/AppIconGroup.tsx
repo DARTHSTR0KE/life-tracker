@@ -143,7 +143,7 @@ export function AppIconGroup() {
       <div className={s.settingRow}>
         <div className={s.grow}>
           <div>Occasion icons</div>
-          <div className={ui.faint}>On special days the occasion icon wins: anniversaries, streak milestones, ticked festivals, and date days, movie nights and birthdays once those arrive. The next day it goes back.</div>
+          <div className={ui.faint}>On special days the occasion icon wins: date days, movie nights (from 5 pm), birthdays, anniversaries, streak milestones and ticked festivals. The next day it goes back.</div>
         </div>
         <Switch on={ic.occasions} label="Occasion icons" onChange={(occasions) => set({ occasions })} />
       </div>

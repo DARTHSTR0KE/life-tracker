@@ -3,10 +3,12 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { Segmented } from '../components/Segmented';
 import ui from '../components/ui.module.css';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { db } from '../data/db';
 import { useAllTaskTitles, useFocusSessions, useNow, useSettings, useTodayKey } from '../data/hooks';
 import { addDays } from '../rules/day';
 import { formatDuration } from '../rules/panel';
-import { timeReport, type TimeRange } from '../rules/time';
+import { estimateAccuracy, minutesByTask, timeReport, ACCURACY_TASKS, type TimeRange } from '../rules/time';
 import { useVocab } from '../theme/themeStore';
 import { fill } from '../theme/vocabulary';
 import s from './time.module.css';
@@ -28,6 +30,8 @@ export function TimeScreen() {
   const day = addDays(today, offset * (range === 'day' ? 1 : 7));
   const r = timeReport({ sessions, now, range, day, rolloverMin: settings.rolloverMin });
   const max = Math.max(1, ...r.perDay);
+  const done = useLiveQuery(() => db.tasks.where('status').equals('done').toArray(), [], []);
+  const accuracy = estimateAccuracy(done, minutesByTask(sessions, now));
   const heading =
     range === 'day'
       ? offset === 0
@@ -100,6 +104,25 @@ export function TimeScreen() {
           ))}
         </ul>
       )}
+
+      <section className={s.accuracy} aria-labelledby="accuracy-title">
+        <h2 id="accuracy-title" className={s.accTitle}>
+          Estimate vs actual
+        </h2>
+        {accuracy ? (
+          <>
+            <p className={s.accLine}>{accuracy.line}</p>
+            <p className={ui.faint}>
+              Last {accuracy.tasks} finished {accuracy.tasks === 1 ? 'task' : 'tasks'} with an estimate: {formatDuration(accuracy.estimated)} planned,{' '}
+              {formatDuration(accuracy.actual)} taken. {accuracy.aboutRight} of {accuracy.tasks} came within a quarter of the estimate.
+            </p>
+          </>
+        ) : (
+          <p className={ui.faint}>
+            Give tasks an estimate and time them (or type how long they took). The last {ACCURACY_TASKS} show up here, to help you plan.
+          </p>
+        )}
+      </section>
       </div>
     </>
   );

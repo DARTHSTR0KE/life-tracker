@@ -85,3 +85,25 @@
 .page {
   padding: 12px var(--side-pad) 24px;
 }
+
+.accuracy {
+  margin-top: 26px;
+  padding-top: 16px;
+  border-top: 1px solid var(--row-rule);
+}
+
+.accTitle {
+  margin: 0 0 6px;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.accLine {
+  margin: 0 0 4px;
+  font-size: 18px;
+  font-weight: 600;
+}

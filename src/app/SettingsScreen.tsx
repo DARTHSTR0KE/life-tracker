@@ -196,7 +196,7 @@ export function SettingsScreen() {
             Open
           </Link>
         </Row>
-        <Row label={v.time.title} hint="Focus time per task, by day and week">
+        <Row label={v.time.title} hint="Focus time per task, by day and week, and estimate vs actual">
           <Link className={ui.btn} to="/time">
             Open
           </Link>
