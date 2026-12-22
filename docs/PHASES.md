@@ -105,3 +105,6 @@ Phase 7 fixes (PR #11, Dec 2026): onboarding drawn on a solid background in ever
 Goal: every screen on phone and laptop, the characters, icons and widgets in one final look, with nothing lost and no change to points.
 Built: three worlds (Frontier is gone; a phone on it opens in Vice Nights); five plain tabs (Today, Tasks, Shelf, Us, Me); the day as a route; Focus, Goodnight, live Date day and Movie night, Plan the day; quick add that understands plain text; wide layouts with Ctrl K and keys; the new floating panel; Ro and Ar and moving scenes drawn by the app; 27 phone icons and Ro's face on the laptop; three moving widgets; fifteen little secrets. Database: `plan_day`, `plan_time`, `apart`, `ideas`, `secrets`.
 Done when: the screens match `design/final` in all three themes; every old feature has a place (table in the pull request); points, streaks and rules tests are unchanged.
+
+## Phase 9 — Watch face
+After Phase 8 is merged. Build `docs/FEATURE-WATCH-FACE.md` with the artwork in `design/watch/`. Its "Done when" list is this phase's list.
