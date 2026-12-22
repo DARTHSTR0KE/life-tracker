@@ -19,7 +19,7 @@ jobs:
       - run: npm run build
 
   visual:
-    # Screenshot checks for the Phone in hand look: 390×844, both themes (e2e/).
+    # Screenshots, scenes and secrets in a real browser, all three themes (e2e/).
     runs-on: ubuntu-latest
     permissions:
       contents: write # only to push proposed baselines to a side branch when the check fails
