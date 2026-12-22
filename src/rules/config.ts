@@ -44,6 +44,10 @@ export const RULES = {
     sessionCapMin: 6 * 60,
     /** Playing between 00:00 and 05:00 counts as a late session (Night owl reformed). */
     lateUntilMin: 5 * 60,
+    /** Games marked Playing at once (each with its own total; one timer runs at a time). */
+    maxPlaying: 3,
+    /** "Add time" on a day: at most this much in one entry. */
+    addTimeMaxMin: 12 * 60,
   },
 
   shop: { freeze: 300, repair: 800, doubleXp: 250, doubleXpMinutes: 60 },

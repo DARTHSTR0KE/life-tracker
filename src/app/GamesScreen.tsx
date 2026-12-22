@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Gamepad2, Plus, Square, Timer } from 'lucide-react';
+import { CalendarPlus, Gamepad2, Plus, Square, Timer } from 'lucide-react';
 import { CAST } from '../characters/cast';
 import { Character } from '../components/Character';
 import { List, ListRow } from '../components/ListRow';
@@ -7,9 +7,13 @@ import { SectionTitle } from '../components/ScreenHeader';
 import { Sheet } from '../components/Sheet';
 import ui from '../components/ui.module.css';
 import type { Game, GameSession } from '../data/db';
-import { finishGame, gameHours, logPlay, removeGame, restoreHours, setGameHours, startPlaying, startSession, stopSession } from '../data/gamesRepo';
+import { finishGame, gameHours, logPlay, moveToUpNext, removeGame, restoreHours, setGameHours, startPlaying, startSession, stopSession } from '../data/gamesRepo';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { db } from '../data/db';
+import { RULES } from '../rules/config';
+import { AddTimeSheet, sessionDay } from './AddTimeSheet';
 import { useGames, useNow, useRunningSession, useTodayKey } from '../data/hooks';
-import { gameFinishPoints } from '../rules/media';
+import { gameFinishPoints, playProgress } from '../rules/media';
 import { money, moneyShort, useThemeStore, useVocab } from '../theme/themeStore';
 import { fill } from '../theme/vocabulary';
 import { AddGameSheet } from './AddGameSheet';
@@ -33,8 +37,21 @@ export function GamesScreen() {
   const [hoursFor, setHoursFor] = useState<Game | null>(null);
   const [picked, setPicked] = useState<Game | null>(null);
   const [showFinished, setShowFinished] = useState(false);
+  const [timeFor, setTimeFor] = useState<{ game: Game; editing?: GameSession } | null>(null);
+  const log = useLiveQuery(
+    async () =>
+      picked
+        ? (await db.game_sessions.where('game_id').equals(picked.id).filter((x) => !x.deleted_at && !!x.ended_at).toArray()).sort((a, b) => b.started_at.localeCompare(a.started_at)).slice(0, 10)
+        : [],
+    [picked?.id],
+    [] as GameSession[],
+  );
 
-  const current = games.find((g) => g.status === 'playing');
+  const playing = games
+    .filter((g) => g.status === 'playing')
+    .sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id));
+  const current = playing[0];
+  const full = playing.length >= RULES.game.maxPlaying;
   const queue = games.filter((g) => g.status === 'backlog').sort((a, b) => a.created_at.localeCompare(b.created_at));
   const finished = games.filter((g) => g.status === 'finished').sort((a, b) => (b.finished_at ?? '').localeCompare(a.finished_at ?? ''));
   const thisYear = finished.filter((g) => (g.finished_at ?? '').startsWith(day.slice(0, 4))).length;
@@ -53,15 +70,20 @@ export function GamesScreen() {
       </div>
 
       {current ? (
-        <Player
-          game={current}
-          running={running?.game_id === current.id ? running : undefined}
-          onOpen={() => setPicked(current)}
-          onPlus={(m) => plus(current, m)}
-          onTimer={async () => (running?.game_id === current.id ? stopSession() : startSession(current.id))}
-          onSetHours={() => setHoursFor(current)}
-          onFinish={async () => report(await finishGame(current.id))}
-        />
+        playing.map((g) => (
+          <Player
+            key={g.id}
+            game={g}
+            compact={playing.length > 1}
+            running={running?.game_id === g.id ? running : undefined}
+            onOpen={() => setPicked(g)}
+            onPlus={(m) => plus(g, m)}
+            onAddTime={() => setTimeFor({ game: g })}
+            onTimer={async () => (running?.game_id === g.id ? stopSession() : startSession(g.id))}
+            onSetHours={() => setHoursFor(g)}
+            onFinish={async () => report(await finishGame(g.id))}
+          />
+        ))
       ) : (
         <div className={s.empty}>
           <Character id={CAST[theme].companion} pose="wave" size={150} />
@@ -116,6 +138,7 @@ export function GamesScreen() {
       )}
 
       <AddGameSheet open={adding} onClose={() => setAdding(false)} />
+      <AddTimeSheet open={!!timeFor} gameId={timeFor?.game.id ?? ''} title={timeFor?.game.title ?? ''} editing={timeFor?.editing ?? null} onClose={() => setTimeFor(null)} />
       <NumberSheet
         open={!!hoursFor}
         title="Hours to beat (main story)"
@@ -132,8 +155,21 @@ export function GamesScreen() {
                 .join(' · ')}
             </p>
             {picked.status === 'backlog' && (
-              <button type="button" className={`${ui.btn} ${ui.primary}`} onClick={async () => (await startPlaying(picked.id), setPicked(null))}>
-                Play this now
+              <>
+                <button type="button" className={`${ui.btn} ${ui.primary}`} disabled={full} onClick={async () => (await startPlaying(picked.id), setPicked(null))}>
+                  Play this now
+                </button>
+                {full && <p className={ui.faint}>{RULES.game.maxPlaying} games are Playing. Move one back to Up next first.</p>}
+              </>
+            )}
+            {picked.status === 'playing' && (
+              <button type="button" className={`${ui.btn} ${ui.ghost}`} onClick={async () => (await moveToUpNext(picked.id), setPicked(null))}>
+                Move to Up next
+              </button>
+            )}
+            {picked.status !== 'finished' && (
+              <button type="button" className={`${ui.btn} ${ui.ghost}`} onClick={() => (setTimeFor({ game: picked }), setPicked(null))}>
+                Add time
               </button>
             )}
             {picked.status === 'playing' && (
@@ -147,6 +183,21 @@ export function GamesScreen() {
             <button type="button" className={`${ui.btn} ${ui.ghost}`} onClick={async () => (await removeGame(picked.id), setPicked(null))}>
               Remove
             </button>
+            {log.length > 0 && (
+              <>
+                <SectionTitle title="Play log" note="Tap one to change it" />
+                <List>
+                  {log.map((x) => (
+                    <ListRow
+                      key={x.id}
+                      title={dayFmt.format(new Date(`${sessionDay(x)}T12:00:00+05:30`))}
+                      value={<span>{x.minutes != null && x.minutes >= 60 ? `${Math.floor(x.minutes / 60)} h ${x.minutes % 60} min` : `${x.minutes ?? 0} min`}</span>}
+                      onClick={() => (setTimeFor({ game: picked, editing: x }), setPicked(null))}
+                    />
+                  ))}
+                </List>
+              </>
+            )}
           </div>
         )}
       </Sheet>
@@ -160,17 +211,22 @@ function Thumb({ game }: { game: Game }) {
 
 function Player({
   game,
+  compact,
   running,
   onOpen,
   onPlus,
+  onAddTime,
   onTimer,
   onSetHours,
   onFinish,
 }: {
   game: Game;
+  /** More than one game is Playing: a smaller cover, one block per game. */
+  compact?: boolean;
   running?: GameSession;
   onOpen: () => void;
   onPlus: (minutes: number) => void;
+  onAddTime: () => void;
   onTimer: () => void;
   onSetHours: () => void;
   onFinish: () => void;
@@ -178,11 +234,12 @@ function Player({
   const v = useVocab();
   const now = useNow(running ? 15_000 : 60_000);
   const toBeat = gameHours(game);
-  const pct = toBeat ? Math.min(1, game.hours_logged / toBeat) : 0;
+  const progress = playProgress(game.hours_logged, toBeat);
+  const pct = progress.pct;
   const pays = gameFinishPoints(toBeat);
   const elapsed = running ? Math.max(0, Math.floor((now.getTime() - Date.parse(running.started_at)) / 60_000)) : 0;
   return (
-    <>
+    <div className={compact ? s.playerCompact : undefined}>
       <button type="button" className={s.coverBtn} onClick={onOpen} aria-label={`${game.title}: options`}>
         {game.cover_url ? (
           <img className={s.cover} src={game.cover_url} alt="" />
@@ -206,7 +263,7 @@ function Player({
         <div className={s.scrubLabels}>
           <span>{fill(v.games.logged, { h: h1(game.hours_logged) })}</span>
           {toBeat ? (
-            <span>{fill(v.games.toBeat, { h: h1(toBeat) })}</span>
+            <span>{progress.over ? `Past the usual ${h1(toBeat)} h · still playing` : fill(v.games.toBeat, { h: h1(toBeat) })}</span>
           ) : (
             <button type="button" className={s.toggle} onClick={onSetHours}>
               {v.games.noHours} · Set
@@ -222,6 +279,9 @@ function Player({
         <button type="button" className={`${s.ctl} ${s.ctlMain}`} onClick={() => onPlus(60)} aria-label="Plus 1 hour">
           +1 h
         </button>
+        <button type="button" className={s.ctl} onClick={onAddTime} aria-label={`Add time to ${game.title}`}>
+          <CalendarPlus size={22} aria-hidden />
+        </button>
         <button type="button" className={`${s.ctl} ${s.ctlSet}`} onClick={onTimer} aria-pressed={!!running} aria-label={running ? v.games.stopSession : v.games.startSession}>
           {running ? <Square size={22} aria-hidden /> : <Timer size={24} aria-hidden />}
         </button>
@@ -233,7 +293,7 @@ function Player({
       <button type="button" className={`${ui.btn} ${ui.primary} ${ui.big} ${s.finish}`} onClick={onFinish}>
         {v.games.finishGame} · +{moneyShort(v, pays)}
       </button>
-      <p className={s.hint}>{v.games.bedtime}</p>
-    </>
+      {!compact && <p className={s.hint}>{v.games.bedtime}</p>}
+    </div>
   );
 }

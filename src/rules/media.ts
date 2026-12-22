@@ -69,3 +69,31 @@ export function lateSessionDay(startedAt: string, endedAt: string | null): strin
   if (endedAt && dayKey(endedAt, 0) > startDay) return startDay;
   return null;
 }
+
+/** Hours logged after taking minutes away (editing or undoing Add time), never below 0. */
+export function removePlayHours(hoursLogged: number, minutes: number): number {
+  return Math.max(0, Math.round((hoursLogged - Math.max(0, minutes) / 60) * 10) / 10);
+}
+
+/**
+ * When an "Add time" entry is stored: from 12:00 India time on the day picked, for its minutes,
+ * so it always lands on that day and never counts as a late night (Night owl reformed).
+ */
+export function addedSessionTimes(day: string, minutes: number): { started_at: string; ended_at: string; minutes: number } {
+  const m = Math.max(1, Math.min(RULES.game.addTimeMaxMin, Math.round(minutes)));
+  const start = new Date(`${day}T12:00:00+05:30`);
+  return { started_at: start.toISOString(), ended_at: new Date(start.getTime() + m * 60_000).toISOString(), minutes: m };
+}
+
+/**
+ * The bar and words for play time against hours to beat. Past the hours to beat is still
+ * "playing", not finished: the bar stops short of the end and the line gives the hours played.
+ * Only "Finished it" finishes a game.
+ */
+export function playProgress(hoursLogged: number, toBeat: number): { pct: number; over: boolean; line: string } {
+  const h = Math.max(0, hoursLogged);
+  const hText = Number.isInteger(h) ? String(h) : h.toFixed(1);
+  if (!toBeat) return { pct: 0, over: false, line: `${Math.round(h)} h` };
+  if (h >= toBeat) return { pct: 0.92, over: true, line: `${hText} h played` };
+  return { pct: Math.min(0.92, h / toBeat), over: false, line: `${Math.round((h / toBeat) * 100)}%` };
+}

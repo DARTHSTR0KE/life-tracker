@@ -204,7 +204,7 @@
 
 :global([data-look='sharp']) .controls {
   display: grid;
-  grid-template-columns: 1fr 1.4fr 1fr;
+  grid-template-columns: 1fr 1.4fr 1fr 1fr;
   gap: 8px;
 }
 
@@ -335,4 +335,23 @@ img.thumb {
   text-align: center;
   font-size: 13px;
   color: var(--text-faint, var(--text-muted));
+}
+
+/* More than one game Playing: one smaller block per game. */
+.playerCompact {
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--row-rule, var(--border));
+}
+.playerCompact .cover {
+  width: 120px;
+  height: 170px;
+  padding: 12px;
+}
+:global(html:not([data-look='sharp'])) .playerCompact .ctl {
+  width: 56px;
+  height: 56px;
+}
+:global(html:not([data-look='sharp'])) .playerCompact .ctlMain {
+  width: 72px;
+  height: 72px;
 }

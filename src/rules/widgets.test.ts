@@ -51,6 +51,10 @@ describe('widget snapshot', () => {
     expect(s.words.ofTarget).toBe('of 10k');
     expect(s.book).toMatchObject({ title: 'The Book', line: 'p. 142 of 320' });
     expect(s.game?.line).toBe('71%');
+    // Past the hours to beat is not "finished": no 100%, and the bar stops short of the end.
+    const over = buildWidgetSnapshot(input({ game: { title: 'G', hours_logged: 32, hltb_main_hours: 30, est_hours: null } }));
+    expect(over.game?.line).toBe('32 h played');
+    expect(over.game?.progress).toBeLessThan(1);
     expect(s.character).toEqual({ id: 'rio', pose: 'idle' });
   });
 

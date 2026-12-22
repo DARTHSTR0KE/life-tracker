@@ -7,6 +7,7 @@ import { habitCompletion, HABITS, type HabitId, type HabitState, type HabitTarge
 import { levelProgress } from './levels';
 import { isQuietHours, pinnedTask, tasksInNextOrder, todayNow } from './panel';
 import { firstOpenStep, type StepLike } from './steps';
+import { playProgress } from './media';
 import type { TaskLike } from './tasks';
 import { weekDays } from './time';
 
@@ -278,8 +279,8 @@ export function buildWidgetSnapshot(i: WidgetInput): WidgetSnapshot {
       ? {
           label: w.playing,
           title: i.game.title,
-          line: gameHours ? `${Math.round(clamp01(i.game.hours_logged / gameHours) * 100)}%` : `${Math.round(i.game.hours_logged)} h`,
-          progress: clamp01(gameHours ? i.game.hours_logged / gameHours : 0),
+          line: playProgress(i.game.hours_logged, gameHours).line,
+          progress: playProgress(i.game.hours_logged, gameHours).pct,
         }
       : null,
     week: weekStrip(i),
