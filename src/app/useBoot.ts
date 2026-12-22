@@ -1,8 +1,9 @@
 import { useEffect } from 'react';
-import { dayKey, istClock } from '../rules/day';
+import { dayFrom, dayKey, istClock } from '../rules/day';
 import { seedSpecialDays } from '../data/specialDaysRepo';
 import { ensureSeeded, getSettings, now } from '../data/base';
 import { settleDays } from '../data/habitsRepo';
+import { ruleOf } from '../data/settings';
 import { followSavedTheme } from '../data/theme';
 import { useSettings } from '../data/hooks';
 import { useFeedback } from './feedback';
@@ -40,12 +41,12 @@ export function useBoot(): void {
       if (cancelled) return;
       report({ ...out, moment: null });
       if (!firstOpenCheck) return;
-      const { rolloverMin } = await getSettings();
-      const today = dayKey(now(), rolloverMin);
+      const rule = ruleOf(await getSettings());
+      const today = dayKey(now(), rule);
       if (lastOpenDay() === today) return;
       setLastOpenDay(today);
       const { hour, minute } = istClock(now());
-      const late = hour * 60 + minute >= 22 * 60 + 30 || hour * 60 + minute < rolloverMin;
+      const late = hour * 60 + minute >= 22 * 60 + 30 || hour * 60 + minute < dayFrom(today, rule);
       showMoment(out.moment === 'miss' ? 'miss' : late ? 'late' : 'morning');
     };
     void run(true);

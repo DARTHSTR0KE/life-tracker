@@ -2,12 +2,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { SpecialDay } from '../data/db';
 import { useActiveFocus, useLastPagesAt, useNow, useRunningSession, useSettings, useSpecialDays, useStreakInfo, useTasks, useTodayKey } from '../data/hooks';
-import { dayKey, istClock } from '../rules/day';
+import { dayFrom, dayKey, istClock, minuteOfDay } from '../rules/day';
 import { clearedBySix, todayTasks } from '../rules/route';
 import { activityNow, isNightOutside, liveDay, type Activity } from '../rules/scene';
 import { briefcaseSpot, hatOfWeek, secretsOut } from '../rules/secrets';
 import { weekStart } from '../rules/time';
 import { useThemeStore } from '../theme/themeStore';
+import { ruleOf } from '../data/settings';
 
 export interface World {
   activity: Activity;
@@ -38,11 +39,11 @@ export function useWorld(): World {
 
   const { hour, minute } = istClock(now);
   const clockMin = hour * 60 + minute;
-  const activity = activityNow({ now, rolloverMin: settings.rolloverMin, specialDays, goodnightDay: settings.goodnightDay, quiet: settings.quietHours, focusRunning: !!focus, gameRunning: !!game, lastPagesAt });
-  const live = liveDay(specialDays, now, settings.rolloverMin);
+  const activity = activityNow({ now, rolloverMin: ruleOf(settings), specialDays, goodnightDay: settings.goodnightDay, quiet: settings.quietHours, myDay: settings.myDay, focusRunning: !!focus, gameRunning: !!game, lastPagesAt });
+  const live = liveDay(specialDays, now, ruleOf(settings));
 
   const codes = useMemo(() => {
-    const done = tasks.filter((t) => t.status === 'done' && t.completed_at && dayKey(t.completed_at, settings.rolloverMin) === day).sort((a, b) => a.completed_at!.localeCompare(b.completed_at!));
+    const done = tasks.filter((t) => t.status === 'done' && t.completed_at && dayKey(t.completed_at, ruleOf(settings)) === day).sort((a, b) => a.completed_at!.localeCompare(b.completed_at!));
     const last = done.at(-1);
     const week = weekStart(day);
     const out = secretsOut({
@@ -50,14 +51,14 @@ export function useWorld(): World {
       day,
       weekStart: week,
       clockMin,
-      clearedBySix: clearedBySix(todayTasks(tasks, day).length, done.map((t) => { const c = istClock(t.completed_at!); return c.hour * 60 + c.minute; })),
+      clearedBySix: clearedBySix(todayTasks(tasks, day).length, done.map((t) => { const c = istClock(t.completed_at!); return minuteOfDay(c.hour * 60 + c.minute, dayFrom(day, ruleOf(settings))); })),
       doneOnLastDay: !!last && last.due_date === day && now.getTime() - Date.parse(last.completed_at!) < HANG_MIN * 60_000,
       bestToday: doneCount >= 3 && streak >= 3 && streak >= best,
       dateDay: specialDays.some((d) => d.kind === 'date_day' && d.date === day),
       hardestFirst: done[0]?.quadrant === 1,
     });
     return [...out].join(' ');
-  }, [tasks, day, theme, clockMin, streak, best, doneCount, specialDays, settings.rolloverMin, now]);
+  }, [tasks, day, theme, clockMin, streak, best, doneCount, specialDays, settings, now]);
 
   // Same set, same object: the scene is only redrawn when something in it changes.
   const out = useMemo(() => new Set([...codes.split(' ').filter(Boolean), ...(paused ? ['thread_spider'] : [])]), [codes, paused]);

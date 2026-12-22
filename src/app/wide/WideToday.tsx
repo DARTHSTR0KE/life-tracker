@@ -6,7 +6,7 @@ import ui from '../../components/ui.module.css';
 import { useFeedbackBlocked } from '../feedback';
 import { useNotes, useStreakInfo } from '../../data/hooks';
 import { RULES } from '../../rules/config';
-import { aboutTime, wrapUpTime } from '../../rules/route';
+import { aboutTime } from '../../rules/route';
 import { titleOn } from '../../rules/specialDays';
 import { extendFocus, keepForLater } from '../../data/tasksRepo';
 import { ClearDateDay } from '../ClearDateDay';
@@ -28,6 +28,7 @@ import { headline } from '../us/UsParts';
 import { useUs } from '../us/useUs';
 import type { World } from '../useWorld';
 import { WorldScene } from '../WorldScene';
+import { MyDayAsk } from '../settings/MyDayAsk';
 import { DayLine, dayRange, lineAt } from './DayLine';
 import { typing } from './keys';
 import css from './wideToday.module.css';
@@ -45,7 +46,7 @@ export function WideToday({ d, world, sheets }: { d: Day; world: World; sheets: 
   const cute = useCuteMoment({ dateDay: !!d.dateDay, movieNight: !!d.movie, blocked: blocked || asked, habitsDone: doneCount });
   const range = dayRange(d);
   // The line has 36 px of room on both sides of the scene.
-  const at = lineAt(d.clockMin, range);
+  const at = lineAt(d.dayMin, range);
   const couple = ['date', 'movie', 'movie_apart', 'ready'].includes(world.activity);
   const activity = cute.moment ? 'visit' : couple ? world.activity : 'walk';
   return (
@@ -77,6 +78,7 @@ export function WideToday({ d, world, sheets }: { d: Day; world: World; sheets: 
       <div className={css.cols}>
         <NowColumn d={d} sheets={sheets} />
         <div>
+          <MyDayAsk />
           <Heading>Every day</Heading>
           <div className={css.habits}>
             <HabitRow size={48} />
@@ -174,7 +176,7 @@ function NowColumn({ d, sheets }: { d: Day; sheets: ReturnType<typeof useTodaySh
 function Whenever({ d, onOpen, onOpenStop }: { d: Day; onOpen: (id: string) => void; onOpenStop: ReturnType<typeof useTodaySheets>['openStop'] }) {
   const act = useTaskActions();
   const mins = d.route.whenever.reduce((n, s) => n + (s.task?.estimate_min ?? 0), 0);
-  const wrap = wrapUpTime(d.clockMin, d.settings.rolloverMin);
+  const wrap = d.wrapUp;
   if (!d.route.whenever.length && !wrap) return null;
   return (
     <section className={css.block}>

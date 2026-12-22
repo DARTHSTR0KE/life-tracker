@@ -11,6 +11,7 @@ import { checkAchievements } from './achievementsRepo';
 import { appendLedger, getInventory, getSettings, newRow, now, today, touched, updateSettings } from './base';
 import { db, type Task } from './db';
 import { NOTHING, type Outcome } from './outcome';
+import { ruleOf } from './settings';
 
 const TABLES = [db.tasks, db.task_steps, db.ledger, db.inventory, db.achievements, db.habit_days, db.profiles, db.books, db.games, db.game_sessions, db.focus_sessions, db.brain_dump];
 
@@ -24,9 +25,9 @@ export class BoxFullError extends Error {
 }
 
 async function asLike(): Promise<TaskLike[]> {
-  const { rolloverMin } = await getSettings();
+  const rule = ruleOf(await getSettings());
   const tasks = await db.tasks.toArray();
-  return tasks.map((t) => ({ ...t, completed_day: t.completed_at ? dayKey(t.completed_at, rolloverMin) : null }));
+  return tasks.map((t) => ({ ...t, completed_day: t.completed_at ? dayKey(t.completed_at, rule) : null }));
 }
 
 export async function boxHasRoom(list: TaskList, quadrant: Quadrant, ignoreId?: string): Promise<boolean> {

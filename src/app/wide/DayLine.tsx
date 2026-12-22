@@ -2,8 +2,9 @@ import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { cx } from '../../components/kit';
 import ui from '../../components/ui.module.css';
 import type { Task } from '../../data/db';
-import { istClock } from '../../rules/day';
-import { hmToMin, hourRange, lengthLabel, minToHm, stackRows, type RouteStop } from '../../rules/route';
+import { istClock, minuteOfDay } from '../../rules/day';
+import { lineHours } from '../../rules/myDay';
+import { hourRange, lengthLabel, minToHm, stackRows, type RouteStop } from '../../rules/route';
 import { lineMark } from '../../scenes/dials';
 import { useThemeStore } from '../../theme/themeStore';
 import type { Day } from '../useDay';
@@ -29,7 +30,9 @@ const ROW = 64;
 const widthOf = (h: Hanging) => Math.round(Math.max(100, Math.min(220, 30 + Math.max(h.title.length * 7.5, h.note.length * 7))));
 
 export function dayRange(d: Day): [number, number] {
-  return hourRange([...d.route.later.map((s) => s.time!), ...d.route.done.filter((t) => t.completed_at).map((t) => clockAt(t.completed_at!))]);
+  const [from, to] = d.settings.myDay ? lineHours(d.hours) : [8, 22];
+  const times = [...d.route.later.map((s) => s.time!), ...d.route.done.filter((t) => t.completed_at).map((t) => clockAt(t.completed_at!))];
+  return hourRange(times, from, to, d.from);
 }
 
 /** The day along the ground: hours above, today's things hanging from their times. */
@@ -47,15 +50,15 @@ export function DayLine({ d, range, onOpenTask, onOpenStop }: { d: Day; range: r
   const hung: Hanging[] = [
     ...d.route.done.filter((t) => t.completed_at).map((t) => ({ id: t.id, time: clockAt(t.completed_at!), title: t.title, note: t.estimate_min ? lengthLabel(t.actual_min ?? t.estimate_min) : 'Done', done: true, open: () => onOpenTask(t.id) })),
     ...d.route.later.map((s) => ({ id: s.id, time: s.time!, title: s.title, note: [s.time, s.task?.estimate_min ? lengthLabel(s.task.estimate_min) : ''].filter(Boolean).join(', '), done: false, open: () => (s.task ? onOpenTask(s.task.id) : onOpenStop(s)) })),
-  ].sort((a, b) => a.time.localeCompare(b.time));
+  ].sort((a, b) => minuteOfDay(a.time, d.from) - minuteOfDay(b.time, d.from));
   const at = hung.map((h) => {
-    const x = Math.round(lineAt(hmToMin(h.time), range) * w);
+    const x = Math.round(lineAt(minuteOfDay(h.time, d.from), range) * w);
     const width = widthOf(h);
     return { tick: x, x: Math.max(0, Math.min(x - 10, w - width)), w: width };
   });
   const rows = stackRows(at, 4);
   const hours = Array.from({ length: Math.floor((range[1] - range[0]) / 2) + 1 }, (_, i) => range[0] + i * 2);
-  const now = lineAt(d.clockMin, range);
+  const now = lineAt(d.dayMin, range);
   const mark = useMemo(() => lineMark(theme), [theme]);
   return (
     <div ref={box} className={css.line} style={{ height: 50 + ROW * Math.max(1, ...rows.map((r) => r + 1)) }}>

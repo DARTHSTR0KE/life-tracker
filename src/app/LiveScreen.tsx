@@ -2,9 +2,9 @@ import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { cx, Heading } from '../components/kit';
 import ui from '../components/ui.module.css';
-import { useNow, useSpecialDay } from '../data/hooks';
+import { useNow, useSettings, useSpecialDay } from '../data/hooks';
 import { endLive, startLive } from '../data/specialDaysRepo';
-import { istClock } from '../rules/day';
+import { istClock, minuteOfDay } from '../rules/day';
 import { minToHm } from '../rules/route';
 import * as rooms from '../scenes/rooms';
 import { ScenePlayer } from '../scenes/ScenePlayer';
@@ -29,6 +29,7 @@ export function LiveScreen() {
   const navigate = useNavigate();
   const day = useSpecialDay(id);
   const now = useNow(20_000);
+  const { rolloverMin: from } = useSettings();
   const aspect = useAspect();
   const [ending, setEnding] = useState(false);
   const start = params.get('start') === '1';
@@ -51,7 +52,7 @@ export function LiveScreen() {
   const minutes = day.started_at ? Math.max(0, Math.floor((now.getTime() - Date.parse(day.started_at)) / 60_000)) : 0;
   const { hour, minute } = istClock(now);
   const hm = minToHm(hour * 60 + minute);
-  const next = film ? null : day.plan.find((p) => p.time && p.time > hm);
+  const next = film ? null : day.plan.find((p) => p.time && minuteOfDay(p.time, from) > minuteOfDay(hm, from));
   const title = film ? (day.apart ? 'Movie night, apart' : 'Movie night') : 'Date day';
   const sub = film
     ? [minutes < 1 ? 'Just started' : minutes < 90 ? `${minutes} minutes in` : `${Math.floor(minutes / 60)} hr ${minutes % 60} min in`, day.film].filter(Boolean).join(', ')

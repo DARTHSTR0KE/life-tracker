@@ -24,6 +24,7 @@ import { useFeedback } from './feedback';
 import { useAppLinks } from './useAppLinks';
 import { useFirstRunPermissions } from './useFirstRunPermissions';
 import { useWidgets } from './useWidgets';
+import { bedtimeAt, ruleOf, workOf } from '../data/settings';
 
 /**
  * The Android app's glue (Capacitor). Renders nothing; does nothing outside Android.
@@ -64,9 +65,9 @@ function useHealthSteps() {
       createStepsReader({
         now,
         status: healthStatus,
-        rolloverMin: async () => (await getSettings()).rolloverMin,
+        rolloverMin: async () => ruleOf(await getSettings()),
         day: today,
-        schedule: (rolloverMin) => scheduleBackgroundSteps(rolloverMin, RULES.health.refreshMin),
+        schedule: (rule) => scheduleBackgroundSteps(rule, RULES.health.refreshMin),
         background: backgroundReading,
         read: readTodaySteps,
         apply: applyHealthSteps,
@@ -124,9 +125,10 @@ function useNotificationSchedule() {
     const daily = planDay({
       now: t,
       day,
-      rolloverMin: settings.rolloverMin,
+      rolloverMin: ruleOf(settings),
       style: settings.nudgeStyle,
-      workHours: settings.workHours,
+      workHours: workOf(settings),
+      bedtime: settings.remind.bedtime ? bedtimeAt(settings) : null,
       quiet: settings.quietHours,
       pausedUntil: maxPause(pausedUntil(), movieNightPause(specialDays, t)),
       quietDay: flagsFor(specialDays, day).dateDay,
@@ -143,7 +145,7 @@ function useNotificationSchedule() {
     });
     const reminders = planReminders({
       now: t,
-      days: specialDays,
+      days: settings.remind.special ? specialDays : [],
       quiet: settings.quietHours,
       pausedUntil: movieNightPause(specialDays, t),
       text: {

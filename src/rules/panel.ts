@@ -1,5 +1,6 @@
 import { RULES, type Quadrant } from './config';
 import { istClock } from './day';
+import { isWorkDay, until, wakingDay } from './myDay';
 import type { HabitId } from './habits';
 import { nowStepTask, orderedSteps, type StepLike } from './steps';
 import { sortBoxTasks, type TaskLike, type TaskList } from './tasks';
@@ -37,22 +38,37 @@ export function isQuietHours(ts: Date | number | string, quiet: { start: string;
   return inClockWindow(istMinutes(ts), parseHM(quiet.start), parseHM(quiet.end));
 }
 
+/** Work hours, with the rest of his day around them when it is known. */
+export interface WorkHours {
+  start: string;
+  end: string;
+  wake?: string;
+  sleep?: string;
+  /** 0 = Sunday. Without it, every day is a working day. */
+  days?: readonly number[];
+}
+
 export interface WorkDay {
-  phase: 'before' | 'during' | 'after';
+  /** 'off': no work today. */
+  phase: 'before' | 'during' | 'after' | 'off';
   /** Minutes until the end of work hours (0 outside them). */
   minutesLeft: number;
   /** 0..1, how much of the work day has gone. */
   fraction: number;
 }
 
+const toDate = (ts: Date | number | string) => (typeof ts === 'string' ? new Date(ts) : ts);
+
 /** Where we are in today's work hours (default 10:00–19:00). */
-export function workDay(ts: Date | number | string, hours: { start: string; end: string }): WorkDay {
+export function workDay(ts: Date | number | string, hours: WorkHours): WorkDay {
   const start = parseHM(hours.start);
   const end = parseHM(hours.end);
   const now = istMinutes(ts);
+  const wake = hours.wake ? parseHM(hours.wake) : null;
+  if (hours.days && !isWorkDay(wakingDay(toDate(ts), { wake: hours.wake ?? '00:00' }), { workDays: hours.days })) return { phase: 'off', minutesLeft: 0, fraction: 1 };
   if (!inClockWindow(now, start, end)) {
     // Before = later today it starts; for a window crossing midnight, "before" is the gap in the day.
-    const before = start < end ? now < start : now < start && now >= end;
+    const before = wake !== null ? until(wake, now) < until(wake, start) : start < end ? now < start : now < start && now >= end;
     return { phase: before ? 'before' : 'after', minutesLeft: 0, fraction: before ? 0 : 1 };
   }
   const length = (end - start + 1440) % 1440;
@@ -169,7 +185,7 @@ export function panelPlan<T extends TaskLike & { title: string }, S extends Step
   steps: readonly S[];
   habitsDone: Record<HabitId, boolean>;
   now: Date | number;
-  workHours: { start: string; end: string };
+  workHours: WorkHours;
   upNextCount?: number;
   /** The task you chose as NOW (settings.nowPin), if any. */
   pin?: NowPin | null;

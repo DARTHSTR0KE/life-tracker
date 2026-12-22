@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { PartBoundary } from '../components/ErrorBoundary';
 import { ScreenHeader } from '../components/ScreenHeader';
+import { plainTime } from '../rules/myDay';
 import { partnerName } from '../rules/partner';
 import { Segmented } from '../components/Segmented';
 import { ThemePicker } from '../components/ThemePicker';
@@ -94,7 +95,19 @@ function DesktopGroup() {
   );
 }
 
-const ROLLOVER_OPTIONS = [0, 1, 2, 3, 4, 5, 6].map((h) => ({ value: String(h * 60), label: h === 0 ? 'Midnight' : `${h} am` }));
+/** One line for My day; its page has the rest. */
+function MyDayGroup() {
+  const st = useSettings();
+  return (
+    <Group label="My day" id="day">
+      <Row label={st.myDay ? `Awake ${plainTime(st.myDay.wake)} to ${plainTime(st.myDay.sleep)}` : 'When I wake up, work and sleep'} hint="Reminders, Ro and the watch follow this">
+        <Link className={ui.btn} to="/me/settings/day">
+          Change
+        </Link>
+      </Row>
+    </Group>
+  );
+}
 
 function LookGroup() {
   const st = useSettings();
@@ -137,18 +150,6 @@ function FocusGroup() {
           <NotificationRow />
         </PartBoundary>
       )}
-      <Row label="Quiet hours" hint="No nudges. Bedtime (23:30) and birthday-eve reminders still ring" wide>
-        <span className={s.timePair}>
-          <input type="time" className={`${ui.input} ${s.timeInput}`} aria-label="Quiet hours start" value={st.quietHours.start} onChange={(e) => updateSettings({ quietHours: { ...st.quietHours, start: e.target.value } })} />
-          <input type="time" className={`${ui.input} ${s.timeInput}`} aria-label="Quiet hours end" value={st.quietHours.end} onChange={(e) => updateSettings({ quietHours: { ...st.quietHours, end: e.target.value } })} />
-        </span>
-      </Row>
-      <Row label="Work hours" hint="For the work-day bar" wide>
-        <span className={s.timePair}>
-          <input type="time" className={`${ui.input} ${s.timeInput}`} aria-label="Work hours start" value={st.workHours.start} onChange={(e) => updateSettings({ workHours: { ...st.workHours, start: e.target.value } })} />
-          <input type="time" className={`${ui.input} ${s.timeInput}`} aria-label="Work hours end" value={st.workHours.end} onChange={(e) => updateSettings({ workHours: { ...st.workHours, end: e.target.value } })} />
-        </span>
-      </Row>
       <Row label="Focus timer" hint="Minutes">
         <NumberField value={st.focusMin} label="Focus timer minutes" onChange={(focusMin) => updateSettings({ focusMin })} />
       </Row>
@@ -190,9 +191,6 @@ function DailyGroup() {
       <Row label={`${v.stat.streak} rule`} hint={v.ruleLine}>
         <span />
       </Row>
-      <span className={ui.label}>Day rolls over at</span>
-      <Segmented label="Day starts at" fill={false} small value={String(st.rolloverMin)} onChange={(x) => updateSettings({ rolloverMin: Number(x) })} options={ROLLOVER_OPTIONS} />
-      <p className={ui.faint}>Late nights before this time count as the previous day.</p>
     </Group>
   );
 }
@@ -276,6 +274,7 @@ function TestingGroup() {
  */
 const GROUPS: { label: string; show?: () => boolean; Part: () => ReactNode }[] = [
   { label: 'Look', Part: LookGroup },
+  { label: 'My day', Part: MyDayGroup },
   { label: 'Focus & nudges', Part: FocusGroup },
   { label: 'Daily habits', Part: DailyGroup },
   { label: 'People & time', Part: PeopleGroup },

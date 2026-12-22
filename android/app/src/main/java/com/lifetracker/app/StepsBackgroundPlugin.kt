@@ -81,7 +81,8 @@ class StepsBackgroundPlugin : Plugin() {
     fun schedule(call: PluginCall) {
         val rollover = call.getInt("rolloverMin") ?: 0
         val every = (call.getInt("everyMin") ?: 15).coerceAtLeast(15).toLong()
-        StepsStore.setRolloverMin(context, rollover)
+        // A changed day start waits until the running day is over (src/rules/day.ts changeRollover).
+        StepsStore.setDayStart(context, rollover, call.getInt("nextMin") ?: rollover, call.getLong("nextAt") ?: 0L)
         val request = PeriodicWorkRequestBuilder<StepsWorker>(every, TimeUnit.MINUTES).build()
         WorkManager.getInstance(context).enqueueUniquePeriodicWork("lt-steps", ExistingPeriodicWorkPolicy.KEEP, request)
         call.resolve()

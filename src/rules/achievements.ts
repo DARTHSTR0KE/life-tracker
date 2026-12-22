@@ -1,5 +1,5 @@
 import { RULES } from './config';
-import { minutesIntoDay } from './day';
+import { dayFrom, minutesIntoDay, type DayRule } from './day';
 import type { AwardSlot } from './types';
 
 export const STREAK_MILESTONES = [
@@ -78,9 +78,9 @@ export function achievementAward(code: string, day: string): AwardSlot {
 }
 
 /** All four habits done before 12:00 India time, within that app day. */
-export function isEarlyBird(fullAt: string, day: string, rolloverMin: number = RULES.defaultRolloverMin): boolean {
-  const m = minutesIntoDay(fullAt, day, rolloverMin);
-  return m >= 0 && m < RULES.earlyBirdBeforeMin - rolloverMin;
+export function isEarlyBird(fullAt: string, day: string, rule: DayRule = RULES.defaultRolloverMin): boolean {
+  const m = minutesIntoDay(fullAt, day, rule);
+  return m >= 0 && m < RULES.earlyBirdBeforeMin - dayFrom(day, rule);
 }
 
 /**

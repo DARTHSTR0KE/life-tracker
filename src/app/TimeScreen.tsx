@@ -12,6 +12,7 @@ import { estimateAccuracy, minutesByTask, timeReport, ACCURACY_TASKS, type TimeR
 import { useVocab } from '../theme/themeStore';
 import { fill } from '../theme/vocabulary';
 import s from './time.module.css';
+import { ruleOf } from '../data/settings';
 
 const DAY_FMT = new Intl.DateTimeFormat('en-IN', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
 const SHORT = new Intl.DateTimeFormat('en-IN', { weekday: 'narrow', timeZone: 'UTC' });
@@ -28,7 +29,7 @@ export function TimeScreen() {
   const [range, setRange] = useState<TimeRange>('day');
   const [offset, setOffset] = useState(0);
   const day = addDays(today, offset * (range === 'day' ? 1 : 7));
-  const r = timeReport({ sessions, now, range, day, rolloverMin: settings.rolloverMin });
+  const r = timeReport({ sessions, now, range, day, rolloverMin: ruleOf(settings) });
   const max = Math.max(1, ...r.perDay);
   const done = useLiveQuery(() => db.tasks.where('status').equals('done').toArray(), [], []);
   const accuracy = estimateAccuracy(done, minutesByTask(sessions, now));

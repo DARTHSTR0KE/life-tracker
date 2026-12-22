@@ -2,6 +2,8 @@
 // and caps are untouched; this only decides what is shown where (docs/SPEC.md "Today", "Tasks").
 import type { Quadrant } from './config';
 import { RULES } from './config';
+import { minuteOfDay } from './day';
+import type { WorkHours } from './panel';
 import { sortBoxTasks, type TaskLike } from './tasks';
 import { orderedSteps, type StepLike } from './steps';
 
@@ -78,14 +80,18 @@ export function dayRoute<T extends RouteTask>(i: {
   doneToday: readonly T[];
   /** The clock, in minutes: a task planned for this time or earlier is now. */
   nowMin?: number;
+  /** When the day started, in minutes: 00:30 comes after 23:00 when that is 180. */
+  from?: number;
 }): DayRoute<T> {
+  const from = i.from ?? 0;
+  const nowMin = i.nowMin === undefined ? undefined : minuteOfDay(i.nowMin, from);
   const open = todayTasks(i.tasks, i.today);
   // The running or pinned task is now wherever it is kept.
   const chosen = i.nowId ? (i.tasks.find((t) => t.id === i.nowId && t.status === 'open' && !t.deleted_at) ?? null) : null;
-  const timeOf = (t: T) => (t.plan_day === i.today && t.plan_time ? hmToMin(t.plan_time) : null);
+  const timeOf = (t: T) => (t.plan_day === i.today && t.plan_time ? minuteOfDay(t.plan_time, from) : null);
   const timed = open.filter((t) => timeOf(t) !== null).sort((a, b) => timeOf(a)! - timeOf(b)!);
   // Its time has come; else the first thing without a time; else the next one up.
-  const now = chosen ?? timed.find((t) => i.nowMin !== undefined && timeOf(t)! <= i.nowMin) ?? open.find((t) => timeOf(t) === null) ?? timed[0] ?? null;
+  const now = chosen ?? timed.find((t) => nowMin !== undefined && timeOf(t)! <= nowMin) ?? open.find((t) => timeOf(t) === null) ?? timed[0] ?? null;
   const rest = open.filter((t) => t.id !== now?.id);
   const stops: RouteStop<T>[] = [
     ...rest.map((t) => ({ id: t.id, kind: 'task' as const, title: t.title, time: t.plan_day === i.today ? (t.plan_time ?? null) : null, task: t })),
@@ -96,7 +102,7 @@ export function dayRoute<T extends RouteTask>(i: {
   return {
     done: [...i.doneToday],
     now,
-    later: stops.filter((s) => s.time).sort((a, b) => a.time!.localeCompare(b.time!)),
+    later: stops.filter((s) => s.time).sort((a, b) => minuteOfDay(a.time!, from) - minuteOfDay(b.time!, from)),
     whenever: stops.filter((s) => !s.time),
     left: all.length,
     leftMin: mins.length ? mins.reduce((a, b) => a + b, 0) : null,
@@ -126,14 +132,17 @@ const USUAL_MIN = 30;
 
 /**
  * Start times for a few tasks, in order, in the free gaps of the working day (from now on, on the
- * quarter hour). Once work is over: the evening. Null when nothing fits.
+ * quarter hour). Once work is over, or on a day without any: the time until sleep. Null when
+ * nothing fits. `day.from`: when the day started, `day.off`: no work today.
  */
-export function suggestTimes(minutes: readonly (number | null)[], busy: readonly { time: string; minutes: number | null }[], work: { start: string; end: string }, nowMin: number): (string | null)[] {
-  const taken = busy.map((b) => ({ from: hmToMin(b.time), to: hmToMin(b.time) + (b.minutes ?? USUAL_MIN) }));
-  const start = hmToMin(work.start);
-  const end = hmToMin(work.end) > start ? hmToMin(work.end) : 24 * 60;
-  const over = nowMin >= end - 15;
-  const [from, to] = over ? [nowMin, 23 * 60] : [Math.max(start, nowMin), end];
+export function suggestTimes(minutes: readonly (number | null)[], busy: readonly { time: string; minutes: number | null }[], work: WorkHours, clockMin: number, day: { from?: number; off?: boolean } = {}): (string | null)[] {
+  const at0 = (t: string | number) => minuteOfDay(t, day.from ?? 0);
+  const nowMin = at0(clockMin);
+  const taken = busy.map((b) => ({ from: at0(b.time), to: at0(b.time) + (b.minutes ?? USUAL_MIN) }));
+  const start = at0(work.start);
+  const end = at0(work.end) > start ? at0(work.end) : 24 * 60 + (day.from ?? 0);
+  const sleep = work.sleep ? at0(work.sleep) : 23 * 60;
+  const [from, to] = day.off ? [Math.max(at0(work.wake ?? '08:00'), nowMin), sleep] : nowMin >= end - 15 ? [nowMin, sleep] : [Math.max(start, nowMin), end];
   let at = Math.ceil(from / 15) * 15;
   return minutes.map((m) => {
     const len = m ?? USUAL_MIN;
@@ -149,10 +158,10 @@ export function suggestTimes(minutes: readonly (number | null)[], busy: readonly
   });
 }
 
-/** The hours drawn on the laptop's day line: 08 to 22, wider when something is earlier or later. */
-export function hourRange(times: readonly string[], from = 8, to = 22): [number, number] {
-  const hours = times.map((t) => hmToMin(t) / 60);
-  return [Math.min(from, ...hours.map(Math.floor)), Math.max(to, ...hours.map((h) => Math.min(24, Math.ceil(h + 0.01))))];
+/** The hours drawn on the laptop's day line (08 to 22, or waking to sleep: 9 to 26), wider when something is earlier or later. */
+export function hourRange(times: readonly string[], from = 8, to = 22, dayFrom = 0): [number, number] {
+  const hours = times.map((t) => minuteOfDay(t, dayFrom) / 60);
+  return [Math.min(from, ...hours.map(Math.floor)), Math.max(to, ...hours.map((h) => Math.min(24 + dayFrom / 60, Math.ceil(h + 0.01))))];
 }
 
 /** Rows for things on the day line so that close ones stack instead of overlapping. */

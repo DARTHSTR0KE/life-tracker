@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { activityNow, isNightOutside, liveDay, type LiveDay, type SceneInput } from './scene';
+import { MY_DAY } from './myDay';
 
 const at = (hm: string, day = '2026-12-22') => Date.parse(`${day}T${hm}:00+05:30`);
 const iso = (hm: string, day?: string) => new Date(at(hm, day)).toISOString();
@@ -54,5 +55,21 @@ describe('what Ro is doing', () => {
     expect(isNightOutside(19 * 60)).toBe(true);
     expect(isNightOutside(5 * 60)).toBe(true);
     expect(isNightOutside(6 * 60)).toBe(false);
+  });
+});
+
+describe('with My day', () => {
+  const at = (s: string) => Date.parse(`${s}:00+05:30`);
+  const base = { rolloverMin: 180, specialDays: [], goodnightDay: null, quiet: { start: '00:00', end: '00:00' }, focusRunning: false, gameRunning: false, lastPagesAt: null, myDay: MY_DAY };
+  it('at 00:30 he plays; from 2:00 he sleeps, quiet hours or not; Goodnight sends him to bed early', () => {
+    expect(activityNow({ ...base, now: at('2026-12-23T00:30') })).toBe('game');
+    expect(activityNow({ ...base, now: at('2026-12-23T02:00') })).toBe('sleep');
+    expect(activityNow({ ...base, now: at('2026-12-23T00:30'), goodnightDay: '2026-12-22' })).toBe('sleep');
+  });
+  it('what really happens comes before the usual', () => {
+    expect(activityNow({ ...base, now: at('2026-12-22T12:00') })).toBe('work');
+    expect(activityNow({ ...base, now: at('2026-12-22T12:00'), gameRunning: true })).toBe('game');
+    expect(activityNow({ ...base, now: at('2026-12-22T23:30'), focusRunning: true })).toBe('work');
+    expect(activityNow({ ...base, now: at('2026-12-22T12:00'), lastPagesAt: new Date(at('2026-12-22T11:50')).toISOString() })).toBe('read');
   });
 });

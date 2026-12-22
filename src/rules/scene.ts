@@ -1,6 +1,7 @@
 // What Ro is doing right now: one pure function, used by every screen, the widgets, the panel and
 // the notifications (docs/DESIGN.md "Ro and Ar"). The first match wins.
-import { dayKey } from './day';
+import { dayKey, type DayRule } from './day';
+import { asleepAt, usualActivity, type MyDay } from './myDay';
 import type { SpecialKind } from './notify';
 import { isQuietHours } from './panel';
 
@@ -21,7 +22,7 @@ export interface LiveDay {
 }
 
 /** The date day or movie night happening now (started and not ended), a date day first. */
-export function liveDay<T extends LiveDay>(days: readonly T[], now: Date | number, rolloverMin?: number): T | null {
+export function liveDay<T extends LiveDay>(days: readonly T[], now: Date | number, rolloverMin?: DayRule): T | null {
   const t = typeof now === 'number' ? now : now.getTime();
   const started = days.filter((d) => !d.deleted_at && d.started_at && Date.parse(d.started_at) <= t);
   const today = dayKey(t, rolloverMin);
@@ -34,11 +35,13 @@ export function liveDay<T extends LiveDay>(days: readonly T[], now: Date | numbe
 
 export interface SceneInput {
   now: Date | number;
-  rolloverMin?: number;
+  rolloverMin?: DayRule;
   specialDays: readonly LiveDay[];
   /** The day "Goodnight" was said for, if any. */
   goodnightDay: string | null;
   quiet: { start: string; end: string };
+  /** His hours, once he has said them: when he sleeps and what he does when nothing else is on. */
+  myDay?: MyDay | null;
   focusRunning: boolean;
   gameRunning: boolean;
   /** When pages were last logged. */
@@ -51,7 +54,7 @@ export function activityNow(i: SceneInput): Activity {
   const live = liveDay(i.specialDays, t, i.rolloverMin);
   if (live?.kind === 'date_day') return 'date';
   if (live) return live.apart ? 'movie_apart' : 'movie';
-  if (i.goodnightDay === today || isQuietHours(t, i.quiet)) return 'sleep';
+  if (i.goodnightDay === today || (i.myDay ? asleepAt(t, i.myDay) : isQuietHours(t, i.quiet))) return 'sleep';
   if (i.focusRunning) return 'work';
   if (i.gameRunning) return 'game';
   if (i.lastPagesAt) {
@@ -59,7 +62,7 @@ export function activityNow(i: SceneInput): Activity {
     if (ago >= 0 && ago < READING_MIN * 60_000) return 'read';
   }
   if (i.specialDays.some((d) => !d.deleted_at && d.kind === 'date_day' && d.date === today)) return 'ready';
-  return 'walk';
+  return i.myDay ? usualActivity(t, i.myDay) : 'walk';
 }
 
 /** Is it dark outside in the scene (Vice Nights and First Light)? */

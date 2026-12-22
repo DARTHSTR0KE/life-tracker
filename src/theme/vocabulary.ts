@@ -99,6 +99,7 @@ export interface Vocabulary {
     workLeft: string;
     workBefore: string;
     workAfter: string;
+    workOff: string;
     breakIn: string;
     breakNow: string;
     clear: string;
@@ -204,7 +205,7 @@ const plain = {
     addGame: 'Add a game',
     finishGame: 'Finished it',
     noHours: 'Hours to beat not set',
-    bedtime: 'Playing past midnight? The app reminds you at 23:30 so tomorrow stays easy.',
+    bedtime: 'Playing late? The app reminds you at {t} so tomorrow stays easy.',
     empty: 'Nothing playing. Add the game you are on and log your time here.',
   },
   special: { jobs: 'tasks', job: 'task' },
@@ -226,6 +227,7 @@ const plain = {
     workLeft: '{t} of work left',
     workBefore: 'Work starts at {t}',
     workAfter: 'Work day done',
+    workOff: 'No work today',
     breakIn: 'Break in {t}',
     breakNow: 'Break time',
     clear: 'Nothing left for now',

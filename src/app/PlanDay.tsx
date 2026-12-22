@@ -4,18 +4,22 @@ import { Sheet } from '../components/Sheet';
 import ui from '../components/ui.module.css';
 import { updateTask } from '../data/tasksRepo';
 import { useNotes } from '../data/hooks';
-import { aboutTime, lengthLabel, minutesLeft, suggestTimes, taskView, todayTasks } from '../rules/route';
+import { aboutTime, hmToMin, lengthLabel, minutesLeft, suggestTimes, taskView, todayTasks } from '../rules/route';
 import { orderedSteps } from '../rules/steps';
 import type { Task } from '../data/db';
 import { SortCard } from './SortCard';
 import { useDay, type Day } from './useDay';
 import { beforeLabel } from './taskLabels';
 import css from './planDay.module.css';
+import { workOf } from '../data/settings';
+import { until } from '../rules/myDay';
 
 const KEY = 'lt-planned-day';
 /** Pick up to this many. */
 const PICKS = 3;
 const NOON = 14 * 60;
+/** The first hours after waking up. */
+const MORNING = 5 * 60;
 
 const planned = (): string | null => {
   try {
@@ -32,7 +36,7 @@ export const markPlanned = (day: string) => {
   }
 };
 /** Offered once each morning, and only when there is something to plan. */
-export const offerPlan = (d: Day): boolean => planned() !== d.day && d.clockMin >= 5 * 60 && d.clockMin < NOON && d.tasks.some((t) => t.status === 'open');
+export const offerPlan = (d: Day): boolean => planned() !== d.day && (d.settings.myDay ? until(hmToMin(d.hours.wake), d.clockMin) < MORNING : d.clockMin >= 5 * 60 && d.clockMin < NOON) && d.tasks.some((t) => t.status === 'open');
 
 /** The three steps: sort what is new, pick what matters, give it a time. */
 export function usePlanDay(onDone: () => void) {
@@ -54,7 +58,7 @@ export function usePlanDay(onDone: () => void) {
 
   const suggest = () => {
     const busy = [...d.route.later.filter((s) => !picks.includes(s.id)).map((s) => ({ time: s.time!, minutes: s.task ? minutesLeft(s.task, d.steps) : null }))];
-    setTimes(suggestTimes(mins, busy, d.settings.workHours, d.clockMin));
+    setTimes(suggestTimes(mins, busy, workOf(d.settings), d.clockMin, d));
     setStep(3);
   };
   const finish = async () => {

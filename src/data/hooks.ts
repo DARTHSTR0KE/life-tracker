@@ -4,7 +4,7 @@ import { dayKey } from '../rules/day';
 import { now } from './base';
 import { db, ME, type HabitDay, type Inventory, type Plan, type SpecialDay, type Task } from './db';
 import { kept, type Read, type Reads } from './reads';
-import { DEFAULT_SETTINGS, type Settings } from './settings';
+import { DEFAULT_SETTINGS, ruleOf, type Settings } from './settings';
 
 /** Re-renders every `ms` so time-based labels stay fresh. */
 export function useNow(ms = 30_000): Date {
@@ -27,8 +27,8 @@ export function useSettings(): Settings {
 }
 
 export function useTodayKey(): string {
-  const { rolloverMin } = useSettings();
-  return dayKey(useNow(), rolloverMin);
+  const settings = useSettings();
+  return dayKey(useNow(), ruleOf(settings));
 }
 
 export function useHabitDay(day: string): HabitDay | undefined {

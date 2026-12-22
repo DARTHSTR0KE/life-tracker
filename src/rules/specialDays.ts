@@ -1,7 +1,7 @@
 // Special days (docs/RULES.md "Special days"): pure helpers for the list, today's
 // flags, "days together", the seed import and clearing a date day. Special days change no
 // points, streaks or caps.
-import { addDays, daysBetween } from './day';
+import { addDays, daysBetween, minuteOfDay } from './day';
 import { occurrences, remindersFromSeed, type ReminderSpec, type SpecialDayLike, type SpecialKind } from './notify';
 import type { SpecialDayFlags } from './appIcon';
 
@@ -216,18 +216,19 @@ export function defaultPlan(newId: () => string) {
 }
 
 /** The stop that is next (or under way) at a clock time "HH:MM": the last one started, else the first. */
-export function currentStop<T extends { time: string | null }>(plan: readonly T[], hm: string): number {
+export function currentStop<T extends { time: string | null }>(plan: readonly T[], hm: string, from = 0): number {
   const timed = plan.map((s, i) => [s.time, i] as const).filter(([t]) => t);
   let idx = -1;
-  for (const [t, i] of timed) if (t! <= hm) idx = i;
+  for (const [t, i] of timed) if (minuteOfDay(t!, from) <= minuteOfDay(hm, from)) idx = i;
   if (idx === -1) return plan.length ? 0 : -1;
   // A stop counts as current until the next one starts.
   return idx;
 }
 
 /** Sorted by time, untimed stops last. */
-export function sortPlan<T extends { time: string | null }>(plan: readonly T[]): T[] {
-  return [...plan].sort((a, b) => (a.time ?? '99:99').localeCompare(b.time ?? '99:99'));
+export function sortPlan<T extends { time: string | null }>(plan: readonly T[], from = 0): T[] {
+  const at = (t: string | null) => (t ? minuteOfDay(t, from) : 9999);
+  return [...plan].sort((a, b) => at(a.time) - at(b.time));
 }
 
 // ---------------------------------------------------------------------------------------------

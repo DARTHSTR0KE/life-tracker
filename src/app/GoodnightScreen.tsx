@@ -6,7 +6,7 @@ import ui from '../components/ui.module.css';
 import { updateSettings } from '../data/base';
 import { db } from '../data/db';
 import { useAllSteps, useHabitDay, useStreakInfo } from '../data/hooks';
-import { addDays } from '../rules/day';
+import { addDays, minuteOfDay } from '../rules/day';
 import { fill } from '../theme/vocabulary';
 import { useDay } from './useDay';
 import { useTaskActions } from './useTaskActions';
@@ -31,7 +31,7 @@ export function GoodnightScreen() {
   const one = open[0] ?? null;
   const habits = d.dateDay ? 0 : doneCount;
   const tomorrow = addDays(d.day, 1);
-  const first = d.tasks.filter((t) => t.status === 'open' && t.plan_day === tomorrow && t.plan_time).sort((a, b) => a.plan_time!.localeCompare(b.plan_time!))[0];
+  const first = d.tasks.filter((t) => t.status === 'open' && t.plan_day === tomorrow && t.plan_time).sort((a, b) => minuteOfDay(a.plan_time!, d.from) - minuteOfDay(b.plan_time!, d.from))[0];
 
   const goodnight = async () => {
     await updateSettings({ goodnightDay: d.day });

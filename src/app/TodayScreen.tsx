@@ -6,7 +6,7 @@ import ui from '../components/ui.module.css';
 import type { SpecialDay, Task } from '../data/db';
 import { findSecret } from '../data/secretsRepo';
 import { useBalances, useStreakInfo } from '../data/hooks';
-import { wrapUpTime, type RouteStop } from '../rules/route';
+import { type RouteStop } from '../rules/route';
 import { daysBetween } from '../rules/day';
 import { titleOn } from '../rules/specialDays';
 import { useVocab } from '../theme/themeStore';
@@ -14,6 +14,7 @@ import { useWide } from '../theme/useWide';
 import { DayRoute } from './DayRoute';
 import { HabitRow } from './Habits';
 import { NoStepsNotice } from './NoStepsNotice';
+import { MyDayAsk } from './settings/MyDayAsk';
 import { useFeedback } from './feedback';
 import { MovieSheet } from './MovieSheet';
 import { NewTaskSheet } from './NewTaskSheet';
@@ -77,6 +78,7 @@ export function TodayScreen() {
         onAdd={sheets.add}
         top={
           <>
+            <MyDayAsk />
             <HabitRow />
             <NoStepsNotice />
             <RoSays
@@ -94,7 +96,7 @@ export function TodayScreen() {
         after={
           <>
             <SoonRow today={d.day} />
-            {wrapUpTime(d.clockMin, d.settings.rolloverMin) && (
+            {d.wrapUp && (
               <Link to="/goodnight" className={css.stop} data-stop="next">
                 <span className={ui.grow}>Wrap up the day</span>
                 <Icon name="moon" size={18} />

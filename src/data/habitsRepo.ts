@@ -7,6 +7,7 @@ import { isComeback, settleStatus } from '../rules/streak';
 import { checkAchievements, closedDayRecords } from './achievementsRepo';
 import { appendLedger, getInventory, getSettings, newRow, now, today, touched } from './base';
 import { db, ME, type HabitDay } from './db';
+import { ruleOf } from './settings';
 import { ids } from './sync/ids';
 import { NOTHING, type Moment, type Outcome } from './outcome';
 
@@ -35,6 +36,19 @@ export async function getOrCreateDay(day: string): Promise<HabitDay> {
   return row;
 }
 
+/**
+ * Today is never closed. Another device whose day ended earlier (an older app, or a day start it has
+ * not heard about yet) may have closed it: open it again, and give back a freeze it used.
+ */
+async function reopenToday(day: string): Promise<void> {
+  const row = await db.habit_days.where('day').equals(day).first();
+  if (!row || row.status === 'open') return;
+  await db.habit_days.update(row.id, touched({ status: 'open' }));
+  if (row.status !== 'frozen') return;
+  const inv = await getInventory();
+  if (inv.freezes_held < inv.freeze_slots) await db.inventory.update(ME, touched({ freezes_held: inv.freezes_held + 1 }));
+}
+
 /** Where a steps value came from: typed by hand, or read from Health Connect at `at` (ISO). */
 export type StepsFrom = { source: 'manual' } | { source: 'health_connect'; at: string };
 
@@ -53,6 +67,7 @@ export async function updateToday(patch: HabitPatch, from: StepsFrom = { source:
   return db.transaction('rw', HABIT_TABLES, async () => {
     const settings = await getSettings();
     const day = await today();
+    await reopenToday(day);
     const row = await getOrCreateDay(day);
     if (from.source === 'health_connect' && patch.steps !== undefined) {
       const next = stepsAfterReading(row, patch.steps);
@@ -114,6 +129,7 @@ export async function settleDays(): Promise<Outcome> {
   return db.transaction('rw', HABIT_TABLES, async () => {
     const settings = await getSettings();
     const day = await today();
+    await reopenToday(day);
     const open = await db.habit_days.where('status').equals('open').toArray();
     const all = await db.habit_days.orderBy('day').keys();
     const lastKnown = (all as string[]).filter((d) => d < day).pop();
@@ -162,7 +178,7 @@ export async function addSampleHistory(): Promise<boolean> {
       const d = addDays(day, -i);
       const row: HabitDay = { ...emptyDay(d), steps: settings.targets.steps, pushups_done: true, plank_done: true, pages_read: settings.targets.pages, status: 'full' };
       await db.habit_days.add(row);
-      const ts = new Date(dayStart(d, settings.rolloverMin).getTime() + 14 * 3_600_000).toISOString();
+      const ts = new Date(dayStart(d, ruleOf(settings)).getTime() + 14 * 3_600_000).toISOString();
       await appendLedger(reconcileAwards({ desired: desiredHabitAwards(row, settings.targets, d), existing: [], managedKinds: HABIT_KINDS, day: d, ts }));
     }
     await getOrCreateDay(day);

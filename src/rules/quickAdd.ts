@@ -1,7 +1,7 @@
 // "gym at 7 tomorrow", "call mum friday 18:00", "~15 min": plain rules on the device, no AI.
 // What was understood is always shown as chips that can be changed before saving.
 import type { Quadrant } from './config';
-import { addDays, dayKey, istClock } from './day';
+import { addDays, dayFrom, dayKey, istClock, minuteOfDay, type DayRule } from './day';
 
 export interface QuickAdd {
   title: string;
@@ -27,7 +27,7 @@ function dayMonth(d: number, m: number, today: string): string | null {
   return key && key < today ? realDate(y + 1, m, d) : key;
 }
 
-export function parseQuickAdd(text: string, now: Date | number, rolloverMin?: number): QuickAdd {
+export function parseQuickAdd(text: string, now: Date | number, rolloverMin?: DayRule): QuickAdd {
   const today = dayKey(now, rolloverMin);
   const { hour, minute } = istClock(now);
   let rest = ` ${text.replace(/\s+/g, ' ').trim()} `;
@@ -99,7 +99,8 @@ export function parseQuickAdd(text: string, now: Date | number, rolloverMin?: nu
   if (!time) take(/ (?:at |by )?(noon)(?= |,|\.)/i, () => !!(time = '12:00'));
 
   // A time with no day: today, or tomorrow when it has gone.
-  if (time && !day) day = (time as string) <= `${pad(hour)}:${pad(minute)}` ? addDays(today, 1) : today;
+  const from = dayFrom(today, rolloverMin);
+  if (time && !day) day = minuteOfDay(time, from) <= minuteOfDay(hour * 60 + minute, from) ? addDays(today, 1) : today;
 
   const title = rest.replace(/\s+/g, ' ').replace(/\s+([,.])/g, '$1').replace(/^[\s,.~-]+|[\s,~-]+$/g, '');
   return title ? { title: title[0].toUpperCase() + title.slice(1), day, time, minutes } : { title: text.trim(), day: null, time: null, minutes: null };

@@ -1,4 +1,5 @@
 import { readingDue, stepsRange } from '../rules/health';
+import type { DayRule } from '../rules/day';
 import type { HealthStatus, StepsReading } from './health';
 import { HEALTH_TIMEOUT_MS, withTimeout } from './timeout';
 
@@ -6,9 +7,9 @@ import { HEALTH_TIMEOUT_MS, withTimeout } from './timeout';
 export interface StepsReaderDeps<O> {
   now(): Date;
   status(): Promise<HealthStatus>;
-  rolloverMin(): Promise<number>;
+  rolloverMin(): Promise<DayRule>;
   day(): Promise<string>;
-  schedule(rolloverMin: number): Promise<void>;
+  schedule(rule: DayRule): Promise<void>;
   /** The background job's reading for the steps range starting at startMs, if any. */
   background(startMs: number): Promise<{ steps: number; readAt: number } | null>;
   read(day: string, at: Date): Promise<StepsReading>;
@@ -32,9 +33,9 @@ export function createStepsReader<O>(deps: StepsReaderDeps<O>, timeoutMs = HEALT
       deps.record(t, status.kind, null);
       return;
     }
-    const rolloverMin = await deps.rolloverMin();
+    const rule = await deps.rolloverMin();
     const day = await deps.day();
-    await deps.schedule(rolloverMin);
+    await deps.schedule(rule);
     // A reading the background job took while the app was closed (applied first, never lowers).
     const bg = await deps.background(stepsRange(day, t).start.getTime());
     if (bg) deps.report(await deps.apply(bg.steps, new Date(bg.readAt)));

@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { now } from '../data/base';
 import { db } from '../data/db';
 import { useActiveFocus, useAllSteps, useCurrentBook, useHabitDay, useLastPagesAt, useNow, useRunningSession, useSettings, useSpecialDays, useTasks, useTodayKey } from '../data/hooks';
+import { ruleOf } from '../data/settings';
 import { partnerName } from '../rules/partner';
 import { applyWidgetActions } from '../data/widgetActions';
 import { buildWidgetSnapshot } from '../rules/widgets';
@@ -63,9 +64,10 @@ export function useWidgets() {
         v,
         now: now(),
         day,
-        rolloverMin: settings.rolloverMin,
+        rolloverMin: ruleOf(settings),
         targets: settings.targets,
         quietHours: settings.quietHours,
+        myDay: settings.myDay,
         goodnightDay: settings.goodnightDay,
         nowPin: settings.nowPin,
         habits: row ?? { steps: 0, pushups_done: false, plank_done: false, pages_read: 0 },

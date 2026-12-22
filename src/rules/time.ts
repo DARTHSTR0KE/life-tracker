@@ -1,5 +1,5 @@
 import { RULES } from './config';
-import { addDays, dayKey } from './day';
+import { addDays, dayKey, type DayRule } from './day';
 
 /**
  * Time tracking (Phase 4b). Every focus session is a row in focus_sessions: started_at, the
@@ -94,7 +94,7 @@ export function timeReport(input: {
   range: TimeRange;
   /** Any app day in the range. */
   day: string;
-  rolloverMin?: number;
+  rolloverMin?: DayRule;
 }): TimeReport {
   const rollover = input.rolloverMin ?? RULES.defaultRolloverMin;
   const days = input.range === 'day' ? [input.day] : weekDays(input.day);

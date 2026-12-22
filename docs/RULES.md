@@ -9,7 +9,7 @@ All numbers here are the single source of truth. Implement them as pure function
 - Double-XP hour (Shop power-up): XP from any award during the 60 minutes after activation is ×2. Points unchanged.
 
 ## The day
-- Time zone Asia/Kolkata. **The day starts at 00:00 (midnight)**, the same day Samsung Health counts. A later start (up to 06:00, so late nights count as the previous day) can be chosen in Settings. Steps are always counted from midnight of the day's date, whatever the setting.
+- Time zone Asia/Kolkata. **When a new day starts is a setting** (Settings, My day): 03:00 for Rohit, 00:00 until he says so, at most 06:00. Before it, a late night still counts as the day before. A change starts with the next day and never moves, repeats or takes back anything already done. Steps are always counted from midnight of the day's date, whatever the setting.
 
 ## Daily habits
 | Habit | Target | Source | XP | Points |
@@ -57,8 +57,8 @@ All numbers here are the single source of truth. Implement them as pure function
   - **Up to 3 games Playing at once** (Phase 7 fix). Each has its own total and its own timer button; only one timer runs. A new game starts as Playing while fewer than 3 are; with 3 playing, "Play this now" waits until one moves to Up next or is finished.
   - **Add time** (each game): hours and minutes (up to 12 h) on Today, Yesterday or a picked day. It is saved as a session (anchored at 12:00 so it never counts as a late night) and can be edited, deleted or undone. Like timed play it pays nothing, so nothing is paid twice, and it never changes streaks for past days.
   - Hours beyond the hours-to-beat never show as finished: the bar stops at 92% and the line reads "N h played". Only **Finished it** finishes a game.
-  - A session is **late** (for Night owl reformed) when it was still going after 00:00: started between 00:00 and 05:00 (counts for the evening before), or started before midnight and ended after it.
-- **Bedtime nudge:** at 23:30, if a game session timer is running or today's habits are below 3 of 4, send one gentle notification.
+  - A session is **late** (for Night owl reformed) when it was still going after sleep time ("I sleep" in My day): started between sleep and waking (counts for the evening before), or started before sleep time and ended after it. Until My day is answered, sleep is 00:00 and waking 05:00.
+- **Bedtime nudge:** 30 minutes before sleep time (23:30 until My day is answered), if a game session timer is running or today's habits are below 3 of 4, send one gentle notification.
 
 ## Shop
 | Item | Cost | Effect |

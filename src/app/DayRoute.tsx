@@ -45,7 +45,7 @@ export function DayRoute({ d, top, onOpenTask, onOpenStop, onAdd, after }: { d: 
         {route.done.length > 0 && (
           <>
             <button type="button" className={cx(css.stop, css.past)} data-stop="done" aria-expanded={showDone} onClick={() => setShowDone(!showDone)}>
-              <span className={ui.grow}>{route.done.length} done {d.clockMin < 720 && d.clockMin >= d.settings.rolloverMin ? 'this morning' : 'today'}</span>
+              <span className={ui.grow}>{route.done.length} done {d.dayMin < 720 ? 'this morning' : 'today'}</span>
               <span className={showDone ? css.open : undefined}>
                 <Icon name="chev" size={18} />
               </span>

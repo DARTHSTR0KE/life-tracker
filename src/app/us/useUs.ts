@@ -8,6 +8,7 @@ import { partnerName } from '../../rules/partner';
 import { nextDateDayCard } from '../../rules/plans';
 import { liveDay } from '../../rules/scene';
 import { daysTogether, GROUP_LABEL, titleOn, togetherSince, upcoming } from '../../rules/specialDays';
+import { ruleOf } from '../../data/settings';
 
 export interface UsRow {
   id: string;
@@ -57,11 +58,11 @@ export function useUs() {
       card,
       next: card.kind === 'next' ? (days.find((d) => d.id === card.id) ?? null) : null,
       movie: up.find((u) => u.day.kind === 'movie_night' && u.inDays === 0)?.day ?? null,
-      live: liveDay(days, now, settings.rolloverMin),
+      live: liveDay(days, now, ruleOf(settings)),
       coming,
       been,
       tomorrow: addDays(today, 1),
     };
-  }, [days, plans, today, partner, now, settings.rolloverMin]);
+  }, [days, plans, today, partner, now, ruleOf(settings)]);
 }
 export type Us = ReturnType<typeof useUs>;

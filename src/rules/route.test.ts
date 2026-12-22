@@ -80,3 +80,23 @@ describe('planning the day', () => {
     expect([21 * 60 + 29, 21 * 60 + 30, 60].map((m) => wrapUpTime(m, 240))).toEqual([false, true, true]);
   });
 });
+
+describe('a day that ends at 3:00', () => {
+  const from = 180;
+  it('00:30 comes after 23:00, and is not now at noon', () => {
+    const at = (id: string, plan_time: string) => task(id, { plan_day: today, plan_time });
+    const r = dayRoute({ tasks: [at('night', '00:30'), at('eve', '23:00'), at('noon', '12:00')], steps: [], events: [], today, nowId: null, doneToday: [], nowMin: 12 * 60 + 5, from });
+    expect([r.now?.id, ...r.later.map((s) => s.id)]).toEqual(['noon', 'eve', 'night']);
+    expect(dayRoute({ tasks: [at('night', '00:30')], steps: [], events: [], today, nowId: null, doneToday: [], nowMin: 40, from }).now?.id).toBe('night');
+  });
+  it('finds gaps after work until sleep, and all day when there is no work', () => {
+    const work = { start: '11:00', end: '23:00', wake: '09:00', sleep: '02:00' };
+    expect(suggestTimes([30, 60], [], work, 23 * 60 + 40, { from })).toEqual(['23:45', '00:15']);
+    expect(suggestTimes([30], [], work, 30, { from })).toEqual(['00:30']);
+    expect(suggestTimes([60, 60], [{ time: '09:30', minutes: 60 }], work, 8 * 60, { from, off: true })).toEqual(['10:30', '11:30']);
+  });
+  it('the line on the laptop reaches past midnight', () => {
+    expect(hourRange(['12:00', '01:30'], 9, 26, from)).toEqual([9, 26]);
+    expect(hourRange(['02:30'], 9, 26, from)).toEqual([9, 27]);
+  });
+});

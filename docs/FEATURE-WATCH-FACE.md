@@ -1,7 +1,7 @@
 # Watch face: Round trip (Phase 10)
 
 > Updated 22 Dec 2026, evening: the hours follow "My day" from Phase 9 (awake 9:00 to 2:00). The pictures in `design/watch/reference/` still show the car
-> and dots on the old 7:00 to 23:00 road. Take the look from them and the angles and hours from this page. Build after Phase 9 is merged.
+> and dots on the old 7:00 to 23:00 road. Take the look from them and the angles and hours from this page. Built together with Phase 9.
 
 A face for Rohit's **Galaxy Watch6 Classic** (round, Wear OS 6, One UI 8 Watch). The road round the edge is his day, the car is
 now, and inside it Ro does what fits the hour. Look: `design/watch/` (start with its `README.md`). Personal use only: nothing goes

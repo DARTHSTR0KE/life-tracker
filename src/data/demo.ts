@@ -4,11 +4,13 @@ import { db } from './db';
 import { addGame, finishGame } from './gamesRepo';
 import { addSampleHistory, updateToday } from './habitsRepo';
 import { addPartnerNote } from './partnerRepo';
+import { saveMyDay } from './myDayRepo';
 import { addPlan } from './plansRepo';
 import { findSecret } from './secretsRepo';
 import { addStop, addSpecialDay } from './specialDaysRepo';
 import { addNote, addTask, completeTask, startFocus, toggleStep } from './tasksRepo';
 import { addDays } from '../rules/day';
+import { MY_DAY, MY_DAY_ROLLOVER } from '../rules/myDay';
 import { useThemeStore } from '../theme/themeStore';
 
 /**
@@ -19,6 +21,7 @@ import { useThemeStore } from '../theme/themeStore';
 export async function seedDemo({ timer = false } = {}): Promise<void> {
   const day = await today();
   const task = { list: 'personal' as const, due_date: null, steps: [], estimate_min: null };
+  await saveMyDay(MY_DAY, MY_DAY_ROLLOVER);
   await addSampleHistory();
   await updateSettings({ partnerName: 'Coony', theme: useThemeStore.getState().theme });
   await updateToday({ pushups_done: true, steps: 6200 });

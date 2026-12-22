@@ -218,3 +218,46 @@ describe('special-day reminders', () => {
     expect(plan[0].title).toBe('T 2027-01-10');
   });
 });
+
+describe('with My day (awake 9:00 to 2:00, work 11:00 to 23:00, new day at 3:00)', () => {
+  const asleep = { start: '02:00', end: '09:00' };
+  const hours = { start: '11:00', end: '23:00', wake: '09:00', sleep: '02:00', days: [1, 2, 3, 4, 5] };
+  const plan = (now: number, day: string, over: Partial<DayPlanInput> = {}) =>
+    planDay({
+      now, day, rolloverMin: 180, style: 'persistent', workHours: hours, quiet: asleep, bedtime: '01:30', habitsDone: 0, topWorkTask: 'Deck', nextHabit: 'Plank', gameRunning: false,
+      text: { appName: 'Ro', morning: 'Morning', nudge: () => '{task}', bedtime: 'Bed' }, ...over,
+    });
+  const says = (p: ReturnType<typeof plan>) => p.map((x) => [x.kind, new Date(x.at + 330 * 60_000).toISOString().slice(5, 16).replace('T', ' ')]);
+  // 22 December 2026 is a Tuesday.
+  const noon = istAt('2026-12-22', '12:30');
+
+  it('bedtime comes at 1:30 that night, and the morning line when he wakes', () => {
+    const p = plan(noon, '2026-12-22', { style: 'gentle' });
+    expect(says(p).filter(([k]) => k !== 'nudge')).toEqual([['bedtime', '12-23 01:30'], ['morning', '12-23 09:00']]);
+  });
+  it('at 00:30 the bedtime of tonight is still ahead, whenever days start', () => {
+    const late = istAt('2026-12-23', '00:30');
+    expect(says(plan(late, '2026-12-22')).find(([k]) => k === 'bedtime')).toEqual(['bedtime', '12-23 01:30']);
+    expect(says(plan(late, '2026-12-23', { rolloverMin: 0 })).find(([k]) => k === 'bedtime')).toEqual(['bedtime', '12-23 01:30']);
+  });
+  it('nothing nudges while he sleeps, also with quiet hours off', () => {
+    for (const day of ['2026-12-22', '2026-12-26'])
+      for (const quiet of [asleep, { start: '00:00', end: '00:00' }])
+        for (const s of nudgeSlots({ day, style: 'persistent', workHours: hours, quiet, rolloverMin: 180 })) {
+          const m = istClock(s.at).hour;
+          expect(m < 2 || m >= 9).toBe(true);
+        }
+  });
+  it('a working day nudges in work hours; a day off is all habits, from an hour after waking', () => {
+    expect(nudgeSlots({ day: '2026-12-22', style: 'gentle', workHours: hours, quiet: asleep, rolloverMin: 180 }).map((s) => [hm(s.at), s.window])).toEqual([['12:00', 'work'], ['13:30', 'work'], ['15:00', 'work']]);
+    expect(nudgeSlots({ day: '2026-12-26', style: 'gentle', workHours: hours, quiet: asleep, rolloverMin: 180 }).map((s) => [hm(s.at), s.window])).toEqual([['10:00', 'evening'], ['11:30', 'evening'], ['13:00', 'evening']]);
+  });
+  it('the bedtime reminder can be switched off', () => {
+    expect(plan(noon, '2026-12-22', { bedtime: null }).some((p) => p.kind === 'bedtime')).toBe(false);
+  });
+  it('a reminder for before he is up waits until he is; the birthday eve stays 23:30', () => {
+    const bday: SpecialDayLike = { id: 'b', kind: 'birthday', month: 12, day: 25, repeat_yearly: true, title: 'x', reminders: [{ daysBefore: 1, time: '23:30' }, { daysBefore: 0, time: '08:00' }] };
+    const p = planReminders({ now: noon, days: [bday], quiet: asleep, text: { partnerName: 'Coony', when: () => '' } });
+    expect(says(p)).toEqual([['reminder', '12-24 23:30'], ['reminder', '12-25 09:00']]);
+  });
+});

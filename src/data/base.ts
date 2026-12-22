@@ -4,7 +4,7 @@ import { now } from './clock';
 import { ids } from './sync/ids';
 import type { LedgerDraft } from '../rules/types';
 import { db, ME, type Inventory, type LedgerRow, type Row } from './db';
-import { DEFAULT_SETTINGS, withDefaults, type Settings } from './settings';
+import { DEFAULT_SETTINGS, ruleOf, withDefaults, type Settings } from './settings';
 import { RULES } from '../rules/config';
 
 export { now, setClock } from './clock';
@@ -51,7 +51,7 @@ export async function getSettings(): Promise<Settings> {
 }
 
 export async function today(): Promise<string> {
-  return dayKey(now(), (await getSettings()).rolloverMin);
+  return dayKey(now(), ruleOf(await getSettings()));
 }
 
 export async function getInventory(): Promise<Inventory> {

@@ -14,6 +14,7 @@ import { useFeedback } from './feedback';
 import { lastList, rememberList } from './NewTaskSheet';
 import { dueLabel } from './taskLabels';
 import css from './quickAdd.module.css';
+import { ruleOf } from '../data/settings';
 
 const BOX_ORDER: readonly Quadrant[] = [1, 3, 2, 4];
 
@@ -21,13 +22,13 @@ const BOX_ORDER: readonly Quadrant[] = [1, 3, 2, 4];
 export function useQuickAdd(tab: TaskView) {
   const v = useVocab();
   const today = useTodayKey();
-  const { rolloverMin } = useSettings();
+  const rule = ruleOf(useSettings());
   const say = useFeedback((s) => s.say);
   const [text, setText] = useState('');
   const [box, setBox] = useState<Quadrant | null>(null);
   const [list, setList] = useState<TaskList>(lastList);
   const [without, setWithout] = useState<ReadonlySet<'day' | 'time' | 'minutes'>>(new Set());
-  const read = parseQuickAdd(text, new Date(), rolloverMin);
+  const read = parseQuickAdd(text, new Date(), rule);
   const q = { title: read.title, day: without.has('day') ? null : read.day, time: without.has('time') ? null : read.time, minutes: without.has('minutes') ? null : read.minutes };
   const inBox = box ?? quickAddBox(q, today, tab);
   const clear = () => {

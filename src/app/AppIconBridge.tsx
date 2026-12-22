@@ -5,6 +5,7 @@ import { iconPlan } from '../rules/appIcon';
 import { addDays, dayStart } from '../rules/day';
 import { flagsFor } from '../rules/specialDays';
 import { useThemeStore } from '../theme/themeStore';
+import { ruleOf } from '../data/settings';
 
 /** Android only: keeps the app icon's plan for today and tomorrow up to date. */
 export const AppIconBridge = () => (isAndroid() ? <Planner /> : null);
@@ -18,7 +19,7 @@ function Planner() {
   const loading = useSpecialDaysLoading();
   const { streak } = useStreakInfo(day);
   const plan = JSON.stringify(
-    iconPlan({ now, day, theme, settings: settings.appIcon, streak, special: flagsFor(days, day), specialTomorrow: flagsFor(days, addDays(day, 1)) }, (d) => dayStart(d, settings.rolloverMin).getTime()),
+    iconPlan({ now, day, theme, settings: settings.appIcon, streak, special: flagsFor(days, day), specialTomorrow: flagsFor(days, addDays(day, 1)) }, (d) => dayStart(d, ruleOf(settings)).getTime()),
   );
   useEffect(() => {
     if (!loading) void sendIconPlan(JSON.parse(plan)).catch(() => {});

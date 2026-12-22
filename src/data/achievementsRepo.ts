@@ -5,6 +5,7 @@ import { baseRefId, grantOnce, UNDO_SUFFIX } from '../rules/ledger';
 import { currentStreak, freezeSlots, fullDayRun, isComeback, type DayRecord } from '../rules/streak';
 import { appendLedger, getInventory, getSettings, newRow, now, today, touched } from './base';
 import { db, ME } from './db';
+import { ruleOf } from './settings';
 import { ids } from './sync/ids';
 
 export async function closedDayRecords(): Promise<DayRecord[]> {
@@ -34,10 +35,10 @@ export async function computeStats(): Promise<AchievementStats> {
     else lastGrant.set(r.day, { ...cur, active: cur.active - 1 });
   }
   let earlyBirdDays = 0;
-  for (const [d, g] of lastGrant) if (g.active > 0 && isEarlyBird(g.ts, d, settings.rolloverMin)) earlyBirdDays += 1;
+  for (const [d, g] of lastGrant) if (g.active > 0 && isEarlyBird(g.ts, d, ruleOf(settings))) earlyBirdDays += 1;
 
   const sessions = await db.game_sessions.filter((s) => !s.deleted_at).toArray();
-  const lateDays = new Set(sessions.map((s) => lateSessionDay(s.started_at, s.ended_at)).filter((d): d is string => !!d));
+  const lateDays = new Set(sessions.map((s) => lateSessionDay(s.started_at, s.ended_at, settings.myDay ?? undefined)).filter((d): d is string => !!d));
   const tracked = records.map((r) => r.day).sort();
 
   return {

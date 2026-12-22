@@ -1,7 +1,8 @@
 import { coverLook } from '../scenes/coverLooks';
 import type { WidgetPalette } from '../theme/widgetPalette';
 import type { ThemeId, Vocabulary } from '../theme/vocabulary';
-import { addDays, istClock } from './day';
+import { addDays, dayFrom, istClock, minuteOfDay, type DayRule } from './day';
+import type { MyDay } from './myDay';
 import { habitCompletion, HABITS, type HabitId, type HabitState, type HabitTargets } from './habits';
 import { playProgress } from './media';
 import { dayRoute, minToHm, type RouteTask } from './route';
@@ -100,9 +101,10 @@ export interface WidgetInput {
   v: Vocabulary;
   now: Date;
   day: string;
-  rolloverMin?: number;
+  rolloverMin?: DayRule;
   targets: HabitTargets;
   quietHours: { start: string; end: string };
+  myDay?: MyDay | null;
   goodnightDay: string | null;
   nowPin?: { taskId: string } | null;
   habits: HabitState;
@@ -131,8 +133,9 @@ const QUEUE = 5;
 function tasksOf(i: WidgetInput, day: string): WidgetTasks {
   const today = day === i.day;
   if (i.specialDays.some((d) => !d.deleted_at && d.kind === 'date_day' && d.date === day)) return { day, tasks: [], empty: { title: 'Date day', line: 'Everything else can wait' } };
+  const from = dayFrom(day, i.rolloverMin);
   const nowMin = today ? clockOf(i.now.getTime()) : undefined;
-  const r = dayRoute({ tasks: i.tasks, steps: i.steps, events: [], today: day, nowId: (today ? i.focus?.task_id : null) ?? i.nowPin?.taskId ?? null, doneToday: [], nowMin });
+  const r = dayRoute({ tasks: i.tasks, steps: i.steps, events: [], today: day, nowId: (today ? i.focus?.task_id : null) ?? i.nowPin?.taskId ?? null, doneToday: [], nowMin, from });
   const list = [r.now, ...r.whenever.map((s) => s.task), ...r.later.map((s) => s.task)].filter((t) => !!t).slice(0, QUEUE);
   return {
     day,
@@ -141,7 +144,7 @@ function tasksOf(i: WidgetInput, day: string): WidgetTasks {
       const done = steps.filter((s) => s.done).length;
       const ends = today && i.focus?.task_id === t.id ? Date.parse(i.focus.started_at) + i.focus.planned_min * 60_000 : 0;
       const timer = ends > i.now.getTime();
-      const planned = t.plan_day === day && t.plan_time && (nowMin === undefined || minToHm(nowMin) < t.plan_time) ? t.plan_time : null;
+      const planned = t.plan_day === day && t.plan_time && (nowMin === undefined || minuteOfDay(nowMin, from) < minuteOfDay(t.plan_time, from)) ? t.plan_time : null;
       const line = timer ? `Now, until ${minToHm(clockOf(ends))}` : planned ? `At ${planned}` : done < steps.length ? `Now, step ${done + 1} of ${steps.length}` : 'Now';
       return { id: t.id, title: t.title, line, until: timer ? ends : null };
     }),
@@ -169,7 +172,7 @@ export function buildWidgetSnapshot(i: WidgetInput): WidgetSnapshot {
     days: [tasksOf(i, i.day), tasksOf(i, addDays(i.day, 1))],
     book: i.book ? { title: i.book.title, line: `Page ${i.book.current_page.toLocaleString('en-IN')}`, progress: clamp01(i.book.pages_total ? i.book.current_page / i.book.pages_total : 0), ...coverFields(i.book.title, i.book.cover_url) } : null,
     game: i.game ? { title: i.game.title, line: `${Number(i.game.hours_logged.toFixed(1))} hr${i.game.hours_logged === 1 ? '' : 's'}`, progress: playProgress(i.game.hours_logged, gameHours).pct, ...coverFields(i.game.title, i.game.cover_url) } : null,
-    scene: sceneMoments({ ...shared, quiet: i.quietHours, goodnightDay: i.goodnightDay, focusEndsAt: i.focus ? Date.parse(i.focus.started_at) + i.focus.planned_min * 60_000 : null, gameRunning: i.gameRunning, lastPagesAt: i.lastPagesAt }),
+    scene: sceneMoments({ ...shared, quiet: i.quietHours, myDay: i.myDay, goodnightDay: i.goodnightDay, focusEndsAt: i.focus ? Date.parse(i.focus.started_at) + i.focus.planned_min * 60_000 : null, gameRunning: i.gameRunning, lastPagesAt: i.lastPagesAt }),
     date: dateMoments({ ...shared, partner: i.partner }),
     since: official ? `${official.since_year}-${String(official.month).padStart(2, '0')}-${String(official.day).padStart(2, '0')}` : null,
     words: { now: 'Now', stale: 'A new day', staleLine: 'Open the app to plan it', noBook: 'No book yet', noGame: 'No game yet', ask: 'Free on Sunday?', noSince: 'The two of you', noSinceLine: 'Pick a date day' },

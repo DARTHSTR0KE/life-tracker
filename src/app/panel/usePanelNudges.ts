@@ -5,6 +5,7 @@ import { isQuietHours, nudgeAllowed, type PanelNow, type WorkDay } from '../../r
 import { isDesktop, notify } from '../../platform/desktop';
 import { useSpecialDays } from '../../data/hooks';
 import { flagsFor, movieNightPause } from '../../rules/specialDays';
+import { asleepAt } from '../../rules/myDay';
 import { pausedUntil, recordNudge, sentOn } from '../../platform/nudgeLog';
 import { useThemeStore, useVocab } from '../../theme/themeStore';
 
@@ -55,9 +56,10 @@ export function usePanelNudges(i: Input): void {
       return;
     }
 
-    if (quietDay) return;
+    // Asleep is asleep, also with quiet hours switched off.
+    if (quietDay || (i.settings.myDay && asleepAt(t, i.settings.myDay))) return;
     if (!i.item || t.getTime() - openedAt.current < OPEN_GRACE_MIN * 60_000) return;
-    const fits = i.item.kind === 'task' ? i.work.phase === 'during' : i.work.phase === 'after';
+    const fits = i.item.kind === 'task' ? i.work.phase === 'during' : i.work.phase === 'after' || i.work.phase === 'off';
     if (!fits) return;
     const ok = nudgeAllowed({
       now: t,

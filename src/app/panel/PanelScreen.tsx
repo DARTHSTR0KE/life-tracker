@@ -28,6 +28,7 @@ import { useWorld } from '../useWorld';
 import { WorldScene } from '../WorldScene';
 import { usePanelNudges } from './usePanelNudges';
 import s from './panel.module.css';
+import { workOf } from '../../data/settings';
 
 const MODE_KEY = 'lt-panel-mode';
 const CAPTURE_FLASH_MS = 2000;
@@ -122,10 +123,10 @@ export function PanelScreen() {
   const done = habitCompletion(habits, settings.targets);
   const world = useWorld();
   const leftToday = todayTasks(tasks, day).length;
-  const plan = panelPlan({ tasks, steps, habitsDone: done, now, workHours: settings.workHours, pin: settings.nowPin });
+  const plan = panelPlan({ tasks, steps, habitsDone: done, now, workHours: workOf(settings), pin: settings.nowPin });
   const choices = switchChoices(tasks, steps, plan.list);
   const item = plan.now;
-  const work = workDay(now, settings.workHours);
+  const work = workDay(now, workOf(settings));
   const contMin = continuousFocusMin(sessions, now);
   const brk = focus ? breakStatus(contMin, settings.breakMin) : { due: false, inMin: 0 };
   const runStart = focus ? focusRunStart(sessions) : null;
@@ -207,7 +208,7 @@ export function PanelScreen() {
   const f = item?.kind === 'task' && item.stepTotal ? item.stepIndex / item.stepTotal : left !== null && focusOnNow ? 1 - Math.max(0, left) / (focusOnNow.planned_min * 60_000) : 0;
   const timeLine = left !== null ? (left > 60_000 ? `${Math.round(left / 60_000)} min left` : left > 0 ? 'under a minute left' : 'time is up') : nowTask?.estimate_min ? `about ${nowTask.estimate_min} min` : '';
   const workLabel =
-    work.phase === 'during' ? fill(v.panel.workLeft, { t: formatDuration(work.minutesLeft) }) : work.phase === 'before' ? fill(v.panel.workBefore, { t: settings.workHours.start }) : v.panel.workAfter;
+    work.phase === 'during' ? fill(v.panel.workLeft, { t: formatDuration(work.minutesLeft) }) : work.phase === 'before' ? fill(v.panel.workBefore, { t: settings.workHours.start }) : work.phase === 'off' ? v.panel.workOff : v.panel.workAfter;
   const breakLabel = focus && settings.breakMin > 0 ? (brk.due ? v.panel.breakNow : fill(v.panel.breakIn, { t: formatDuration(brk.inMin) })) : '';
   const next = panelNext(useDay().route.later, plan.upNext, nowTask?.id ?? null);
   const message = showBreak || moment ? line : '';

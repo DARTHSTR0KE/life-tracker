@@ -8,7 +8,7 @@ import ui from '../../components/ui.module.css';
 import { removeBook, setBookPages, startReading } from '../../data/booksRepo';
 import { db, type Book, type Game, type GameSession } from '../../data/db';
 import { gameHours, moveToUpNext, removeGame, setGameHours, startPlaying, startSession, stopSession } from '../../data/gamesRepo';
-import { useNow } from '../../data/hooks';
+import { useNow, useSettings } from '../../data/hooks';
 import { RULES } from '../../rules/config';
 import { bookFinishDay, gameFinishPoints, playProgress } from '../../rules/media';
 import { useVocab } from '../../theme/themeStore';
@@ -19,6 +19,8 @@ import { AddTimeSheet, sessionDay } from '../AddTimeSheet';
 import { Cover } from './Cover';
 import { hrs, itemLine, itemProgress, nextLine, type Item, type Shelf } from './useShelf';
 import css from './shelf.module.css';
+import { bedtimeAt } from '../../data/settings';
+import { plainTime } from '../../rules/myDay';
 
 const dayFmt = new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short' });
 
@@ -149,6 +151,7 @@ function BookSheet({ s, book, onClose, onPages }: { s: Shelf; book: Book; onClos
 const played = (m: number | null) => ((m ?? 0) >= 60 ? `${Math.floor(m! / 60)} hr${m! % 60 ? ` ${m! % 60} min` : ''}` : `${m ?? 0} min`);
 
 function GameSheet({ s, game, onClose }: { s: Shelf; game: Game; onClose: () => void }) {
+  const settings = useSettings();
   const v = useVocab();
   const now = useNow(15_000);
   const [hours, setHours] = useState(false);
@@ -234,7 +237,7 @@ function GameSheet({ s, game, onClose }: { s: Shelf; game: Game; onClose: () => 
             </List>
           </>
         )}
-        {going && <p className={ui.faint}>{v.games.bedtime}</p>}
+        {going && <p className={ui.faint}>{fill(v.games.bedtime, { t: plainTime(bedtimeAt(settings)) })}</p>}
       </div>
     </Sheet>
   );

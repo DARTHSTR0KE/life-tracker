@@ -10,6 +10,7 @@ import { BoxPicker } from './BoxPicker';
 import { Segmented } from './Segmented';
 import ui from './ui.module.css';
 import styles from './CapturePicker.module.css';
+import { workOf } from '../data/settings';
 
 /**
  * After typing into the brain dump (panel, phone) or Quick note: pick a box and Work/Personal,
@@ -27,7 +28,7 @@ export function CapturePicker({
 }) {
   const v = useVocab();
   const settings = useSettings();
-  const [defaults] = useState(() => captureDefaults(new Date(), settings.workHours));
+  const [defaults] = useState(() => captureDefaults(new Date(), workOf(settings)));
   const [quadrant, setQuadrant] = useState<Quadrant | null>(null);
   const [list, setList] = useState<TaskList>(defaults.list);
   const [message, setMessage] = useState<string | null>(null);

@@ -1,7 +1,8 @@
 // What the widgets show from now on, worked out ahead: the app can stay closed for weeks, so the
 // snapshot carries every change (midnight, quiet hours, the end of a film) with its time, and
 // Android only picks the last one that has started.
-import { addDays, dayKey, daysBetween } from './day';
+import { addDays, dayKey, daysBetween, dayStart, type DayRule } from './day';
+import { changesAt } from './myDay';
 import { occurrences } from './notify';
 import { activityNow, liveDay, MOVIE_MAX_MIN, READING_MIN, type Activity, type LiveDay, type SceneInput } from './scene';
 import { titleOn, type SpecialDayData } from './specialDays';
@@ -35,8 +36,8 @@ export interface DateMoment {
 
 export type WidgetDay = SpecialDayData & LiveDay & { time?: string | null };
 
-/** Midnight in India (plus the hour the day turns) of a day key, in ms. */
-export const startOf = (day: string, rolloverMin = 0): number => Date.parse(`${day}T00:00:00+05:30`) + rolloverMin * 60_000;
+/** When a day starts, in ms. */
+export const startOf = (day: string, rule?: DayRule): number => dayStart(day, rule).getTime();
 const atTime = (day: string, hm: string): number => Date.parse(`${day}T${hm}:00+05:30`);
 
 const LIVE_WORDS = { date: ['Date day', 'Enjoy it'], movie: ['Movie night', 'Phone away'], apart: ['Movie night', 'Enjoy the film'] } as const;
@@ -64,7 +65,7 @@ export function sceneMoments(i: Omit<SceneInput, 'now' | 'focusRunning'> & { now
     ...(i.lastPagesAt ? [Date.parse(i.lastPagesAt) + READING_MIN * 60_000] : []),
     ...(i.gameRunning ? [i.now + 4 * HOUR] : []),
     ...liveEnds(i.specialDays),
-    ...days.flatMap((d) => [startOf(d, i.rolloverMin), atTime(d, i.quiet.start), atTime(d, i.quiet.end)]),
+    ...days.flatMap((d) => [startOf(d, i.rolloverMin), ...(i.myDay ? changesAt(i.myDay) : [i.quiet.start, i.quiet.end]).map((t) => atTime(d, t))]),
   ]);
   return joined(
     times.map((t): SceneMoment => {
@@ -86,7 +87,7 @@ const whenLine = (date: string, inDays: number, time?: string | null) => {
 const inWords = (n: number) => (n === 0 ? 'today' : n === 1 ? 'tomorrow' : `in ${n} days`);
 
 /** The Date day widget: on now, the next one, or the days together. */
-export function dateMoments(i: { now: number; rolloverMin?: number; specialDays: readonly WidgetDay[]; partner: string }): DateMoment[] {
+export function dateMoments(i: { now: number; rolloverMin?: DayRule; specialDays: readonly WidgetDay[]; partner: string }): DateMoment[] {
   const today = dayKey(i.now, i.rolloverMin);
   const last = addDays(today, 366);
   const booked = i.specialDays

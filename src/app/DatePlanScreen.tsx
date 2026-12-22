@@ -45,7 +45,7 @@ export function DatePlanScreen() {
   const nextDay = WEEKDAY.format(at(clearedTo(date)));
   const jobs = jobsDueOn(tasks, date);
   const c = istClock(now);
-  const nowIdx = date === today ? currentStop(day.plan, `${String(c.hour).padStart(2, '0')}:${String(c.minute).padStart(2, '0')}`) : -1;
+  const nowIdx = date === today ? currentStop(day.plan, `${String(c.hour).padStart(2, '0')}:${String(c.minute).padStart(2, '0')}`, settings.rolloverMin) : -1;
 
   return (
     <>

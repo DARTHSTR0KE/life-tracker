@@ -6,7 +6,7 @@ import { habitsDoneCount } from '../rules/habits';
 import { bestStreak, currentStreak, repairableDay } from '../rules/streak';
 import { now } from './base';
 import { db, ME } from './db';
-import { withDefaults } from './settings';
+import { ruleOf, withDefaults } from './settings';
 
 const added = <T extends { created_at: string }>(rows: T[]) => rows.sort((a, b) => a.created_at.localeCompare(b.created_at));
 const alive = <T extends { deleted_at?: string | null }>(r: T) => !r.deleted_at;
@@ -77,8 +77,9 @@ export function kept<K extends keyof Reads>(name: K, args: Parameters<Reads[K]>)
 export async function warmUp(maxMs = 1500): Promise<void> {
   warm = true;
   const all = async () => {
-    const { rolloverMin, targets } = await kept('settings', []).run();
-    const day = dayKey(now(), rolloverMin);
+    const settings = await kept('settings', []).run();
+    const { targets } = settings;
+    const day = dayKey(now(), ruleOf(settings));
     const lists = (Object.keys(reads) as (keyof Reads)[]).filter((k) => k !== 'habitDay' && k !== 'streak');
     await Promise.all([...lists.map((k) => kept(k, [] as never).run()), kept('habitDay', [day]).run(), kept('streak', [day, targets.steps, targets.pages]).run()]);
   };

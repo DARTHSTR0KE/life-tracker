@@ -16,10 +16,18 @@ object StepsStore {
 
     fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
-    fun rolloverMin(context: Context): Int = prefs(context).getInt("rolloverMin", 0)
+    /** Minutes after midnight the current app day starts at. */
+    fun rolloverMin(context: Context, now: Long = System.currentTimeMillis()): Int {
+        val p = prefs(context)
+        val min = p.getInt("rolloverMin", 0)
+        return startAt(now, min, p.getInt("nextMin", min), p.getLong("nextAt", 0L))
+    }
 
-    fun setRolloverMin(context: Context, minutes: Int) {
-        prefs(context).edit().putInt("rolloverMin", minutes).apply()
+    /** A changed day start takes over at `nextAt` (0: nothing waits). */
+    fun startAt(now: Long, min: Int, nextMin: Int, nextAt: Long): Int = if (nextAt in 1..now) nextMin else min
+
+    fun setDayStart(context: Context, minutes: Int, nextMin: Int, nextAt: Long) {
+        prefs(context).edit().putInt("rolloverMin", minutes).putInt("nextMin", nextMin).putLong("nextAt", nextAt).apply()
     }
 
     /** When the current app day started. */

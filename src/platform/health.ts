@@ -2,6 +2,7 @@ import { registerPlugin } from '@capacitor/core';
 import { stepsRange } from '../rules/health';
 import { isAndroid } from './native';
 import { HEALTH_TIMEOUT_MS, withTimeout } from './timeout';
+import { dayStartNow, type DayRule } from '../rules/day';
 
 /**
  * Steps from Health Connect on Android (Samsung Health writes the Galaxy Watch steps there).
@@ -22,7 +23,7 @@ interface StepsBackgroundPlugin {
   /** Ask for "read in the background" (Android 14+). Resolves with the new state. */
   requestBackground(): Promise<{ background: boolean }>;
   /** Start (or keep) the 15-minute WorkManager job that reads steps. */
-  schedule(options: { rolloverMin: number; everyMin: number }): Promise<void>;
+  schedule(options: { rolloverMin: number; nextMin: number; nextAt: number; everyMin: number }): Promise<void>;
   /** The newest reading the background job stored: steps since `startMs`, read at `readAt` (ms), and its last error. */
   lastReading(): Promise<{ steps: number | null; noRecords?: boolean; startMs: number | null; readAt: number | null; error?: string | null; errorAt?: number | null }>;
   /** One direct Health Connect aggregate between two moments. noRecords: Health Connect has no step records there. */
@@ -184,9 +185,10 @@ export async function backgroundReading(startMs: number): Promise<{ steps: numbe
   return { steps: r.steps, readAt: r.readAt };
 }
 
-export async function scheduleBackgroundSteps(rolloverMin: number, everyMin: number): Promise<void> {
+export async function scheduleBackgroundSteps(rule: DayRule, everyMin: number): Promise<void> {
   if (!isAndroid()) return;
-  await withTimeout(StepsBackground.schedule({ rolloverMin, everyMin }), HEALTH_TIMEOUT_MS, 'schedule').catch(() => undefined);
+  // The start that holds now, and the one that takes over (a change waits for the day to end).
+  await withTimeout(StepsBackground.schedule({ ...dayStartNow(rule, Date.now()), everyMin }), HEALTH_TIMEOUT_MS, 'schedule').catch(() => undefined);
 }
 
 export async function openHealthConnectSettings(): Promise<void> {
