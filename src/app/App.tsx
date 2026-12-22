@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect } from 'react';
+import { lazy, Suspense, useEffect, type ComponentType } from 'react';
 import { HashRouter, Navigate, Route, Routes, useParams, useLocation } from 'react-router-dom';
 import { PlanScreen } from './wide/WidePlan';
 import { AppShell, FullShell } from '../components/AppShell';
@@ -14,25 +14,39 @@ import { NativeBridge } from './NativeBridge';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { Onboarding } from './Onboarding';
 
-// Today loads with the app; the other screens load when first opened (Phase 7 performance pass).
-const AchievementsScreen = lazy(() => import('./AchievementsScreen').then((m) => ({ default: m.AchievementsScreen })));
-const DatePlanScreen = lazy(() => import('./DatePlanScreen').then((m) => ({ default: m.DatePlanScreen })));
-const FocusScreen = lazy(() => import('./FocusScreen').then((m) => ({ default: m.FocusScreen })));
-const GoodnightScreen = lazy(() => import('./GoodnightScreen').then((m) => ({ default: m.GoodnightScreen })));
-const LiveScreen = lazy(() => import('./LiveScreen').then((m) => ({ default: m.LiveScreen })));
-const MeScreen = lazy(() => import('./MeScreen').then((m) => ({ default: m.MeScreen })));
-const PanelScreen = lazy(() => import('./panel/PanelScreen').then((m) => ({ default: m.PanelScreen })));
-const PartnerScreen = lazy(() => import('./PartnerScreen').then((m) => ({ default: m.PartnerScreen })));
-const PlansScreen = lazy(() => import('./PlansScreen').then((m) => ({ default: m.PlansScreen })));
-const QuickNoteScreen = lazy(() => import('./QuickNoteScreen').then((m) => ({ default: m.QuickNoteScreen })));
-const SecretsScreen = lazy(() => import('./SecretsScreen').then((m) => ({ default: m.SecretsScreen })));
-const SettingsScreen = lazy(() => import('./SettingsScreen').then((m) => ({ default: m.SettingsScreen })));
-const ShelfScreen = lazy(() => import('./ShelfScreen').then((m) => ({ default: m.ShelfScreen })));
-const ShopScreen = lazy(() => import('./ShopScreen').then((m) => ({ default: m.ShopScreen })));
-const SpecialDaysScreen = lazy(() => import('./SpecialDaysScreen').then((m) => ({ default: m.SpecialDaysScreen })));
-const TasksScreen = lazy(() => import('./TasksScreen').then((m) => ({ default: m.TasksScreen })));
-const TimeScreen = lazy(() => import('./TimeScreen').then((m) => ({ default: m.TimeScreen })));
-const UsScreen = lazy(() => import('./UsScreen').then((m) => ({ default: m.UsScreen })));
+// Today loads with the app; the others when first opened, or quietly a little after the start, so
+// that they also open without internet in the browser.
+const loaders: (() => Promise<unknown>)[] = [];
+function screen(load: () => Promise<{ default: ComponentType }>) {
+  loaders.push(load);
+  return lazy(load);
+}
+const PRELOAD_MS = 3000;
+function usePreload() {
+  useEffect(() => {
+    if (isPanelWindow() || window.location.hash.startsWith('#/quick-note')) return;
+    const id = setTimeout(() => loaders.forEach((load) => void load().catch(() => {})), PRELOAD_MS);
+    return () => clearTimeout(id);
+  }, []);
+}
+const AchievementsScreen = screen(() => import('./AchievementsScreen').then((m) => ({ default: m.AchievementsScreen })));
+const DatePlanScreen = screen(() => import('./DatePlanScreen').then((m) => ({ default: m.DatePlanScreen })));
+const FocusScreen = screen(() => import('./FocusScreen').then((m) => ({ default: m.FocusScreen })));
+const GoodnightScreen = screen(() => import('./GoodnightScreen').then((m) => ({ default: m.GoodnightScreen })));
+const LiveScreen = screen(() => import('./LiveScreen').then((m) => ({ default: m.LiveScreen })));
+const MeScreen = screen(() => import('./MeScreen').then((m) => ({ default: m.MeScreen })));
+const PanelScreen = screen(() => import('./panel/PanelScreen').then((m) => ({ default: m.PanelScreen })));
+const PartnerScreen = screen(() => import('./PartnerScreen').then((m) => ({ default: m.PartnerScreen })));
+const PlansScreen = screen(() => import('./PlansScreen').then((m) => ({ default: m.PlansScreen })));
+const QuickNoteScreen = screen(() => import('./QuickNoteScreen').then((m) => ({ default: m.QuickNoteScreen })));
+const SecretsScreen = screen(() => import('./SecretsScreen').then((m) => ({ default: m.SecretsScreen })));
+const SettingsScreen = screen(() => import('./SettingsScreen').then((m) => ({ default: m.SettingsScreen })));
+const ShelfScreen = screen(() => import('./ShelfScreen').then((m) => ({ default: m.ShelfScreen })));
+const ShopScreen = screen(() => import('./ShopScreen').then((m) => ({ default: m.ShopScreen })));
+const SpecialDaysScreen = screen(() => import('./SpecialDaysScreen').then((m) => ({ default: m.SpecialDaysScreen })));
+const TasksScreen = screen(() => import('./TasksScreen').then((m) => ({ default: m.TasksScreen })));
+const TimeScreen = screen(() => import('./TimeScreen').then((m) => ({ default: m.TimeScreen })));
+const UsScreen = screen(() => import('./UsScreen').then((m) => ({ default: m.UsScreen })));
 
 /** Addresses from before Phase 8: widgets, notifications and shortcuts may still use them. */
 export const MOVED: Record<string, string> = {
@@ -103,6 +117,7 @@ export function AppRoutes() {
 
 function Boot() {
   useBoot();
+  usePreload();
   return null;
 }
 
