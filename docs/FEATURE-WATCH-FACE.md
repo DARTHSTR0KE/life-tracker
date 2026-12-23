@@ -127,10 +127,10 @@ Android can't install a watch app from the phone without Google Play, so the fir
 - Measure the lit part of each wrist-down picture. Over 15% fails.
 
 ## 7. Done when
-- [ ] The face looks like `design/watch/reference/` in all three themes and all eight scenes.
+- [x] The face looks like `design/watch/reference/` in all three themes and all eight scenes. *(compared on a real Wear OS 6 system in an emulator)*
 - [x] The car, line and dots are at the right angle at any minute, and nothing on the road or in the words is red or guilty.
-- [ ] Changing the theme on the phone changes the watch face, with no taps on the watch. *(needs the watch)*
-- [ ] A date day and a movie night switch by themselves, start and end, with the phone app closed. *(the switching times are tested; needs the watch)*
+- [ ] Changing the theme on the phone changes the watch face, with no taps on the watch. *(the watch side works on the emulator; from phone to watch needs the watch)*
+- [ ] A date day and a movie night switch by themselves, start and end, with the phone app closed. *(on the emulator the date face came by itself five seconds after 17:00; needs the watch)*
 - [ ] Plans added, moved or ticked on the phone or laptop reach the watch within about 15 minutes, at once when the phone app is open. *(needs the watch)*
 - [x] Between 00:00 and 02:00 the car keeps moving on the same road; after 03:00 nothing is left from the day before.
 - [ ] Phone away or off: time, steps, Ro and the last plans for today still work. *(needs the watch)*

@@ -83,6 +83,7 @@ Three, built with Jetpack Glance (`android/app/src/main/java/com/lifetracker/app
 ## Watch face
 `design/watch/` has the artwork and `docs/FEATURE-WATCH-FACE.md` the rules. `scripts/watch-faces.mjs` makes the twelve faces (three worlds: everyday, date day, movie night, movie night apart) from one template in Watch Face Format 4 and has Google's validator check each one. Road, car, line and scenes are in the face; the dots and the next plan come from the watch app (`DotsDrawing.kt`, `Sources.kt`). `src/rules/watchHours.ts` is the one place for the road's hours and angles.
 - `node scripts/watch-faces.mjs --xml && node scripts/watch-preview.mjs <folder>` draws every face at every hour in a browser and fails when more than 15% is lit with the wrist down.
+- `scripts/watch-test/emulator.sh` (in GitHub Actions) puts the faces on a real Wear OS 6 system, moves its clock through the day and takes pictures. Trust those over the browser: the shape of the dots' area, for one, only went wrong there.
 - After a change to the artwork or the template the phone sends the new face by itself. The laptop is only needed again after a change in `android/wear` or `android/watch-shared`.
 
 ## Checking a change

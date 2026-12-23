@@ -29,7 +29,8 @@ class OpenOnPhone : BroadcastReceiver() {
                 // Android gives a receiver ten seconds.
                 withTimeout(7_000) { RemoteActivityHelper(app).startRemoteActivity(open).await() }
                 R.string.on_phone
-            } catch (e: Exception) {
+            } catch (e: Throwable) {
+                // Without a phone Wear OS answers with a bare Throwable, which is not an Exception.
                 R.string.no_phone
             }
             Toast.makeText(app, said, Toast.LENGTH_SHORT).show()

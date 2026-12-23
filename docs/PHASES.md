@@ -114,4 +114,4 @@ Build `docs/FEATURE-PLANS-CALENDAR-SETTINGS.md` with the drawings in `design/pla
 ## Phase 10 — Watch face
 Build `docs/FEATURE-WATCH-FACE.md` with the artwork in `design/watch/`. Its "Done when" list is this phase's list. Built together with Phase 9.
 
-**Built (Dec 2026):** the watch app (`android/wear`), twelve faces from one template (`scripts/watch-faces.mjs`), the phone side (`android/app/.../watch/`), Settings, Watch, and `life-tracker-watch.zip` with a Windows installer in the same release as the phone app. Checks in `.github/workflows/watch.yml`. How it fits together: `DATA-MODEL.md` "The watch".
+**Built (Dec 2026):** the watch app (`android/wear`), twelve faces from one template (`scripts/watch-faces.mjs`), the phone side (`android/app/.../watch/`), Settings, Watch, and `life-tracker-watch.zip` with a Windows installer in the same release as the phone app. Checks in `.github/workflows/watch.yml`, with a real Wear OS 6 system in an emulator (`scripts/watch-test/emulator.sh`); its pictures go to the branch `screenshots/watch/<branch>`. How it fits together: `DATA-MODEL.md` "The watch".
