@@ -78,8 +78,8 @@ class NextPlanSource : PlansSource() {
     }
 
     private fun tap(next: NextLine): PendingIntent {
-        val intent = Intent(this, OpenOnPhoneActivity::class.java).putExtra(OpenOnPhoneActivity.ROUTE, next.route)
-        return PendingIntent.getActivity(this, next.route.hashCode(), intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val intent = Intent(this, OpenOnPhone::class.java).putExtra(OpenOnPhone.ROUTE, next.route).addFlags(Intent.FLAG_RECEIVER_FOREGROUND)
+        return PendingIntent.getBroadcast(this, next.route.hashCode(), intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
     }
 
     private fun clock(c: Context, ms: Long): String =

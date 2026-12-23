@@ -30,7 +30,7 @@
             </intent-filter>
         </activity>
         <!-- A tap on the next plan: opens it on the phone. -->
-        <activity android:name=".OpenOnPhoneActivity" android:exported="false" android:excludeFromRecents="true" android:taskAffinity="" android:theme="@style/WatchTheme" />
+        <receiver android:name=".OpenOnPhone" android:exported="false" />
 
         <service android:name=".PhoneListener" android:exported="true">
             <intent-filter>

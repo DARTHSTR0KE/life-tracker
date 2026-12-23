@@ -54,6 +54,16 @@ shot() { timeout 30 adb exec-out screencap -p > "$OUT/$1.png"; say "$1: $(sh_ da
 # Each theme a week later: the clock of a watch does not go back.
 WEEK=-1
 adb logcat -G 16M
+# The face that is on the watch, without waiting for it longer than it takes to try again after a change that got stuck.
+face_is() {
+  local i; for i in $(seq 32); do
+    sh_ dumpsys package packages 2>/dev/null | grep -q "Package \[$PKG.watchfacepush.$1\]" && { [ "$i" -gt 2 ] && say "$1 took $((i * 6)) s"; return 0; }
+    sleep 6
+  done
+  say "WRONG FACE: $1 is not on the watch"; WRONG=1
+}
+
+WRONG=0
 for theme in ${THEMES:-vice skyline firstlight}; do
   WEEK=$((WEEK + 1))
   say "$theme"
@@ -65,12 +75,13 @@ for theme in ${THEMES:-vice skyline firstlight}; do
   while read -r when name; do
     # A watch keeps two faces ready. The phone brings the next one when it hears that one has gone; here that is this line.
     case $name in movie|apart) clock "${when%T*}T12:00"; sleep 8; feed "$theme"; open_app 8; home;; esac
+    # He is out on Thursday from 17:00. Nobody touches the watch, and nothing but the time changes.
+    if [ "$name" = date ]; then clock "${when%T*}T16:59" || true; face_is "$theme"; sleep 60; face_is "${theme}date"; say "$theme: the date face came by itself, $(sh_ date +%H:%M:%S)"; fi
     clock "$when" || true
-    sleep 9; home
+    sleep 9; case $name in date|movie|apart) face_is "$theme$name"; sleep 5;; *) face_is "$theme";; esac; home
     shot "$theme-$name"
     if [ "$name" = work ]; then
-      sh_ input tap 227 203; sleep 3; sh_ dumpsys activity activities | grep -q OpenOnPhoneActivity && say "A tap on the plan goes to the phone" || { sh_ dumpsys activity activities | grep -m3 "ResumedActivity\|topResumed"; }
-      shot "$theme-tapped"; home
+      sh_ input tap 227 203; sleep 3; shot "$theme-tapped"; home
       sh_ input keyevent KEYCODE_SLEEP; sleep 5; shot "$theme-down-at-once"; sleep 62; shot "$theme-down"; sh_ input keyevent KEYCODE_WAKEUP; sleep 1
     fi
   done <<'T'
@@ -85,8 +96,9 @@ for theme in ${THEMES:-vice skyline firstlight}; do
 T
 done
 adb logcat -d > "$TMP/all.txt"; gzip -c "$TMP/all.txt" > "$OUT/log.gz"
-grep -q "START.*OpenOnPhoneActivity" "$TMP/all.txt" && say "A tap on the plan opens it on the phone" || say "The tap on the plan did nothing"
+grep -q "OpenOnPhone" "$TMP/all.txt" && say "A tap on the plan goes to the phone"  || say "The tap on the plan did nothing"
 grep "LifeTracker\|AndroidRuntime" "$TMP/all.txt" | tail -200 > "$OUT/log.txt"
 [ "$(find "$OUT" -name '*.png' -size +3k | wc -l)" -ge 9 ] || { say "Too few pictures"; exit 1; }
 if grep -q "AndroidRuntime: Process: $PKG," "$TMP/all.txt"; then say "The watch app stopped by itself:"; grep -A1 "AndroidRuntime: Process: $PKG," "$TMP/all.txt" | cut -c1-300 | tail -8; exit 1; fi
+[ "$WRONG" = 0 ] || { say "A face did not come on"; exit 1; }
 say "All well"

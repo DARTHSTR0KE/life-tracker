@@ -125,11 +125,11 @@ function watchface(theme, kind) {
       <Complication type="SHORT_TEXT"><Group name="words" x="0" y="0" width="270" height="40" alpha="0">${AMBIENT_ON}${words('next', 270, 25, '#8F88A6')}</Group></Complication>
       <Complication type="EMPTY"/>
     </ComplicationSlot>`;
-  // The watch cuts the picture off at this shape: the road, and not a full circle (that counts as nothing). A box would take the taps on the plan line.
+  // The watch cuts the picture off at this shape: the road (measured from its outer edge), and not a full circle (that counts as nothing). A box would take the taps on the plan line.
   const slotDots = `
     <ComplicationSlot slotId="1" name="plans" displayName="plans" supportedTypes="SMALL_IMAGE EMPTY" isCustomizable="FALSE" x="0" y="0" width="450" height="450">
       ${source('DotsSource', 'SMALL_IMAGE')}
-      <BoundingArc centerX="225" centerY="225" width="400" height="400" thickness="44" startAngle="${ROAD.angle - 12}" endAngle="${ROAD.angle + ROAD.sweep + 12}"/>
+      <BoundingArc centerX="225" centerY="225" width="444" height="444" thickness="44" startAngle="${ROAD.angle - 12}" endAngle="${ROAD.angle + ROAD.sweep + 12}"/>
       <Complication type="SMALL_IMAGE">
         <PartImage name="dots" x="0" y="0" width="450" height="450">${AMBIENT_OFF}<Image resource="[COMPLICATION.SMALL_IMAGE]"/></PartImage>
         <PartImage name="dots, wrist down" x="0" y="0" width="450" height="450" alpha="0">${AMBIENT_ON}<Image resource="[COMPLICATION.SMALL_IMAGE_AMBIENT]"/></PartImage>

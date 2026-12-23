@@ -16,11 +16,14 @@ import com.google.android.gms.wearable.Wearable
 import com.lifetracker.app.watch.WatchModel
 import com.lifetracker.app.wear.Store.problem
 import com.lifetracker.app.wear.Store.shownOnce
+import com.lifetracker.app.wear.Store.tries
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 
@@ -39,17 +42,25 @@ object Faces {
     suspend fun apply(c: Context): Now = lock.withLock {
         val now = try {
             if (!WatchFacePushManagerFactory.isSupported()) Now(false, null, false)
-            else put(c, WatchFacePushManagerFactory.createWatchFacePushManager(c)).also { c.problem = null }
+            // The watch can get stuck in the middle of it. Then it is tried again a little later (alarm).
+            else withTimeout(25_000) { put(c, WatchFacePushManagerFactory.createWatchFacePushManager(c)) }.also { c.problem = null; c.tries = 0 }
+        } catch (e: TimeoutCancellationException) {
+            failed(c, e)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Log.w(TAG, "The face did not go on", e)
-            c.problem = e.javaClass.simpleName
-            Now(true, Store.on(c)?.first, false)
+            failed(c, e)
         }
         alarm(c)
         tellPhone(c, now)
         now
+    }
+
+    private fun failed(c: Context, e: Exception): Now {
+        Log.w(TAG, "The face did not go on", e)
+        c.problem = e.javaClass.simpleName
+        c.tries += 1
+        return Now(true, Store.on(c)?.first, false)
     }
 
     private class Ready(val name: String, val hash: String, val token: String, val open: () -> ParcelFileDescriptor)
@@ -79,8 +90,13 @@ object Faces {
         // Android lets an app do this once. After that he picks it on the watch.
         if (!active && id != null && mayShow(c) && !c.shownOnce) {
             c.shownOnce = true
-            m.setWatchFaceAsActive(id)
-            shown = true
+            try {
+                m.setWatchFaceAsActive(id)
+                shown = true
+            } catch (e: WatchFacePushManager.SetWatchFaceAsActiveException) {
+                // The face is on the watch all the same; he picks it by hand.
+                Log.i(TAG, "The watch does not let the app show it: ${e.message}")
+            }
         }
         return Now(true, name, shown)
     }
@@ -115,11 +131,13 @@ object Faces {
         }
     }
 
-    /** Wake up when the next date day or film starts or ends. */
+    /** Wake up when the next date day or film starts or ends; after a change that failed in 2 minutes, then 4, 8, up to about 4 hours. */
     private fun alarm(c: Context) {
         val intent = PendingIntent.getBroadcast(c, 1, Intent(c, ChangeReceiver::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val alarms = c.getSystemService(AlarmManager::class.java)
-        val at = Store.part(c)?.let { WatchModel.nextChange(it, System.currentTimeMillis()) }
+        val now = System.currentTimeMillis()
+        val again = if (c.problem != null) now + (60_000L shl c.tries.coerceIn(1, 8)) else null
+        val at = listOfNotNull(Store.part(c)?.let { WatchModel.nextChange(it, now) }, again).minOrNull()
         if (at == null) alarms.cancel(intent) else alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at + 1_000, intent)
     }
 

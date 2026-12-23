@@ -48,4 +48,8 @@ object Store {
     var Context.problem: String?
         get() = prefs(this).getString("problem", null)
         set(v) = prefs(this).edit().putString("problem", v).apply()
+    /** How often in a row the face did not go on. */
+    var Context.tries: Int
+        get() = prefs(this).getInt("tries", 0)
+        set(v) = prefs(this).edit().putInt("tries", v).apply()
 }
