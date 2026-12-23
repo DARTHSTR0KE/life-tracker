@@ -1149,6 +1149,9 @@
                 android:resource="@xml/widget_day" />
         </receiver>
 
+        <!-- The alarm of the evening reminder (Evening.kt). -->
+        <receiver android:name=".EveningReceiver" android:exported="false" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

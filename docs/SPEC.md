@@ -108,6 +108,8 @@ Always on top, 360 px wide, as tall as it needs up to 640; the tiny version is o
 ## Notifications
 Planned ahead by `src/rules/notify.ts` and rebuilt on open, resume and every change. A morning line at 08:30, or when he wakes if that is later; nudges at fixed slots, at most every 90 minutes and capped by nudge style (3, 6 or 10 a day): in work hours only while a work task is open, in the evening only while a habit is open; bedtime 30 minutes before he sleeps (1:30); special days as in `RULES.md`. Quiet hours hold everything except bedtime and the 23:30 birthday reminder. On the laptop the panel sends them as toasts.
 
+**Still open today** (21:30, `src/rules/evening.ts`): what is open is put into words when it fires, so what was ticked in a widget with the app closed is not in it. On the phone Android does that itself (`Evening.kt`, from the widgets' snapshot). A tap opens `/evening`: each open task with "Do it now", "Tomorrow" and "Pick a day", the habits, and From before.
+
 ## Data sources
 - Steps: Health Connect (Samsung Health writes the watch's steps there), read on open, on resume and every 15 minutes, also in the background. A reading never lowers the count. A manual count is allowed.
 - Books: Open Library (no key). Games: IGDB through the Edge Function `igdb-search`; hours to beat through `hltb-lookup` (unofficial: any failure means you type the hours).

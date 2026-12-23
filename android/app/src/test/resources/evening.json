@@ -1,0 +1,144 @@
+[
+  {
+    "open": [
+      {
+        "id": "t0",
+        "title": "Edit the reel"
+      },
+      {
+        "id": "t1",
+        "title": "Call the bank"
+      },
+      {
+        "id": "t2",
+        "title": "Gym"
+      },
+      {
+        "id": "t3",
+        "title": "Post it"
+      }
+    ],
+    "habits": [
+      "Push-ups",
+      "Read"
+    ],
+    "before": [
+      "a",
+      "b",
+      "c"
+    ],
+    "line": "One is plenty tonight.",
+    "says": {
+      "title": "Still open today: 4 tasks",
+      "body": "Edit the reel, Call the bank, Gym and 1 more. Habits: Push-ups and Read, and 3 from before.\nOne is plenty tonight."
+    }
+  },
+  {
+    "open": [
+      {
+        "id": "t0",
+        "title": "Edit the reel"
+      },
+      {
+        "id": "t1",
+        "title": "Call the bank"
+      },
+      {
+        "id": "t2",
+        "title": "Gym"
+      },
+      {
+        "id": "t3",
+        "title": "Post it"
+      },
+      {
+        "id": "t4",
+        "title": "Pay rent"
+      }
+    ],
+    "habits": [],
+    "before": [],
+    "line": "",
+    "says": {
+      "title": "Still open today: 5 tasks",
+      "body": "Edit the reel, Call the bank, Gym and 2 more."
+    }
+  },
+  {
+    "open": [
+      {
+        "id": "t0",
+        "title": "Edit the reel"
+      }
+    ],
+    "habits": [],
+    "before": [
+      "a"
+    ],
+    "line": "One is plenty tonight.",
+    "says": {
+      "title": "Still open today: 1 task",
+      "body": "Edit the reel, and 1 from before.\nOne is plenty tonight."
+    }
+  },
+  {
+    "open": [
+      {
+        "id": "t0",
+        "title": "Edit the reel"
+      },
+      {
+        "id": "t1",
+        "title": "Call the bank"
+      }
+    ],
+    "habits": [
+      "Walk",
+      "Push-ups",
+      "Read"
+    ],
+    "before": [],
+    "line": "",
+    "says": {
+      "title": "Still open today: 2 tasks",
+      "body": "Edit the reel and Call the bank. Habits: Walk, Push-ups and Read."
+    }
+  },
+  {
+    "open": [],
+    "habits": [
+      "Read"
+    ],
+    "before": [
+      "a",
+      "b"
+    ],
+    "line": "",
+    "says": {
+      "title": "Still open today: 1 habit",
+      "body": "Read, and 2 from before."
+    }
+  },
+  {
+    "open": [],
+    "habits": [
+      "Push-ups",
+      "Plank"
+    ],
+    "before": [],
+    "line": "",
+    "says": {
+      "title": "Still open today: 2 habits",
+      "body": "Push-ups and Plank."
+    }
+  },
+  {
+    "open": [],
+    "habits": [],
+    "before": [
+      "a"
+    ],
+    "line": "One is plenty tonight.",
+    "says": null
+  }
+]

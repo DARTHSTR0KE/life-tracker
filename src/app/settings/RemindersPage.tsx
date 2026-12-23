@@ -7,7 +7,7 @@ import { setQuietAsleep } from '../../data/myDayRepo';
 import { bedtimeAt, type NudgeStyle, type Settings } from '../../data/settings';
 import { RULES } from '../../rules/config';
 import { plainTime } from '../../rules/myDay';
-import { Line, NumberValue, Row, SwitchRow } from './parts';
+import { Line, NumberValue, Row, SwitchRow, TimeValue, Value } from './parts';
 import css from './settings.module.css';
 
 export const NUDGES: Record<NudgeStyle, string> = { gentle: 'Gentle', normal: 'Normal', persistent: 'Often' };
@@ -26,6 +26,14 @@ export function RemindersPage() {
       <div className={css.two}>
         <div>
           <SwitchRow label="Quiet while I sleep" hint={st.quietAsleep ? `${plainTime(st.quietHours.start)} to ${plainTime(st.quietHours.end)}${st.myDay ? ', from My day' : ''}` : 'Off'} on={st.quietAsleep} onChange={(on) => void setQuietAsleep(on)} />
+          <SwitchRow label="Still open today" hint="In the evening, what is left of the day" on={st.remind.evening} onChange={(evening) => remind({ evening })} />
+          {st.remind.evening && (
+            <Row label="Remind me at">
+              <Value>
+                <TimeValue label="Still open today at" value={st.remind.eveningAt} onChange={(eveningAt) => remind({ eveningAt })} />
+              </Value>
+            </Row>
+          )}
           <SwitchRow label="Bedtime reminder" hint={plainTime(bedtimeAt(st))} on={st.remind.bedtime} onChange={(bedtime) => remind({ bedtime })} />
           <SwitchRow label="Trips and plans" hint="The day before and on the day" on={st.remind.plans} onChange={(plans) => remind({ plans })} />
           <SwitchRow label="Special days" hint="Birthdays, date days, movie nights" on={st.remind.special} onChange={(special) => remind({ special })} />

@@ -228,6 +228,12 @@ object WidgetModel {
             for (day in list(o.optJSONArray("days")) { it }) day.put("tasks", withoutIds(day.optJSONArray("tasks") ?: JSONArray(), setOf(id)))
             // Its dot on the watch turns green too.
             for (day in list(o.optJSONObject("watch")?.optJSONArray("days")) { it }) for (p in list(day.optJSONArray("plans")) { it }) if (p.optString("id") == id && p.isNull("doneAt")) p.put("doneAt", now)
+            // Nor is it in the evening reminder.
+            for (e in list(o.optJSONArray("evening")) { it }) {
+                e.put("open", withoutIds(e.optJSONArray("open") ?: JSONArray(), setOf(id)))
+                val before = e.optJSONArray("before") ?: JSONArray()
+                e.put("before", JSONArray((0 until before.length()).map { before.optString(it) }.filter { it != id }))
+            }
             // And it is one less there.
             for (count in list(o.optJSONObject("watch")?.optJSONArray("counts")) { it }) {
                 val open = count.optJSONArray("open") ?: continue

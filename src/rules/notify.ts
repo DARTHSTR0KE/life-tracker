@@ -163,6 +163,8 @@ export interface DayPlanInput {
   quietDay?: boolean;
   /** Travelling, at a wedding or during a show: no nudges and no bedtime reminder in here. */
   noNudge?: readonly { from: number; to: number }[];
+  /** The evening reminders ahead: no nudge within 90 minutes of one. They don't count as nudges. */
+  evening?: readonly { at: number }[];
   /** Last night, while he is still up: its reminders go on, about its own habits. */
   night?: { day: string; habitsDone: number; nextHabit: string | null; quietDay?: boolean } | null;
   /** Habits done today (0–4). */
@@ -212,6 +214,7 @@ export function planDay(i: DayPlanInput): PlannedNotification[] {
     if (d.quietDay) continue;
     for (const s of nudgeSlots({ day: d.day, style: i.style, workHours: i.workHours, quiet: i.quiet, rolloverMin: i.rolloverMin })) {
       if (s.at <= i.now || busy(s.at) || (i.pausedUntil && s.at < i.pausedUntil)) continue;
+      if (i.evening?.some((e) => Math.abs(e.at - s.at) < RULES.nudges.minGapMin * MIN)) continue;
       const subject = s.window === 'work' ? i.topWorkTask : d.nextHabit;
       if (!subject) continue;
       const body = i.text.nudge(s.index).replace(/\{task\}/g, subject);

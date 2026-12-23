@@ -5,6 +5,7 @@ import { addDays, dayFrom, dayStart, istClock, minuteOfDay, type DayRule } from 
 import type { CalEvent, EventPlan } from './calendar';
 import { dayOff, shortName, type TimedPlan } from './planTime';
 import type { MyDay } from './myDay';
+import type { EveningDay } from './evening';
 import { habitCompletion, HABITS, type HabitId, type HabitState, type HabitTargets } from './habits';
 import { playProgress } from './media';
 import { dayRoute, minToHm, type RouteTask } from './route';
@@ -97,6 +98,8 @@ export interface WidgetSnapshot {
   since: string | null;
   /** For the watch face (docs/FEATURE-WATCH-FACE.md). */
   watch: WatchPart;
+  /** The evening reminders ahead: the phone puts the words together when one is due (Evening.kt). */
+  evening: EveningDay[];
   /** For the 15-minute job, which reads the calendar by itself. busy: the word instead of every title, or null. */
   calendar: { busy: string | null; skip: string[] };
   words: { now: string; stale: string; staleLine: string; noBook: string; noGame: string; ask: string; noSince: string; noSinceLine: string };
@@ -130,6 +133,7 @@ export interface WidgetInput {
   /** The same events, for the watch, and the ones that are a plan or task ("event@begin"). */
   calendar?: readonly CalEvent[];
   calendarSkip?: readonly string[];
+  evening?: readonly EveningDay[];
   /** A date day or film ended by hand. */
   ended?: Ended | null;
   partner: string;
@@ -194,6 +198,7 @@ export function buildWidgetSnapshot(i: WidgetInput): WidgetSnapshot {
     date: dateMoments({ ...shared, partner: i.partner }),
     since: official ? `${official.since_year}-${String(official.month).padStart(2, '0')}-${String(official.day).padStart(2, '0')}` : null,
     watch: buildWatchPart({ now: i.now, day: i.day, rolloverMin: i.rolloverMin, myDay: i.myDay, theme: i.theme, tasks: i.tasks, plans: i.plans ?? [], specialDays: i.specialDays, events: i.calendar, hideTitles: i.hideTitles, ended: i.ended, partner: i.partner }),
+    evening: [...(i.evening ?? [])],
     calendar: { busy: i.hideTitles ? BUSY : null, skip: [...(i.calendarSkip ?? [])] },
     words: { now: 'Now', stale: 'A new day', staleLine: 'Open the app to plan it', noBook: 'No book yet', noGame: 'No game yet', ask: 'Free on Sunday?', noSince: 'The two of you', noSinceLine: 'Pick a date day' },
   };

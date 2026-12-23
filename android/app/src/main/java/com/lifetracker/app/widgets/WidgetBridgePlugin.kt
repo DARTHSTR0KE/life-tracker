@@ -31,6 +31,7 @@ class WidgetBridgePlugin : Plugin() {
             return
         }
         WidgetStore.saveSnapshot(context, json)
+        com.lifetracker.app.Evening.check(context)
         scope.launch {
             Widgets.updateAll(context)
             call.resolve()

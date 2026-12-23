@@ -25,6 +25,7 @@ import { useStepsCheck } from '../platform/stepsCheck';
 import { createStepsReader } from '../platform/stepsReader';
 import { reschedule } from '../platform/notifications';
 import { useThemeStore, useVocab } from '../theme/themeStore';
+import { useEvening } from './useEvening';
 import { useFeedback } from './feedback';
 import { useAppLinks } from './useAppLinks';
 import { useFirstRunPermissions } from './useFirstRunPermissions';
@@ -141,6 +142,7 @@ function useNotificationSchedule() {
   const tick = useNow(15 * 60_000);
   const specialDays = useSpecialDays();
   const plans = usePlans();
+  const evening = useEvening();
 
   const plan = useMemo(() => {
     const t = now().getTime();
@@ -169,6 +171,7 @@ function useNotificationSchedule() {
       pausedUntil: maxPause(pausedUntil(), movieNightPause(specialDays, t)),
       quietDay: flagsFor(specialDays, day).dateDay,
       noNudge: noNudgeSpans(plans, t, ruleOf(settings)),
+      evening,
       night: night ? { day: night, quietDay: flagsFor(specialDays, night).dateDay, ...habitsOf(nightRow) } : null,
       ...habitsOf(row),
       topWorkTask: topWorkTitle,
@@ -194,7 +197,7 @@ function useNotificationSchedule() {
     const leaving = settings.remind.plans ? planLeaving(plans, t, ruleOf(settings)) : [];
     return [...daily, ...reminders, ...leaving].sort((a, b) => a.at - b.at);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [settings, day, row, night, nightRow, tasks, steps, streak, gameRunning, theme, v, tick, specialDays, plans]);
+  }, [settings, day, row, night, nightRow, tasks, steps, streak, gameRunning, theme, v, tick, specialDays, plans, evening]);
 
   // Debounced: a burst of edits rebuilds the schedule once.
   useEffect(() => {

@@ -17,6 +17,7 @@ class WidgetRefreshWorker(context: Context, params: WorkerParameters) : Coroutin
     override suspend fun doWork(): Result {
         WidgetStore.checkCalendar(applicationContext, System.currentTimeMillis())
         Widgets.updateAll(applicationContext)
+        com.lifetracker.app.Evening.check(applicationContext)
         com.lifetracker.app.icons.AppIconSwitcher.apply(applicationContext)
         com.lifetracker.app.watch.WatchLink.sync(applicationContext)
         return Result.success()

@@ -10,6 +10,7 @@ import { buildWidgetSnapshot } from '../rules/widgets';
 import { clearWidgetActions, pendingWidgetActions, saveWidgetSnapshot } from '../platform/widgets';
 import { useThemeStore, useVocab } from '../theme/themeStore';
 import { widgetPalette } from '../theme/widgetPalette';
+import { useEvening } from './useEvening';
 import { useFeedback } from './feedback';
 
 /**
@@ -59,6 +60,7 @@ export function useWidgets() {
   const events = useEventPlans();
   const calendar = useCalendarEvents();
   const calendarSkip = useCalendarSkips();
+  const evening = useEvening();
 
   const snapshot = useMemo(
     () =>
@@ -87,12 +89,13 @@ export function useWidgets() {
         events,
         calendar,
         calendarSkip,
+        evening,
         hideTitles: settings.calendar.hideTitles,
         ended: settings.liveEnded,
         partner: partnerName(settings.partnerName),
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [theme, v, day, settings, row, tasks, steps, book, game, focus, running, lastPagesAt, tick, specialDays, plans, events, calendar, calendarSkip],
+    [theme, v, day, settings, row, tasks, steps, book, game, focus, running, lastPagesAt, tick, specialDays, plans, events, calendar, calendarSkip, evening],
   );
 
   // Debounced: a burst of edits redraws the widgets once.

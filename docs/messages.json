@@ -35,6 +35,11 @@
       "Late one. Wrap it up — tomorrow's streak thanks you.",
       "Last call. Save the game, hit the lights."
     ],
+    "evening": [
+      "One small one before the credits roll? The rest keeps till tomorrow.",
+      "No rush, boss. Do one, move the rest.",
+      "The night's young. Pick the easy one and call it a day."
+    ],
     "comeback": [
       "Back in the game. That's the hardest part done.",
       "Welcome back. The city missed you."
@@ -110,6 +115,11 @@
       "Radio silence soon. Close the mission for tonight.",
       "Extraction time. Rest is part of the job."
     ],
+    "evening": [
+      "One small objective, if you like. The rest can wait for daylight.",
+      "No hurry. Clear one, reschedule the rest.",
+      "A quiet evening. Take the easy one and stand down."
+    ],
     "comeback": [
       "Back in the field. Good to have you.",
       "Return logged. The hardest step is done."
@@ -184,6 +194,11 @@
     "late": [
       "Late patrol. Wrap it up, tomorrow's run thanks you.",
       "Last call. Save the game, lights out."
+    ],
+    "evening": [
+      "One more round if you feel like it. The rest can wait for morning.",
+      "No rush, partner. Do one, move the rest.",
+      "City's calm. Pick the easy one and you're good."
     ],
     "comeback": [
       "Back on the beat. That's the hardest part done.",

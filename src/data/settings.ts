@@ -37,7 +37,7 @@ export interface Settings {
   /** "Quiet while I sleep". */
   quietAsleep: boolean;
   /** Which reminders the phone sends. */
-  remind: { bedtime: boolean; plans: boolean; special: boolean };
+  remind: { bedtime: boolean; plans: boolean; special: boolean; /** What is still open today, at `eveningAt`. */ evening: boolean; eveningAt: string };
   reduceMotion: boolean;
   sounds: boolean;
   /** Random cute moments with the couple on Today. */
@@ -72,7 +72,7 @@ export const DEFAULT_SETTINGS: Settings = {
   rolloverPast: [],
   myDay: null,
   quietAsleep: true,
-  remind: { bedtime: true, plans: true, special: true },
+  remind: { bedtime: true, plans: true, special: true, evening: true, eveningAt: RULES.notifications.evening },
   reduceMotion: false,
   sounds: true,
   cuteMoments: true,

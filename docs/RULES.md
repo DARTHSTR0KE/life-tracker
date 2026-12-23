@@ -60,6 +60,7 @@ All numbers here are the single source of truth. Implement them as pure function
   - Hours beyond the hours-to-beat never show as finished: the bar stops at 92% and the line reads "N h played". Only **Finished it** finishes a game.
   - A session is **late** (for Night owl reformed) when it was still going after sleep time ("I sleep" in My day): started between sleep and waking (counts for the evening before), or started before sleep time and ended after it. Until My day is answered, sleep is 00:00 and waking 05:00.
 - **Bedtime nudge:** 30 minutes before sleep time (23:30 until My day is answered), if a game session timer is running or today's habits are below 3 of 4, send one gentle notification.
+- **Still open today:** at 21:30 (he can change it or switch it off), one notification with today's open tasks, the open habits and how many are from before. Nothing of today open: no notification. Not on a date day, during a film or a show, on the way, or while he sleeps. It does not count in the daily limit, and no nudge comes within 90 minutes of it. The bedtime nudge stays.
 
 ## Shop
 | Item | Cost | Effect |
@@ -97,7 +98,7 @@ Award once; each writes a ledger row and shows a full-screen moment (skippable, 
 - Hidden badges show as "Secret job · ???" / "CLASSIFIED" until earned.
 
 ## Character moments (which line set to show)
-`morning` (first open of the day), `nudge` (a task or habit pending, at most every 90 min, never in quiet hours), `win` (task/habit done), `full_day`, `miss` (after a missed or frozen day — kind, never blaming), `late` (after 22:30), `comeback`. Lines are in `docs/messages.json`.
+`morning` (first open of the day), `nudge` (a task or habit pending, at most every 90 min, never in quiet hours), `win` (task/habit done), `full_day`, `miss` (after a missed or frozen day — kind, never blaming), `late` (after 22:30), `evening` (the last line of "Still open today"), `comeback`. Lines are in `docs/messages.json`.
 
 ## App icon
 `iconFor` in `src/rules/appIcon.ts`; the pictures and the order are in `docs/DESIGN.md` "App icons". Milestones are streaks of 100, 200 and 365. Diwali and Holi come from the table in `appIcon.ts` (2026 to 2030; add a year when it runs out; Holi shows on both Holika Dahan and Rangwali Holi, since sources differ by a day). The plan the phone follows while the app is closed also uses tomorrow's special days. It switches at most once a day, only while the app is closed; an occasion icon (movie night at 17:00) may be the day's second switch.

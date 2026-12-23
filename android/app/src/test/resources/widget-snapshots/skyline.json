@@ -479,6 +479,7 @@
       "night": "Goodnight"
     }
   },
+  "evening": [],
   "calendar": {
     "busy": null,
     "skip": []

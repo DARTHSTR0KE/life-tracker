@@ -1,0 +1,88 @@
+import 'fake-indexeddb/auto';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { ensureSeeded, getSettings } from '../data/base';
+import { db } from '../data/db';
+import { addTask } from '../data/tasksRepo';
+import { routeFromDeepLink } from '../platform/native';
+import { EveningScreen } from './EveningScreen';
+import { usePanelNudges } from './panel/usePanelNudges';
+import { RemindersPage } from './settings/RemindersPage';
+import { DEFAULT_SETTINGS } from '../data/settings';
+
+const said: string[][] = [];
+vi.mock('../platform/desktop', async (real) => ({ ...(await real<object>()), isDesktop: () => true, notify: async (...a: string[]) => void said.push(a) }));
+
+const at = (s: string) => vi.setSystemTime(new Date(`${s}:00+05:30`));
+const add = (title: string, o: object = {}) => addTask({ list: 'work', quadrant: 1, estimate_min: null, due_date: null, steps: [], title, plan_day: '2026-12-22', ...o });
+const click = (el: HTMLElement) => act(async () => void fireEvent.click(el));
+const get = async (title: string) => (await db.tasks.filter((t) => t.title === title).first())!;
+
+beforeEach(async () => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  localStorage.clear();
+  said.length = 0;
+  await Promise.all(db.tables.map((t) => t.clear()));
+  at('2026-12-22T21:30');
+  await ensureSeeded();
+});
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
+
+it('each open task: do it now, tomorrow, or another day; the ones from before are apart', async () => {
+  await add('Reel');
+  await add('Bank');
+  await add('Gym');
+  await add('Old', { plan_day: '2026-12-20' });
+  render(
+    <MemoryRouter initialEntries={[routeFromDeepLink('lifetracker://evening')!]}>
+      <Routes>
+        <Route path="/evening" element={<EveningScreen />} />
+        <Route path="/focus/:id" element={<p>Focus</p>} />
+      </Routes>
+    </MemoryRouter>,
+  );
+  await screen.findByRole('heading', { name: 'Still open today' });
+  expect(within(await screen.findByRole('region', { name: 'From before' })).getByText('Old')).toBeTruthy();
+  await click(await screen.findByRole('button', { name: 'Reel: tomorrow' }));
+  await waitFor(async () => expect(await get('Reel')).toMatchObject({ plan_day: '2026-12-23', status: 'open' }));
+  await waitFor(() => expect(screen.queryByText('Reel')).toBeNull());
+  await click(screen.getByRole('button', { name: 'Bank: pick a day' }));
+  expect(await screen.findByRole('dialog', { name: 'When will you pick it up?' })).toBeTruthy();
+  await click(screen.getByRole('button', { name: 'Gym: do it now' }));
+  expect(await screen.findByText('Focus')).toBeTruthy();
+  expect((await db.focus_sessions.toArray())[0].task_id).toBe((await get('Gym')).id);
+});
+
+it('Settings: on at first, with its time', async () => {
+  render(<RemindersPage />);
+  const s = await screen.findByRole('switch', { name: 'Still open today' });
+  expect(s.getAttribute('aria-checked')).toBe('true');
+  const time = screen.getByLabelText('Still open today at');
+  fireEvent.change(time, { target: { value: '20:45' } });
+  await act(async () => void fireEvent.blur(time));
+  await waitFor(async () => expect((await getSettings()).remind).toMatchObject({ evening: true, eveningAt: '20:45', bedtime: true }));
+  await click(s);
+  await waitFor(() => expect(screen.queryByLabelText('Still open today at')).toBeNull());
+});
+
+function Panel({ time }: { time: string }) {
+  usePanelNudges({ now: new Date(`${time}:00+05:30`), day: '2026-12-22', settings: DEFAULT_SETTINGS, item: null, title: '', stepTitle: null, work: { phase: 'after' } as never, breakDue: false, contMin: 0, runStart: null });
+  return null;
+}
+it('the laptop says it once, and stays quiet when nothing is open', async () => {
+  await add('Reel');
+  const r = render(<Panel time="2026-12-22T21:29" />);
+  await act(async () => void (await new Promise((go) => setTimeout(go, 50))));
+  expect(said).toEqual([]);
+  r.rerender(<Panel time="2026-12-22T21:30" />);
+  await waitFor(() => expect(said).toHaveLength(1));
+  expect(said[0][0]).toBe('Still open today: 1 task');
+  expect(said[0][1]).toMatch(/^Reel\. Habits: /);
+  r.rerender(<Panel time="2026-12-22T21:31" />);
+  await act(async () => void (await new Promise((go) => setTimeout(go, 50))));
+  expect(said).toHaveLength(1);
+});

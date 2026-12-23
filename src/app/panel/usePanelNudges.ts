@@ -3,13 +3,17 @@ import { breakLines, linesFor, pickLine } from '../../content/messages';
 import type { Settings } from '../../data/settings';
 import { isQuietHours, nudgeAllowed, type PanelNow, type WorkDay } from '../../rules/panel';
 import { isDesktop, notify } from '../../platform/desktop';
-import { usePlans, useSpecialDays } from '../../data/hooks';
+import { useHabitDay, usePlans, useSpecialDays } from '../../data/hooks';
 import { ruleOf } from '../../data/settings';
+import { RULES } from '../../rules/config';
+import { eveningText } from '../../rules/evening';
+import { habitCompletion, HABITS } from '../../rules/habits';
 import { noNudgeSpans } from '../../rules/planTime';
 import { flagsFor, movieNightPause } from '../../rules/specialDays';
 import { asleepAt } from '../../rules/myDay';
-import { pausedUntil, recordNudge, sentOn } from '../../platform/nudgeLog';
+import { eveningSaid, pausedUntil, recordEvening, recordNudge, sentOn } from '../../platform/nudgeLog';
 import { useThemeStore, useVocab } from '../../theme/themeStore';
+import { useEvening } from '../useEvening';
 
 const OPEN_GRACE_MIN = 15;
 
@@ -44,6 +48,8 @@ export function usePanelNudges(i: Input): void {
   const quietDay = flagsFor(specialDays, i.day).dateDay;
   const plans = usePlans();
   const moviePause = movieNightPause(specialDays, i.now.getTime());
+  const evenings = useEvening();
+  const row = useHabitDay(evenings[0]?.day ?? i.day);
 
   useEffect(() => {
     if (!isDesktop()) return;
@@ -59,10 +65,21 @@ export function usePanelNudges(i: Input): void {
       return;
     }
 
+    // Once in the evening: what is still open today. Not a nudge, so it doesn't count as one.
+    const evening = evenings[0];
+    if (evening && t.getTime() >= evening.at && !eveningSaid(evening.day)) {
+      const done = habitCompletion(row ?? { steps: 0, pushups_done: false, plank_done: false, pages_read: 0 }, i.settings.targets);
+      const words = eveningText(evening, HABITS.filter((h) => !done[h]).map((h) => v.habitShort[h]));
+      recordEvening(evening.day);
+      if (words) void notify(words.title, words.body);
+      return;
+    }
+
     // Asleep is asleep, also with quiet hours switched off.
     // Travelling, at a wedding or a show: no nudges either.
     const busy = noNudgeSpans(plans, t.getTime(), ruleOf(i.settings)).some((s) => s.from <= t.getTime());
-    if (quietDay || busy || (i.settings.myDay && asleepAt(t, i.settings.myDay))) return;
+    const near = evenings.some((e) => Math.abs(e.at - t.getTime()) < RULES.nudges.minGapMin * 60_000);
+    if (quietDay || busy || near || (i.settings.myDay && asleepAt(t, i.settings.myDay))) return;
     if (!i.item || t.getTime() - openedAt.current < OPEN_GRACE_MIN * 60_000) return;
     const fits = i.item.kind === 'task' ? i.work.phase === 'during' : i.work.phase === 'after' || i.work.phase === 'off';
     if (!fits) return;

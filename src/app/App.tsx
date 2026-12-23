@@ -31,6 +31,7 @@ function usePreload() {
 }
 const AchievementsScreen = screen(() => import('./AchievementsScreen').then((m) => ({ default: m.AchievementsScreen })));
 const DatePlanScreen = screen(() => import('./DatePlanScreen').then((m) => ({ default: m.DatePlanScreen })));
+const EveningScreen = screen(() => import('./EveningScreen').then((m) => ({ default: m.EveningScreen })));
 const FocusScreen = screen(() => import('./FocusScreen').then((m) => ({ default: m.FocusScreen })));
 const GoodnightScreen = screen(() => import('./GoodnightScreen').then((m) => ({ default: m.GoodnightScreen })));
 const LiveScreen = screen(() => import('./LiveScreen').then((m) => ({ default: m.LiveScreen })));
@@ -89,6 +90,7 @@ export function AppRoutes() {
           <Route element={<AppShell />}>
             <Route index element={<TodayScreen />} />
             <Route path="plan" element={<PlanScreen />} />
+            <Route path="evening" element={<EveningScreen />} />
             <Route path="tasks" element={<TasksScreen />} />
             <Route path="tasks/new" element={<TasksScreen />} />
             <Route path="shelf" element={<ShelfScreen />} />
