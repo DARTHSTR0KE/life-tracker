@@ -1,6 +1,7 @@
 import { db } from './db';
 import { updateHabits } from './habitsRepo';
 import { merge, NOTHING, type Outcome } from './outcome';
+import { knownFresh } from './sync/fresh';
 import { completeTask, finishFocus } from './tasksRepo';
 import { WIDGET_TICKABLE } from '../rules/widgets';
 
@@ -35,11 +36,15 @@ export async function applyWidgetActions(actions: readonly unknown[]): Promise<{
   const handled: string[] = [];
   let outcome = NOTHING;
   const seen = new Set<string>();
+  const fresh = (await knownFresh(db)).habit_days;
+  const since = fresh ? Date.parse(fresh) : 0;
   const list = actions.filter(isWidgetAction).sort((a, b) => a.ts - b.ts);
   for (const a of list) {
     handled.push(a.id);
     if (seen.has(a.id)) continue;
     seen.add(a.id);
+    // Tapped before a fresh start: gone with the rest.
+    if (a.ts < since) continue;
     if (a.type === 'habit_done') {
       // A tick belongs to the date the widget showed, however late the app hears of it.
       if (!(WIDGET_TICKABLE as readonly string[]).includes(a.target)) continue;

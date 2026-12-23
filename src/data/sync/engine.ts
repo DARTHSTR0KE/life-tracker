@@ -2,6 +2,7 @@ import type { Table } from 'dexie';
 import { now } from '../clock';
 import { fillNewFields, ME, type HabitDay, type LifeDb, type Row } from '../db';
 import { mergeHabitDay, sameHabitDay } from './merge';
+import { keepFresh, knownFresh, ticksSince, type FreshAlso, type FreshMap } from './fresh';
 import type { Remote, RemoteRow } from './remote';
 import { markRemote } from './track';
 import { NUMERIC_COLUMNS, SINGLETON_TABLES, SYNCED_TABLES, TIMESTAMP_COLUMNS, type SyncedTable } from './tables';
@@ -68,11 +69,57 @@ export class SyncEngine {
     return n;
   }
 
+  /** Clears everything he did: online first, all at once or not at all, then here. */
+  async startFresh(also: readonly FreshAlso[]): Promise<void> {
+    await this.adopt(await this.remote.startFresh(also), true);
+    await this.pull();
+  }
+
+  /**
+   * He started fresh, here or on another device: what this device has from before goes, also what it
+   * never sent. Only rows made since then stay, and the rest comes down again. `all`: this is the
+   * device he did it on, so nothing here is newer.
+   */
+  private async adopt(online: FreshMap, all = false): Promise<void> {
+    const known = await knownFresh(this.db);
+    const newer = SYNCED_TABLES.filter((t) => online[t] && online[t] > (known[t] ?? ''));
+    if (!newer.length) return;
+    await this.db.transaction('rw', [...newer.map((t) => this.table(t)), this.db.meta], async (tx) => {
+      markRemote(tx);
+      for (const name of newer) {
+        const since = online[name]!;
+        const table = this.table(name);
+        const mine = all ? [] : (await table.where('_dirty').equals(1).toArray()).flatMap((r) => (r.created_at >= since ? r : name === 'habit_days' ? ((ticksSince(r as unknown as HabitDay, since) as AnyRow | null) ?? []) : []));
+        await table.clear();
+        await table.bulkAdd(mine);
+        await this.db.meta.delete(this.cursorKey(name));
+      }
+      await keepFresh(this.db, { ...known, ...Object.fromEntries(newer.map((t) => [t, online[t]])) });
+    });
+  }
+
+  /**
+   * Everything still here was made after the fresh start or brought back from a backup file on
+   * purpose. If its date says otherwise (a slow clock, the oldest date on what an install sets up
+   * by itself, a file), it gets the first moments after it, in the same order, so the server takes it.
+   */
+  private async dateFresh(name: SyncedTable, dirty: AnyRow[], since: string | undefined): Promise<AnyRow[]> {
+    const old = since ? dirty.filter((r) => r.created_at < since).sort((a, b) => a.created_at.localeCompare(b.created_at)) : [];
+    if (!old.length) return dirty;
+    const dates = new Map(old.map((r, i) => [r.id, new Date(Date.parse(since!) + i).toISOString()]));
+    await this.db.transaction('rw', this.table(name), async (tx) => {
+      markRemote(tx);
+      for (const [id, created_at] of dates) await this.table(name).update(id, { created_at });
+    });
+    return dirty.map((r) => ({ ...r, created_at: dates.get(r.id) ?? r.created_at }));
+  }
+
   /** Send every dirty row. Returns how many rows went up. */
   async push(): Promise<number> {
     let sent = 0;
+    const fresh = await knownFresh(this.db);
     for (const name of SYNCED_TABLES) {
-      const dirty = await this.table(name).where('_dirty').equals(1).toArray();
+      const dirty = await this.dateFresh(name, await this.table(name).where('_dirty').equals(1).toArray(), fresh[name]);
       for (let i = 0; i < dirty.length; i += PUSH_BATCH) {
         const batch = dirty.slice(i, i + PUSH_BATCH);
         await this.remote.push(name, batch.map((r) => toRemote(name, r, this.userId)));
@@ -120,6 +167,8 @@ export class SyncEngine {
    */
   async syncNow(tables?: readonly SyncedTable[]): Promise<{ pushed: number; pulled: number }> {
     let pulled = 0;
+    // Before anything goes up: did he start fresh on another device?
+    await this.adopt(await this.remote.fresh());
     const first = !(await this.hasSynced());
     if (first) {
       pulled = await this.pull(SYNCED_TABLES, true);

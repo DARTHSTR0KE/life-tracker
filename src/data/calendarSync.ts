@@ -69,7 +69,9 @@ async function refresh(): Promise<void> {
   const own = (await ownEvents()).map((e) => ({ ...e, calendar: calendars.find((c) => c.phoneIds.includes(e.calendar))?.key ?? '' }));
   if (access.write) await keepPlans(own, calendars, settings.calendar.newPlans, ruleOf(settings));
   // Read again: this round may have added or removed some.
-  const ownIds = new Set((await ownEvents()).map((e) => e.id));
+  // An event whose plan is gone (he started fresh) stays in his calendar and shows like any other.
+  const plans = new Set((await db.plans.toArray()).map((p) => p.id));
+  const ownIds = new Set((await ownEvents()).filter((e) => plans.has(e.plan)).map((e) => e.id));
   const shown = calendars.filter((c) => isShown(c, settings.calendar.show));
   const t = now().getTime();
   const read = shown.length ? await phoneEvents(shown.flatMap((c) => c.phoneIds), t - EVENTS_BACK * DAY, t + EVENTS_AHEAD * DAY) : await phoneEvents([], t, t);

@@ -60,6 +60,7 @@ All numbers here are the single source of truth. Implement them as pure function
   - Hours beyond the hours-to-beat never show as finished: the bar stops at 92% and the line reads "N h played". Only **Finished it** finishes a game.
   - A session is **late** (for Night owl reformed) when it was still going after sleep time ("I sleep" in My day): started between sleep and waking (counts for the evening before), or started before sleep time and ended after it. Until My day is answered, sleep is 00:00 and waking 05:00.
 - **Bedtime nudge:** 30 minutes before sleep time (23:30 until My day is answered), if a game session timer is running or today's habits are below 3 of 4, send one gentle notification.
+- **Start fresh:** points, XP, streaks, freezes and badges begin again at zero. Nothing is given for days before it, not for steps either; today's steps count in full.
 - **Still open today:** at 21:30 (he can change it or switch it off), one notification with today's open tasks, the open habits and how many are from before. Nothing of today open: no notification. Not on a date day, during a film or a show, on the way, or while he sleeps. It does not count in the daily limit, and no nudge comes within 90 minutes of it. The bedtime nudge stays.
 
 ## Shop

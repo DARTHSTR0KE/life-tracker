@@ -88,7 +88,7 @@ One long page becomes a front page and short pages (`screens/settings*.png`). On
 | Reminders and focus | how often, bedtime, trips, special days, focus and break minutes |
 | Calendar | § 3 |
 | This phone / This laptop | permissions, app icon, widgets, quick note / start with Windows, floating panel |
-| Bottom | Back up (export, import), Report a problem, About. The sample days and reset go in About, under "For testing" |
+| Bottom | Back up (export, import), Report a problem, About. The sample days are in About, under "For testing"; the reset became "Start fresh" in round 2 |
 
 - Moved out of Settings: Coony's name, notes and special days go to **Us**; Time goes to **Me**. "Add or find anything" still finds every setting by its old and new name, and old links still land in the right place.
 - Each row on the front page shows its current value. No row needs two lines of explanation.

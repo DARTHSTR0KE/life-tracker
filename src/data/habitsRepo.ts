@@ -10,10 +10,11 @@ import { checkAchievements, streakNow } from './achievementsRepo';
 import { appendLedger, getInventory, getSettings, newRow, now, today, touched } from './base';
 import { db, ME, type HabitDay } from './db';
 import { ruleOf } from './settings';
+import { firstDay, knownFresh } from './sync/fresh';
 import { ids } from './sync/ids';
 import { NOTHING, type Moment, type Outcome } from './outcome';
 
-const HABIT_TABLES = [db.habit_days, db.ledger, db.inventory, db.achievements, db.profiles, db.tasks, db.books, db.games, db.game_sessions, db.reading_logs];
+const HABIT_TABLES = [db.habit_days, db.ledger, db.inventory, db.achievements, db.profiles, db.tasks, db.books, db.games, db.game_sessions, db.reading_logs, db.meta];
 
 function emptyDay(day: string): HabitDay {
   return {
@@ -81,6 +82,8 @@ export async function updateHabits(patch: HabitPatch, { day: wanted, from = { so
     const settings = await getSettings();
     const current = await today();
     const day = wanted ?? current;
+    // Before a fresh start: over and gone.
+    if (day < firstDay(await knownFresh(db), settings)) return NOTHING;
     const at = Math.min(madeAt ?? Infinity, now().getTime());
     const grace = from.source === 'manual' && madeAt === undefined ? GRACE_MS : 0;
     if (day > current || (day < current && at >= settlesAt(day, ruleOf(settings), settings.myDay) + grace)) return NOTHING;
@@ -224,14 +227,4 @@ export async function addSampleHistory(): Promise<boolean> {
     await getOrCreateDay(day);
     return true;
   });
-}
-
-/** Testing aid: wipe everything on this device. */
-export async function resetLocalData(): Promise<void> {
-  await db.delete();
-  try {
-    localStorage.clear();
-  } catch {
-    /* ignore */
-  }
 }

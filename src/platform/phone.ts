@@ -4,6 +4,8 @@ import { isAndroid } from './native';
 interface PhonePlugin {
   addWidget(o: { kind: PinWidget }): Promise<{ asked: boolean }>;
   openAppSettings(): Promise<void>;
+  /** Android's own "save as". saved: he picked a place and the file is there. */
+  saveFile(o: { name: string; text: string }): Promise<{ saved: boolean }>;
   version(): Promise<{ version: string; android: string; model: string }>;
 }
 export type PinWidget = 'day' | 'dateday' | 'together';
@@ -19,4 +21,8 @@ export async function openAppSettings(): Promise<void> {
 }
 export async function phoneVersion(): Promise<{ version: string; android: string; model: string } | null> {
   return isAndroid() ? Phone.version().catch(() => null) : null;
+}
+/** Android's own "save as" page. False: he went back, or it could not be written. */
+export async function savePhoneFile(name: string, text: string): Promise<boolean> {
+  return Phone.saveFile({ name, text }).then((r) => r.saved, () => false);
 }

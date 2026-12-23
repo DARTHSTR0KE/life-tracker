@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Btn } from '../../components/kit';
 import ui from '../../components/ui.module.css';
-import { BadBackupError, downloadBackup, exportData, importData, parseBackup } from '../../data/backup';
-import { addSampleHistory, resetLocalData } from '../../data/habitsRepo';
+import { BadBackupError, exportData, importData, parseBackup, saveBackup } from '../../data/backup';
+import { addSampleHistory } from '../../data/habitsRepo';
 import { useSync } from '../../data/sync/syncStore';
 import { isDesktop } from '../../platform/desktop';
 import { isAndroid } from '../../platform/native';
@@ -10,6 +10,7 @@ import { phoneVersion } from '../../platform/phone';
 import { problems } from '../../platform/problems';
 import { useStepsCheck } from '../../platform/stepsCheck';
 import { useThemeStore } from '../../theme/themeStore';
+import { pageTo } from './pages';
 import { Part, Row } from './parts';
 import css from './settings.module.css';
 
@@ -20,7 +21,7 @@ export function BackupPage() {
   return (
     <>
       <Row label="Export all data" hint="One JSON file with everything">
-        <Btn size="mid" onClick={async () => downloadBackup(await exportData())}>
+        <Btn size="mid" onClick={async () => setNote({ saved: 'Saved.', asked: 'Look in your downloads.', no: 'No file was saved.' }[await saveBackup(await exportData())])}>
           Export
         </Btn>
       </Row>
@@ -102,6 +103,11 @@ export function AboutPage() {
     <>
       <p className={css.lead}>{version}</p>
       <p className={ui.faint}>Personal, non-commercial project. Not affiliated with any game publisher.</p>
+      <Row label="Start fresh" hint="Clear everything you did and begin again">
+        <Btn size="mid" ghost to={pageTo('fresh')}>
+          Open
+        </Btn>
+      </Row>
       <Part title="For testing">
         <Row label="Sample days" hint="Six full days before today, by the same rules as real ones">
           <Btn
@@ -113,19 +119,6 @@ export function AboutPage() {
             }}
           >
             Add 6 days
-          </Btn>
-        </Row>
-        <Row label="Reset local data" hint="Deletes everything on this device">
-          <Btn
-            size="mid"
-            ghost
-            onClick={async () => {
-              if (!confirm('Delete all data on this device?')) return;
-              await resetLocalData();
-              location.reload();
-            }}
-          >
-            Reset
           </Btn>
         </Row>
       </Part>

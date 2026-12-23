@@ -1,7 +1,7 @@
 // Every page of Settings, and every setting by its name, for the menu, "Add or find anything" and old links.
 import type { IconName } from '../../components/Icon';
 
-export type PageId = 'account' | 'look' | 'day' | 'habits' | 'reminders' | 'calendar' | 'device' | 'watch' | 'backup' | 'problem' | 'about';
+export type PageId = 'account' | 'look' | 'day' | 'habits' | 'reminders' | 'calendar' | 'device' | 'watch' | 'backup' | 'problem' | 'about' | 'fresh';
 export const pageTo = (id: PageId) => `/me/settings/${id}`;
 
 /** The rows of the front page, in order. */
@@ -63,6 +63,7 @@ export const FIND: { title: string; to: string; also: string; note?: string; on?
   { title: 'Account and sync', to: pageTo('account'), also: 'sign in out email sync between devices sync now' },
   { title: 'Back up', to: pageTo('backup'), also: 'export all data import restore file' },
   { title: 'Report a problem', to: pageTo('problem'), also: 'error bug wrong help' },
-  { title: 'About', to: pageTo('about'), also: 'version testing sample days reset local data' },
+  { title: 'About', to: pageTo('about'), also: 'version testing sample days' },
+  { title: 'Start fresh', to: pageTo('fresh'), also: 'reset local data delete everything clear begin again', note: 'About' },
   { title: 'Partner’s name', to: '/us/notes', also: 'people', note: 'Us' },
 ];

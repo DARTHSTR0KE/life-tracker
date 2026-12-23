@@ -31,6 +31,8 @@ vi.mock('./supabase', () => {
     getSupabase: () => sb,
     SupabaseRemote: class {
       push = (...a: Parameters<FakeRemote['push']>) => (server.remote as FakeRemote).push(...a);
+      fresh = () => (server.remote as FakeRemote).fresh();
+      startFresh = (...a: Parameters<FakeRemote['startFresh']>) => (server.remote as FakeRemote).startFresh(...a);
       pull = (...a: Parameters<FakeRemote['pull']>) => (server.remote as FakeRemote).pull(...a);
     },
   };
@@ -74,5 +76,26 @@ describe('signing in on a new install', () => {
     await vi.waitFor(() => expect(useThemeStore.getState().theme).toBe('skyline'), 3000);
     expect((await getSettings()).theme).toBe('skyline');
     expect(online().theme).toBe('skyline');
+  });
+});
+
+describe('start fresh, signed in', () => {
+  it('clears online and here, and the sync goes on', async () => {
+    const { startFresh } = await import('../freshRepo');
+    const { addTask } = await import('../tasksRepo');
+    const { db } = await import('../db');
+    const add = (title: string) => addTask({ title, list: 'work', quadrant: 1, estimate_min: null, due_date: null, steps: [] });
+    await add('Old');
+    await vi.waitFor(() => expect(remote.rows('tasks')).toHaveLength(1), 4000);
+    await startFresh([]);
+    expect(remote.rows('tasks')).toEqual([]);
+    expect(await db.tasks.count()).toBe(0);
+    await add('New');
+    await vi.waitFor(() => expect(remote.rows('tasks').map((t) => t.title)).toEqual(['New']), 4000);
+    expect(useSync.getState()).toMatchObject({ status: 'synced' });
+    remote.online = false;
+    await expect(startFresh([])).rejects.toThrow();
+    expect(await db.tasks.count()).toBe(1);
+    remote.online = true;
   });
 });

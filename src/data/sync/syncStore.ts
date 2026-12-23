@@ -6,6 +6,7 @@ import { toTheme } from '../../theme/vocabulary';
 import { receiveCalendar } from '../calendarSync';
 import { db } from '../db';
 import { SyncEngine } from './engine';
+import type { FreshAlso } from './fresh';
 import { getSupabase, SupabaseRemote } from './supabase';
 import { SYNCED_TABLES, type SyncedTable } from './tables';
 import { setLocalWriteListener } from './track';
@@ -84,6 +85,23 @@ export function syncNow(tables?: readonly SyncedTable[]): Promise<void> {
   return running;
 }
 
+/** Start fresh in his account and here. Waits for a sync that is under way; throws when it didn't happen. */
+export async function freshOnline(also: readonly FreshAlso[]): Promise<void> {
+  while (running) await running;
+  const e = engine;
+  if (!e) throw new Error('Not signed in');
+  const job = e.startFresh(also);
+  running = job
+    .catch(() => undefined)
+    .finally(() => {
+      running = null;
+    });
+  await job;
+  again = false;
+  useSync.setState({ status: 'synced', lastSyncedAt: new Date().toISOString(), error: null });
+  await refreshPending();
+}
+
 function schedulePush(): void {
   if (!engine) return;
   // Called from inside the write's own transaction, which may be over before the count starts.
@@ -107,6 +125,8 @@ function subscribe(sb: SupabaseClient, userId: string): void {
   for (const table of SYNCED_TABLES) {
     channel.on('postgres_changes', { event: '*', schema: 'public', table, filter: `user_id=eq.${userId}` }, () => schedulePull(table));
   }
+  // He started fresh on another device.
+  channel.on('postgres_changes', { event: '*', schema: 'public', table: 'fresh_starts', filter: `user_id=eq.${userId}` }, () => schedulePull('profiles'));
   // The phone sent its calendar.
   channel.on('postgres_changes', { event: '*', schema: 'public', table: 'calendar_state', filter: `user_id=eq.${userId}` }, () => void receiveCalendar());
   channel.subscribe((state) => {

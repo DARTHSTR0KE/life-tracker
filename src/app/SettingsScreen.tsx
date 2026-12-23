@@ -21,6 +21,7 @@ import { AccountPage, AccountStrip } from './settings/AccountPage';
 import { AboutPage, BackupPage, ProblemPage } from './settings/BottomPages';
 import { CalendarPage } from './settings/CalendarPage';
 import { DevicePage } from './settings/DevicePage';
+import { FreshPage } from './settings/FreshPage';
 import { HabitsPage } from './settings/HabitsPage';
 import { LookPage } from './settings/LookPage';
 import { MyDayPage } from './settings/MyDayPage';
@@ -32,13 +33,13 @@ import { WorldScene } from './WorldScene';
 import { WatchPage } from './settings/WatchPage';
 import css from './settings/settings.module.css';
 
-const PAGES: Partial<Record<PageId, () => ReactNode>> = { account: AccountPage, look: LookPage, day: MyDayPage, habits: HabitsPage, reminders: RemindersPage, calendar: CalendarPage, device: DevicePage, watch: WatchPage, backup: BackupPage, problem: ProblemPage, about: AboutPage };
+const PAGES: Partial<Record<PageId, () => ReactNode>> = { account: AccountPage, look: LookPage, day: MyDayPage, habits: HabitsPage, reminders: RemindersPage, calendar: CalendarPage, device: DevicePage, watch: WatchPage, backup: BackupPage, problem: ProblemPage, about: AboutPage, fresh: FreshPage };
 /** The watch hangs on the phone, so the laptop doesn't show it. */
 const here = (id: PageId) => isAndroid() || !MENU.some((m) => m.id === id && m.on === 'phone');
 const isPage = (id: string | undefined): id is PageId => !!id && Object.hasOwn(PAGES, id) && here(id as PageId);
 
 const deviceName = () => (isAndroid() ? 'This phone' : isDesktop() ? 'This laptop' : 'This browser');
-const titleOf = (id: PageId) => (id === 'account' ? 'Account' : id === 'device' ? deviceName() : [...MENU, ...BOTTOM].find((p) => p.id === id)!.title);
+const titleOf = (id: PageId) => (id === 'account' ? 'Account' : id === 'device' ? deviceName() : id === 'fresh' ? 'Start fresh' : [...MENU, ...BOTTOM].find((p) => p.id === id)!.title);
 
 /** What each page is set to now, in a few words. */
 function useValues(): Partial<Record<PageId, string>> {
@@ -154,7 +155,7 @@ export function SettingsScreen() {
   if (wide) return <WideSettings id={isPage(page) ? page : 'look'} title={v.titles.settings} />;
   return isPage(page) ? (
     <div className={css.sub}>
-      <ScreenHeader title={titleOf(page)} backTo="/me/settings" />
+      <ScreenHeader title={titleOf(page)} backTo={page === 'fresh' ? pageTo('about') : '/me/settings'} />
       <div className={css.page}>
         <Page id={page} />
       </div>
@@ -186,11 +187,14 @@ function WideSettings({ id, title }: { id: PageId; title: string }) {
         <div className={css.paneBody}>
           <Page id={id} />
         </div>
-        <PartBoundary label="Picture">
-          <div className={css.paneScene} aria-hidden>
-            <WorldScene world={world} activity={world.activity === 'read' ? 'read' : world.activity === 'sleep' ? 'sleep' : 'game'} quiet />
-          </div>
-        </PartBoundary>
+        {/* The long page has no room for it. */}
+        {id !== 'fresh' && (
+          <PartBoundary label="Picture">
+            <div className={css.paneScene} aria-hidden>
+              <WorldScene world={world} activity={world.activity === 'read' ? 'read' : world.activity === 'sleep' ? 'sleep' : 'game'} quiet />
+            </div>
+          </PartBoundary>
+        )}
       </section>
     </div>
   );

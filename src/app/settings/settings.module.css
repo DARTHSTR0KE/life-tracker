@@ -142,3 +142,8 @@
 .fold { width: 100%; min-height: 48px; padding: 0; display: flex; align-items: center; gap: 8px; border: none; background: none; color: var(--text-muted); font: inherit; font-size: 14px; font-weight: 600; text-align: left; cursor: pointer; }
 .foldShut, .foldOpen { display: grid; }
 .foldOpen svg { transform: rotate(90deg); }
+
+/* ---- Start fresh ---- */
+.freshText { margin: 6px 0 0; font-size: 15px; line-height: 1.45; }
+.freshBtn { margin-top: 12px; }
+.freshWord { margin-top: 10px; letter-spacing: 0.12em; }

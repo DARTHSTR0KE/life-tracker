@@ -1,15 +1,19 @@
 package com.lifetracker.app
 
+import android.app.Activity
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
+import androidx.activity.result.ActivityResult
 import com.getcapacitor.JSObject
 import com.getcapacitor.Plugin
 import com.getcapacitor.PluginCall
 import com.getcapacitor.PluginMethod
+import com.getcapacitor.annotation.ActivityCallback
 import com.getcapacitor.annotation.CapacitorPlugin
+import kotlin.concurrent.thread
 
 /** Small things for Settings > This phone: put a widget on the home screen, open Android's page for the app, which version this is. */
 @CapacitorPlugin(name = "Phone")
@@ -36,6 +40,32 @@ class PhonePlugin : Plugin() {
             Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
         )
         call.resolve()
+    }
+
+    /** Saves a text file (a backup) where he picks. A web page can't download one inside an app. */
+    @PluginMethod
+    fun saveFile(call: PluginCall) {
+        val pick = Intent(Intent.ACTION_CREATE_DOCUMENT)
+            .addCategory(Intent.CATEGORY_OPENABLE)
+            .setType("application/json")
+            .putExtra(Intent.EXTRA_TITLE, call.getString("name") ?: "life-tracker.json")
+        startActivityForResult(call, pick, "fileSaved")
+    }
+
+    @ActivityCallback
+    private fun fileSaved(call: PluginCall?, result: ActivityResult) {
+        if (call == null) return
+        val uri = result.data?.data
+        if (result.resultCode != Activity.RESULT_OK || uri == null) return call.resolve(JSObject().put("saved", false))
+        val bytes = (call.getString("text") ?: "").toByteArray()
+        thread {
+            // Only "saved" when all of it can be read back.
+            val saved = runCatching {
+                context.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(bytes) }
+                context.contentResolver.openInputStream(uri)!!.use { it.readBytes() }.contentEquals(bytes)
+            }.getOrDefault(false)
+            call.resolve(JSObject().put("saved", saved && bytes.isNotEmpty()))
+        }
     }
 
     @PluginMethod
