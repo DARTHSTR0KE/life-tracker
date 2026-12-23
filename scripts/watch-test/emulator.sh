@@ -63,13 +63,15 @@ for theme in ${THEMES:-vice skyline firstlight}; do
   [ "$theme" = vice ] && shot app-first
   home
   while read -r when name; do
+    # A watch keeps two faces ready. The phone brings the next one when it hears that one has gone; here that is this line.
+    case $name in movie|apart) clock "${when%T*}T12:00"; sleep 8; feed "$theme"; open_app 8; home;; esac
     clock "$when" || true
     sleep 9; home
     shot "$theme-$name"
     if [ "$name" = work ]; then
       sh_ input tap 227 203; sleep 3; sh_ dumpsys activity activities | grep -q OpenOnPhoneActivity && say "A tap on the plan goes to the phone" || { sh_ dumpsys activity activities | grep -m3 "ResumedActivity\|topResumed"; }
       shot "$theme-tapped"; home
-      sh_ input keyevent KEYCODE_SLEEP; sleep 5; shot "$theme-down"; sh_ input keyevent KEYCODE_WAKEUP; sleep 1
+      sh_ input keyevent KEYCODE_SLEEP; sleep 5; shot "$theme-down-at-once"; sleep 62; shot "$theme-down"; sh_ input keyevent KEYCODE_WAKEUP; sleep 1
     fi
   done <<'T'
 2026-12-22T09:40 walk
