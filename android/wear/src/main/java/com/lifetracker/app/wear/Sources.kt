@@ -38,13 +38,16 @@ import java.time.format.DateTimeFormatter
 abstract class PlansSource : SuspendingTimelineComplicationDataSourceService() {
     abstract fun data(type: ComplicationType, part: WatchPart, now: Long): ComplicationData
 
+    /** Nothing to say. Wear OS wants it to be of the same type as the rest: with "no data" here it stops the app. */
+    abstract fun blank(type: ComplicationType, part: WatchPart): ComplicationData
+
     override suspend fun onComplicationRequest(request: ComplicationRequest): ComplicationDataTimeline {
         val now = System.currentTimeMillis()
         val part = Store.part(this) ?: return ComplicationDataTimeline(NoDataComplicationData(), emptyList())
         val times = WatchModel.changes(part, now, ::minuteOf)
         // After the last one nothing is known, so nothing is said.
         val entries = (listOf(now) + times).zipWithNext { from, to -> TimelineEntry(TimeInterval(Instant.ofEpochMilli(from), Instant.ofEpochMilli(to)), data(request.complicationType, part, from)) }
-        return ComplicationDataTimeline(NoDataComplicationData(), entries)
+        return ComplicationDataTimeline(blank(request.complicationType, part), entries)
     }
 
     companion object {
@@ -55,6 +58,8 @@ abstract class PlansSource : SuspendingTimelineComplicationDataSourceService() {
 /** "Lunch, 13:00". With the wrist up it can be tapped (long text); with the wrist down it is only read (short text). */
 class NextPlanSource : PlansSource() {
     override fun getPreviewData(type: ComplicationType) = build(type, "Lunch, 13:00", null)
+
+    override fun blank(type: ComplicationType, part: WatchPart) = build(type, " ", null)
 
     override fun data(type: ComplicationType, part: WatchPart, now: Long): ComplicationData {
         val next = WatchModel.next(part, now, minuteOf(now)) ?: return NoDataComplicationData()
@@ -85,13 +90,16 @@ class NextPlanSource : PlansSource() {
 class DotsSource : PlansSource() {
     override fun getPreviewData(type: ComplicationType) = picture("vice", listOf(Dot(260.0, DotLook.DONE), Dot(330.0, DotLook.NEXT), Dot(400.0, DotLook.LATER)))
 
+    override fun blank(type: ComplicationType, part: WatchPart) = picture(part.theme, emptyList())
+
     override fun data(type: ComplicationType, part: WatchPart, now: Long) = picture(part.theme, WatchModel.dots(part, now, ::minuteOf))
 
     private fun picture(theme: String, dots: List<Dot>): ComplicationData {
         fun icon(down: Boolean): Icon {
-            val png = ByteArrayOutputStream()
-            DotsDrawing.draw(theme, dots, down).compress(Bitmap.CompressFormat.PNG, 100, png)
-            return Icon.createWithData(png.toByteArray(), 0, png.size())
+            // Two days of pictures go over at once, so they have to be small.
+            val bytes = ByteArrayOutputStream()
+            DotsDrawing.draw(theme, dots, down).compress(Bitmap.CompressFormat.WEBP_LOSSLESS, 100, bytes)
+            return Icon.createWithData(bytes.toByteArray(), 0, bytes.size())
         }
         val image = SmallImage.Builder(icon(false), SmallImageType.ICON).setAmbientImage(icon(true)).build()
         return SmallImageComplicationData.Builder(image, PlainComplicationText.Builder(getString(R.string.plans)).build()).build()

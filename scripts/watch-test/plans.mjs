@@ -1,9 +1,10 @@
 // Plans for the emulator (emulator.sh): what the phone would have sent, for the days of the pictures.
-//   node scripts/watch-test/plans.mjs <theme> → the watch part of the snapshot
+//   node scripts/watch-test/plans.mjs <theme> [weeks later] → the watch part of the snapshot
 import { ROAD } from '../../src/rules/watchHours.ts';
 
 const theme = process.argv[2] ?? 'vice';
-const at = (s) => Date.parse(`${s}:00+05:30`);
+const later = Number(process.argv[3] ?? 0) * 7 * 86_400_000;
+const at = (s) => Date.parse(`${s}:00+05:30`) + later;
 const next = (day) => new Date(Date.parse(`${day}T12:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
 const day = (date, plans) => ({
   from: at(`${date}T03:00`),

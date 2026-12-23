@@ -13,12 +13,12 @@ say "The watch: $(sh_ getprop ro.build.fingerprint), API $(sh_ getprop ro.build.
 adb install -r "$APK" || exit 1
 sh_ pm grant $PKG com.google.wear.permission.SET_PUSHED_WATCH_FACE_AS_ACTIVE || say "The permission could not be given"
 sh_ settings put global auto_time 0; sh_ settings put global ambient_enabled 1; sh_ settings put system screen_off_timeout 600000
-sh_ svc power stayon true
+sh_ settings put system time_12_24 24; sh_ dumpsys battery unplug
 timeout 20 adb root; sleep 3; adb wait-for-device; say "I am $(sh_ whoami), it is $(sh_ date)"
 
 # The clock. Which of these a watch allows depends on its build.
 clock() {
-  local ms; ms=$(( $(date -d "$1:05+05:30" +%s) * 1000 ))
+  local ms; ms=$(( ($(date -d "$1:05+05:30" +%s) + WEEK * 604800) * 1000 ))
   sh_ "cmd alarm set-time $ms" > "$TMP/clock" 2>&1
   local now; now=$(( $(sh_ date +%s) * 1000 ))
   if [ $(( now > ms ? now - ms : ms - now )) -gt 90000 ]; then
@@ -33,10 +33,10 @@ clock() {
 
 # What the phone sends, straight into the watch app's own storage (a debug build allows it).
 feed() {
-  node - "$1" "$FACES" "$ROOT" > "$TMP/lt-watch.xml" <<'JS'
+  node - "$1" "$FACES" "$ROOT" "$WEEK" > "$TMP/lt-watch.xml" <<'JS'
 const { execFileSync } = require('node:child_process');
-const [theme, faces, root] = process.argv.slice(2);
-const plans = execFileSync('node', [`${root}/scripts/watch-test/plans.mjs`, theme], { encoding: 'utf8' });
+const [theme, faces, root, week] = process.argv.slice(2);
+const plans = execFileSync('node', [`${root}/scripts/watch-test/plans.mjs`, theme, week], { encoding: 'utf8' });
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/\n/g, '&#10;');
 const rows = require(`${faces}/faces.json`).faces.map((f) => `<string name="face-${f.name}">${esc(`${f.hash}\n${f.token}`)}</string>`);
 console.log(`<?xml version='1.0' encoding='utf-8' standalone='yes' ?>\n<map>\n<string name="plans">${esc(plans)}</string>\n<long name="plansAt" value="${Date.now()}" />\n${rows.join('\n')}\n</map>`);
@@ -47,10 +47,15 @@ JS
 }
 # Opening the watch app puts the right face on.
 open_app() { sh_ am start -W -n $PKG/.wear.MainActivity > /dev/null; sleep "${1:-6}"; }
-home() { sh_ input keyevent KEYCODE_WAKEUP; sh_ input keyevent KEYCODE_HOME; sleep 4; }
-shot() { timeout 30 adb exec-out screencap -p > "$OUT/$1.png"; say "$1: $(sh_ date '+%a %H:%M'), $(stat -c %s "$OUT/$1.png") bytes, face $(sh_ dumpsys package packages 2>/dev/null | grep -o 'watchfacepush\.[a-z]*' | sort -u | tr '\n' ' ')"; }
+# On the face itself, Home opens the list of apps.
+home() { sh_ input keyevent KEYCODE_WAKEUP; sh_ dumpsys window | grep mCurrentFocus | grep -q "$PKG" && sh_ input keyevent KEYCODE_HOME; sleep 4; }
+shot() { timeout 30 adb exec-out screencap -p > "$OUT/$1.png"; say "$1: $(sh_ date +%a_%H:%M), $(stat -c %s "$OUT/$1.png") bytes, face $(sh_ dumpsys package packages 2>/dev/null | grep -o 'watchfacepush\.[a-z]*' | sort -u | tr '\n' ' ')"; }
 
+# Each theme a week later: the clock of a watch does not go back.
+WEEK=-1
+adb logcat -G 16M
 for theme in ${THEMES:-vice skyline firstlight}; do
+  WEEK=$((WEEK + 1))
   say "$theme"
   while read -r when name; do
     clock "$when" || true
@@ -63,14 +68,16 @@ for theme in ${THEMES:-vice skyline firstlight}; do
   done <<'T'
 2026-12-22T09:40 walk
 2026-12-22T14:30 work
-2026-12-27T12:00 read
 2026-12-23T00:40 game
 2026-12-23T04:00 sleep
 2026-12-24T18:10 date
 2026-12-25T21:20 movie
 2026-12-26T21:20 apart
+2026-12-27T12:00 read
 T
 done
-adb logcat -d -s LifeTracker:V WatchFacePush:V AndroidRuntime:E | tail -80 > "$OUT/log.txt"
-adb logcat -d | grep -i "watchface\|lifetracker\|complication" | tail -400 >> "$OUT/log.txt"
+adb logcat -d > "$TMP/all.txt"; gzip -c "$TMP/all.txt" > "$OUT/log.gz"
+grep "LifeTracker\|AndroidRuntime" "$TMP/all.txt" | tail -200 > "$OUT/log.txt"
 [ "$(find "$OUT" -name '*.png' -size +3k | wc -l)" -ge 9 ] || { say "Too few pictures"; exit 1; }
+if grep -q "AndroidRuntime: Process: $PKG," "$TMP/all.txt"; then say "The watch app stopped by itself:"; grep -A1 "AndroidRuntime: Process: $PKG," "$TMP/all.txt" | cut -c1-300 | tail -8; exit 1; fi
+say "All well"

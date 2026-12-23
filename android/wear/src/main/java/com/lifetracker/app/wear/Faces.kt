@@ -17,6 +17,7 @@ import com.lifetracker.app.watch.WatchModel
 import com.lifetracker.app.wear.Store.problem
 import com.lifetracker.app.wear.Store.shownOnce
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.tasks.await
@@ -57,7 +58,7 @@ object Faces {
         val time = System.currentTimeMillis()
         val part = Store.part(c)
         val want = part?.let { WatchModel.faceAt(it, time) } ?: FIRST
-        val slot = m.listWatchFaces().installedWatchFaceDetails.firstOrNull()
+        val slot = patiently { m.listWatchFaces() }.installedWatchFaceDetails.firstOrNull()
         val here = slot?.packageName?.substringAfterLast(".watchfacepush.")
         // What the watch installed by itself is the first face from this app.
         val hereHash = Store.on(c)?.takeIf { it.first == here }?.second ?: first(c)?.takeIf { it.name == here }?.hash
@@ -82,6 +83,21 @@ object Faces {
             shown = true
         }
         return Now(true, name, shown)
+    }
+
+    /** Just after the watch or the app has started, the watch's own part for faces may not answer yet. */
+    private suspend fun <T> patiently(ask: suspend () -> T): T {
+        for (wait in longArrayOf(500, 1_500, 4_000)) {
+            try {
+                return ask()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.i(TAG, "The watch does not answer yet: ${e.message}")
+                delay(wait)
+            }
+        }
+        return ask()
     }
 
     private fun ready(c: Context, name: String): Ready? =
