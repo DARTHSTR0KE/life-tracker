@@ -38,3 +38,5 @@ Copy-Item (Join-Path $zip 'Install on watch.cmd') $alone
 $said = '' | cmd /c "`"$alone\Install on watch.cmd`"" 2>&1 | Out-String
 if ($said -match 'unpack the zip first') { Write-Host 'ok   opened inside the zip' } else { $bad++; Write-Host "FAIL inside the zip`n$said" }
 if ($bad) { throw "$bad stories went wrong" }
+# The last story ends with an error on purpose; the test itself went well.
+exit 0

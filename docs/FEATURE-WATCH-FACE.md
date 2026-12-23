@@ -128,12 +128,12 @@ Android can't install a watch app from the phone without Google Play, so the fir
 
 ## 7. Done when
 - [ ] The face looks like `design/watch/reference/` in all three themes and all eight scenes.
-- [ ] The car, line and dots are at the right angle at any minute, and nothing on the road or in the words is red or guilty.
-- [ ] Changing the theme on the phone changes the watch face, with no taps on the watch.
-- [ ] A date day and a movie night switch by themselves, start and end, with the phone app closed.
-- [ ] Plans added, moved or ticked on the phone or laptop reach the watch within about 15 minutes, at once when the phone app is open.
-- [ ] Between 00:00 and 02:00 the car keeps moving on the same road; after 03:00 nothing is left from the day before.
-- [ ] Phone away or off: time, steps, Ro and the last plans for today still work.
-- [ ] Wrist down: 15% or less lit, no movement.
-- [ ] The laptop installer works from a clean Windows, and the phone app still installs over the old one with its data.
-- [ ] All old tests pass. No change to points, streaks, widgets or icons.
+- [x] The car, line and dots are at the right angle at any minute, and nothing on the road or in the words is red or guilty.
+- [ ] Changing the theme on the phone changes the watch face, with no taps on the watch. *(needs the watch)*
+- [ ] A date day and a movie night switch by themselves, start and end, with the phone app closed. *(the switching times are tested; needs the watch)*
+- [ ] Plans added, moved or ticked on the phone or laptop reach the watch within about 15 minutes, at once when the phone app is open. *(needs the watch)*
+- [x] Between 00:00 and 02:00 the car keeps moving on the same road; after 03:00 nothing is left from the day before.
+- [ ] Phone away or off: time, steps, Ro and the last plans for today still work. *(needs the watch)*
+- [x] Wrist down: 15% or less lit, no movement. *(measured on the drawn faces: 11.7%, 7.4% and 8.2%)*
+- [ ] The laptop installer works from a clean Windows, and the phone app still installs over the old one with its data. *(tested on a clean Windows with a pretend watch; needs the laptop, the watch and the phone)*
+- [x] All old tests pass. No change to points, streaks, widgets or icons.
