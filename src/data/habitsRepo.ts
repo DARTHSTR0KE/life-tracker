@@ -1,16 +1,20 @@
 import { addDays, dayStart } from '../rules/day';
 import { stepsAfterReading } from '../rules/health';
-import { desiredHabitAwards, HABIT_KINDS, habitsDoneCount } from '../rules/habits';
-import { reconcileAwards } from '../rules/ledger';
+import { desiredHabitAwards, HABIT_KINDS, HABITS, habitsDoneCount } from '../rules/habits';
+import { isSlotActive, reconcileAwards } from '../rules/ledger';
 import { xpMultiplier } from '../rules/levels';
-import { isComeback, settleStatus } from '../rules/streak';
-import { checkAchievements, closedDayRecords } from './achievementsRepo';
+import { doubleXpUntil } from '../rules/shop';
+import { lastNight, settlesAt } from '../rules/myDay';
+import { resettle, settleStatus } from '../rules/streak';
+import { checkAchievements, streakNow } from './achievementsRepo';
 import { appendLedger, getInventory, getSettings, newRow, now, today, touched } from './base';
 import { db, ME, type HabitDay } from './db';
+import { ruleOf } from './settings';
+import { firstDay, knownFresh } from './sync/fresh';
 import { ids } from './sync/ids';
 import { NOTHING, type Moment, type Outcome } from './outcome';
 
-const HABIT_TABLES = [db.habit_days, db.ledger, db.inventory, db.achievements, db.profiles, db.tasks, db.books, db.games, db.game_sessions, db.reading_logs];
+const HABIT_TABLES = [db.habit_days, db.ledger, db.inventory, db.achievements, db.profiles, db.tasks, db.books, db.games, db.game_sessions, db.reading_logs, db.meta];
 
 function emptyDay(day: string): HabitDay {
   return {
@@ -35,24 +39,54 @@ export async function getOrCreateDay(day: string): Promise<HabitDay> {
   return row;
 }
 
+/**
+ * A day that is settled already gets the status its habits ask for (rules/streak.ts resettle), with
+ * a freeze given back or used, once. Days that are not over are never opened again when another
+ * device settled them early: nothing reads their status before he sleeps.
+ */
+async function resettleDay(row: HabitDay, count: number): Promise<void> {
+  const inv = await getInventory();
+  const { status, freeze } = resettle(row.status, count, inv.freezes_held);
+  if (status === row.status) return;
+  await db.habit_days.update(row.id, touched({ status }));
+  if (freeze) await db.inventory.update(ME, touched({ freezes_held: Math.max(0, Math.min(inv.freeze_slots, inv.freezes_held + freeze)) }));
+}
+
 /** Where a steps value came from: typed by hand, or read from Health Connect at `at` (ISO). */
 export type StepsFrom = { source: 'manual' } | { source: 'health_connect'; at: string };
 
-/** A Health Connect reading of today's steps (never lowers them; a manual entry stays until passed). */
-export function applyHealthSteps(steps: number, at: Date): Promise<Outcome> {
-  return updateToday({ steps }, { source: 'health_connect', at: at.toISOString() });
+/**
+ * A Health Connect reading of a day's steps (never lowers them; a manual entry stays until passed).
+ * They go by the calendar date: what was walked before midnight still reaches yesterday until he sleeps.
+ */
+export function applyHealthSteps(steps: number, at: Date, day?: string): Promise<Outcome> {
+  return updateHabits({ steps }, { day, from: { source: 'health_connect', at: at.toISOString() } });
 }
 
 export type HabitPatch = Partial<Pick<HabitDay, 'steps' | 'pushups_done' | 'plank_done' | 'pages_read'>>;
 
+/** Change today's habits. */
+export const updateToday = (patch: HabitPatch): Promise<Outcome> => updateHabits(patch);
+
+/** A screen may be a few seconds behind the clock, and "Undo" stays a moment. */
+const GRACE_MS = 2 * 60_000;
+
 /**
- * Change today's habits (tick, untick, steps, pages) and bring the ledger in line:
- * new awards are granted, ones that no longer apply are reversed. Only today can change.
+ * Change a day's habits (tick, untick, steps, pages) and bring the ledger in line: new awards are
+ * granted, ones that no longer apply are reversed. The day is today, or yesterday until he sleeps
+ * ("Count for yesterday"); it is exactly as if done before midnight. `madeAt`: when the tick was
+ * made, for one that waited in a widget.
  */
-export async function updateToday(patch: HabitPatch, from: StepsFrom = { source: 'manual' }): Promise<Outcome> {
+export async function updateHabits(patch: HabitPatch, { day: wanted, from = { source: 'manual' }, madeAt }: { day?: string; from?: StepsFrom; madeAt?: number } = {}): Promise<Outcome> {
   return db.transaction('rw', HABIT_TABLES, async () => {
     const settings = await getSettings();
-    const day = await today();
+    const current = await today();
+    const day = wanted ?? current;
+    // Before a fresh start: over and gone.
+    if (day < firstDay(await knownFresh(db), settings)) return NOTHING;
+    const at = Math.min(madeAt ?? Infinity, now().getTime());
+    const grace = from.source === 'manual' && madeAt === undefined ? GRACE_MS : 0;
+    if (day > current || (day < current && at >= settlesAt(day, ruleOf(settings), settings.myDay) + grace)) return NOTHING;
     const row = await getOrCreateDay(day);
     if (from.source === 'health_connect' && patch.steps !== undefined) {
       const next = stepsAfterReading(row, patch.steps);
@@ -85,19 +119,25 @@ export async function updateToday(patch: HabitPatch, from: StepsFrom = { source:
       managedKinds: HABIT_KINDS,
       day,
       ts: now().toISOString(),
-      xpMultiplier: xpMultiplier(now(), inv.double_xp_until),
+      xpMultiplier: day === current ? xpMultiplier(now(), inv.double_xp_until) : await multiplierAt(dayStart(addDays(day, 1), ruleOf(settings)).getTime() - 1),
     });
     const delta = await appendLedger(drafts);
     const after = habitsDoneCount(next, settings.targets);
+    await resettleDay(row, after);
     const ach = await checkAchievements();
 
     let moment: Moment | null = null;
     if (after > before) {
-      const records = await closedDayRecords();
-      moment = after === 4 ? 'full_day' : isComeback(records, day, after) && before < 3 ? 'comeback' : 'win';
+      moment = after === 4 ? 'full_day' : before < 3 && day === current && (await streakNow()).comeback ? 'comeback' : 'win';
     }
     return { xp: delta.xp, pts: delta.pts + ach.pts, unlocked: ach.unlocked, moment };
   });
+}
+
+/** Was a double-XP hour running then? From what was bought by then: one from after midnight is not yesterday's. */
+async function multiplierAt(ms: number): Promise<1 | 2> {
+  const bought = (await db.ledger.where('kind').equals('purchase').toArray()).filter((r) => r.ref_id.startsWith('double_xp:') && Date.parse(r.ts) <= ms).sort((a, b) => a.ts.localeCompare(b.ts));
+  return xpMultiplier(new Date(ms), bought.reduce<string | null>((until, r) => doubleXpUntil(new Date(r.ts), until), null));
 }
 
 async function logPages(day: string, pages: number): Promise<void> {
@@ -106,22 +146,41 @@ async function logPages(day: string, pages: number): Promise<void> {
   else await db.reading_logs.add({ ...newRow(), id: ids.readingLog(day, null), book_id: null, day, pages });
 }
 
+/** Ticks from a device that was away can still arrive for days this far back. */
+const LATE_DAYS = 31;
 /**
- * Close every day that has ended: done / full / frozen (freeze used automatically) / missed.
- * Days the app was never opened count as 0 of 4. Safe to call often.
+ * Settled days that turned out better: the ticks were made in time, on a device that was off or had
+ * no signal. The ledger says so, whatever the targets are now.
+ */
+async function settleLateTicks(before: string): Promise<void> {
+  const rows = await db.habit_days.where('day').between(addDays(before, -LATE_DAYS), before).filter((d) => d.status === 'missed' || d.status === 'frozen' || d.status === 'done').toArray();
+  for (const row of rows) {
+    const earned = await db.ledger.where('day').equals(row.day).toArray();
+    const count = HABITS.filter((h) => isSlotActive(earned, { kind: 'habit', refType: 'habit', refId: h, day: row.day })).length;
+    if (count >= 3) await resettleDay(row, count);
+  }
+}
+
+/**
+ * Settle every day that is over: done / full / frozen (freeze used automatically) / missed. A day is
+ * over when he sleeps, or at midnight without My day. Days the app was never opened count as 0 of 4.
+ * Safe to call often.
  */
 export async function settleDays(): Promise<Outcome> {
   return db.transaction('rw', HABIT_TABLES, async () => {
     const settings = await getSettings();
     const day = await today();
+    // The first day that is not over: last night while he is up, else today.
+    const first = lastNight(now(), ruleOf(settings), settings.myDay) ?? day;
+    await settleLateTicks(first);
     const open = await db.habit_days.where('status').equals('open').toArray();
     const all = await db.habit_days.orderBy('day').keys();
-    const lastKnown = (all as string[]).filter((d) => d < day).pop();
+    const lastKnown = (all as string[]).filter((d) => d < first).pop();
 
     const toClose = new Map<string, HabitDay>();
-    for (const r of open) if (r.day < day) toClose.set(r.day, r);
+    for (const r of open) if (r.day < first) toClose.set(r.day, r);
     if (lastKnown) {
-      for (let d = addDays(lastKnown, 1); d < day; d = addDays(d, 1)) {
+      for (let d = addDays(lastKnown, 1); d < first; d = addDays(d, 1)) {
         if (!toClose.has(d)) toClose.set(d, emptyDay(d));
       }
     }
@@ -162,20 +221,10 @@ export async function addSampleHistory(): Promise<boolean> {
       const d = addDays(day, -i);
       const row: HabitDay = { ...emptyDay(d), steps: settings.targets.steps, pushups_done: true, plank_done: true, pages_read: settings.targets.pages, status: 'full' };
       await db.habit_days.add(row);
-      const ts = new Date(dayStart(d, settings.rolloverMin).getTime() + 14 * 3_600_000).toISOString();
+      const ts = new Date(dayStart(d, ruleOf(settings)).getTime() + 14 * 3_600_000).toISOString();
       await appendLedger(reconcileAwards({ desired: desiredHabitAwards(row, settings.targets, d), existing: [], managedKinds: HABIT_KINDS, day: d, ts }));
     }
     await getOrCreateDay(day);
     return true;
   });
-}
-
-/** Testing aid: wipe everything on this device. */
-export async function resetLocalData(): Promise<void> {
-  await db.delete();
-  try {
-    localStorage.clear();
-  } catch {
-    /* ignore */
-  }
 }

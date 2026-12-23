@@ -1,5 +1,5 @@
 import { RULES } from './config';
-import { addDays, dayKey } from './day';
+import { addDays, dayKey, type DayRule } from './day';
 
 /**
  * Time tracking (Phase 4b). Every focus session is a row in focus_sessions: started_at, the
@@ -94,7 +94,7 @@ export function timeReport(input: {
   range: TimeRange;
   /** Any app day in the range. */
   day: string;
-  rolloverMin?: number;
+  rolloverMin?: DayRule;
 }): TimeReport {
   const rollover = input.rolloverMin ?? RULES.defaultRolloverMin;
   const days = input.range === 'day' ? [input.day] : weekDays(input.day);
@@ -115,4 +115,60 @@ export function timeReport(input: {
   }
   const rows = [...byTask.values()].sort((a, b) => b.minutes - a.minutes || String(a.taskId).localeCompare(String(b.taskId)));
   return { range: input.range, days, total: perDay.reduce((a, b) => a + b, 0), rows, perDay };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Estimate accuracy (SPEC §8, Phase 7): estimate vs actual over the last 30 finished tasks that
+// had both. Neutral words only: it helps you plan, it never scores you.
+
+export const ACCURACY_TASKS = 30;
+/** Within this share of the estimate counts as "about right". */
+export const ACCURACY_BAND = 0.25;
+
+export interface AccuracyTask {
+  id: string;
+  status: string;
+  completed_at: string | null;
+  estimate_min: number | null;
+  actual_min: number | null;
+  deleted_at?: string | null;
+}
+
+export interface EstimateAccuracy {
+  tasks: number;
+  aboutRight: number;
+  /** Actual ÷ estimate over all of them (1 = spot on, 1.5 = half as long again). */
+  ratio: number;
+  estimated: number;
+  actual: number;
+  /** Plain words, e.g. "Tasks take about 1.3× your estimate". */
+  line: string;
+}
+
+/** The actual minutes for a task: what was typed in, else the timed focus sessions. */
+export function actualMinutes(t: AccuracyTask, timed: ReadonlyMap<string, number>): number | null {
+  if (t.actual_min != null && t.actual_min > 0) return t.actual_min;
+  const m = timed.get(t.id);
+  return m && m > 0 ? m : null;
+}
+
+export function estimateAccuracy(tasks: readonly AccuracyTask[], timed: ReadonlyMap<string, number>): EstimateAccuracy | null {
+  const done = tasks
+    .filter((t) => t.status === 'done' && !t.deleted_at && t.completed_at && t.estimate_min && t.estimate_min > 0)
+    .map((t) => ({ t, actual: actualMinutes(t, timed) }))
+    .filter((x): x is { t: AccuracyTask; actual: number } => x.actual !== null)
+    .sort((a, b) => b.t.completed_at!.localeCompare(a.t.completed_at!))
+    .slice(0, ACCURACY_TASKS);
+  if (!done.length) return null;
+  const estimated = done.reduce((a, x) => a + x.t.estimate_min!, 0);
+  const actual = done.reduce((a, x) => a + x.actual, 0);
+  const aboutRight = done.filter((x) => Math.abs(x.actual - x.t.estimate_min!) <= x.t.estimate_min! * ACCURACY_BAND).length;
+  const ratio = Math.round((actual / estimated) * 10) / 10;
+  const line =
+    Math.abs(actual - estimated) <= estimated * 0.1
+      ? 'Your estimates are about right'
+      : ratio > 1
+        ? `Tasks take about ${ratio}× your estimate`
+        : `Tasks take about ${Math.round((actual / estimated) * 100)}% of your estimate`;
+  return { tasks: done.length, aboutRight, ratio, estimated, actual, line };
 }

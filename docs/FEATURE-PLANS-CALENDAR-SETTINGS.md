@@ -3,6 +3,9 @@
 Pictures and drawings: `design/plans/` (start with its `README.md`). Names, dates and numbers in them are samples. No AI, no paid
 services, no Google sign-in inside the app, and plans and calendar events never earn or cost points.
 
+> Changed by round 2 (`FEATURE-ROUND-2.md`): the date changes at midnight again, and "A new day starts at 03:00" is gone. My day only says when he is up.
+> Read the lines about 03:00 below as history. Calendars now show their address, and an event can become a task.
+
 ## 1. My day
 Rohit wakes at 9:00, works 11:00 to 23:00 on weekdays and sleeps at 2:00. Weekends are mostly at home, gaming. The app now knows this from one place.
 
@@ -65,10 +68,10 @@ One "Add a plan" sheet (`screens/add-plan-vice.png`), opened from +, Us and the 
 The phone already has his Google calendars. Read and write them with Android's calendar provider (`READ_CALENDAR`, `WRITE_CALENDAR`), not Google's web API.
 
 - **Asking:** only when he opens Calendar in Settings or first switches on "Add to Google Calendar", with one plain sentence first. If refused, everything else works, and "Add to calendar" falls back to opening the calendar app as today.
-- **Reading:** `CalendarContract.Instances`, from yesterday to 60 days ahead, from the calendars he picked. Personal and work on at first, birthdays off. Skip declined and cancelled events. Mind that all-day events are stored in UTC.
+- **Reading:** `CalendarContract.Instances`, from yesterday to 60 days ahead, from the calendars he picked. All on at first but birthdays and the ones that are only on the phone (round 2, see `FEATURE-ROUND-2.md`). Skip declined and cancelled events. Mind that all-day events are stored in UTC.
 - Refresh on open, on resume, when the calendar changes, and from the 15-minute worker.
 - **Laptop:** the phone sends the events to a new table `calendar_events` (row-level security like the others; additive migration). Only title, start, end, all-day, place, calendar name and colour. **Never guests, notes, links or attachments.** Switching a calendar off deletes its rows. The laptop only reads them and says when the phone last sent them.
-- **On the day:** events sit in the route at their time with a small calendar mark. They can't be ticked and earn nothing. A tap opens a small sheet: times, place, "Open in Calendar", "Make it a plan".
+- **On the day:** events sit in the route at their time with a small calendar mark. They can't be ticked and earn nothing. A tap opens a small sheet: times, place, "Open in Calendar", "Make it a plan" and, since round 2, "Make it a task".
 - **Pick a scene by itself:** simple words in the title give an event a scene ("Flight to Delhi" the plane). Can be switched off.
 - **Writing:** a plan with the switch on becomes one event in the chosen calendar. Keep the event's id on the plan. Editing or deleting the plan does the same to the event. If he changes the time in Google Calendar, the plan follows. If he deletes the event there, keep the plan and quietly unlink it.
 - Never write to an event the app didn't create. Never show a plan and its own event twice.
@@ -88,7 +91,7 @@ One long page becomes a front page and short pages (`screens/settings*.png`). On
 | Reminders and focus | how often, bedtime, trips, special days, focus and break minutes |
 | Calendar | § 3 |
 | This phone / This laptop | permissions, app icon, widgets, quick note / start with Windows, floating panel |
-| Bottom | Back up (export, import), Report a problem, About. The sample days and reset go in About, under "For testing" |
+| Bottom | Back up (export, import), Report a problem, About. The sample days are in About, under "For testing"; the reset became "Start fresh" in round 2 |
 
 - Moved out of Settings: Coony's name, notes and special days go to **Us**; Time goes to **Me**. "Add or find anything" still finds every setting by its old and new name, and old links still land in the right place.
 - Each row on the front page shows its current value. No row needs two lines of explanation.
@@ -100,13 +103,13 @@ One long page becomes a front page and short pages (`screens/settings*.png`). On
 rooms and worlds, reusing the app's own Ro and Ar, not by pasting 84 files into the app. Three frames each for the widgets, as for the other scenes. Respect less motion.
 
 ## 6. Done when
-- [ ] At 00:30 it is still "today", Ro isn't asleep before 2:00, nothing nudges between 2:00 and 9:00, and the bedtime reminder comes at 1:30.
-- [ ] Changing the day start loses no habit, streak or point. Steps don't drop to 0 at midnight.
-- [ ] A trip shows a line a week before, packing the day before, the right vehicle on the day, and is gone afterwards.
-- [ ] All 14 scenes look like the pictures in all three worlds, alone and with Ar.
-- [ ] A plan made in the app appears in Google Calendar; a change or deletion follows; nothing appears twice.
-- [ ] An event made in Google Calendar appears in the app on the phone, then on the laptop. Repeating and all-day events are on the right day.
-- [ ] The app never changes an event it didn't create, and never stores guests or notes.
-- [ ] Without calendar permission, everything else still works.
-- [ ] Settings matches the pictures on phone and laptop, and every old setting is still there or listed as moved.
-- [ ] All old tests pass, with new tests for My day, plan timing, word matching and calendar syncing. The app installs over the old one and keeps its data.
+- [x] At 00:30 it is still "today", Ro isn't asleep before 2:00, nothing nudges between 2:00 and 9:00, and the bedtime reminder comes at 1:30.
+- [x] Changing the day start loses no habit, streak or point. Steps don't drop to 0 at midnight.
+- [x] A trip shows a line a week before, packing the day before, the right vehicle on the day, and is gone afterwards.
+- [x] All 14 scenes look like the pictures in all three worlds, alone and with Ar.
+- [ ] A plan made in the app appears in Google Calendar; a change or deletion follows; nothing appears twice. *(tested with a pretend calendar; needs the phone)*
+- [ ] An event made in Google Calendar appears in the app on the phone, then on the laptop. Repeating and all-day events are on the right day. *(tested with a pretend calendar; needs the phone and the laptop)*
+- [x] The app never changes an event it didn't create, and never stores guests or notes.
+- [x] Without calendar permission, everything else still works.
+- [x] Settings matches the pictures on phone and laptop, and every old setting is still there or listed as moved.
+- [ ] All old tests pass, with new tests for My day, plan timing, word matching and calendar syncing. The app installs over the old one and keeps its data. *(tests done; installing over the old one needs the phone)*

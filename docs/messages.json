@@ -35,6 +35,11 @@
       "Late one. Wrap it up — tomorrow's streak thanks you.",
       "Last call. Save the game, hit the lights."
     ],
+    "evening": [
+      "One small one before the credits roll? The rest keeps till tomorrow.",
+      "No rush, boss. Do one, move the rest.",
+      "The night's young. Pick the easy one and call it a day."
+    ],
     "comeback": [
       "Back in the game. That's the hardest part done.",
       "Welcome back. The city missed you."
@@ -109,6 +114,11 @@
     "late": [
       "Radio silence soon. Close the mission for tonight.",
       "Extraction time. Rest is part of the job."
+    ],
+    "evening": [
+      "One small objective, if you like. The rest can wait for daylight.",
+      "No hurry. Clear one, reschedule the rest.",
+      "A quiet evening. Take the easy one and stand down."
     ],
     "comeback": [
       "Back in the field. Good to have you.",
@@ -185,6 +195,11 @@
       "Late patrol. Wrap it up, tomorrow's run thanks you.",
       "Last call. Save the game, lights out."
     ],
+    "evening": [
+      "One more round if you feel like it. The rest can wait for morning.",
+      "No rush, partner. Do one, move the rest.",
+      "City's calm. Pick the easy one and you're good."
+    ],
     "comeback": [
       "Back on the beat. That's the hardest part done.",
       "Welcome back. The city missed you."
@@ -223,81 +238,6 @@
     "welcome_back": [
       "Hey partner, good to see you. One round and we're rolling.",
       "Back on the beat. No catching up, just one thing."
-    ]
-  },
-  "frontier": {
-    "morning": [
-      "Morning. Sun's up over the ridge. Steps first?",
-      "New day on the trail. Three chores keep it going.",
-      "Coffee, then one small chore. That's the whole plan.",
-      "Day {streak} on the trail. Steady as she goes.",
-      "Push-ups before breakfast. Won't take but two minutes."
-    ],
-    "nudge": [
-      "Just the first step: {task}. Nothing else yet.",
-      "Two more chores and the trail holds.",
-      "Five minutes on {task}. If it's no good, stop after five.",
-      "Open the ledger and look. That counts as starting.",
-      "The ledger's waiting. Pick the top entry."
-    ],
-    "win": [
-      "Honest work. ${n} in the saddlebag.",
-      "Well done, partner.",
-      "Clean job. The next one's easier.",
-      "That's one less thing on your mind.",
-      "Done and done."
-    ],
-    "full_day": [
-      "All four chores. A full day's bonus is yours.",
-      "A good day's work. Rest easy tonight."
-    ],
-    "miss": [
-      "Yesterday slipped. Today's a fresh trail.",
-      "Rest day covered you. Trail's safe.",
-      "Rough days happen. One small chore gets us moving."
-    ],
-    "late": [
-      "Getting late. Bank the fire, tomorrow thanks you.",
-      "Last light. Time to turn in."
-    ],
-    "comeback": [
-      "Back in the saddle. That's the hardest part done.",
-      "Welcome back. Camp missed you."
-    ],
-    "first_step": [
-      "What's the first 2-minute step? Start there, I'll mind the rest."
-    ],
-    "break": [
-      "{n} minutes straight. Stand up, water, back in five.",
-      "Long ride, partner. Rest the horses a spell.",
-      "Good stretch of work. Five minutes off, then back to it."
-    ],
-    "habit_done": [
-      "Chore done. Much obliged.",
-      "That's one more off the list.",
-      "Good honest work."
-    ],
-    "task_cleared": [
-      "{task}: written off the ledger.",
-      "Ledger's lighter. Well done.",
-      "That one's settled."
-    ],
-    "pages": [
-      "{n} pages by lamplight. Good reading.",
-      "The story's moving along.",
-      "Pages logged in the library book."
-    ],
-    "achievement": [
-      "An honour earned, fair and square.",
-      "That's one for the journal."
-    ],
-    "quiet": [
-      "Camp is quiet. Rest easy till sunup.",
-      "Lamps out. The trail will keep."
-    ],
-    "welcome_back": [
-      "Good to see you, partner. One chore and we ride.",
-      "Back in the saddle. No catching up, just one thing."
     ]
   }
 }

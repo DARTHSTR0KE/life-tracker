@@ -1,15 +1,16 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useMemo, useRef } from 'react';
-import { linesFor, momentLines } from '../content/messages';
 import { now } from '../data/base';
 import { db } from '../data/db';
-import { useActiveFocus, useAllSteps, useBalances, useCurrentBook, useHabitDay, useNow, useSettings, useStreakInfo, useTasks, useTodayKey } from '../data/hooks';
+import { useActiveFocus, useAllSteps, useCalendarEvents, useCalendarSkips, useCurrentBook, useEventPlans, useHabitDay, useLastPagesAt, useNow, usePlans, useRunningSession, useSettings, useSpecialDays, useTasks, useTodayKey } from '../data/hooks';
+import { ruleOf } from '../data/settings';
+import { partnerName } from '../rules/partner';
 import { applyWidgetActions } from '../data/widgetActions';
 import { buildWidgetSnapshot } from '../rules/widgets';
 import { clearWidgetActions, pendingWidgetActions, saveWidgetSnapshot } from '../platform/widgets';
-import { LAYOUT } from '../theme/layout';
 import { useThemeStore, useVocab } from '../theme/themeStore';
 import { widgetPalette } from '../theme/widgetPalette';
+import { useEvening } from './useEvening';
 import { useFeedback } from './feedback';
 
 /**
@@ -46,42 +47,55 @@ export function useWidgets() {
   const row = useHabitDay(day);
   const tasks = useTasks();
   const steps = useAllSteps();
-  const { streak } = useStreakInfo(day);
-  const { xp, pts } = useBalances();
   const book = useCurrentBook();
   const focus = useActiveFocus();
+  const running = useRunningSession();
+  const lastPagesAt = useLastPagesAt(day);
   const game = useLiveQuery(() => db.games.where('status').equals('playing').filter((g) => !g.deleted_at).first(), []);
-  const records = useLiveQuery(async () => (await db.habit_days.toArray()).filter((d) => d.status !== 'open').map((d) => ({ day: d.day, status: d.status })), [], []);
   const theme = useThemeStore((s) => s.theme);
   const v = useVocab();
   const tick = useNow(15 * 60_000);
+  const specialDays = useSpecialDays();
+  const plans = usePlans();
+  const events = useEventPlans();
+  const calendar = useCalendarEvents();
+  const calendarSkip = useCalendarSkips();
+  const evening = useEvening();
 
   const snapshot = useMemo(
     () =>
       buildWidgetSnapshot({
         theme,
-        look: LAYOUT[theme].look,
         palette: widgetPalette(theme),
         v,
         now: now(),
         day,
+        rolloverMin: ruleOf(settings),
         targets: settings.targets,
         quietHours: settings.quietHours,
+        myDay: settings.myDay,
+        goodnightDay: settings.goodnightDay,
         nowPin: settings.nowPin,
         habits: row ?? { steps: 0, pushups_done: false, plank_done: false, pages_read: 0 },
-        streak,
-        xp,
-        pts,
         tasks,
         steps,
         book: book ?? null,
         game: game ?? null,
-        records,
-        focus: focus ? { id: focus.id, started_at: focus.started_at, planned_min: focus.planned_min, title: focus.title } : null,
-        lines: { morning: linesFor(theme, 'morning'), nudge: linesFor(theme, 'nudge'), full: linesFor(theme, 'full_day'), quiet: momentLines(theme, 'quiet') },
+        focus: focus ?? null,
+        gameRunning: !!running,
+        lastPagesAt,
+        specialDays,
+        plans,
+        events,
+        calendar,
+        calendarSkip,
+        evening,
+        hideTitles: settings.calendar.hideTitles,
+        ended: settings.liveEnded,
+        partner: partnerName(settings.partnerName),
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [theme, v, day, settings, row, streak, xp, pts, tasks, steps, book, game, records, focus, tick],
+    [theme, v, day, settings, row, tasks, steps, book, game, focus, running, lastPagesAt, tick, specialDays, plans, events, calendar, calendarSkip, evening],
   );
 
   // Debounced: a burst of edits redraws the widgets once.

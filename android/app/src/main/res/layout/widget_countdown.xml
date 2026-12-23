@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- The Timer widget's live countdown (Glance can't tick by itself). -->
-<Chronometer xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/countdown"
-    android:layout_width="wrap_content"
-    android:layout_height="wrap_content"
-    android:textStyle="bold"
-    android:textSize="22sp" />

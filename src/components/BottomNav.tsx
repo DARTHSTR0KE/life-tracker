@@ -1,43 +1,43 @@
-import { NavLink, useLocation } from 'react-router-dom';
-import { BookOpen, Gamepad2, LayoutGrid, Menu, ShoppingBag, Sun, type LucideIcon } from 'lucide-react';
-import { useLayout, useVocab } from '../theme/themeStore';
-import type { Vocabulary } from '../theme/vocabulary';
-import styles from './BottomNav.module.css';
+import { NavLink } from 'react-router-dom';
+import { Face } from '../characters/Person';
+import { useVocab } from '../theme/themeStore';
+import { Icon, type IconName } from './Icon';
+import { cx } from './kit';
+import css from './BottomNav.module.css';
 
-type Tab = { to: string; key: keyof Vocabulary['nav']; Icon: LucideIcon };
+const TABS = [
+  { to: '/', key: 'today' },
+  { to: '/tasks', key: 'tasks' },
+  { to: '/shelf', key: 'shelf' },
+  { to: '/us', key: 'us' },
+  { to: '/me', key: 'me' },
+] as const satisfies readonly { to: string; key: IconName }[];
 
-const TODAY: Tab = { to: '/', key: 'today', Icon: Sun };
-const BOOKS: Tab = { to: '/books', key: 'books', Icon: BookOpen };
-const GAMES: Tab = { to: '/games', key: 'games', Icon: Gamepad2 };
-const TASKS: Tab = { to: '/tasks', key: 'tasks', Icon: LayoutGrid };
-const SHOP: Tab = { to: '/shop', key: 'shop', Icon: ShoppingBag };
-const MORE: Tab = { to: '/more', key: 'more', Icon: Menu };
-
-/** Vice keeps its five tabs; the other themes put Shop, Achievements, Settings, Time and partner notes under More. */
-const FIVE: readonly Tab[] = [TODAY, BOOKS, GAMES, TASKS, SHOP];
-const WITH_MORE: readonly Tab[] = [TODAY, TASKS, BOOKS, GAMES, MORE];
-
-/** Routes that live under More, so the More tab stays lit on them. */
-export const MORE_ROUTES = ['/more', '/shop', '/achievements', '/settings', '/time', '/partner'];
-
-export function BottomNav() {
+/** The five places: along the bottom on the phone, down the left side on the laptop. */
+export function BottomNav({ side = false }: { side?: boolean }) {
   const v = useVocab();
-  const layout = useLayout();
-  const { pathname } = useLocation();
-  const tabs = layout.nav === 'five' ? FIVE : WITH_MORE;
   return (
-    <nav className={styles.nav} aria-label="Main">
-      {tabs.map(({ to, key, Icon }) => (
-        <NavLink
-          key={to}
-          to={to}
-          end={to === '/'}
-          className={({ isActive }) => (isActive || (to === '/more' && MORE_ROUTES.includes(pathname)) ? `${styles.tab} ${styles.active}` : styles.tab)}
-        >
-          <Icon size={22} strokeWidth={1.6} aria-hidden />
-          <span className={styles.label}>{v.nav[key]}</span>
+    <nav className={side ? css.side : css.nav} aria-label="Main">
+      {side && (
+        <span className={css.face}>
+          <Face size={44} />
+        </span>
+      )}
+      {TABS.map(({ to, key }) => (
+        <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => cx(css.tab, isActive && css.on)}>
+          {({ isActive }) => (
+            <>
+              <Icon name={key} weight={isActive ? 2.3 : 2} />
+              <span className={css.label}>{v.nav[key]}</span>
+            </>
+          )}
         </NavLink>
       ))}
+      {side && (
+        <NavLink to="/me/settings" className={css.gear} aria-label="Settings">
+          <Icon name="gear" />
+        </NavLink>
+      )}
     </nav>
   );
 }

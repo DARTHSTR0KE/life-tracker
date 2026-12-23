@@ -1,12 +1,14 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { dayKey } from '../rules/day';
-import { habitsDoneCount } from '../rules/habits';
-import { levelProgress } from '../rules/levels';
-import { bestStreak, currentStreak, repairableDay } from '../rules/streak';
+import { lastNight } from '../rules/myDay';
+import { eventPlan, withoutPlans, withoutTasks, type CalEvent, type EventPlan } from '../rules/calendar';
 import { now } from './base';
-import { db, ME, type HabitDay, type Inventory } from './db';
-import { DEFAULT_SETTINGS, withDefaults, type Settings } from './settings';
+import type { CalendarState } from './calendarState';
+import { db, ME, type HabitDay, type Inventory, type Plan, type SpecialDay, type Task } from './db';
+import { kept, type Read, type Reads } from './reads';
+import { DEFAULT_SETTINGS, ruleOf, type Settings } from './settings';
+import { firstDay, knownFresh } from './sync/fresh';
 
 /** Re-renders every `ms` so time-based labels stay fresh. */
 export function useNow(ms = 30_000): Date {
@@ -18,40 +20,36 @@ export function useNow(ms = 30_000): Date {
   return t;
 }
 
+/** A live read that starts from what it said last time, so screens don't flash their empty state. */
+function useKept<K extends keyof Reads, F>(name: K, args: Parameters<Reads[K]>, first: F): Read<K> | F {
+  const { run, last } = kept(name, args);
+  return useLiveQuery(run, args, last === undefined ? first : last);
+}
+
 export function useSettings(): Settings {
-  return useLiveQuery(async () => withDefaults((await db.profiles.get(ME))?.settings), [], DEFAULT_SETTINGS);
+  return useKept('settings', [], DEFAULT_SETTINGS);
 }
 
 export function useTodayKey(): string {
-  const { rolloverMin } = useSettings();
-  return dayKey(useNow(), rolloverMin);
+  const settings = useSettings();
+  return dayKey(useNow(), ruleOf(settings));
+}
+
+/** Yesterday, between midnight and his sleep time ("Count for yesterday"), else null. */
+export function useLastNight(): string | null {
+  const settings = useSettings();
+  const night = lastNight(useNow(), ruleOf(settings), settings.myDay);
+  // After a fresh start there is no yesterday to count for.
+  const since = useLiveQuery(async () => firstDay(await knownFresh(db), settings), [settings]);
+  return night && since && night < since ? null : night;
 }
 
 export function useHabitDay(day: string): HabitDay | undefined {
-  return useLiveQuery(() => db.habit_days.where('day').equals(day).first(), [day]);
+  return useKept('habitDay', [day], undefined);
 }
 
 export function useBalances(): { xp: number; pts: number; weekPts: number } {
-  return useLiveQuery(
-    async () => {
-      let xp = 0;
-      let pts = 0;
-      let weekPts = 0;
-      const weekAgo = new Date(now().getTime() - 7 * 86_400_000).toISOString();
-      await db.ledger.each((r) => {
-        xp += r.xp_delta;
-        pts += r.pts_delta;
-        if (r.ts >= weekAgo && r.pts_delta > 0) weekPts += r.pts_delta;
-      });
-      return { xp, pts, weekPts };
-    },
-    [],
-    { xp: 0, pts: 0, weekPts: 0 },
-  );
-}
-
-export function useLevel() {
-  return levelProgress(useBalances().xp);
+  return useKept('balances', [], { xp: 0, pts: 0, weekPts: 0 });
 }
 
 export function useInventory(): Inventory | undefined {
@@ -59,27 +57,19 @@ export function useInventory(): Inventory | undefined {
 }
 
 export function useStreakInfo(day: string): { streak: number; best: number; doneCount: number; repairable: string | null } {
-  const settings = useSettings();
-  return useLiveQuery(
-    async () => {
-      const days = await db.habit_days.toArray();
-      const records = days.filter((d) => d.status !== 'open').map((d) => ({ day: d.day, status: d.status }));
-      const todayRow = days.find((d) => d.day === day);
-      const doneCount = todayRow ? habitsDoneCount(todayRow, settings.targets) : 0;
-      const streak = currentStreak(records, day, doneCount);
-      return { streak, best: bestStreak(records, streak), doneCount, repairable: repairableDay(records, day) };
-    },
-    [day, settings.targets.steps, settings.targets.pages],
-    { streak: 0, best: 0, doneCount: 0, repairable: null },
-  );
+  const { targets } = useSettings();
+  const night = useLastNight();
+  return useKept('streak', [day, targets.steps, targets.pages, night && night < day ? night : ''], { streak: 0, best: 0, doneCount: 0, repairable: null });
 }
 
-export function useTasks() {
-  return useLiveQuery(() => db.tasks.filter((t) => !t.deleted_at).toArray(), [], []);
+export function useTasks(): Task[] {
+  return useKept('tasks', [], []);
 }
 
+const gone = <T extends { deleted_at?: string | null }>(row: T | null | undefined): T | null => (row && !row.deleted_at ? row : null);
+/** undefined while it loads, null when there is no such task (an old link to a deleted one). */
 export function useTask(id: string | null) {
-  return useLiveQuery(() => (id ? db.tasks.get(id) : undefined), [id]);
+  return useLiveQuery(async () => gone(id ? await db.tasks.get(id) : null), [id]);
 }
 
 export function useSteps(taskId: string | null) {
@@ -91,15 +81,15 @@ export function useSteps(taskId: string | null) {
 }
 
 export function useAllSteps() {
-  return useLiveQuery(() => db.task_steps.filter((s) => !s.deleted_at).toArray(), [], []);
+  return useKept('steps', [], []);
 }
 
 export function useNotes() {
-  return useLiveQuery(() => db.brain_dump.filter((n) => !n.deleted_at && !n.sorted_at).toArray(), [], []);
+  return useKept('notes', [], []);
 }
 
 export function useRewards() {
-  return useLiveQuery(async () => (await db.rewards.filter((r) => !r.deleted_at).toArray()).sort((a, b) => a.cost - b.cost), [], []);
+  return useKept('rewards', [], []);
 }
 
 export function useLastRedemption() {
@@ -113,25 +103,32 @@ export function useLastRedemption() {
 }
 
 export function useUnlocked(): Set<string> {
-  const rows = useLiveQuery(() => db.achievements.toArray(), [], []);
+  const rows = useKept('achievements', [], []);
   return new Set(rows.map((r) => r.code));
 }
 
 export function useActiveFocus() {
-  return useLiveQuery(async () => {
-    const f = await db.focus_sessions.filter((s) => s.actual_min === null && !s.deleted_at).first();
-    if (!f) return null;
-    const task = f.task_id ? await db.tasks.get(f.task_id) : undefined;
-    return { ...f, title: task?.title ?? 'Focus' };
-  }, []);
+  return useKept('focus', [], undefined);
 }
 
 export function useBooks() {
-  return useLiveQuery(() => db.books.filter((b) => !b.deleted_at).toArray(), [], []);
+  return useKept('books', [], []);
 }
 
 export function useCurrentBook() {
-  return useLiveQuery(() => db.books.where('status').equals('reading').filter((b) => !b.deleted_at).first(), []);
+  return useKept('currentBook', [], undefined);
+}
+
+/** When pages were last logged today, for "he is reading". */
+export function useLastPagesAt(day: string): string | null {
+  return useLiveQuery(
+    async () => {
+      const logs = await db.reading_logs.where('day').equals(day).filter((l) => !l.deleted_at && l.pages > 0).toArray();
+      return logs.map((l) => l.updated_at).sort().at(-1) ?? null;
+    },
+    [day],
+    null,
+  );
 }
 
 /** Every focus session (time tracking, Phase 4b). */
@@ -145,15 +142,69 @@ export function useAllTaskTitles(): Map<string, string> {
   return new Map(rows.map((t) => [t.id, t.title]));
 }
 
+/** Every special day that isn't deleted (Phase 7). */
+export function useSpecialDays() {
+  return useSpecialDaysLoading() ?? NO_DAYS;
+}
+const NO_DAYS: SpecialDay[] = [];
+
+/** Undefined while loading, so screens don't flash their empty state. */
+export function useSpecialDaysLoading() {
+  return useKept('specialDays', [], undefined);
+}
+
+/** undefined while it loads, null when there is no such day. */
+export function useSpecialDay(id: string | undefined) {
+  return useLiveQuery(async () => gone(id ? await db.special_days.get(id) : null), [id]);
+}
+
 export function usePartnerNotes() {
-  return useLiveQuery(() => db.partner_notes.filter((n) => !n.deleted_at).toArray(), [], []);
+  return useKept('partnerNotes', [], []);
 }
 
 export function useGames() {
-  return useLiveQuery(() => db.games.filter((g) => !g.deleted_at).toArray(), [], []);
+  return useKept('games', [], []);
+}
+
+/** Codes of the little secrets found so far. */
+export function useSecrets(): Set<string> {
+  const rows = useKept('secrets', [], []);
+  return new Set(rows.map((r) => r.code));
 }
 
 /** The game session timer that is running, if any. */
 export function useRunningSession() {
-  return useLiveQuery(() => db.game_sessions.filter((s) => !s.deleted_at && !s.ended_at).first(), []);
+  return useKept('session', [], undefined);
+}
+
+const NO_EVENTS: CalEvent[] = [];
+/** Events from the calendars he picked, by time, without the ones that are his plans or tasks already. */
+export function useCalendarEvents(): CalEvent[] {
+  const events = useKept('events', [], undefined) ?? NO_EVENTS;
+  const plans = usePlans();
+  const tasks = useTasks();
+  const { show } = useSettings().calendar;
+  return useMemo(() => (events.length ? withoutTasks(withoutPlans(events.filter((e) => show[e.calendar] !== false), plans), tasks) : NO_EVENTS), [events, plans, tasks, show]);
+}
+/** The ones that are his plans or tasks ("event@begin"), for the phone's 15-minute job. */
+export function useCalendarSkips(): string[] {
+  const all = useKept('events', [], undefined) ?? NO_EVENTS;
+  const left = useCalendarEvents();
+  return useMemo(() => all.filter((e) => e.event_id && !left.includes(e)).map((e) => `${e.event_id}@${Date.parse(e.starts_at)}`), [all, left]);
+}
+/** The same events as the day sees them, with the scene their title asks for. */
+export function useEventPlans(): EventPlan[] {
+  const events = useCalendarEvents();
+  const { scene } = useSettings().calendar;
+  return useMemo(() => events.map((e) => eventPlan(e, scene)), [events, scene]);
+}
+/** Which calendars the phone has, and when it last read them (the laptop: sent them). Null: none yet. */
+export function useCalendars(): CalendarState | null {
+  return useKept('calendars', [], null);
+}
+
+const NO_PLANS: Plan[] = [];
+/** Plans (trips and events), not deleted. */
+export function usePlans(): Plan[] {
+  return useKept('plans', [], undefined) ?? NO_PLANS;
 }

@@ -1,6 +1,8 @@
 import type { Table } from 'dexie';
-import { ME, type HabitDay, type LifeDb, type Row } from '../db';
+import { now } from '../clock';
+import { fillNewFields, ME, type HabitDay, type LifeDb, type Row } from '../db';
 import { mergeHabitDay, sameHabitDay } from './merge';
+import { keepFresh, knownFresh, ticksSince, type FreshAlso, type FreshMap } from './fresh';
 import type { Remote, RemoteRow } from './remote';
 import { markRemote } from './track';
 import { NUMERIC_COLUMNS, SINGLETON_TABLES, SYNCED_TABLES, TIMESTAMP_COLUMNS, type SyncedTable } from './tables';
@@ -38,6 +40,7 @@ export function fromRemote(table: SyncedTable, row: RemoteRow): AnyRow {
     const fa = (out.field_at ?? {}) as Record<string, string>;
     out.field_at = Object.fromEntries(Object.entries(fa).map(([k, v]) => [k, iso(v)]));
   }
+  fillNewFields(table, out);
   out._dirty = 0;
   return out as AnyRow;
 }
@@ -66,11 +69,57 @@ export class SyncEngine {
     return n;
   }
 
+  /** Clears everything he did: online first, all at once or not at all, then here. */
+  async startFresh(also: readonly FreshAlso[]): Promise<void> {
+    await this.adopt(await this.remote.startFresh(also), true);
+    await this.pull();
+  }
+
+  /**
+   * He started fresh, here or on another device: what this device has from before goes, also what it
+   * never sent. Only rows made since then stay, and the rest comes down again. `all`: this is the
+   * device he did it on, so nothing here is newer.
+   */
+  private async adopt(online: FreshMap, all = false): Promise<void> {
+    const known = await knownFresh(this.db);
+    const newer = SYNCED_TABLES.filter((t) => online[t] && online[t] > (known[t] ?? ''));
+    if (!newer.length) return;
+    await this.db.transaction('rw', [...newer.map((t) => this.table(t)), this.db.meta], async (tx) => {
+      markRemote(tx);
+      for (const name of newer) {
+        const since = online[name]!;
+        const table = this.table(name);
+        const mine = all ? [] : (await table.where('_dirty').equals(1).toArray()).flatMap((r) => (r.created_at >= since ? r : name === 'habit_days' ? ((ticksSince(r as unknown as HabitDay, since) as AnyRow | null) ?? []) : []));
+        await table.clear();
+        await table.bulkAdd(mine);
+        await this.db.meta.delete(this.cursorKey(name));
+      }
+      await keepFresh(this.db, { ...known, ...Object.fromEntries(newer.map((t) => [t, online[t]])) });
+    });
+  }
+
+  /**
+   * Everything still here was made after the fresh start or brought back from a backup file on
+   * purpose. If its date says otherwise (a slow clock, the oldest date on what an install sets up
+   * by itself, a file), it gets the first moments after it, in the same order, so the server takes it.
+   */
+  private async dateFresh(name: SyncedTable, dirty: AnyRow[], since: string | undefined): Promise<AnyRow[]> {
+    const old = since ? dirty.filter((r) => r.created_at < since).sort((a, b) => a.created_at.localeCompare(b.created_at)) : [];
+    if (!old.length) return dirty;
+    const dates = new Map(old.map((r, i) => [r.id, new Date(Date.parse(since!) + i).toISOString()]));
+    await this.db.transaction('rw', this.table(name), async (tx) => {
+      markRemote(tx);
+      for (const [id, created_at] of dates) await this.table(name).update(id, { created_at });
+    });
+    return dirty.map((r) => ({ ...r, created_at: dates.get(r.id) ?? r.created_at }));
+  }
+
   /** Send every dirty row. Returns how many rows went up. */
   async push(): Promise<number> {
     let sent = 0;
+    const fresh = await knownFresh(this.db);
     for (const name of SYNCED_TABLES) {
-      const dirty = await this.table(name).where('_dirty').equals(1).toArray();
+      const dirty = await this.dateFresh(name, await this.table(name).where('_dirty').equals(1).toArray(), fresh[name]);
       for (let i = 0; i < dirty.length; i += PUSH_BATCH) {
         const batch = dirty.slice(i, i + PUSH_BATCH);
         await this.remote.push(name, batch.map((r) => toRemote(name, r, this.userId)));
@@ -91,7 +140,7 @@ export class SyncEngine {
   }
 
   /** Fetch server changes since the last pull and apply them. Returns how many rows came down. */
-  async pull(tables: readonly SyncedTable[] = SYNCED_TABLES): Promise<number> {
+  async pull(tables: readonly SyncedTable[] = SYNCED_TABLES, onlineSettingsWin = false): Promise<number> {
     let got = 0;
     for (const name of tables) {
       const cursor = (await this.db.meta.get(this.cursorKey(name)))?.value as string | undefined;
@@ -100,7 +149,7 @@ export class SyncEngine {
       for (;;) {
         const rows = await this.remote.pull(name, since, PULL_PAGE);
         if (!rows.length) break;
-        await this.apply(name, rows);
+        await this.apply(name, rows, onlineSettingsWin && name === 'profiles');
         got += rows.length;
         since = rows[rows.length - 1].server_at;
         if (!latest || iso(since)! > iso(latest)!) latest = since;
@@ -111,11 +160,32 @@ export class SyncEngine {
     return got;
   }
 
-  /** Push then pull: the usual round. */
-  async syncNow(): Promise<{ pushed: number; pulled: number }> {
+  /**
+   * One round: push, then pull. On a device that has never synced this account, everything comes
+   * down first and the saved online settings win: what a new install set up by itself (or picked
+   * in onboarding, a minute ago) must never replace the settings you already had.
+   */
+  async syncNow(tables?: readonly SyncedTable[]): Promise<{ pushed: number; pulled: number }> {
+    let pulled = 0;
+    // Before anything goes up: did he start fresh on another device?
+    await this.adopt(await this.remote.fresh());
+    const first = !(await this.hasSynced());
+    if (first) {
+      pulled = await this.pull(SYNCED_TABLES, true);
+      await this.db.meta.put({ key: this.syncedKey(), value: now().toISOString() });
+    }
     const pushed = await this.push();
-    const pulled = await this.pull();
+    if (!first) pulled = await this.pull(tables);
     return { pushed, pulled };
+  }
+
+  private syncedKey(): string {
+    return `synced:${this.userId}`;
+  }
+
+  /** Devices from before this mark have a cursor for the profile instead. */
+  private async hasSynced(): Promise<boolean> {
+    return !!(await this.db.meta.get(this.syncedKey())) || !!(await this.db.meta.get(this.cursorKey('profiles')));
   }
 
   /** Forget pull cursors so the next pull reads everything (used after import or a fresh sign-in). */
@@ -123,7 +193,7 @@ export class SyncEngine {
     await this.db.meta.bulkDelete(SYNCED_TABLES.map((t) => this.cursorKey(t)));
   }
 
-  private async apply(name: SyncedTable, rows: RemoteRow[]): Promise<void> {
+  private async apply(name: SyncedTable, rows: RemoteRow[], serverWins = false): Promise<void> {
     const table = this.table(name);
     const written: AnyRow[] = [];
     await this.db.transaction('rw', table, async (tx) => {
@@ -136,7 +206,7 @@ export class SyncEngine {
           if (!same) await table.add(incoming);
           continue;
         }
-        if (name === 'achievements') {
+        if (name === 'achievements' || name === 'secrets') {
           const same = (await table.get(incoming.id)) ?? (await table.where('code').equals(incoming.code as string).first());
           if (!same) await table.add(incoming);
           continue;
@@ -154,7 +224,7 @@ export class SyncEngine {
           continue;
         }
         const local = await table.get(incoming.id);
-        if (!local || local._dirty !== 1 || incoming.updated_at >= local.updated_at) {
+        if (serverWins || !local || local._dirty !== 1 || incoming.updated_at >= local.updated_at) {
           await table.put(incoming);
           written.push(incoming);
         }

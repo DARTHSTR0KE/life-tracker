@@ -1,0 +1,26 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 10px 0;
+  padding: 12px 14px;
+  border: 1px solid var(--surface-2);
+  border-radius: var(--r-small, 12px);
+  color: var(--text);
+}
+.card p {
+  margin: 0;
+}
+.title {
+  font-weight: 700;
+}
+.steps {
+  margin: 0 0 16px;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  color: var(--text);
+  line-height: 1.45;
+}

@@ -97,7 +97,7 @@ export function QuickNoteScreen() {
                 className={`${ui.btn} ${s.groupBtn}`}
                 onClick={async () => {
                   await addPartnerNote(g, step.text);
-                  setStep({ kind: 'done', message: `Saved to ${name} notes · ${PARTNER_GROUP_LABELS[g]}` });
+                  setStep({ kind: 'done', message: `Saved to ${name} notes, ${PARTNER_GROUP_LABELS[g]}` });
                 }}
               >
                 {PARTNER_GROUP_LABELS[g]}

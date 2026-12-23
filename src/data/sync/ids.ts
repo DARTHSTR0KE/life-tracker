@@ -30,6 +30,7 @@ export const ids = {
   habitDay: (day: string) => stableId('habit_day', day),
   ledger: (key: string) => stableId('ledger', key),
   achievement: (code: string) => stableId('achievement', code),
+  secret: (code: string) => stableId('secret', code),
   reward: (name: string) => stableId('reward', name),
   readingLog: (day: string, bookId: string | null) => stableId('reading_log', `${day}|${bookId ?? ''}`),
 };

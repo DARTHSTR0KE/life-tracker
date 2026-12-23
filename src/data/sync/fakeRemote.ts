@@ -1,7 +1,8 @@
 import type { HabitDay } from '../db';
 import { mergeHabitDay } from './merge';
 import type { Remote, RemoteRow } from './remote';
-import type { SyncedTable } from './tables';
+import { afterFresh, freshTables, type FreshAlso, type FreshMap } from './fresh';
+import { SYNCED_TABLES, type SyncedTable } from './tables';
 
 /**
  * In-memory server for tests. Applies the same rules as the Postgres triggers in
@@ -12,6 +13,9 @@ export class FakeRemote implements Remote {
   readonly tables = new Map<SyncedTable, Map<string, RemoteRow>>();
   online = true;
   pushes = 0;
+  /** The server's own clock, for "Start fresh". */
+  clock: () => Date = () => new Date();
+  private since: FreshMap = {};
   private tick = Date.parse('2030-01-01T00:00:00.000Z');
 
   private t(name: SyncedTable): Map<string, RemoteRow> {
@@ -35,12 +39,13 @@ export class FakeRemote implements Remote {
     const t = this.t(name);
     for (const r of rows) {
       const row = r as RemoteRow;
+      if (String(row.created_at) < (this.since[name] ?? '')) continue;
       const existing = t.get(row.id);
       if (name === 'ledger') {
         const key = (x: Record<string, unknown>) => `${x.user_id}|${x.kind}|${x.ref_type}|${x.ref_id}|${x.day}`;
         if (existing || [...t.values()].some((x) => key(x) === key(row))) continue;
         t.set(row.id, this.stamp(row));
-      } else if (name === 'achievements') {
+      } else if (name === 'achievements' || name === 'secrets') {
         if (existing || [...t.values()].some((x) => x.user_id === row.user_id && x.code === row.code)) continue;
         t.set(row.id, this.stamp(row));
       } else if (name === 'habit_days') {
@@ -50,6 +55,22 @@ export class FakeRemote implements Remote {
         t.set(row.id, this.stamp(row));
       }
     }
+  }
+
+  async fresh(): Promise<FreshMap> {
+    if (!this.online) throw new Error('offline');
+    return { ...this.since };
+  }
+
+  async startFresh(also: readonly FreshAlso[]): Promise<FreshMap> {
+    if (!this.online) throw new Error('offline');
+    const at = this.clock().toISOString();
+    for (const name of SYNCED_TABLES) {
+      const left = this.rows(name).flatMap((r) => afterFresh(name, r, also, at) ?? []);
+      this.tables.set(name, new Map(left.map((r) => [r.id, this.stamp(r)])));
+    }
+    for (const t of freshTables(also)) this.since[t] = at;
+    return { ...this.since };
   }
 
   async pull(name: SyncedTable, since: string | null, limit: number): Promise<RemoteRow[]> {

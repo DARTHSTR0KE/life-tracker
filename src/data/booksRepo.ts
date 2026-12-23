@@ -4,7 +4,7 @@ import { bookFinishAward, pagesGained } from '../rules/media';
 import { checkAchievements } from './achievementsRepo';
 import { appendLedger, getInventory, newRow, now, today, touched } from './base';
 import { db, type Book } from './db';
-import { getOrCreateDay, updateToday } from './habitsRepo';
+import { getOrCreateDay, updateHabits } from './habitsRepo';
 import { NOTHING, type Outcome } from './outcome';
 
 /** From Open Library search, an ISBN scan, or typed in by hand. */
@@ -64,35 +64,37 @@ export async function removeBook(id: string): Promise<void> {
   await db.books.update(id, touched({ deleted_at: now().toISOString() }));
 }
 
-async function pagesToday(): Promise<number> {
-  return (await getOrCreateDay(await today())).pages_read;
+async function pagesOn(day: string): Promise<number> {
+  return (await getOrCreateDay(day)).pages_read;
 }
 
 /**
- * Move the bookmark to `page`. Pages gained also count for today's reading habit
- * (through the rules engine, so XP and points land in the ledger). Moving back never removes pages.
+ * Move the bookmark to `page`. Pages gained also count for the reading habit of today, or of
+ * yesterday until he sleeps (through the rules engine, so XP and points land in the ledger).
+ * Moving back never removes pages.
  */
-export async function setPage(bookId: string, page: number): Promise<Outcome> {
+export async function setPage(bookId: string, page: number, day?: string): Promise<Outcome> {
   const b = await db.books.get(bookId);
   if (!b) return NOTHING;
   const capped = Math.max(0, Math.round(b.pages_total ? Math.min(page, b.pages_total) : page));
   const gained = pagesGained(b.current_page, capped);
   await db.books.update(bookId, touched({ current_page: capped }));
   if (!gained) return NOTHING;
-  return updateToday({ pages_read: (await pagesToday()) + gained });
+  const on = day ?? (await today());
+  return updateHabits({ pages_read: (await pagesOn(on)) + gained }, { day: on });
 }
 
 /** +1 / +5 on the player. */
-export async function readPages(bookId: string, pages: number): Promise<Outcome> {
+export async function readPages(bookId: string, pages: number, day?: string): Promise<Outcome> {
   const b = await db.books.get(bookId);
   if (!b) return NOTHING;
-  return setPage(bookId, b.current_page + pages);
+  return setPage(bookId, b.current_page + pages, day);
 }
 
-/** Undo a page change: restore the bookmark and today's page count exactly as they were. */
-export async function restorePages(bookId: string, page: number, todayPages: number): Promise<void> {
+/** Undo a page change: restore the bookmark and the day's page count exactly as they were. */
+export async function restorePages(bookId: string, page: number, dayPages: number, day?: string): Promise<void> {
   await db.books.update(bookId, touched({ current_page: page }));
-  await updateToday({ pages_read: todayPages });
+  await updateHabits({ pages_read: dayPages }, { day });
 }
 
 /** Finished: +500 points and XP once per book, then badge checks (First chapter, Bookworm). */

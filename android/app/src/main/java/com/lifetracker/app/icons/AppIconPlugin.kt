@@ -6,19 +6,17 @@ import com.getcapacitor.PluginCall
 import com.getcapacitor.PluginMethod
 import com.getcapacitor.annotation.CapacitorPlugin
 
-/** JS: AppIcon.setPlan({ entries: [{ fromMs, id }] }), AppIcon.current(). Switching happens later, never while the app is open. */
+/** JS: AppIcon.setPlan({ entries }) and AppIcon.current(). The switch itself waits until the app is closed. */
 @CapacitorPlugin(name = "AppIcon")
 class AppIconPlugin : Plugin() {
     @PluginMethod
     fun setPlan(call: PluginCall) {
-        val entries = call.getArray("entries") ?: return call.reject("entries missing")
-        val json = JSObject().put("entries", entries).toString()
-        AppIconSwitcher.savePlan(context, json)
+        AppIconSwitcher.savePlan(context, call.data.toString())
         call.resolve()
     }
 
     @PluginMethod
     fun current(call: PluginCall) {
-        call.resolve(JSObject().put("id", AppIconSwitcher.current(context)))
+        call.resolve(JSObject().put("alias", AppIconSwitcher.enabledAliases(context).firstOrNull()))
     }
 }

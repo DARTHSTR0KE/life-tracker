@@ -1,0 +1,43 @@
+import { useEffect } from 'react';
+import { Link } from 'react-router-dom';
+import { useFeedback } from '../app/feedback';
+import { Face } from '../characters/Person';
+import { useSecrets } from '../data/hooks';
+import { secretInfo, SECRETS, secretsFound } from '../rules/secrets';
+import { TOAST_MS } from '../rules/moments';
+import { Heading } from './kit';
+import ui from './ui.module.css';
+import css from './Overlays.module.css';
+
+/** You found a little secret. */
+export function SecretCard() {
+  const found = useSecrets();
+  const secret = useFeedback((s) => s.secret);
+  const dismiss = useFeedback((s) => s.dismissSecret);
+  useEffect(() => {
+    if (!secret) return;
+    const t = setTimeout(dismiss, TOAST_MS + 2000);
+    return () => clearTimeout(t);
+  }, [secret, dismiss]);
+  const info = secret && secretInfo(secret.code);
+  if (!info) return null;
+  return (
+    <section className={css.toast} role="status" onClick={dismiss}>
+      <Face mood={secret.first ? 'wow' : 'wink'} size={48} />
+      <span className={css.toastText}>
+        <Heading as="p" className={css.toastTitle}>
+          {info.name}
+        </Heading>
+        <span className={ui.faint}>
+          {info.found}
+          {secret.first && ` ${secretsFound(found)} of ${SECRETS.length} found.`}
+        </span>
+      </span>
+      {secret.first && (
+        <Link to="/me/secrets" className={css.undo}>
+          See all
+        </Link>
+      )}
+    </section>
+  );
+}

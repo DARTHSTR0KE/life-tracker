@@ -1,7 +1,6 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
-import { LAYOUT, type ThemeLayout } from './layout';
-import { THEMES, fill, vocabulary, type ThemeId, type Vocabulary } from './vocabulary';
+import { THEMES, fill, toTheme, vocabulary, type ThemeId, type Vocabulary } from './vocabulary';
 
 interface ThemeState {
   theme: ThemeId;
@@ -21,7 +20,7 @@ export const useThemeStore = create<ThemeState>()(
       storage: createJSONStorage(() => localStorage),
       merge: (persisted, current) => {
         const theme = (persisted as Partial<ThemeState> | undefined)?.theme;
-        return THEMES.includes(theme as ThemeId) ? { ...current, theme: theme as ThemeId } : current;
+        return theme === undefined ? current : { ...current, theme: toTheme(theme) };
       },
     },
   ),
@@ -37,11 +36,6 @@ export function nextTheme(theme: ThemeId): ThemeId {
   return THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length];
 }
 
-/** Layout choices for the current theme. */
-export function useLayout(): ThemeLayout {
-  return LAYOUT[useThemeStore((s) => s.theme)];
-}
-
 /** Format an amount of points in the theme's way ("1,840 pts", "$1,840"). */
 export function money(v: Vocabulary, n: number): string {
   return fill(v.pointsAmount, { n: n.toLocaleString('en-IN') });
@@ -52,11 +46,13 @@ export function moneyShort(v: Vocabulary, n: number): string {
   return v.pointsAmount.startsWith('{n}') ? n.toLocaleString('en-IN') : money(v, n);
 }
 
+/** Browser and status-bar colour: each theme's --bg. */
+export const THEME_BG: Record<ThemeId, string> = { vice: '#150F2B', skyline: '#071A23', firstlight: '#14100C' };
+
 /** Writes the theme onto <html> so the CSS tokens switch. */
 export function applyTheme(theme: ThemeId): void {
   document.documentElement.dataset.theme = theme;
-  document.documentElement.dataset.look = LAYOUT[theme].look;
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', LAYOUT[theme].colour);
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', THEME_BG[theme]);
 }
 
 /**

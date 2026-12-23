@@ -1,7 +1,7 @@
-import { today } from './base';
 import { db } from './db';
-import { updateToday } from './habitsRepo';
+import { updateHabits } from './habitsRepo';
 import { merge, NOTHING, type Outcome } from './outcome';
+import { knownFresh } from './sync/fresh';
 import { completeTask, finishFocus } from './tasksRepo';
 import { WIDGET_TICKABLE } from '../rules/widgets';
 
@@ -35,20 +35,23 @@ export function isWidgetAction(x: unknown): x is WidgetAction {
 export async function applyWidgetActions(actions: readonly unknown[]): Promise<{ handled: string[]; outcome: Outcome }> {
   const handled: string[] = [];
   let outcome = NOTHING;
-  const day = await today();
   const seen = new Set<string>();
+  const fresh = (await knownFresh(db)).habit_days;
+  const since = fresh ? Date.parse(fresh) : 0;
   const list = actions.filter(isWidgetAction).sort((a, b) => a.ts - b.ts);
   for (const a of list) {
     handled.push(a.id);
     if (seen.has(a.id)) continue;
     seen.add(a.id);
+    // Tapped before a fresh start: gone with the rest.
+    if (a.ts < since) continue;
     if (a.type === 'habit_done') {
-      // A tick belongs to the day it was made on; after midnight it is too late to count.
-      if (a.day !== day || !(WIDGET_TICKABLE as readonly string[]).includes(a.target)) continue;
-      const row = await db.habit_days.where('day').equals(day).first();
+      // A tick belongs to the date the widget showed, however late the app hears of it.
+      if (!(WIDGET_TICKABLE as readonly string[]).includes(a.target)) continue;
+      const row = await db.habit_days.where('day').equals(a.day).first();
       const field = a.target === 'pushups' ? 'pushups_done' : 'plank_done';
       if (row?.[field]) continue;
-      outcome = merge(outcome, await updateToday({ [field]: true }));
+      outcome = merge(outcome, await updateHabits({ [field]: true }, { day: a.day, madeAt: a.ts }));
     } else if (a.type === 'task_done') {
       outcome = merge(outcome, await completeTask(a.target));
     } else {

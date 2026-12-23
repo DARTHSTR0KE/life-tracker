@@ -3,7 +3,7 @@
  * notes. The name comes from Settings (default "Coony").
  */
 
-export const PARTNER_GROUPS = ['likes', 'loves', 'enjoys', 'gifts', 'notes'] as const;
+export const PARTNER_GROUPS = ['likes', 'loves', 'enjoys', 'gifts', 'notes', 'ideas'] as const;
 export type PartnerGroup = (typeof PARTNER_GROUPS)[number];
 
 export const DEFAULT_PARTNER_NAME = 'Coony';
@@ -15,6 +15,7 @@ export const PARTNER_GROUP_LABELS: Record<PartnerGroup, string> = {
   enjoys: 'Enjoys',
   gifts: 'Gift ideas',
   notes: 'Notes',
+  ideas: 'Ideas for a day',
 };
 
 export function isPartnerGroup(x: unknown): x is PartnerGroup {

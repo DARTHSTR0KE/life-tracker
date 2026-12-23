@@ -1,4 +1,4 @@
-export type Moment = 'morning' | 'nudge' | 'win' | 'full_day' | 'miss' | 'late' | 'comeback';
+export type Moment = 'morning' | 'nudge' | 'win' | 'full_day' | 'miss' | 'late' | 'evening' | 'comeback';
 
 /** What an action changed, for the reward pop, unlock moments and character line. */
 export interface Outcome {

@@ -4,6 +4,9 @@ import type { DayStatus } from '../rules/streak';
 import type { TaskList, TaskStatus } from '../rules/tasks';
 import type { LedgerEntry } from '../rules/types';
 import type { PartnerGroup } from '../rules/partner';
+import type { CalEvent } from '../rules/calendar';
+import type { GoingBy, PlanKind } from '../rules/planKinds';
+import type { ReminderSpec, SpecialKind } from '../rules/notify';
 import type { Settings } from './settings';
 import { ledgerKey } from '../rules/ledger';
 import { RULES } from '../rules/config';
@@ -49,6 +52,13 @@ export interface Task extends Row {
   sort_order: number;
   completed_at: string | null;
   actual_min: number | null;
+  /** The day it is planned for on the route ("Plan the day"), or null. */
+  plan_day: string | null;
+  /** 'HH:MM' India time on that day, or null for "Whenever". */
+  plan_time: string | null;
+  /** Made from a calendar event: which, and when that was as last seen (rules/calendar.ts). */
+  calendar_event: string | null;
+  calendar_event_at: string | null;
 }
 
 export interface TaskStep extends Row {
@@ -69,6 +79,78 @@ export interface BrainDumpNote extends Row {
 export interface PartnerNote extends Row {
   category: PartnerGroup;
   text: string;
+}
+
+/** One stop of a date day's plan ("11:00 Brunch at the café"). */
+export interface PlanStop {
+  id: string;
+  /** "HH:MM", or null when not timed yet. */
+  time: string | null;
+  title: string;
+  place: string;
+  /** For a film: tickets booked (null when it doesn't apply). */
+  tickets?: boolean | null;
+}
+
+/** A trip or event on one or more days (Today, the day list, the month view). No points. */
+export interface Plan extends Row {
+  title: string;
+  start_date: string;
+  end_date: string | null;
+  /** 'HH:MM' India time, or null for all day. */
+  time: string | null;
+  place: string | null;
+  /** Null on a plan from before kinds existed: read it with `kindOf`. */
+  kind: PlanKind | null;
+  going_by: GoingBy | null;
+  /** 'HH:MM': the way back, or when it ends. */
+  end_time: string | null;
+  /** 'HH:MM': leave home at. */
+  leave_at: string | null;
+  /** Null: just me. "{partner}", "friends" or a name. */
+  with_name: string | null;
+  /** Gym: every week. */
+  repeat_weekly: boolean;
+  /** Null: no bag list. */
+  bag: BagItem[] | null;
+  /** "On my way" was tapped. */
+  left_at: string | null;
+  /** Goes to this phone calendar (its key), or null: not in a calendar. */
+  calendar: string | null;
+  /** The event the app made there. */
+  calendar_event: string | null;
+}
+export interface BagItem {
+  id: string;
+  title: string;
+  done: boolean;
+}
+
+/** A special day (docs/RULES.md "Special days"). Changes no points or streaks. */
+export interface SpecialDay extends Row {
+  kind: SpecialKind;
+  group: 'partner' | 'family' | 'friend' | 'anniversary' | null;
+  /** One-off date, or null for yearly days (month + day). */
+  date: string | null;
+  month: number | null;
+  day: number | null;
+  since_year: number | null;
+  repeat_yearly: boolean;
+  all_day: boolean;
+  /** "HH:MM" (movie nights). */
+  time: string | null;
+  /** "{partner}" is replaced by the partner's name. */
+  title: string;
+  /** Who with; null means the partner. */
+  with_name: string | null;
+  film: string | null;
+  /** null = the kind's default reminders. */
+  reminders: ReminderSpec[] | null;
+  plan: PlanStop[];
+  plan_final: boolean;
+  started_at: string | null;
+  /** Movie nights: watched apart (two rooms) instead of together. */
+  apart: boolean;
 }
 
 export interface FocusSession extends Row {
@@ -143,10 +225,29 @@ export interface Achievement extends Row {
   unlocked_at: string;
 }
 
+/** A little secret you found (Phase 8). Once per account; worth no points. */
+export interface Secret extends Row {
+  code: string;
+  found_at: string;
+}
+
 /** Device-only state (not synced). */
 export interface Meta {
   key: string;
   value: unknown;
+}
+
+/** Fields added in later versions, for rows from an older device, backup or local database. */
+export function fillNewFields(table: string, row: object): void {
+  const r = row as Record<string, unknown>;
+  if (table === 'tasks') {
+    for (const f of ['plan_day', 'plan_time', 'calendar_event', 'calendar_event_at']) r[f] ??= null;
+  }
+  if (table === 'special_days') r.apart ??= false;
+  if (table === 'plans') {
+    for (const f of ['kind', 'going_by', 'end_time', 'leave_at', 'with_name', 'bag', 'left_at', 'calendar', 'calendar_event']) r[f] ??= null;
+    r.repeat_weekly ??= false;
+  }
 }
 
 export class LifeDb extends Dexie {
@@ -166,6 +267,11 @@ export class LifeDb extends Dexie {
   redemptions!: EntityTable<Redemption, 'id'>;
   achievements!: EntityTable<Achievement, 'id'>;
   partner_notes!: EntityTable<PartnerNote, 'id'>;
+  special_days!: EntityTable<SpecialDay, 'id'>;
+  plans!: EntityTable<Plan, 'id'>;
+  secrets!: EntityTable<Secret, 'id'>;
+  /** From the phone's calendar. Not synced like the rest: see calendarSync.ts. */
+  calendar_events!: EntityTable<CalEvent, 'id'>;
   meta!: EntityTable<Meta, 'key'>;
 
   constructor(name = 'life-tracker') {
@@ -258,6 +364,34 @@ export class LifeDb extends Dexie {
       });
     // v4 (Phase 4b): notes about your partner.
     this.version(4).stores({ partner_notes: 'id, category, _dirty' });
+    // v5 (Phase 7): special days.
+    this.version(5).stores({ special_days: 'id, kind, date, _dirty' });
+    // v6: plans (trips and events).
+    this.version(6).stores({ plans: 'id, start_date, _dirty' });
+    // v7 (Phase 8): a day and time for tasks, movie nights apart, and secrets found. The new
+    // fields are the server's defaults, so nothing needs pushing again.
+    this.version(7)
+      .stores({ secrets: 'id, &code, _dirty' })
+      .upgrade(async (tx) => {
+        markRemote(tx);
+        for (const name of ['tasks', 'special_days'] as const) await tx.table(name).toCollection().modify((r: Row) => fillNewFields(name, r));
+      });
+    // v8 (Phase 9): what kind of plan, the way back, who with, the bag list and its calendar event.
+    this.version(8)
+      .stores({})
+      .upgrade(async (tx) => {
+        markRemote(tx);
+        await tx.table('plans').toCollection().modify((r: Row) => fillNewFields('plans', r));
+      });
+    // v9: events from the phone's calendars. A copy that is read again and again, never backed up.
+    this.version(9).stores({ calendar_events: 'id, starts_at' });
+    // v10 (Phase 11): the calendar event a task was made from.
+    this.version(10)
+      .stores({})
+      .upgrade(async (tx) => {
+        markRemote(tx);
+        await tx.table('tasks').toCollection().modify((r: Row) => fillNewFields('tasks', r));
+      });
     installTracking(this);
   }
 }

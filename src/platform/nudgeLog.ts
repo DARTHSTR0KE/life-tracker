@@ -4,6 +4,7 @@
  * this device's notifications, so it is never synced.
  */
 const LOG_KEY = 'lt-nudge-log';
+const EVENING_KEY = 'lt-evening-day';
 const PAUSE_KEY = 'lt-nudges-paused-until';
 
 function read(key: string): string | null {
@@ -40,6 +41,10 @@ export function sentOn(day: string): string[] {
 export function recordNudge(day: string, at: Date): void {
   write(LOG_KEY, JSON.stringify({ day, sent: [...sentOn(day), at.toISOString()] }));
 }
+
+/** The evening reminder comes once a day and is not one of the nudges. */
+export const eveningSaid = (day: string): boolean => read(EVENING_KEY) === day;
+export const recordEvening = (day: string): void => write(EVENING_KEY, day);
 
 export function pausedUntil(): number | null {
   const v = Number(read(PAUSE_KEY));

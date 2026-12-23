@@ -31,9 +31,13 @@ class WidgetBridgePlugin : Plugin() {
             return
         }
         WidgetStore.saveSnapshot(context, json)
+        com.lifetracker.app.Evening.check(context)
         scope.launch {
             Widgets.updateAll(context)
             call.resolve()
+            com.lifetracker.app.watch.WatchLink.soon(context)
+            // Then fetch any new covers and draw again with them.
+            if (CoverStore.ensure(context, WidgetModel.parse(json))) Widgets.updateAll(context)
         }
     }
 

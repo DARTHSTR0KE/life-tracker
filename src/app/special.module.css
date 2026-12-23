@@ -1,0 +1,276 @@
+.page {
+  padding: 0 var(--side-pad) 28px;
+}
+
+.next {
+  margin: 0 0 12px;
+  color: var(--text-muted);
+}
+
+.addBtn {
+  width: 100%;
+}
+
+.nameRow {
+  margin-top: 8px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+}
+
+.nameRow > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.month {
+  margin: 22px 0 4px;
+  font-family: var(--font-head);
+  font-weight: var(--head-weight);
+  font-size: calc(19px * var(--fs));
+  line-height: 1.1;
+  color: var(--text);
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 60px;
+  padding: 8px 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.when {
+  flex: none;
+  width: 46px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.1;
+}
+
+.when b { font-family: var(--font-head); font-size: calc(22px * var(--fs)); font-weight: var(--head-weight); }
+
+.when small {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.body {
+  flex: 1;
+  min-width: 0;
+}
+
+.body > div:first-child {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.body > div + div {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.tag {
+  flex: none;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.tagDate, .tagMovie { color: var(--accent); }
+.under { margin: 0 0 8px 58px; }
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pair {
+  display: flex;
+  gap: 8px;
+}
+
+.pair > * {
+  flex: 1;
+  min-width: 0;
+}
+
+.remRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.remRow select {
+  flex: 1;
+  min-width: 0;
+}
+
+.remRow input {
+  width: 140px;
+}
+
+.iconBtn {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: none;
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.note {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0 14px;
+  color: var(--text-muted);
+}
+
+.final {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.stop {
+  display: grid;
+  grid-template-columns: 140px 1fr 44px;
+  gap: 8px;
+  align-items: start;
+  padding: 10px 0;
+}
+
+.stopNow {
+  box-shadow: none;
+  background: var(--surface);
+  border-radius: var(--r-small);
+  padding: 10px 8px;
+}
+
+.stopFields {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.tick {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-size: 14px;
+}
+
+.tick input {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--accent);
+}
+
+.section {
+  margin-top: 24px;
+}
+
+.jobs {
+  list-style: none;
+  margin: 8px 0 12px;
+  padding: 0;
+}
+
+.jobs li {
+  padding: 10px 0;
+}
+
+.empty {
+  padding: 18px 0;
+  color: var(--text-muted);
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  color: var(--text);
+}
+.check input {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--accent);
+}
+
+/* Plans: month view */
+.monthNav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 8px 0;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+.dow {
+  text-align: center;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.cell {
+  min-height: 44px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  border: 1px solid transparent;
+  border-radius: var(--r-small);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+.cellToday {
+  border-color: var(--surface-2);
+}
+.cellPicked {
+  border-color: var(--accent);
+}
+.dots {
+  display: flex;
+  gap: 3px;
+  height: 6px;
+}
+.dot,
+.dotSpecial {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.dotSpecial {
+  background: var(--text-muted);
+}

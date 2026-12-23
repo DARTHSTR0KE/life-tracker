@@ -1,8 +1,10 @@
 import { useState } from 'react';
-import { Pencil, Trash2 } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
+import { Icon } from '../components/Icon';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { Segmented } from '../components/Segmented';
 import ui from '../components/ui.module.css';
+import { updateSettings } from '../data/base';
 import { usePartnerNotes, useSettings } from '../data/hooks';
 import { addPartnerNote, deletePartnerNote, updatePartnerNote } from '../data/partnerRepo';
 import type { PartnerNote } from '../data/db';
@@ -11,18 +13,42 @@ import s from './partner.module.css';
 
 const GROUP_OPTIONS = PARTNER_GROUPS.map((g) => ({ value: g, label: g === 'gifts' ? 'Gifts' : PARTNER_GROUP_LABELS[g] }));
 
+/** The name used in notes, special days and reminders. */
+function PartnerName() {
+  const { partnerName: saved } = useSettings();
+  return (
+    <label className={s.name}>
+      <span className={ui.grow}>Name</span>
+      <input
+        className={ui.input}
+        aria-label="Partner’s name"
+        defaultValue={saved}
+        key={saved}
+        maxLength={40}
+        onBlur={(e) => {
+          const name = partnerName(e.target.value);
+          if (name !== saved) void updateSettings({ partnerName: name });
+        }}
+      />
+    </label>
+  );
+}
+
 /** Notes about your partner (Phase 4b): Likes, Loves, Enjoys, Gift ideas and free notes. */
 export function PartnerScreen() {
+  const [params] = useSearchParams();
+  const asked = params.get('group') as PartnerGroup;
   const settings = useSettings();
   const name = partnerName(settings.partnerName);
   const groups = groupPartnerNotes(usePartnerNotes());
-  const [group, setGroup] = useState<PartnerGroup>('likes');
+  const [group, setGroup] = useState<PartnerGroup>(PARTNER_GROUPS.includes(asked) ? asked : 'likes');
   const [text, setText] = useState('');
 
   return (
     <>
-      <ScreenHeader title={`${name} notes`} backTo="/settings" />
+      <ScreenHeader title={`${name} notes`} backTo="/us" />
       <div className={s.page}>
+        <PartnerName />
       <form
         className={ui.stack}
         onSubmit={async (e) => {
@@ -30,13 +56,13 @@ export function PartnerScreen() {
           if (await addPartnerNote(group, text)) setText('');
         }}
       >
-        <Segmented<PartnerGroup> label="Group" small value={group} onChange={setGroup} options={GROUP_OPTIONS} />
+        <Segmented<PartnerGroup> label="Group" small fill={false} value={group} onChange={setGroup} options={GROUP_OPTIONS} />
         <div className={s.addRow}>
           <input
             className={ui.input}
             value={text}
             onChange={(e) => setText(e.target.value)}
-            placeholder={group === 'gifts' ? 'A gift idea' : group === 'notes' ? `A note about ${name}` : `Something ${name} ${group}`}
+            placeholder={group === 'gifts' ? 'A gift idea' : group === 'ideas' ? 'An idea for a day' : group === 'notes' ? `A note about ${name}` : `Something ${name} ${group}`}
             aria-label={`New note in ${PARTNER_GROUP_LABELS[group]}`}
             enterKeyHint="done"
           />
@@ -46,7 +72,7 @@ export function PartnerScreen() {
         </div>
       </form>
 
-      {PARTNER_GROUPS.map((g) => (
+      {[group, ...PARTNER_GROUPS.filter((g) => g !== group)].map((g) => (
         <section key={g} className={s.group} aria-label={PARTNER_GROUP_LABELS[g]}>
           <h2 className={s.groupLabel}>
             {PARTNER_GROUP_LABELS[g]} <span className={ui.faint}>{groups[g].length || ''}</span>
@@ -83,7 +109,7 @@ function NoteRow({ note }: { note: PartnerNote }) {
           }}
         >
           <input className={ui.input} autoFocus value={text} onChange={(e) => setText(e.target.value)} aria-label="Edit note" />
-          <Segmented<PartnerGroup> label="Move to group" small value={group} onChange={setGroup} options={GROUP_OPTIONS} />
+          <Segmented<PartnerGroup> label="Move to group" fill={false} value={group} onChange={setGroup} options={GROUP_OPTIONS} />
           <div className={ui.row}>
             <button type="submit" className={`${ui.btn} ${ui.primary}`}>
               Save
@@ -109,10 +135,10 @@ function NoteRow({ note }: { note: PartnerNote }) {
       <span className={s.text}>{note.text}</span>
       <span className={ui.row}>
         <button type="button" className={s.iconBtn} aria-label={`Edit: ${note.text}`} onClick={() => setEditing(true)}>
-          <Pencil size={16} aria-hidden />
+          <Icon name="edit" size={16} />
         </button>
         <button type="button" className={s.iconBtn} aria-label={`Delete: ${note.text}`} onClick={() => void deletePartnerNote(note.id)}>
-          <Trash2 size={16} aria-hidden />
+          <Icon name="bin" size={16} />
         </button>
       </span>
     </li>

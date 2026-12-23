@@ -99,12 +99,12 @@ In Settings, About: **"Start fresh"**. The present "Reset local data" only clear
 - Laptop, Vice Nights, the wide scene repeats the egg tower, flamingos and alligator. Each once.
 
 ## Done when
-- [ ] A task added at 00:43 for 00:50 is saved and shown for the date on his phone. Nothing done before moved.
-- [ ] Push-ups at 00:30 with "Count for yesterday" keep yesterday's streak, once. A day is settled at his sleep time.
-- [ ] The watch shows meetings, "4 to do" and "4 left", and never "Free day" while something is open. Battery with the wrist down.
-- [ ] New task asks when, near the top. Seven per box. Leftovers are apart and not counted.
-- [ ] A meeting becomes a task in two taps, is there once, and Google is unchanged.
-- [ ] 21:30 lists what is open, is right with the app closed, and is silent when there is nothing.
-- [ ] Every calendar shows its address, holidays once, and his choices are kept.
-- [ ] Start fresh clears all devices in the tests, also one that was off, and saves a backup first.
-- [ ] All tests pass on any date and at any time of day. The new version installs over the old one with its data.
+- [x] A task added at 00:43 for 00:50 is saved and shown for the date on his phone. Nothing done before moved.
+- [x] Push-ups at 00:30 with "Count for yesterday" keep yesterday's streak, once. A day is settled at his sleep time.
+- [ ] The watch shows meetings, "4 to do" and "4 left", and never "Free day" while something is open. Battery with the wrist down. *(built and tested in the code and on the drawn faces; needs the watch)*
+- [x] New task asks when, near the top. Seven per box. Leftovers are apart and not counted.
+- [x] A meeting becomes a task in two taps, is there once, and Google is unchanged. *(with pretend events)*
+- [ ] 21:30 lists what is open, is right with the app closed, and is silent when there is nothing. *(the words and the times are tested; needs the phone)*
+- [ ] Every calendar shows its address, holidays once, and his choices are kept. *(tested with calendars like his; needs the phone)*
+- [x] Start fresh clears all devices in the tests, also one that was off, and saves a backup first.
+- [ ] All tests pass on any date and at any time of day. The new version installs over the old one with its data. *(the tests pass at 00:30, 02:30, 11:41 with a cute moment, 13:30, 21:30 and 23:50, on six dates; installing over needs the phone)*

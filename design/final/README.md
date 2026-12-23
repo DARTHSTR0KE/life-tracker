@@ -1,6 +1,6 @@
 # design/final: the look to build (Dec 2026)
 
-The spec is `docs/DESIGN-FINAL.md`. These files are the pictures and drawings behind it. They replace every
+The spec was `docs/history/DESIGN-FINAL.md`; how it was built is in `docs/DESIGN.md`. These files are the pictures and drawings behind it. They replace every
 older mockup in `design/` (older folders stay for history only).
 
 | Folder | What it holds |

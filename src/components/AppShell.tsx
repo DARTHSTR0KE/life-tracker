@@ -1,22 +1,61 @@
-import { Outlet } from 'react-router-dom';
+import { Suspense } from 'react';
+import { Outlet, useLocation } from 'react-router-dom';
+import { BoxFullAsk } from '../app/BoxFull';
+import { WhenAsk } from '../app/WhenSheet';
+import { CommandBox } from '../app/CommandBox';
+import { useWide } from '../theme/useWide';
 import { BottomNav } from './BottomNav';
-import { FocusBar } from './FocusBar';
-import { RewardToast } from './RewardToast';
+import { ErrorBoundary } from './ErrorBoundary';
+import { cx } from './kit';
+import { LiveChips } from './LiveChips';
+import { SecretCard } from './SecretCard';
+import { Toast } from './Toast';
 import { UnlockMoment } from './UnlockMoment';
-import { MomentScene } from './MomentScene';
-import styles from './AppShell.module.css';
+import css from './AppShell.module.css';
 
+/** The five places with their tabs (phone) or rail (laptop). */
 export function AppShell() {
+  const { pathname } = useLocation();
+  const wide = useWide();
   return (
-    <div className={styles.shell}>
-      <main className={styles.main}>
-        <Outlet />
+    <div className={cx(css.shell, wide && css.wide)}>
+      <main className={css.main}>
+        {/* Keyed by route so a broken screen recovers when you go elsewhere. */}
+        <ErrorBoundary key={pathname}>
+          <Suspense fallback={null}>
+            <Outlet />
+          </Suspense>
+        </ErrorBoundary>
       </main>
-      <FocusBar />
-      <RewardToast />
-      <MomentScene />
-      <UnlockMoment />
-      <BottomNav />
+      <LiveChips />
+      <BottomNav side={wide} />
+      <Overlays />
+      {wide && <CommandBox />}
     </div>
   );
 }
+
+/** Full-screen moments without tabs: focus, goodnight, date day, movie night. */
+export function FullShell() {
+  const { pathname } = useLocation();
+  return (
+    <main className={css.full}>
+      <ErrorBoundary key={pathname}>
+        <Suspense fallback={null}>
+          <Outlet />
+        </Suspense>
+      </ErrorBoundary>
+      <Overlays />
+    </main>
+  );
+}
+
+const Overlays = () => (
+  <>
+    <WhenAsk />
+    <BoxFullAsk />
+    <Toast />
+    <SecretCard />
+    <UnlockMoment />
+  </>
+);

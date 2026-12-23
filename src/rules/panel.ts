@@ -1,8 +1,9 @@
 import { RULES, type Quadrant } from './config';
 import { istClock } from './day';
+import { isWorkDay, until, wakingDay } from './myDay';
 import type { HabitId } from './habits';
 import { nowStepTask, orderedSteps, type StepLike } from './steps';
-import { sortBoxTasks, type TaskLike, type TaskList } from './tasks';
+import { isLeftover, leftovers, sortBoxTasks, type TaskLike, type TaskList } from './tasks';
 
 /**
  * Pure logic for the desktop floating panel and its nudges (Phase 3): what NOW is, the work-day
@@ -37,22 +38,37 @@ export function isQuietHours(ts: Date | number | string, quiet: { start: string;
   return inClockWindow(istMinutes(ts), parseHM(quiet.start), parseHM(quiet.end));
 }
 
+/** Work hours, with the rest of his day around them when it is known. */
+export interface WorkHours {
+  start: string;
+  end: string;
+  wake?: string;
+  sleep?: string;
+  /** 0 = Sunday. Without it, every day is a working day. */
+  days?: readonly number[];
+}
+
 export interface WorkDay {
-  phase: 'before' | 'during' | 'after';
+  /** 'off': no work today. */
+  phase: 'before' | 'during' | 'after' | 'off';
   /** Minutes until the end of work hours (0 outside them). */
   minutesLeft: number;
   /** 0..1, how much of the work day has gone. */
   fraction: number;
 }
 
+const toDate = (ts: Date | number | string) => (typeof ts === 'string' ? new Date(ts) : ts);
+
 /** Where we are in today's work hours (default 10:00–19:00). */
-export function workDay(ts: Date | number | string, hours: { start: string; end: string }): WorkDay {
+export function workDay(ts: Date | number | string, hours: WorkHours): WorkDay {
   const start = parseHM(hours.start);
   const end = parseHM(hours.end);
   const now = istMinutes(ts);
+  const wake = hours.wake ? parseHM(hours.wake) : null;
+  if (hours.days && !isWorkDay(wakingDay(toDate(ts), { wake: hours.wake ?? '00:00' }), { workDays: hours.days })) return { phase: 'off', minutesLeft: 0, fraction: 1 };
   if (!inClockWindow(now, start, end)) {
     // Before = later today it starts; for a window crossing midnight, "before" is the gap in the day.
-    const before = start < end ? now < start : now < start && now >= end;
+    const before = wake !== null ? until(wake, now) < until(wake, start) : start < end ? now < start : now < start && now >= end;
     return { phase: before ? 'before' : 'after', minutesLeft: 0, fraction: before ? 0 : 1 };
   }
   const length = (end - start + 1440) % 1440;
@@ -134,11 +150,6 @@ export function nudgeAllowed(c: NudgeCheck): boolean {
   return t - last >= RULES.nudges.minGapMin * MIN;
 }
 
-/** × hides the panel; the pill comes back after this moment. */
-export function pillReturnAt(hiddenAt: number): number {
-  return hiddenAt + RULES.panel.hideMin * MIN;
-}
-
 /** Order the habits are suggested in on the panel (manual ones first, walk last). */
 export const PANEL_HABIT_ORDER: readonly HabitId[] = ['pushups', 'plank', 'read', 'walk'];
 
@@ -158,9 +169,9 @@ export interface PanelPlan<T, S> {
   pinned: boolean;
 }
 
-/** Open tasks of one list, most important first (box order, then due date / manual order). */
-export function tasksInNextOrder<T extends TaskLike>(tasks: readonly T[], list: TaskList): T[] {
-  const open = tasks.filter((t) => !t.deleted_at && t.status === 'open' && t.list === list);
+/** Open tasks of one list, most important first (box order, then due date / manual order). With `today`, without leftovers. */
+export function tasksInNextOrder<T extends TaskLike>(tasks: readonly T[], list: TaskList, today?: string): T[] {
+  const open = tasks.filter((t) => !t.deleted_at && t.status === 'open' && t.list === list && !(today && isLeftover(t, today)));
   return NEXT_ORDER.flatMap((q) => sortBoxTasks(open.filter((t) => t.quadrant === q)));
 }
 
@@ -174,10 +185,13 @@ export function panelPlan<T extends TaskLike & { title: string }, S extends Step
   steps: readonly S[];
   habitsDone: Record<HabitId, boolean>;
   now: Date | number;
-  workHours: { start: string; end: string };
+  workHours: WorkHours;
   upNextCount?: number;
   /** The task you chose as NOW (settings.nowPin), if any. */
   pin?: NowPin | null;
+  /** The task a focus timer is running on: that is what you are doing, whatever the hour. */
+  focusTaskId?: string | null;
+  today?: string;
 }): PanelPlan<T, S> {
   const count = input.upNextCount ?? RULES.panel.upNextCount;
   const asTask = (task: T): PanelNow<T, S> => {
@@ -185,15 +199,16 @@ export function panelPlan<T extends TaskLike & { title: string }, S extends Step
     const stepIndex = steps.findIndex((s) => !s.done);
     return { kind: 'task', task, step: stepIndex >= 0 ? steps[stepIndex] : null, stepIndex, stepTotal: steps.length };
   };
-  // Your pick wins over work hours and habits; Up next is the rest of its list, in the usual order.
+  // A running timer, then your pick, wins over work hours and habits; Up next is the rest of its list, in the usual order.
   const pinned = pinnedTask(input.pin, input.tasks);
-  if (pinned) {
-    const rest = tasksInNextOrder(input.tasks, pinned.list).filter((t) => t.id !== pinned.id);
-    return { now: asTask(pinned), upNext: rest.slice(0, count), list: pinned.list, pinned: true };
+  const chosen = input.tasks.find((t) => t.id === input.focusTaskId && t.status === 'open' && !t.deleted_at) ?? pinned;
+  if (chosen) {
+    const rest = tasksInNextOrder(input.tasks, chosen.list, input.today).filter((t) => t.id !== chosen.id);
+    return { now: asTask(chosen), upNext: rest.slice(0, count), list: chosen.list, pinned: chosen === pinned };
   }
   const during = workDay(input.now, input.workHours).phase === 'during';
   const list: TaskList = during ? 'work' : 'personal';
-  const ordered = tasksInNextOrder(input.tasks, list);
+  const ordered = tasksInNextOrder(input.tasks, list, input.today);
   const habit = PANEL_HABIT_ORDER.find((h) => !input.habitsDone[h]);
   let now: PanelNow<T, S> | null = null;
   if (during && ordered[0]) now = asTask(ordered[0]);
@@ -220,11 +235,6 @@ export function pinnedTask<T extends TaskLike>(pin: NowPin | null | undefined, t
   return t && !t.deleted_at && t.status === 'open' ? t : null;
 }
 
-/** True when a stored pin points at a task that is no longer open, so it can be cleared. */
-export function pinIsStale(pin: NowPin | null | undefined, tasks: readonly TaskLike[]): boolean {
-  return !!pin && !pinnedTask(pin, tasks);
-}
-
 /**
  * What Today shows as NOW: the pinned task (its first open step, or the task itself when it has
  * none left), else the usual pick (the most important task with an open step).
@@ -246,25 +256,43 @@ export function todayNow<T extends TaskLike & { title: string }, S extends StepL
 
 /**
  * The panel's Switch list: open tasks, the current list first, each in box order (Do first
- * first), with the first open step of each. Capped so the list stays short.
+ * first), with the first open step of each. Leftovers come last. Capped so the list stays short.
  */
 export function switchChoices<T extends TaskLike & { title: string }, S extends StepLike>(
   tasks: readonly T[],
   steps: readonly S[],
   firstList: TaskList,
   max: number = RULES.panel.switchMax,
+  today?: string,
 ): { task: T; step: S | null }[] {
   const other: TaskList = firstList === 'work' ? 'personal' : 'work';
-  return [...tasksInNextOrder(tasks, firstList), ...tasksInNextOrder(tasks, other)]
+  return [...tasksInNextOrder(tasks, firstList, today), ...tasksInNextOrder(tasks, other, today), ...(today ? leftovers(tasks, today) : [])]
     .slice(0, max)
     .map((task) => ({ task, step: orderedSteps(steps, task.id).find((s) => !s.done) ?? null }));
 }
 
-/** The panel window's two fixed sizes (logical px). The window never follows its content. */
+/** The panel window's largest open size and its one-line size (logical px). */
 export const PANEL_SIZE = {
   expanded: { width: 360, height: 640 },
   pill: { width: 360, height: 56 },
 } as const;
+
+/** How tall the open panel is for what it shows (logical px), up to its largest size. */
+export function panelHeight(p: { item: boolean; steps: number; more: boolean; next: number; message: boolean; buttons: boolean; open: boolean }): number {
+  if (p.open) return PANEL_SIZE.expanded.height;
+  const px = 150 + 12 + (p.item ? 186 : 44) + p.steps * 36 + (p.more ? 32 : 0) + (p.steps ? 8 : 0) + p.next * 52 + (p.message ? 76 : 0) + (p.buttons ? 32 : 0) + 56 + 30;
+  return Math.min(PANEL_SIZE.expanded.height, px);
+}
+
+/**
+ * The two next things: what has a time today comes first (from any list, plans and dates too), then
+ * the rest of the list you are on.
+ */
+export function panelNext<T extends { id: string; title: string }>(later: readonly { id: string; title: string; time: string | null; task: T | null }[], upNext: readonly T[], nowId: string | null, count = 2): { id: string; title: string; time: string | null; task: T | null }[] {
+  const timed = later.filter((s) => s.id !== nowId);
+  const rest = upNext.filter((t) => t.id !== nowId && !timed.some((s) => s.id === t.id)).map((t) => ({ id: t.id, title: t.title, time: null, task: t }));
+  return [...timed, ...rest].slice(0, count);
+}
 
 /**
  * The NOW task's steps as the panel lists them (Phase 4b): in order, done ones included so you
@@ -304,4 +332,13 @@ export function panelTransition(from: PanelMode, to: PanelMode, opts: { capture?
   }
   if (opts.capture) steps.push({ kind: 'focusCapture' });
   return steps;
+}
+
+/** Milliseconds left on a running timer; negative once it is over. */
+export const endedMsLeft = (startedAt: string, plannedMin: number, now: Date | number): number => Date.parse(startedAt) + plannedMin * 60_000 - Number(now);
+
+/** "17:04" */
+export function mmss(ms: number): string {
+  const s = Math.max(0, Math.round(ms / 1000));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }

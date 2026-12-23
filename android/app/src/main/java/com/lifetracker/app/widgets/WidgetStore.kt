@@ -1,27 +1,45 @@
 package com.lifetracker.app.widgets
 
 import android.content.Context
+import com.lifetracker.app.PhoneCalendars
 import org.json.JSONArray
 import java.util.UUID
 
 /**
- * The widgets' SharedPreferences (`lt-widgets`): the latest snapshot from the app, the queue of
- * Done taps waiting for the app, and which item the "one at a time" widget is on.
+ * The widgets' SharedPreferences (`lt-widgets`): the latest snapshot from the app, and the queue
+ * of ticks waiting for the app.
  */
 object WidgetStore {
     private const val PREFS = "lt-widgets"
     private const val SNAPSHOT = "snapshot"
     private const val ACTIONS = "actions"
-    private const val LATER = "later"
 
     private fun prefs(c: Context) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
     fun snapshotJson(c: Context): String? = prefs(c).getString(SNAPSHOT, null)
-    fun snapshot(c: Context): Snapshot? = WidgetModel.parse(snapshotJson(c))
+    /** The snapshot as it should look today. */
+    fun snapshot(c: Context, today: String): Snapshot? = WidgetModel.parse(snapshotJson(c)?.let { WidgetModel.rollTo(it, today) })
 
     fun saveSnapshot(c: Context, json: String) {
-        // A new snapshot from the app starts the "one at a time" widget from the top again.
-        prefs(c).edit().putString(SNAPSHOT, json).putInt(LATER, 0).apply()
+        prefs(c).edit().putString(SNAPSHOT, json).apply()
+    }
+
+    /** Puts a background steps reading into the snapshot (never lower within a day). */
+    @Synchronized
+    fun applySteps(c: Context, steps: Long, day: String) {
+        val snap = snapshotJson(c) ?: return
+        val next = WidgetModel.withSteps(WidgetModel.rollTo(snap, day), steps, day)
+        if (next != snap) prefs(c).edit().putString(SNAPSHOT, next).apply()
+    }
+
+    /** The calendar as it is now: events that are gone leave the widgets, and the watch gets the new ones. */
+    @Synchronized
+    fun checkCalendar(c: Context, now: Long) {
+        val snap = snapshotJson(c) ?: return
+        var next = snap
+        if (snap.contains("\"event\"")) PhoneCalendars.keys(c, now)?.let { next = WidgetModel.withoutGone(next, it) }
+        WidgetModel.watchSpan(next)?.let { (from, to) -> PhoneCalendars.timed(c, from, to) }?.let { next = WidgetModel.withEvents(next, it) }
+        if (next != snap) prefs(c).edit().putString(SNAPSHOT, next).apply()
     }
 
     @Synchronized
@@ -33,10 +51,9 @@ object WidgetStore {
 
     /** Records a tap and ticks the widget straight away. */
     @Synchronized
-    fun recordDone(c: Context, type: String, kind: String, target: String) {
-        val snap = snapshotJson(c)
-        val day = WidgetModel.parse(snap)?.day ?: ""
-        val queue = pending(c).put(WidgetModel.action(UUID.randomUUID().toString(), type, target, day, System.currentTimeMillis()))
+    fun recordDone(c: Context, type: String, kind: String, target: String, today: String) {
+        val snap = snapshotJson(c)?.let { WidgetModel.rollTo(it, today) }
+        val queue = pending(c).put(WidgetModel.action(UUID.randomUUID().toString(), type, target, today, System.currentTimeMillis()))
         val edit = prefs(c).edit().putString(ACTIONS, queue.toString())
         if (snap != null) edit.putString(SNAPSHOT, WidgetModel.markDone(snap, kind, target))
         edit.apply()
@@ -46,7 +63,4 @@ object WidgetStore {
     fun clear(c: Context, ids: Set<String>) {
         prefs(c).edit().putString(ACTIONS, WidgetModel.withoutIds(pending(c), ids).toString()).apply()
     }
-
-    fun laterIndex(c: Context): Int = prefs(c).getInt(LATER, 0)
-    fun later(c: Context) = prefs(c).edit().putInt(LATER, laterIndex(c) + 1).apply()
 }

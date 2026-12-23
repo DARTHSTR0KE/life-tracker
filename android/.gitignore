@@ -102,3 +102,12 @@ app/src/main/res/xml/config.xml
 
 # The release signing key is committed on purpose (docs/ANDROID-KEYSTORE.md). Never delete or replace it.
 !keystore/release.jks
+
+# The watch faces have their own key (docs/ANDROID-KEYSTORE.md).
+!keystore/watchface.jks
+
+# Watch faces, built by scripts/watch-faces.mjs
+app/src/main/assets/watch/
+wear/src/main/assets/default_watchface.apk
+wear/src/main/res/values/watchface_token.xml
+watch-faces/

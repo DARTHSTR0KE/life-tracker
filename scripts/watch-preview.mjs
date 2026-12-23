@@ -1,0 +1,178 @@
+// Draws the watch faces from their own XML (android/watch-faces, made by watch-faces.mjs --xml) in a
+// browser, at any time, and measures how much of the wrist-down picture is lit. It reads the few
+// Watch Face Format elements the template uses. It is not a watch: the emulator job and the watch
+// itself have the last word on fonts and pictures.
+//
+//   node scripts/watch-faces.mjs --xml && node scripts/watch-preview.mjs [folder]
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { roadAngle, roadHour } from '../src/rules/watchHours.ts';
+
+const { chromium } = createRequire(import.meta.url)('playwright');
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+const FACES = join(ROOT, 'android/watch-faces');
+const TO = process.argv[2] ?? join(FACES, 'preview');
+const SIZE = 480;
+const LIT_MAX = 15;
+
+const LOOK = { vice: ['#2A1A4E', '#FFC23D'], skyline: ['#0B2C3B', '#FF8C93'], firstlight: ['#221A14', '#FFF1DC'] };
+const DAY = [[10, 'done'], [13, ''], [16, ''], [19.5, '']];
+/** name, face, day (1 is Sunday), time, words (as long as the watch app lets them be), plans, the small words under it */
+const MOMENTS = [
+  ['walk', '', 3, '09:40', 'Edit the…, 10:00', DAY.map(([h]) => [h, '']), '4 left'],
+  ['work', '', 3, '14:30', 'Call the…, 16:00', DAY, '3 left'],
+  ['read', '', 1, '12:00', 'Lunch, 13:00', DAY, '12 left'],
+  ['to-do', '', 3, '20:10', '4 to do', DAY.map(([h]) => [h, 'done'])],
+  ['game', '', 3, '00:40', 'All done', DAY.map(([h]) => [h, 'done'])],
+  ['sleep', '', 3, '04:00', 'Goodnight', []],
+  ['date', 'date', 1, '17:10', 'Coony, 17:00', [[10, 'done'], [17, '']]],
+  ['movie', 'movie', 5, '21:40', 'Coony, 21:30', DAY],
+  ['apart', 'apart', 5, '21:40', 'Coony, 21:30', DAY],
+  ['wrist-down', '', 3, '10:24', 'Lunch, 13:00', DAY],
+];
+
+/** The plans on the road, as the watch app draws them (android/wear DotsDrawing.kt). */
+function dots(theme, plans, h, down) {
+  const [road, accent] = LOOK[theme];
+  const next = plans.find(([p]) => p > h);
+  return plans
+    .map((p) => {
+      const a = (roadAngle(p[0]) * Math.PI) / 180;
+      const c = (r, fill) => `<circle cx="${225 + 200 * Math.sin(a)}" cy="${225 - 200 * Math.cos(a)}" r="${r}" fill="${fill}"/>`;
+      if (down) return p[0] > h ? c(6, '#8F88A6') : '';
+      if (p[1] === 'done') return c(11, road) + c(8, '#5CE0A4');
+      if (p === next) return c(15, road) + c(12, accent) + c(5, road);
+      return p[0] > h ? c(11, road) + c(8, '#FFFFFF') : c(8, road) + c(5, '#8F88A6');
+    })
+    .join('');
+}
+
+function draw({ xml, files, fonts, sources, down, dots, words, title, size }) {
+  const js = (e) => {
+    const code = e.replace(/\[([A-Z0-9_.]+)\]/g, (_, k) => JSON.stringify(k === 'COMPLICATION.TEXT' ? words : k === 'COMPLICATION.TITLE' ? (title ?? null) : sources[k]));
+    const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+    const numberFormat = (_, n) => n.toLocaleString('en-US');
+    return new Function('clamp', 'numberFormat', `return (${code})`)(clamp, numberFormat);
+  };
+  const doc = new DOMParser().parseFromString(xml, 'text/xml');
+  const kids = (el, ...names) => [...el.children].filter((c) => !names.length || names.includes(c.tagName));
+  const attr = (el, name) => {
+    const variant = down && kids(el, 'Variant').find((v) => v.getAttribute('mode') === 'AMBIENT' && v.getAttribute('target') === name);
+    const change = kids(el, 'Transform').find((t) => t.getAttribute('target') === name);
+    return variant ? variant.getAttribute('value') : change ? js(change.getAttribute('value')) : el.getAttribute(name);
+  };
+  const n = (el, name, d = 0) => Number(attr(el, name) ?? d);
+  let ids = 0;
+  const boxed = (el, body, clip) => {
+    const [w, h] = [n(el, 'width'), n(el, 'height')];
+    const id = `c${ids++}`;
+    const a = n(el, 'angle');
+    return `<g opacity="${n(el, 'alpha', 255) / 255}" transform="translate(${n(el, 'x')} ${n(el, 'y')}) rotate(${a} ${n(el, 'pivotX', 0.5) * w} ${n(el, 'pivotY', 0.5) * h})">${clip ? `<clipPath id="${id}">${clip}</clipPath><g clip-path="url(#${id})">${body}</g>` : body}</g>`;
+  };
+  const picture = (name, w, h) =>
+    name.startsWith('[COMPLICATION') ? (name.includes('AMBIENT') === down ? dots : '') : `<image href="${files[name]}" width="${w}" height="${h}" preserveAspectRatio="none"/>`;
+  const line = (font, body, w, h) => {
+    const f = font.getAttribute('family');
+    const z = Number(font.getAttribute('size'));
+    return `<text x="${w / 2}" y="${h / 2 + fonts[f] * z}" text-anchor="middle" font-family="${f}" font-size="${z}" fill="${font.getAttribute('color')}">${body}</text>`;
+  };
+  const arc = (el) => {
+    const s = kids(el, 'Stroke')[0];
+    const [cx, cy, r] = [n(el, 'centerX'), n(el, 'centerY'), n(el, 'width') / 2];
+    const [a0, a1] = [n(el, 'startAngle'), n(el, 'endAngle')];
+    const at = (a) => `${cx + r * Math.sin((a * Math.PI) / 180)},${cy - r * Math.cos((a * Math.PI) / 180)}`;
+    if (a1 - a0 < 0.01) return '';
+    return `<path d="M${at(a0)} A${r},${r} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${at(a1)}" fill="none" stroke="${s.getAttribute('color')}" stroke-width="${s.getAttribute('thickness')}" stroke-linecap="${(s.getAttribute('cap') ?? 'BUTT').toLowerCase()}" stroke-dasharray="${s.getAttribute('dashIntervals') ?? ''}"/>`;
+  };
+  const one = (el) => {
+    const [w, h] = [n(el, 'width'), n(el, 'height')];
+    switch (el.tagName) {
+      case 'Group':
+        return boxed(el, all(el));
+      case 'PartImage':
+        return boxed(el, picture(kids(el, 'Image')[0].getAttribute('resource'), w, h));
+      case 'PartAnimatedImage':
+        return boxed(el, picture(kids(el, 'SequenceImages')[0].getAttribute('thumbnail'), w, h));
+      case 'PartDraw':
+        return boxed(el, kids(el).map((c) => (c.tagName === 'RoundRectangle' ? `<rect x="${n(c, 'x')}" y="${n(c, 'y')}" width="${n(c, 'width')}" height="${n(c, 'height')}" rx="${n(c, 'cornerRadiusX')}" ${kids(c, 'Fill').length ? `fill="${kids(c, 'Fill')[0].getAttribute('color')}"` : `fill="none" stroke="${kids(c, 'Stroke')[0].getAttribute('color')}" stroke-width="${kids(c, 'Stroke')[0].getAttribute('thickness')}"`}/>` : c.tagName === 'Arc' ? arc(c) : c.tagName === 'Ellipse' ? `<ellipse cx="${n(c, 'width') / 2}" cy="${n(c, 'height') / 2}" rx="${n(c, 'width') / 2}" ry="${n(c, 'height') / 2}" fill="${c.querySelector('Fill').getAttribute('color')}"/>` : '')).join(''));
+      case 'PartText': {
+        const font = el.querySelector('Font');
+        const t = font.querySelector('Template');
+        const values = [...t.querySelectorAll('Parameter')].map((p) => js(p.getAttribute('expression')));
+        return boxed(el, line(font, t.textContent.replace(/%[sd]/g, () => values.shift()), w, h));
+      }
+      case 'DigitalClock': {
+        const t = kids(el, 'TimeText')[0];
+        const two = (x) => String(x).padStart(2, '0');
+        return boxed(el, line(kids(t, 'Font')[0], `${two(sources.HOUR_0_23)}:${two(sources.MINUTE)}`, n(t, 'width'), n(t, 'height')));
+      }
+      case 'Condition': {
+        const is = Object.fromEntries([...kids(el, 'Expressions')[0].children].map((e) => [e.getAttribute('name'), e.textContent]));
+        const hit = kids(el, 'Compare').find((c) => js(is[c.getAttribute('expression')]));
+        return all(hit ?? kids(el, 'Default')[0]);
+      }
+      case 'ComplicationSlot': {
+        const b = kids(el).find((c) => c.tagName.startsWith('Bounding'));
+        const clip = b.tagName === 'BoundingBox' ? `<rect x="${n(b, 'x')}" y="${n(b, 'y')}" width="${n(b, 'width')}" height="${n(b, 'height')}"/>` : null;
+        return boxed(el, all(kids(el, 'Complication')[0]), clip);
+      }
+      default:
+        return '';
+    }
+  };
+  const all = (el) => kids(el).map(one).join('');
+  document.body.innerHTML = `<svg width="${size}" height="${size}" viewBox="0 0 450 450" style="display:block;background:#000;border-radius:50%">${all(doc.querySelector('Scene'))}</svg>`;
+}
+
+const b64 = (path) => readFileSync(path).toString('base64');
+/** Where the baseline sits below the middle of the line, in font sizes (ascent less descent, halved). */
+const BASELINES = { time_vice_anton: 0.4236, time_skyline_saira: 0.348, time_firstlight_rajdhani: 0.292, text_inter_600: 0.3638 };
+
+mkdirSync(TO, { recursive: true });
+const browser = await chromium.launch();
+const jobs = Object.keys(LOOK).map(async (theme) => {
+  const page = await browser.newPage({ viewport: { width: SIZE, height: SIZE } });
+  const font = (name) => `@font-face{font-family:${name};src:url(data:font/ttf;base64,${b64(join(ROOT, 'design/watch/fonts', `${name.replaceAll('_', '-')}.ttf`))})}`;
+  await page.setContent(`<style>body{margin:0;background:#000}${Object.keys(BASELINES).filter((f) => f.includes(theme) || f.startsWith('text')).map(font).join('')}</style><body></body>`);
+  const out = [];
+  for (const [name, kind, weekday, time, words, plans, title] of MOMENTS) {
+    const dir = join(FACES, theme + kind);
+    const xml = readFileSync(join(dir, 'res/raw/watchface.xml'), 'utf8');
+    const files = {};
+    for (const [, r] of xml.matchAll(/(?:resource|thumbnail)="([a-z0-9_]+)"/g)) {
+      if (files[r] || (/_\d\d$/.test(r) && !r.endsWith('_00'))) continue;
+      const webp = r.startsWith('scene_');
+      files[r] = `data:image/${webp ? 'webp' : 'png'};base64,${b64(join(dir, 'res/drawable-nodpi', `${r}.${webp ? 'webp' : 'png'}`))}`;
+    }
+    const [h, m] = time.split(':').map(Number);
+    const down = name === 'wrist-down';
+    const sources = { HOUR_0_23: h, MINUTE: m, DAY_OF_WEEK: weekday, DAY_OF_WEEK_S: ['', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][weekday], DAY: 22, MONTH_S: 'Dec', STEP_COUNT: 6240, BATTERY_PERCENT: 82 };
+    await page.evaluate(draw, { xml, files, fonts: BASELINES, sources, down, dots: dots(theme, plans, h >= 2 && h < 9 ? 26 : roadHour(h, m), down), words, title, size: SIZE });
+    await page.evaluate(async () => {
+      await document.fonts.ready;
+      await Promise.all([...document.querySelectorAll('image')].map((i) => i.decode?.().catch(() => undefined)));
+    });
+    const shot = await page.screenshot({ path: join(TO, `${theme}-${name}.png`) });
+    if (!down) continue;
+    // The part of the round screen that gives off light.
+    const lit = await page.evaluate(async (png) => {
+      const img = await createImageBitmap(await (await fetch(`data:image/png;base64,${png}`)).blob());
+      const c = new OffscreenCanvas(img.width, img.height).getContext('2d');
+      c.drawImage(img, 0, 0);
+      const d = c.getImageData(0, 0, img.width, img.height).data;
+      let on = 0;
+      for (let i = 0; i < d.length; i += 4) if (0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2] > 20) on++;
+      return (100 * on) / (Math.PI * (img.width / 2) ** 2);
+    }, shot.toString('base64'));
+    out.push([theme, Number(lit.toFixed(1))]);
+  }
+  await page.close();
+  return out;
+});
+const lit = Object.fromEntries((await Promise.all(jobs)).flat());
+await browser.close();
+writeFileSync(join(TO, 'lit.json'), `${JSON.stringify(lit)}\n`);
+console.log(`Wrist down, part of the screen that is lit: ${Object.entries(lit).map(([t, p]) => `${t} ${p}%`).join(', ')} (at most ${LIT_MAX}%)`);
+if (Object.values(lit).some((p) => p > LIT_MAX)) process.exit(1);

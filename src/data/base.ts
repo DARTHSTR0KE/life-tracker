@@ -4,7 +4,7 @@ import { now } from './clock';
 import { ids } from './sync/ids';
 import type { LedgerDraft } from '../rules/types';
 import { db, ME, type Inventory, type LedgerRow, type Row } from './db';
-import { DEFAULT_SETTINGS, withDefaults, type Settings } from './settings';
+import { DEFAULT_SETTINGS, ruleOf, withDefaults, type Settings } from './settings';
 import { RULES } from '../rules/config';
 
 export { now, setClock } from './clock';
@@ -20,9 +20,16 @@ export function uuid(): string {
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
 }
 
+let lastRowMs = 0;
+/** Things added in the same instant still keep their order: each gets its own millisecond. */
+function rowMs(): number {
+  const ms = now().getTime();
+  return (lastRowMs = ms <= lastRowMs && lastRowMs - ms < 1000 ? lastRowMs + 1 : ms);
+}
+
 export function newRow(): Row {
-  const ts = now().toISOString();
-  return { id: uuid(), user_id: null, created_at: ts, updated_at: ts, deleted_at: null };
+  const updated_at = now().toISOString();
+  return { id: uuid(), user_id: null, created_at: new Date(rowMs()).toISOString(), updated_at, deleted_at: null };
 }
 
 /**
@@ -44,7 +51,7 @@ export async function getSettings(): Promise<Settings> {
 }
 
 export async function today(): Promise<string> {
-  return dayKey(now(), (await getSettings()).rolloverMin);
+  return dayKey(now(), ruleOf(await getSettings()));
 }
 
 export async function getInventory(): Promise<Inventory> {

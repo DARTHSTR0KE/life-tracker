@@ -1,5 +1,5 @@
 import { useEffect, type ReactNode } from 'react';
-import { X } from 'lucide-react';
+import { Heading, IconBtn } from './kit';
 import styles from './Sheet.module.css';
 
 interface Props {
@@ -13,7 +13,7 @@ interface Props {
   closeLabel?: string;
 }
 
-/** Bottom sheet with a handle bar (Phone in hand rule 7). */
+/** Bottom sheet with a handle bar; a centred dialog on the laptop. */
 export function Sheet({ open, title, onClose, children, variant = 'default', closeLabel }: Props) {
   useEffect(() => {
     if (!open) return;
@@ -33,15 +33,15 @@ export function Sheet({ open, title, onClose, children, variant = 'default', clo
       >
         <span className={styles.handle} aria-hidden />
         <div className={styles.head}>
-          <h2 className={variant === 'tall' ? `${styles.title} ${styles.bigTitle}` : styles.title}>{title}</h2>
+          <Heading size={variant === 'tall' ? 'screen' : 'title'} className={styles.title}>
+            {title}
+          </Heading>
           {closeLabel ? (
             <button type="button" className={styles.textClose} onClick={onClose}>
               {closeLabel}
             </button>
           ) : (
-            <button type="button" className={styles.close} onClick={onClose} aria-label="Close">
-              <X size={22} strokeWidth={1.6} aria-hidden />
-            </button>
+            <IconBtn icon="close" label="Close" onClick={onClose} className={styles.close} />
           )}
         </div>
         <div className={styles.body}>{children}</div>

@@ -23,7 +23,7 @@ export const RULES = {
       3: { xp: 15, pts: 15 },
       4: { xp: 5, pts: 5 },
     } as Record<1 | 2 | 3 | 4, { xp: number; pts: number }>,
-    capPerBox: 5,
+    capPerBox: 7,
     stepXp: 5,
     cleanDesk: { xp: 50, pts: 100 },
     clearHome: { xp: 25, pts: 50 },
@@ -42,8 +42,12 @@ export const RULES = {
     max: 2500,
     /** A forgotten session timer counts at most this long. */
     sessionCapMin: 6 * 60,
-    /** Playing between 00:00 and 05:00 counts as a late session (Night owl reformed). */
-    lateUntilMin: 5 * 60,
+    /** Playing in these hours counts as a late session (Night owl reformed), until My day says when he sleeps. */
+    lateHours: { sleep: '00:00', wake: '05:00' },
+    /** Games marked Playing at once (each with its own total; one timer runs at a time). */
+    maxPlaying: 3,
+    /** "Add time" on a day: at most this much in one entry. */
+    addTimeMaxMin: 12 * 60,
   },
 
   shop: { freeze: 300, repair: 800, doubleXp: 250, doubleXpMinutes: 60 },
@@ -65,6 +69,8 @@ export const RULES = {
   notifications: {
     morning: '08:30',
     bedtime: '23:30',
+    /** "Still open today", until he picks another time. */
+    evening: '21:30',
     /** First nudge of a window comes this long after the window opens. */
     nudgeFirstOffsetMin: 60,
     /** Special-day reminders are scheduled this many days ahead (rebuilt on every open). */

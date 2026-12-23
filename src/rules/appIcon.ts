@@ -1,66 +1,37 @@
-// App icon for a day (docs/FEATURE-APP-ICONS.md). Pure: date, settings, special days and streak
-// in, icon id out. The platforms (Android activity-alias, Windows window/tray icon, web favicon)
-// only apply what this returns.
+// The phone's app icon for a day (docs/DESIGN.md "App icons"). Pure: date, settings, special days
+// and streak in, icon id out. Android applies it through AppIconPlugin. The laptop and the web
+// always show Ro's face, so nothing here applies to them.
 import { addDays, istClock } from './day';
 import { THEMES, type ThemeId } from '../theme/vocabulary';
 
-export const EVERYDAY_STYLES = ['ring', 'companion', 'monogram'] as const;
-export const OCCASION_STYLES = ['date', 'couple', 'movie', 'bday', 'friend', 'anniv', 'streak', 'diwali', 'holi', 'xmas', 'newyear'] as const;
-export const FESTIVALS = ['diwali', 'holi', 'xmas', 'newyear'] as const;
+/** What takes the sun's place on a special day (file endings in public art and Android). */
+export const OCCASIONS = ['date', 'movie', 'birthday', 'milestone', 'diwali', 'holi', 'christmas', 'newyear'] as const;
+export type Occasion = (typeof OCCASIONS)[number];
+export type Festival = 'diwali' | 'holi' | 'christmas' | 'newyear';
+/** "vice" on ordinary days, "vice-date" on special ones. Same names as design/final/icons/phone. */
+export type IconId = ThemeId | `${ThemeId}-${Occasion}`;
 
-export type EverydayStyle = (typeof EVERYDAY_STYLES)[number];
-export type OccasionStyle = (typeof OCCASION_STYLES)[number];
-export type IconStyle = EverydayStyle | OccasionStyle;
-export type Festival = (typeof FESTIVALS)[number];
-/** `${style}-${theme}`, the same names as design/app-icons/svg/. */
-export type IconId = `${IconStyle}-${ThemeId}`;
+export const iconId = (theme: ThemeId, occasion: Occasion | null = null): IconId => (occasion ? `${theme}-${occasion}` : theme);
 
-export const iconId = (style: IconStyle, theme: ThemeId): IconId => `${style}-${theme}`;
-
-export const ALL_ICONS: IconId[] = [...EVERYDAY_STYLES, ...OCCASION_STYLES].flatMap((st) => THEMES.map((t) => iconId(st, t)));
-export const EVERYDAY_ICONS: IconId[] = EVERYDAY_STYLES.flatMap((st) => THEMES.map((t) => iconId(st, t)));
-
-/** The icon the installer, the first launch and anything unknown fall back to. */
-export const DEFAULT_ICON: IconId = 'ring-vice';
-
-export const isIconId = (x: unknown): x is IconId => typeof x === 'string' && (ALL_ICONS as string[]).includes(x);
+/** The 27 icons the phone ships. */
+export const ALL_ICONS: IconId[] = THEMES.flatMap((t) => [iconId(t), ...OCCASIONS.map((o) => iconId(t, o))]);
 
 export interface AppIconSettings {
-  /** theme: the chosen everyday style in the current theme. fixed: one icon. daily: surprise me. */
-  mode: 'theme' | 'fixed' | 'daily';
-  style: EverydayStyle;
-  fixed: IconId;
-  /** Icons in the Surprise me daily mix. */
-  mix: IconId[];
-  /** Occasion icons win on special days. */
-  occasions: boolean;
-  /** Festivals only show when ticked. */
-  festivals: Festival[];
-  /** Date day: both characters with a heart, or just the heart. */
-  dateIcon: 'couple' | 'date';
-  /** A one-time note about the home-screen shortcut was shown (Surprise me daily on Android). */
-  shortcutNoteSeen: boolean;
+  /** The icon follows the theme (off: it stays Vice Nights). */
+  followTheme: boolean;
+  /** The sun changes on special days. */
+  specialDays: boolean;
 }
 
-export const DEFAULT_APP_ICON: AppIconSettings = {
-  mode: 'theme',
-  style: 'ring',
-  fixed: DEFAULT_ICON,
-  mix: [...EVERYDAY_ICONS],
-  occasions: true,
-  festivals: [],
-  dateIcon: 'couple',
-  shortcutNoteSeen: false,
-};
+export const DEFAULT_APP_ICON: AppIconSettings = { followTheme: true, specialDays: true };
 
-export function withIconDefaults(s: Partial<AppIconSettings> | undefined): AppIconSettings {
-  const merged = { ...DEFAULT_APP_ICON, ...s };
+/** Settings from any version: the old picker's modes, mixes and festival ticks are dropped. */
+export function withIconDefaults(s: unknown): AppIconSettings {
+  const o = (s && typeof s === 'object' ? s : {}) as Record<string, unknown>;
+  const flag = (x: unknown) => (typeof x === 'boolean' ? x : undefined);
   return {
-    ...merged,
-    fixed: isIconId(merged.fixed) ? merged.fixed : DEFAULT_ICON,
-    mix: Array.isArray(merged.mix) ? merged.mix.filter(isIconId) : [...EVERYDAY_ICONS],
-    festivals: Array.isArray(merged.festivals) ? merged.festivals.filter((f): f is Festival => (FESTIVALS as readonly string[]).includes(f)) : [],
-    style: (EVERYDAY_STYLES as readonly string[]).includes(merged.style) ? merged.style : 'ring',
+    followTheme: flag(o.followTheme) ?? DEFAULT_APP_ICON.followTheme,
+    specialDays: flag(o.specialDays) ?? flag(o.occasions) ?? DEFAULT_APP_ICON.specialDays,
   };
 }
 
@@ -70,7 +41,8 @@ export function withIconDefaults(s: Partial<AppIconSettings> | undefined): AppIc
  */
 export const FESTIVAL_DATES: Record<'diwali' | 'holi', string[]> = {
   diwali: ['2026-11-08', '2027-10-29', '2028-10-17', '2029-11-05', '2030-10-26'],
-  holi: ['2026-03-04', '2027-03-22', '2028-03-11', '2029-03-01', '2030-03-20'],
+  // Sources differ by a day, so both Holika Dahan and Rangwali Holi show the icon.
+  holi: ['2026-03-03', '2026-03-04', '2027-03-22', '2027-03-23', '2028-03-10', '2028-03-11', '2029-02-28', '2029-03-01', '2030-03-19', '2030-03-20'],
 };
 
 /** Wedding and relationship anniversaries (MM-DD). */
@@ -79,7 +51,7 @@ export const STREAK_MILESTONES = [100, 200, 365];
 /** Movie night's icon shows from 17:00. */
 export const MOVIE_FROM_MIN = 17 * 60;
 
-/** What Phase 7's special days say about the day (all optional until then). */
+/** What the special days say about a day. */
 export interface SpecialDayFlags {
   dateDay?: boolean;
   movieNight?: boolean;
@@ -94,93 +66,40 @@ export interface IconInput {
   day: string;
   theme: ThemeId;
   settings: AppIconSettings;
-  /** Streak as of today (100, 200 and 365 show the flame on the day they are reached). */
+  /** Streak as of today (100, 200 and 365 show the star on the day they are reached). */
   streak: number;
   special?: SpecialDayFlags;
+  /** Tomorrow's special days, for the plan Android follows while the app is closed. */
+  specialTomorrow?: SpecialDayFlags;
 }
 
 export function festivalOn(day: string): Festival | null {
   const md = day.slice(5);
   if (FESTIVAL_DATES.diwali.includes(day)) return 'diwali';
   if (FESTIVAL_DATES.holi.includes(day)) return 'holi';
-  if (md === '12-24' || md === '12-25') return 'xmas';
+  if (md === '12-24' || md === '12-25') return 'christmas';
   if (md === '12-31' || md === '01-01') return 'newyear';
   return null;
 }
 
-/** The occasion style for the day, or null. Order: date day, movie night, birthdays, anniversary, streak, festival. */
-export function occasionFor(i: Pick<IconInput, 'now' | 'day' | 'settings' | 'streak' | 'special'>): OccasionStyle | null {
+/** The occasion for the day, or null. Order: date, movie, partner's birthday, friend's birthday, anniversary, milestone, festival. */
+export function occasionFor(i: Pick<IconInput, 'now' | 'day' | 'streak' | 'special'>): Occasion | null {
   const sp = i.special ?? {};
-  if (sp.dateDay) return i.settings.dateIcon;
+  if (sp.dateDay) return 'date';
   if (sp.movieNight) {
     const c = istClock(i.now);
     if (c.hour * 60 + c.minute >= MOVIE_FROM_MIN) return 'movie';
   }
-  if (sp.partnerBirthday) return 'bday';
-  if (sp.friendBirthday) return 'friend';
-  if (ANNIVERSARIES.includes(i.day.slice(5))) return 'anniv';
-  if (STREAK_MILESTONES.includes(i.streak)) return 'streak';
-  const f = festivalOn(i.day);
-  if (f && i.settings.festivals.includes(f)) return f;
-  return null;
+  if (sp.partnerBirthday || sp.friendBirthday) return 'birthday';
+  if (ANNIVERSARIES.includes(i.day.slice(5))) return 'date';
+  if (STREAK_MILESTONES.includes(i.streak)) return 'milestone';
+  return festivalOn(i.day);
 }
 
-/** FNV-1a: a stable number for a day, the same on every device. */
-function hash(s: string): number {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < s.length; i++) {
-    h ^= s.charCodeAt(i);
-    h = Math.imul(h, 0x01000193) >>> 0;
-  }
-  return h;
-}
-
-/** Surprise me daily counts from here; every device walks the same chain of days. */
-const DAILY_FROM = '2025-01-01';
-
-/**
- * Surprise me daily: a random-looking icon from the mix, the same on every device, never the
- * same two days running (for the same mix). Walks day by day from DAILY_FROM, a few thousand
- * cheap steps at most.
- */
-export function dailyIcon(day: string, mix: readonly IconId[]): IconId {
-  if (mix.length === 0) return DEFAULT_ICON;
-  if (mix.length === 1) return mix[0];
-  const raw = (d: string) => hash(d) % mix.length;
-  if (day <= DAILY_FROM) return mix[raw(day)];
-  let d = DAILY_FROM;
-  let prev = raw(d);
-  while (d < day) {
-    d = addDays(d, 1);
-    let idx = raw(d);
-    if (idx === prev) idx = (idx + 1 + (hash(`${d}+`) % (mix.length - 1))) % mix.length;
-    prev = idx;
-  }
-  return mix[prev];
-}
-
-/** The icon without occasions: follow the theme, the one kept, or today's surprise. */
-export function baseIcon(day: string, theme: ThemeId, s: AppIconSettings): IconId {
-  if (s.mode === 'fixed') return s.fixed;
-  if (s.mode === 'daily') return dailyIcon(day, s.mix);
-  return iconId(s.style, theme);
-}
-
-/**
- * The icon to show now. Occasion icons use the current theme's colours, except when one icon is
- * kept on purpose and it belongs to a theme: then the occasion follows that icon's theme.
- */
+/** The icon to show now. */
 export function iconFor(i: IconInput): IconId {
-  const base = baseIcon(i.day, i.theme, i.settings);
-  if (!i.settings.occasions) return base;
-  const occ = occasionFor(i);
-  if (!occ) return base;
-  const theme = i.settings.mode === 'fixed' ? (base.split('-')[1] as ThemeId) : i.theme;
-  return iconId(occ, theme);
+  return iconId(i.settings.followTheme ? i.theme : 'vice', i.settings.specialDays ? occasionFor(i) : null);
 }
-
-/** Occasion icons may switch a second time in a day (movie night from 17:00); everyday ones may not. */
-export const isOccasionIcon = (id: IconId) => (OCCASION_STYLES as readonly string[]).includes(id.split('-')[0]);
 
 export interface PlanEntry {
   fromMs: number;
@@ -188,10 +107,9 @@ export interface PlanEntry {
 }
 
 /**
- * The icons for the rest of today and tomorrow, for platforms that switch later on their own
- * (Android, while the app is closed): now, movie night at 17:00 if it changes things, and
- * tomorrow from the start of the day. Tomorrow uses today's streak and no special days; the app
- * sends a fresh plan whenever it opens.
+ * The icons for the rest of today and tomorrow, which Android switches to on its own while the
+ * app is closed: now, movie night at 17:00 if it changes things, and tomorrow from the start of
+ * the day. The app sends a fresh plan whenever it opens.
  */
 export function iconPlan(i: IconInput, dayStartMs: (day: string) => number): PlanEntry[] {
   const nowMs = new Date(i.now).getTime();
@@ -203,6 +121,6 @@ export function iconPlan(i: IconInput, dayStartMs: (day: string) => number): Pla
   }
   const tomorrow = addDays(i.day, 1);
   const startMs = dayStartMs(tomorrow);
-  entries.push({ fromMs: startMs, id: iconFor({ ...i, day: tomorrow, now: startMs, special: {} }) });
+  entries.push({ fromMs: startMs, id: iconFor({ ...i, day: tomorrow, now: startMs, special: i.specialTomorrow ?? {} }) });
   return entries;
 }

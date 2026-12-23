@@ -1,12 +1,13 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "What the app's two windows may do: events, dragging the frameless panel, toasts and start-with-Windows.",
+  "description": "What the app's two windows may do: events, dragging the frameless panel, toasts, start-with-Windows and opening Google Calendar in the browser.",
   "windows": ["main", "panel"],
   "permissions": [
     "core:default",
     "core:window:allow-start-dragging",
     "notification:default",
-    "autostart:default"
+    "autostart:default",
+    { "identifier": "opener:allow-open-url", "allow": [{ "url": "https://calendar.google.com/*" }] }
   ]
 }

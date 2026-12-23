@@ -1,11 +1,13 @@
 # Watch face: Round trip (Phase 10)
 
 > Updated 22 Dec 2026, evening: the hours follow "My day" from Phase 9 (awake 9:00 to 2:00). The pictures in `design/watch/reference/` still show the car
-> and dots on the old 7:00 to 23:00 road. Take the look from them and the angles and hours from this page. Build after Phase 9 is merged.
+> and dots on the old 7:00 to 23:00 road. Take the look from them and the angles and hours from this page. Built together with Phase 9.
 
 A face for Rohit's **Galaxy Watch6 Classic** (round, Wear OS 6, One UI 8 Watch). The road round the edge is his day, the car is
 now, and inside it Ro does what fits the hour. Look: `design/watch/` (start with its `README.md`). Personal use only: nothing goes
 to Google Play, nothing costs money, no AI, and no change to points, XP or streaks (`docs/RULES.md`).
+
+> Round 2 (`FEATURE-ROUND-2.md` § 2) added calendar events, how many tasks are left, and the battery with the wrist down.
 
 ## 1. What it shows
 | Part | Behaviour |
@@ -13,11 +15,12 @@ to Google Play, nothing costs money, no AI, and no change to points, XP or strea
 | Road | 09:00 at the lower left (sun) to 02:00 at the lower right (moon): 300 degrees, clockwise. From 02:00 to 09:00 the car is parked at the end, lights off. |
 | Car | Now. Moves with the minutes. Vice Nights: turquoise car. Skyline: train. First Light: silver car. |
 | Green line | The part of the day that has passed. It says nothing about what got done. |
-| Dots | Today's timed plans. **Done: green. Next: large, with a hole. Later: small white. Passed and not done: small, muted, never red.** |
-| Date, time, next plan | "Tue 22 Dec", "10:24", "Lunch, 13:00". Nothing left: "All done". Nothing planned: "Free day". From 02:00: "Goodnight". |
+| Dots | Today's timed plans, tasks and calendar events (not the all-day ones). **Done: green. Next: large, with a hole. Later: small white. Passed and not done: small, muted, never red.** |
+| Date, time, next plan | "Tue 22 Dec", "10:24", "Lunch, 13:00". Nothing with a time any more but tasks open: "4 to do". Nothing left: "All done". Nothing at all: "Free day". From 02:00: "Goodnight". |
+| How many left | With a plan on the line, "4 left" small under it: today's open tasks, without the ones from before. Not on the date day and movie faces. |
 | Steps | Bottom, between sun and moon. From the watch itself. |
 | Ro | See § 2. |
-| Wrist down | Black. Thin dashed road, one dot for now, dots still to come, time, next plan. No Ro, no steps. At most 15% of the screen lit. |
+| Wrist down | Black. Thin dashed road, one dot for now, dots still to come, time, next plan, and the watch's battery at the bottom, small. No Ro, no steps. At most 15% of the screen lit. |
 
 12 or 24 hour time follows the watch.
 
@@ -50,8 +53,9 @@ Angles are clock angles: 0 at the top, clockwise. `angle(hour) = 210 + (clamp(h,
 | Date | centre 225, baseline 90, Inter 600, 23 |
 | Time | centre 225. Vice: Anton 84, baseline 178. Skyline: Saira 700, 77, baseline 174. First Light: Rajdhani 700, 98, baseline 174 |
 | Next plan | centre 225, baseline 209, Inter 600, 24, one line, cut with "…" at 190 units |
+| How many left | the plan moves up to baseline 206; "4 left" centre 225, baseline 225, Inter 600, 17, white |
 | Steps | shoe at 190,420 and number centred on 243, baseline 429, Inter 600, 24 |
-| Wrist down | time centre 225, baseline 238 (Vice 116, Skyline 93, First Light 118, #CFC9DE), next plan baseline 288, 25, #8F88A6 |
+| Wrist down | time centre 225, baseline 238 (Vice 116, Skyline 93, First Light 118, #CFC9DE), next plan baseline 288, 25, #8F88A6. Battery: outline at 183,415 (20 × 12) and percentage centred on 239, baseline 429, 21, #7A7391 |
 
 | Colour | Vice Nights | Skyline | First Light |
 |---|---|---|---|
@@ -92,7 +96,8 @@ The everyday face picks its scene from the hour and the day of the week with con
 **Plans on the face.** The snapshot in `src/rules/widgets.ts` carries tasks without all their times. Add a small `watch` part to it, built by a pure, tested
 function in `src/rules/`: for today and tomorrow, each timed plan's id, title, start and whether it is done, plus the words for the empty
 states. The phone puts it in a `DataItem` whenever the snapshot is saved and from the 15-minute worker. The watch keeps the last one and
-never shows the old day's plans once a new day has started (03:00). Two complication sources in `:wear` feed the face:
+never shows the old day's plans once a new day has started (when he sleeps, 02:00). The part also has `counts` (the open tasks of each date, from its
+midnight) and `say` (the words with {n}). The worker reads the calendar by itself and puts the events in (`WidgetModel.withEvents`). Two complication sources in `:wear` feed the face:
 1. **Next plan**, `SHORT_TEXT` or `LONG_TEXT`, with a timeline so it moves on by itself when a plan starts.
 2. **Dots**, one transparent full-size picture (`SMALL_IMAGE` with an ambient version, or `PHOTO_IMAGE`) drawn by the watch app,
    sent as compressed PNG data. It must not catch taps meant for Ro. If a picture turns out not to work well, use up to six
@@ -127,13 +132,13 @@ Android can't install a watch app from the phone without Google Play, so the fir
 - Measure the lit part of each wrist-down picture. Over 15% fails.
 
 ## 7. Done when
-- [ ] The face looks like `design/watch/reference/` in all three themes and all eight scenes.
-- [ ] The car, line and dots are at the right angle at any minute, and nothing on the road or in the words is red or guilty.
-- [ ] Changing the theme on the phone changes the watch face, with no taps on the watch.
-- [ ] A date day and a movie night switch by themselves, start and end, with the phone app closed.
-- [ ] Plans added, moved or ticked on the phone or laptop reach the watch within about 15 minutes, at once when the phone app is open.
-- [ ] Between 00:00 and 02:00 the car keeps moving on the same road; after 03:00 nothing is left from the day before.
-- [ ] Phone away or off: time, steps, Ro and the last plans for today still work.
-- [ ] Wrist down: 15% or less lit, no movement.
-- [ ] The laptop installer works from a clean Windows, and the phone app still installs over the old one with its data.
-- [ ] All old tests pass. No change to points, streaks, widgets or icons.
+- [x] The face looks like `design/watch/reference/` in all three themes and all eight scenes. *(compared on a real Wear OS 6 system in an emulator)*
+- [x] The car, line and dots are at the right angle at any minute, and nothing on the road or in the words is red or guilty.
+- [ ] Changing the theme on the phone changes the watch face, with no taps on the watch. *(the watch side works on the emulator; from phone to watch needs the watch)*
+- [ ] A date day and a movie night switch by themselves, start and end, with the phone app closed. *(on the emulator the date face came by itself five seconds after 17:00; needs the watch)*
+- [ ] Plans added, moved or ticked on the phone or laptop reach the watch within about 15 minutes, at once when the phone app is open. *(needs the watch)*
+- [x] Between 00:00 and 02:00 the car keeps moving on the same road; once he sleeps nothing is left from the day before.
+- [ ] Phone away or off: time, steps, Ro and the last plans for today still work. *(needs the watch)*
+- [x] Wrist down: 15% or less lit, no movement. *(measured on the drawn faces with the battery: 12.0%, 7.7% and 8.6%)*
+- [ ] The laptop installer works from a clean Windows, and the phone app still installs over the old one with its data. *(tested on a clean Windows with a pretend watch; needs the laptop, the watch and the phone)*
+- [x] All old tests pass. No change to points, streaks, widgets or icons.

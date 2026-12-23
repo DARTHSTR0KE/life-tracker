@@ -18,15 +18,36 @@ export interface StepsCheckState {
   status: HealthStatus['kind'] | null;
   /** What went wrong on the last attempt, if anything. */
   error: string | null;
+  /** The last attempt found no step records for today at all (Samsung Health isn't sharing). */
+  noRecords: boolean;
 }
 
 const KEY = 'lt-steps-check';
-const EMPTY: StepsCheckState = { attemptAt: null, readAt: null, raw: null, range: null, status: null, error: null };
+const EMPTY: StepsCheckState = { attemptAt: null, readAt: null, raw: null, range: null, status: null, error: null, noRecords: false };
 
-function load(): StepsCheckState {
+const time = (v: unknown): string | null => (typeof v === 'string' && !Number.isNaN(Date.parse(v)) ? v : null);
+
+/** Both ends, or nothing: half a range can't be shown. */
+function rangeOf(r: { start?: unknown; end?: unknown } | null | undefined): StepsCheckState['range'] {
+  const start = time(r?.start);
+  const end = time(r?.end);
+  return start && end ? { start, end } : null;
+}
+
+/** What was saved, keeping only values that can be shown (a failed read once saved empty times). */
+export function loadStepsCheck(): StepsCheckState {
   try {
-    const raw = localStorage.getItem(KEY);
-    return raw ? { ...EMPTY, ...(JSON.parse(raw) as Partial<StepsCheckState>) } : EMPTY;
+    const s = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Partial<Record<keyof StepsCheckState, unknown>> | null;
+    if (!s || typeof s !== 'object') return EMPTY;
+    return {
+      attemptAt: time(s.attemptAt),
+      readAt: time(s.readAt),
+      raw: typeof s.raw === 'number' && Number.isFinite(s.raw) ? s.raw : null,
+      range: rangeOf(s.range as { start?: unknown; end?: unknown } | null),
+      status: typeof s.status === 'string' ? (s.status as HealthStatus['kind']) : null,
+      error: typeof s.error === 'string' ? s.error : null,
+      noRecords: s.noRecords === true,
+    };
   } catch {
     return EMPTY;
   }
@@ -40,13 +61,14 @@ function save(s: StepsCheckState) {
   }
 }
 
-/** The next state after an attempt: a failed read keeps the last good number and time. */
+/** The next state after an attempt: a failed read keeps the last good number and time, and no range. */
 export function afterAttempt(prev: StepsCheckState, at: Date, status: HealthStatus['kind'], reading: StepsReading | null): StepsCheckState {
-  const base = { ...prev, attemptAt: at.toISOString(), status };
+  const base = { ...prev, attemptAt: at.toISOString(), status, range: null, noRecords: false };
   if (status !== 'granted') return { ...base, error: status === 'denied' ? 'Steps permission not given' : `Health Connect ${status}` };
   if (!reading) return { ...base, error: 'No reading' };
-  if (reading.steps === null) return { ...base, range: { start: reading.start, end: reading.end }, error: reading.error ?? 'No reading' };
-  return { ...base, readAt: at.toISOString(), raw: reading.steps, range: { start: reading.start, end: reading.end }, error: null };
+  if (reading.noRecords) return { ...base, raw: null, range: rangeOf(reading), error: null, noRecords: true };
+  if (reading.steps === null) return { ...base, error: reading.error ?? 'No reading' };
+  return { ...base, readAt: at.toISOString(), raw: reading.steps, range: rangeOf(reading), error: null };
 }
 
 interface Store extends StepsCheckState {
@@ -54,7 +76,7 @@ interface Store extends StepsCheckState {
 }
 
 export const useStepsCheck = create<Store>((set, get) => ({
-  ...load(),
+  ...loadStepsCheck(),
   record(at, status, reading) {
     const next = afterAttempt(get(), at, status, reading);
     save(next);

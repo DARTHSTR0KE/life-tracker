@@ -2,8 +2,9 @@ import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { db } from './db';
 import { ensureSeeded, pointsBalance, setClock } from './base';
-import { addGame, currentGame, finishGame, logPlay, removeGame, restoreHours, runningSession, setGameHours, setHltbHours, startPlaying, startSession, stopSession } from './gamesRepo';
+import { addGame, addPlayTime, deletePlayTime, editPlayTime, moveToUpNext, playingGames, finishGame, logPlay, removeGame, restoreHours, runningSession, setGameHours, setHltbHours, startPlaying, startSession, stopSession } from './gamesRepo';
 import { checkAchievements } from './achievementsRepo';
+import { lateSessionDay } from '../rules/media';
 
 // 20:00 IST on 18 Dec 2026
 let current = new Date('2026-12-18T14:30:00Z');
@@ -19,14 +20,58 @@ beforeEach(async () => {
 });
 
 describe('games', () => {
-  it('the first game is being played, the next ones join Up next on PS5', async () => {
+  it('up to 3 games are Playing at once; starting one keeps the others playing', async () => {
     const a = await addGame({ title: ' Harbour Lights ', igdb_id: 1, cover_url: 'https://x/c.jpg', hltb_main_hours: 24.6 });
+    at('2026-12-18T14:31:00Z');
     const b = await addGame({ title: 'Second', est_hours: 12 });
+    at('2026-12-18T14:32:00Z');
+    const c = await addGame({ title: 'Third', est_hours: 12 });
+    at('2026-12-18T14:33:00Z');
+    const d = await addGame({ title: 'Fourth', est_hours: 12 });
     expect(a).toMatchObject({ status: 'playing', title: 'Harbour Lights', platform: 'PS5', hltb_main_hours: 24.5 });
-    expect(b.status).toBe('backlog');
-    await startPlaying(b.id);
-    expect((await currentGame())?.id).toBe(b.id);
-    expect((await db.games.get(a.id))?.status).toBe('backlog');
+    expect([b.status, c.status, d.status]).toEqual(['playing', 'playing', 'backlog']);
+    // A fourth can't start until one goes back to Up next; nothing is moved behind your back.
+    expect(await startPlaying(d.id)).toBe(false);
+    expect((await playingGames()).map((g) => g.title)).toEqual(['Harbour Lights', 'Second', 'Third']);
+    await moveToUpNext(b.id);
+    expect(await startPlaying(d.id)).toBe(true);
+    expect((await db.games.get(a.id))?.status).toBe('playing');
+    expect((await db.games.get(b.id))?.status).toBe('backlog');
+    expect((await playingGames())[0].id).toBe(a.id);
+  });
+
+  it('each game has its own timer and total; only one timer runs, and starting one stops and saves the other', async () => {
+    const a = await addGame({ title: 'A', est_hours: 10 });
+    const b = await addGame({ title: 'B', est_hours: 10 });
+    await startSession(a.id);
+    at('2026-12-18T15:30:00Z'); // +1 h
+    await startSession(b.id);
+    expect((await db.games.get(a.id))?.hours_logged).toBe(1);
+    expect((await runningSession())?.game_id).toBe(b.id);
+    at('2026-12-18T16:00:00Z');
+    await stopSession();
+    expect((await db.games.get(b.id))?.hours_logged).toBe(0.5);
+    expect((await db.games.get(a.id))?.status).toBe('playing');
+  });
+
+  it('Add time saves a session on the day picked, can be edited and undone, and pays nothing', async () => {
+    const g = await addGame({ title: 'A', est_hours: 10 });
+    const before = await db.ledger.count();
+    const s = await addPlayTime(g.id, 90, '2026-12-17'); // yesterday
+    expect((await db.games.get(g.id))?.hours_logged).toBe(1.5);
+    const row = await db.game_sessions.get(s.id);
+    expect(row?.minutes).toBe(90);
+    expect(row?.started_at.slice(0, 10)).toBe('2026-12-17');
+    // Never counts as a late night.
+    expect(lateSessionDay(row!.started_at, row!.ended_at)).toBeNull();
+    await editPlayTime(s.id, 30, '2026-12-16');
+    expect((await db.games.get(g.id))?.hours_logged).toBe(0.5);
+    expect((await db.game_sessions.get(s.id))?.started_at.slice(0, 10)).toBe('2026-12-16');
+    await deletePlayTime(s.id);
+    expect((await db.games.get(g.id))?.hours_logged).toBe(0);
+    expect(await pointsBalance()).toBe(0);
+    expect(await db.ledger.count()).toBe(before);
+    expect((await db.habit_days.toArray()).map((d) => d.day)).not.toContain('2026-12-17');
   });
 
   it('+30 min and +1 h fill the bar but give no points; undo restores the hours', async () => {
@@ -95,7 +140,7 @@ describe('games', () => {
     await startSession(g.id);
     await removeGame(g.id);
     expect(await runningSession()).toBeUndefined();
-    expect(await currentGame()).toBeUndefined();
+    expect(await playingGames()).toEqual([]);
   });
 
   it('five finished games unlock Garage full', async () => {
