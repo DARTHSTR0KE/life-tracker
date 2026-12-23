@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useNow, useSettings, useTodayKey } from '../data/hooks';
 import { CUTE_MOMENT_MS, cuteMomentNow, type CuteMoment } from '../rules/cuteMoments';
+import type { World } from './useWorld';
 
+const OWN_SCENE: readonly World['activity'][] = ['date', 'ready', 'movie', 'movie_apart', 'plan'];
 const KEY = 'lt-cute-moments';
 function shownOn(day: string): number {
   try {
@@ -29,11 +31,13 @@ export const MOMENT_WORDS: Record<CuteMoment, string> = {
 };
 
 /** Now and then Ar drops by on Today for a few seconds. Null the rest of the time. */
-export function useCuteMoment(i: { dateDay: boolean; movieNight: boolean; blocked: boolean; habitsDone: number }): { moment: CuteMoment | null; skip: () => void } {
+export function useCuteMoment(i: { dateDay: boolean; movieNight: boolean; blocked: boolean; habitsDone: number; world: Pick<World, 'activity' | 'plan'> }): { moment: CuteMoment | null; skip: () => void } {
   const settings = useSettings();
   const day = useTodayKey();
   const now = useNow(60_000);
   const [moment, setMoment] = useState<CuteMoment | null>(null);
+  // A plan, a date or a trip has the scene: they are already out together, or he is away.
+  const owned = !!i.world.plan || OWN_SCENE.includes(i.world.activity);
   const next = moment
     ? null
     : cuteMomentNow({
@@ -44,7 +48,7 @@ export function useCuteMoment(i: { dateDay: boolean; movieNight: boolean; blocke
         dateDay: i.dateDay,
         movieNight: i.movieNight,
         quiet: settings.quietHours,
-        reminderShowing: i.blocked,
+        reminderShowing: i.blocked || owned,
         shownToday: shownOn(day),
         habitsDone: i.habitsDone,
       });
@@ -58,5 +62,5 @@ export function useCuteMoment(i: { dateDay: boolean; movieNight: boolean; blocke
     const id = setTimeout(() => setMoment(null), CUTE_MOMENT_MS);
     return () => clearTimeout(id);
   }, [moment]);
-  return { moment, skip: () => setMoment(null) };
+  return { moment: owned ? null : moment, skip: () => setMoment(null) };
 }

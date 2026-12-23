@@ -6,12 +6,12 @@
 svg.secret > *, .secret svg > * { pointer-events: auto; cursor: pointer; }
 .moving { will-change: transform; }
 
-.far { animation: slide 140s linear infinite; }
-.mid { animation: slide 46s linear infinite; }
+.far { animation: slide calc(140s * var(--laps, 1)) linear infinite; }
+.mid { animation: slide calc(46s * var(--laps, 1)) linear infinite; }
 .near { animation: slide 13s linear infinite; }
 /* At rest (Reduce motion) the street doesn't bring them past, so they stand where you can see them. */
 .rest { transform: translate3d(calc(var(--u) * var(--rest)), 0, 0); }
-@keyframes slide { to { transform: translate3d(calc(var(--u) * -900), 0, 0); } }
+@keyframes slide { to { transform: translate3d(calc(var(--u) * var(--laps, 1) * -900), 0, 0); } }
 
 /* The walk: four pictures side by side behind a small window. */
 .walk { position: absolute; overflow: hidden; }

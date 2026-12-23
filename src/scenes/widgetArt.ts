@@ -3,7 +3,7 @@
 // 1 to 7 hold only the parts that differ (scripts/widget-art.mjs, `npm run widgets:art`).
 import type { ThemeId } from '../theme/vocabulary';
 import { circle, group, path, rect, uid } from '../characters/svg';
-import { isLoop, LOOP, loopCopies, repeat, SCENE_H, SceneBuilder, WALK_VIEW, type Layer, type Scene } from './layers';
+import { isLoop, LOOP, SCENE_H, street, SceneBuilder, WALK_VIEW, type Layer, type Scene } from './layers';
 import { PLAN_SCENES, planScene } from './plans';
 import { HEART } from './props';
 import * as rooms from './rooms';
@@ -112,12 +112,12 @@ function layerAt(l: Layer, w: number, k: number, a: ArtPicture): string {
   const fade = (o: number, svg: string) => `<g opacity="${o.toFixed(3)}">${svg}</g>`;
   const by = (x: number, y: number, svg: string) => `<g transform="translate(${x.toFixed(2)} ${y.toFixed(2)})">${svg}</g>`;
   if (isLoop(l)) {
-    if (a.frames === PLAN_FRAMES) return repeat(l.svg, loopCopies(w));
+    if (a.frames === PLAN_FRAMES) return street(l, w);
     // The street stands still in the widget; only the road dashes move, by one dash in a loop.
     const speed = l.move === 'far' ? 140 : 46;
     const dash = a.name.includes('skyline') ? 112 : 100;
     const x = l.move === 'near' ? (dash * k) / a.frames : part(a.at / speed) * LOOP;
-    return by(-x, 0, repeat(l.svg, loopCopies(w)));
+    return by(-x, 0, street(l, w));
   }
   if (l.frames && l.box) return `<svg x="${l.box[0]}" y="${l.box[1]}" width="${l.box[2]}" height="${l.box[3]}" viewBox="${WALK_VIEW}">${l.frames[k % l.frames.length]}</svg>`;
   const [bx, by0, bw, bh] = l.box ?? [0, 0, w, SCENE_H];

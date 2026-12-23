@@ -8,6 +8,7 @@ import type { CalendarState } from './calendarState';
 import { db, ME, type HabitDay, type Inventory, type Plan, type SpecialDay, type Task } from './db';
 import { kept, type Read, type Reads } from './reads';
 import { DEFAULT_SETTINGS, ruleOf, type Settings } from './settings';
+import { firstDay, knownFresh } from './sync/fresh';
 
 /** Re-renders every `ms` so time-based labels stay fresh. */
 export function useNow(ms = 30_000): Date {
@@ -37,7 +38,10 @@ export function useTodayKey(): string {
 /** Yesterday, between midnight and his sleep time ("Count for yesterday"), else null. */
 export function useLastNight(): string | null {
   const settings = useSettings();
-  return lastNight(useNow(), ruleOf(settings), settings.myDay);
+  const night = lastNight(useNow(), ruleOf(settings), settings.myDay);
+  // After a fresh start there is no yesterday to count for.
+  const since = useLiveQuery(async () => firstDay(await knownFresh(db), settings), [settings]);
+  return night && since && night < since ? null : night;
 }
 
 export function useHabitDay(day: string): HabitDay | undefined {

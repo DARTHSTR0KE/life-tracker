@@ -35,6 +35,8 @@ export interface Layer {
   secret?: string;
   /** A secret on the moving street: how far it is moved over when nothing moves, so it is on the screen. */
   rest?: number;
+  /** A one-off on the moving street (the egg tower): it comes by once in this many stretches, so a wide scene has one. */
+  laps?: number;
 }
 
 export interface Scene {
@@ -44,6 +46,8 @@ export interface Scene {
 
 /** Even a small phone shows this much of the street. */
 const REST_X = 500;
+/** The widest one-off, with some room. */
+const ONCE_W = 180;
 
 export class SceneBuilder {
   readonly layers: Layer[] = [];
@@ -56,8 +60,20 @@ export class SceneBuilder {
     else this.layers.push({ svg });
     return this;
   }
-  loop(move: 'far' | 'mid' | 'near', svg: string, secret?: string, x = 0): this {
-    this.layers.push({ svg, move, ...(secret ? { secret, ...(x > REST_X ? { rest: REST_X - x } : {}) } : {}) });
+  loop(move: 'far' | 'mid' | 'near', svg: string): this {
+    return this.street({ svg, move });
+  }
+  /** Something on the street there is only one of. `secret`: it can be tapped, at x. */
+  once(move: 'far' | 'mid', svg: string, secret?: string, x = 0): this {
+    const laps = Math.ceil((this.w + ONCE_W) / LOOP);
+    const unseen = x > REST_X && x + ONCE_W / 2 > this.w;
+    return this.street({ svg, move, ...(laps > 1 ? { laps } : {}), ...(secret ? { secret, ...(unseen ? { rest: REST_X - x } : {}) } : {}) });
+  }
+  /** Joins the layer under it when both slide the same way. */
+  private street(l: Layer): this {
+    const last = this.layers.at(-1);
+    if (last && last.move === l.move && last.laps === l.laps && !last.secret && !l.secret) last.svg += l.svg;
+    else this.layers.push(l);
     return this;
   }
   add(layer: Layer): this {
@@ -72,10 +88,13 @@ export class SceneBuilder {
 const LOOPS: readonly (Move | undefined)[] = ['far', 'mid', 'near'];
 export const isLoop = (l: Layer): boolean => LOOPS.includes(l.move);
 
-/** How many copies of a street layer cover a scene this wide while it slides by one stretch. */
-export const loopCopies = (w: number): number => Math.ceil(w / LOOP) + 1;
-export const repeat = (svg: string, copies: number): string =>
-  Array.from({ length: copies }, (_, i) => (i === 0 ? svg : `<g transform="translate(${i * LOOP} 0)">${svg}</g>`)).join('');
+/** How many copies of a street layer cover a scene this wide while it slides by all its stretches. */
+export const loopCopies = (w: number, laps = 1): number => Math.ceil(w / (LOOP * laps)) + 1;
+export const repeat = (svg: string, copies: number, laps = 1): string =>
+  Array.from({ length: copies }, (_, i) => (i === 0 ? svg : `<g transform="translate(${i * laps * LOOP} 0)">${svg}</g>`)).join('');
+/** A street layer as it is drawn, and how wide that is. */
+export const street = (l: Layer, w: number): string => repeat(l.svg, loopCopies(w, l.laps), l.laps);
+export const streetWidth = (l: Layer, w: number): number => (l.laps ?? 1) * LOOP + Math.ceil(w / LOOP) * LOOP;
 
 /** The scene as one still SVG picture: used for widgets, notifications and to check the drawings. */
 export function flatten(scene: Scene, height = SCENE_H, viewY = 0): string {
@@ -85,7 +104,7 @@ export function flatten(scene: Scene, height = SCENE_H, viewY = 0): string {
 export function flat(scene: Scene): string {
   return scene.layers
     .map((l) => {
-      const svg = isLoop(l) ? repeat(l.svg, loopCopies(scene.w)) : l.frames && l.box ? `<svg x="${l.box[0]}" y="${l.box[1]}" width="${l.box[2]}" height="${l.box[3]}" viewBox="${WALK_VIEW}">${l.frames[0]}</svg>` : l.svg;
+      const svg = isLoop(l) ? street(l, scene.w) : l.frames && l.box ? `<svg x="${l.box[0]}" y="${l.box[1]}" width="${l.box[2]}" height="${l.box[3]}" viewBox="${WALK_VIEW}">${l.frames[0]}</svg>` : l.svg;
       return l.opacity === undefined ? svg : `<g opacity="${l.opacity}">${svg}</g>`;
     })
     .join('');

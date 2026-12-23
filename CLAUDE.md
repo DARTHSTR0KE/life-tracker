@@ -54,7 +54,7 @@ supabase/         migrations/, functions/
 
 ## Commands
 - `npm run dev` — web app in the browser (fastest way to test UI)
-- `npm test` — Vitest
+- `npm test` — Vitest; `TEST_NOW=2026-12-24T00:30 npm test` runs it as if it were then (Indian time)
 - `npm run test:visual` — Playwright: screenshots, scenes against the design, the little secrets
 - `npm run icons:art`, `npm run widgets:art` — draw the icons and the widget pictures again after a drawing changes
 - `node scripts/watch-faces.mjs --xml && node scripts/watch-preview.mjs <folder>` — draw the watch faces in a browser and check the wrist-down light

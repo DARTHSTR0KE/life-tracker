@@ -49,7 +49,7 @@ export function TodayScreen() {
   const [asked, setAsked] = useState(false);
   // "Plan the day" from the laptop's link opens here on the phone.
   const [planning, setPlanning] = useState(useLocation().state === 'plan');
-  const cute = useCuteMoment({ dateDay: !!d.dateDay, movieNight: !!d.movie, blocked: !!moment || asked, habitsDone: doneCount });
+  const cute = useCuteMoment({ dateDay: !!d.dateDay, movieNight: !!d.movie, blocked: !!moment || asked, habitsDone: doneCount, world });
   const sheets = useTodaySheets();
   const plan = world.activity === 'plan' && !cute.moment;
 

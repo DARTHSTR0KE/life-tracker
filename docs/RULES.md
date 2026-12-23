@@ -111,7 +111,7 @@ Pure functions in `src/rules/specialDays.ts`, `src/rules/cuteMoments.ts` and `sr
 - **Date days are quiet**: no habit nudges and no bedtime reminder that day; Today hides work (no NOW task). Habits still count.
 - **Movie night**: "Start movie night" pauses reminders for 3 hours (`MOVIE_PAUSE_MIN = 180`), except a birthday's 23:30 one.
 - **Anniversaries** show the years from `since_year` ("1 year since we made it official"). **Days together** count from the "made it official" anniversary (17 May 2026): 224 on 27 Dec 2026.
-- **Cute moments** on Today: only once a partner's name is set and the switch is on; at most one a day, three on date days and movie nights, at stable random times between 10:00 and 21:30 (the same on every device); never in quiet hours or while a reminder card shows; about 4 s, tap to skip. Selfie 12:00–17:00, slow dance from 18:00, high five after 3 habits, twirl on date days, flower and peek-a-boo any time.
+- **Cute moments** on Today: only once a partner's name is set and the switch is on; at most one a day, three on date days and movie nights, at stable random times between 10:00 and 21:30 (the same on every device); never in quiet hours, while a reminder card shows, or while a date, a film, a plan or a trip has the scene; about 4 s, tap to skip. Selfie 12:00–17:00, slow dance from 18:00, high five after 3 habits, twirl on date days, flower and peek-a-boo any time.
 - **Widgets**: the Date day widget counts down to the next date day, movie night or anniversary, says so on the day, and shows the live scene while it is happening.
 
 ## Estimate vs actual (Phase 7)

@@ -1,12 +1,15 @@
 import 'fake-indexeddb/auto';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ensureSeeded, today, updateSettings } from '../../data/base';
 import { db } from '../../data/db';
 import { addPlan, addToBag } from '../../data/plansRepo';
+import { addSpecialDay } from '../../data/specialDaysRepo';
 import { addTask } from '../../data/tasksRepo';
+import { slotMinute } from '../../rules/cuteMoments';
 import { addDays } from '../../rules/day';
+import { minToHm } from '../../rules/route';
 import { PARTNER } from '../../rules/planKinds';
 import { PlansScreen } from '../PlansScreen';
 import { TodayScreen } from '../TodayScreen';
@@ -14,12 +17,21 @@ import { PlanSheet } from './PlanSheet';
 import { dateRange, planNote } from './planText';
 
 const show = (el: React.ReactNode, at = '/') => render(<MemoryRouter initialEntries={[at]}>{el}</MemoryRouter>);
+// A day on which "Selfie time" is due, in the minute after it is.
+const DAY = '2026-12-22';
+const at = (day: string, time: string) => vi.setSystemTime(new Date(`${day}T${time}:00+05:30`));
 beforeEach(async () => {
+  localStorage.clear();
+  vi.useFakeTimers({ toFake: ['Date'] });
+  at(DAY, minToHm(slotMinute(DAY, 0, 1) + 1));
   await Promise.all(db.tables.map((t) => t.clear()));
   await ensureSeeded();
   await updateSettings({ partnerName: 'Coony' });
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 const click = (name: string | RegExp, role = 'button') => act(async () => void fireEvent.click(screen.getByRole(role, { name })));
 
 describe('Add a plan', () => {
@@ -87,6 +99,26 @@ describe('Today', () => {
     await act(async () => void fireEvent.click(within(card).getByRole('button', { name: 'On my way' })));
     await waitFor(async () => expect((await db.plans.get(p.id))!.left_at).toBeTruthy());
     await waitFor(() => expect(screen.queryByRole('button', { name: 'On my way' })).toBeNull());
+  });
+  it('a cute moment plays when nothing else is on, and waits while a trip or a plan has the scene', async () => {
+    const cute = /High five|Selfie time|A little dance|A flower for you|Peek-a-boo|twirl/;
+    show(<TodayScreen />);
+    expect(await screen.findByText(cute)).toBeTruthy();
+    cleanup();
+    localStorage.clear();
+    // On a trip he only walks in the street: it is still the trip's.
+    const p = await addPlan({ title: 'Goa', start_date: addDays(DAY, -1), end_date: addDays(DAY, 2), kind: 'trip', bag: [] });
+    show(<TodayScreen />);
+    await screen.findByText(/In Goa/);
+    expect(screen.queryByText(cute)).toBeNull();
+    // Home again: it was not used up.
+    await act(async () => void (await db.plans.update(p.id, { deleted_at: new Date().toISOString() })));
+    expect(await screen.findByText(cute)).toBeTruthy();
+  });
+  it('a date day keeps the scene as well', async () => {
+    await addSpecialDay({ kind: 'date_day', title: 'Date day', date: DAY });
+    show(<TodayScreen />);
+    await screen.findByText('Work can wait today');
   });
   it('up to 7 days before: one quiet line', async () => {
     await addPlan({ title: 'Trip to Goa', start_date: addDays(await today(), 4), kind: 'trip' });

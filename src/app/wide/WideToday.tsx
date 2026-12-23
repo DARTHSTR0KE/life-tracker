@@ -50,7 +50,7 @@ export function WideToday({ d, world, sheets }: { d: Day; world: World; sheets: 
   const blocked = useFeedbackBlocked();
   const due = useReminderDue(d.now);
   const [asked, setAsked] = useState(false);
-  const cute = useCuteMoment({ dateDay: !!d.dateDay, movieNight: !!d.movie, blocked: blocked || asked, habitsDone: doneCount });
+  const cute = useCuteMoment({ dateDay: !!d.dateDay, movieNight: !!d.movie, blocked: blocked || asked, habitsDone: doneCount, world });
   const range = dayRange(d);
   // The line has 36 px of room on both sides of the scene.
   const at = lineAt(d.dayMin, range);

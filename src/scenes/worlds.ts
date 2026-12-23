@@ -34,20 +34,24 @@ export function viceWorld(w: number, o: WorldOptions = {}): SceneBuilder {
   b.still(skyDefs + rect(0, 0, w, 330, 0, sky) + sunDefs + (night ? circle(sx, 90, 30, '#FFF1DC') + times(40, (i) => circle((i * 137) % w, (i * 53) % 170, 1.4, '#FFF')) : circle(sx, 212, 62, sun)));
   b.still(each([[w * 0.08, 96, 90], [w * 0.44, 60, 120], [w * 0.8, 130, 70]], ([x, y, l]) => path(`M${n(x)},${y} h${l} q8,0 8,5 q0,5 -8,5 h-${(l * 1.3).toFixed(0)} q-8,0 -8,-5 q0,-5 8,-5z`, '#FFD9C9', 'opacity=".5"')));
   const blocks = [[0, 46, 50], [52, 30, 84], [88, 60, 40], [170, 36, 100], [212, 50, 60], [300, 40, 76], [346, 28, 48], [430, 64, 58], [500, 32, 92], [540, 44, 44], [640, 38, 70], [690, 60, 46], [790, 34, 88], [830, 52, 54]];
-  b.loop('far', each(blocks, ([x, ww, h]) => rect(x, 262 - h, ww, h + 6, 3, night ? '#2C1A58' : '#8A3A9C')) + (plain ? '' : p.radioTower(280, 262)));
-  if (out.has('painted_egg')) b.loop('far', p.paintedEgg(280, 262) + reach(280, 66), 'painted_egg');
-  else if (!plain) b.loop('far', p.paintedEgg(280, 262));
+  b.loop('far', each(blocks, ([x, ww, h]) => rect(x, 262 - h, ww, h + 6, 3, night ? '#2C1A58' : '#8A3A9C')));
+  if (!plain) b.once('far', p.radioTower(280, 262));
+  if (out.has('painted_egg')) b.once('far', p.paintedEgg(280, 262) + reach(280, 66), 'painted_egg', 280);
+  else if (!plain) b.once('far', p.paintedEgg(280, 262));
   const [seaDefs, sea] = linear(night ? [[0, '#8C3A93'], [0.5, '#3A1F6B'], [1, '#1A1048']] : [[0, '#FF9E8A'], [0.5, '#B04AA6'], [1, '#3B1D78']]);
   b.still(seaDefs + rect(0, 262, w, 74, 0, sea) + times(7, (i) => rect(n(w * 0.7 - 50 + ((i * 29) % 60)), 268 + i * 8, 60 - i * 5, 2.6, 1.3, '#FFE9A8', 'opacity=".8"')));
   if (out.has('jet_ski_dog')) b.add({ move: 'ltr', delay: 6, svg: group(p.jetDog(), 0, 300) + reach(44, 280, 46), box: [-50, 230, 150, 90], secret: 'jet_ski_dog' });
   if (traffic) b.add({ move: 'rtl', seconds: 23, delay: 9, svg: group(p.helicopter(), 0, 74), box: [-64, 54, 138, 212] });
   if (out.has('two_am_visitor')) b.add({ move: 'bob', svg: group(p.ufo(), n(w * 0.32), 78) + reach(w * 0.32, 84, 44), box: [w * 0.32 - 46, 36, 92, 112], secret: 'two_am_visitor' });
   const front =
-    p.hotel(20, 118, 120, '#FF8FA8', '#7DF3FF') + p.palm(168, 330, 130) + p.hotel(210, 96, 88, '#7CE0D3', '#FF4F8B') + p.palm(330, 330, 104) + p.palm(520, 330, 142) + p.hotel(556, 130, 104, '#FFC07A', '#FF4F8B') + p.palm(716, 330, 118) + p.palm(860, 330, 134) + (plain ? '' : group(p.flamingo(), 430, 332) + group(p.flamingo(), 462, 334, 0, 0, 0, 0.8));
+    p.hotel(20, 118, 120, '#FF8FA8', '#7DF3FF') + p.palm(168, 330, 130) + p.hotel(210, 96, 88, '#7CE0D3', '#FF4F8B') + p.palm(330, 330, 104) + p.palm(520, 330, 142) + p.hotel(556, 130, 104, '#FFC07A', '#FF4F8B') + p.palm(716, 330, 118) + p.palm(860, 330, 134);
+  const birds = plain ? '' : group(p.flamingo(), 430, 332) + group(p.flamingo(), 462, 334, 0, 0, 0, 0.8);
   const gator = group(p.gator(hat), 800, 327);
   const pavement = rect(-2, 326, 904, 12, 0, night ? '#6B3A86' : '#F3B58E');
-  if (out.has('alligator_hat')) b.loop('mid', front + pavement).loop('mid', gator + reach(815, 312, 46), 'alligator_hat', 815);
-  else b.loop('mid', front + gator + pavement);
+  // One of each, however wide the laptop is.
+  const found = out.has('alligator_hat');
+  b.loop('mid', front).once('mid', birds + (found ? '' : gator)).loop('mid', pavement);
+  if (found) b.once('mid', gator + reach(815, 312, 46), 'alligator_hat', 815);
   const [roadDefs, road] = linear([[0, '#3A2160'], [1, '#1B1038']]);
   b.still(roadDefs + rect(0, 336, w, 70, 0, road));
   b.loop('near', times(9, (i) => rect(10 + i * 100, 384, 46, 5, 2.5, '#FFC98A')));
@@ -72,7 +76,7 @@ export function skylineWorld(w: number, o: WorldOptions = {}): SceneBuilder {
   b.still(roofDefs + rect(0, 352, w, 60, 0, roof) + rect(0, 346, w, 11, 0, '#2E7D95'));
   b.loop('near', times(9, (i) => rect(i * 112, 372, 58, 12, 1, '#123F50') + rect(i * 112 + 66, 388, 40, 12, 1, '#123F50')));
   b.loop('mid', (plain ? '' : group(p.pigeon(), 180, 347) + group(p.pigeon('#C6D6DE'), 208, 347, 0, 0, 0, 0.9)) + rect(700, 312, 34, 36, 3, '#123F50') + stroke('M704,320 h26 M704,328 h26 M704,336 h26', '#2E7D95', 2.5));
-  if (out.has('ledge_pizza')) b.loop('mid', group(p.pizza(), 560, 344) + reach(562, 330, 44), 'ledge_pizza', 562);
+  if (out.has('ledge_pizza')) b.once('mid', group(p.pizza(), 560, 344) + reach(562, 330, 44), 'ledge_pizza', 562);
   if (web) b.still(group(p.web(), 0, 0));
   if (out.has('thread_spider')) {
     const x = w * (w > 320 ? 0.42 : 0.86);
@@ -103,7 +107,7 @@ export function firstlightWorld(w: number, o: WorldOptions = {}): SceneBuilder {
   b.loop('mid', p.pine(40, 332, 120) + p.casino(96, 332) + p.cypress(320, 332, 80) + p.cypress(344, 332, 104) + p.cypress(368, 332, 72) + p.pine(500, 332, 136) + rect(560, 268, 74, 66, 2, '#4A3421') + path('M552,270 L597,240 L642,270Z', '#7E3B22') + each([572, 592, 612], (x) => rect(x, 288, 12, 18, 1, '#FFCB7A')) + p.cypress(690, 332, 92) + p.pine(780, 332, 112) + railing);
   if (out.has('briefcase')) {
     const x = CASE_SPOTS[spot % CASE_SPOTS.length];
-    b.loop('mid', group(p.briefcase(), x, 334) + reach(x, 318, 44), 'briefcase', x);
+    b.once('mid', group(p.briefcase(), x, 334) + reach(x, 318, 44), 'briefcase', x);
   }
   const [roadDefs, road] = linear([[0, '#2E251D'], [1, '#14100C']]);
   b.still(roadDefs + rect(0, 338, w, 70, 0, road));

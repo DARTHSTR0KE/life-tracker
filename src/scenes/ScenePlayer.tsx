@@ -1,6 +1,6 @@
 import { memo, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { cx } from '../components/kit';
-import { isLoop, LOOP, loopCopies, repeat, SCENE_H, WALK_VIEW, type Layer, type Scene } from './layers';
+import { isLoop, SCENE_H, street, streetWidth, WALK_VIEW, type Layer, type Scene } from './layers';
 import css from './scene.module.css';
 
 interface Props {
@@ -19,8 +19,8 @@ const html = (svg: string) => ({ __html: svg });
 function LayerView({ l, w, top, viewH, onSecret }: { l: Layer; w: number; top: number; viewH: number; onSecret?: (code: string) => void }) {
   const tap = l.secret && onSecret ? () => onSecret(l.secret!) : undefined;
   const cls = cx(css.layer, l.move && css.moving, l.move && l.move !== 'walk' && css[l.move], tap && css.secret, !!l.rest && css.rest);
-  const time = { ...(l.rest ? { '--rest': l.rest } : {}), ...(l.seconds ? { animationDuration: `${l.seconds}s` } : {}), ...(l.delay ? { animationDelay: `-${l.delay}s` } : {}), ...(l.opacity !== undefined ? { opacity: l.opacity } : {}) } as CSSProperties;
-  const [x, y, bw, bh] = isLoop(l) ? [0, top, loopCopies(w) * LOOP, viewH] : (l.box ?? [0, top, w, viewH]);
+  const time = { ...(l.rest ? { '--rest': l.rest } : {}), ...(l.laps ? { '--laps': l.laps } : {}), ...(l.seconds ? { animationDuration: `${l.seconds}s` } : {}), ...(l.delay ? { animationDelay: `-${l.delay}s` } : {}), ...(l.opacity !== undefined ? { opacity: l.opacity } : {}) } as CSSProperties;
+  const [x, y, bw, bh] = isLoop(l) ? [0, top, streetWidth(l, w), viewH] : (l.box ?? [0, top, w, viewH]);
   const place: CSSProperties = { left: `calc(var(--u) * ${x})`, top: `calc(var(--u) * ${y - top})`, width: `calc(var(--u) * ${bw})`, height: `calc(var(--u) * ${bh})` };
   if (l.frames)
     return (
@@ -32,7 +32,7 @@ function LayerView({ l, w, top, viewH, onSecret }: { l: Layer; w: number; top: n
         </div>
       </div>
     );
-  return <svg className={cls} style={{ ...place, ...time }} viewBox={`${x} ${y} ${bw} ${bh}`} onClick={tap} data-secret={tap && l.secret} dangerouslySetInnerHTML={html(isLoop(l) ? repeat(l.svg, loopCopies(w)) : l.svg)} />;
+  return <svg className={cls} style={{ ...place, ...time }} viewBox={`${x} ${y} ${bw} ${bh}`} onClick={tap} data-secret={tap && l.secret} dangerouslySetInnerHTML={html(isLoop(l) ? street(l, w) : l.svg)} />;
 }
 
 /**
