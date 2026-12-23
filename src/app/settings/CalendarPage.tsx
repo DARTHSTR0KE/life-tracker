@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { Icon } from '../../components/Icon';
 import { Btn, cx, TextLink } from '../../components/kit';
 import ui from '../../components/ui.module.css';
 import { updateSettings } from '../../data/base';
@@ -7,8 +8,9 @@ import { useCalendars, useNow, useSettings } from '../../data/hooks';
 import { askCalendar, calendarAccess, type CalendarAccess } from '../../platform/calendar';
 import { isAndroid } from '../../platform/native';
 import { openAppSettings } from '../../platform/phone';
-import { isShown, istTime, planCalendar } from '../../rules/calendar';
+import { isShown, istTime, planCalendar, type CalendarInfo } from '../../rules/calendar';
 import { dayKey } from '../../rules/day';
+import { CalendarName } from '../plans/CalendarName';
 import { CALENDAR_ASK } from '../plans/useCalendarChoice';
 import plans from '../plans/plans.module.css';
 import { shortDate } from '../plans/planText';
@@ -46,9 +48,20 @@ export function CalendarPage() {
   const { calendar } = st;
   const set = (patch: Partial<typeof calendar>) => updateSettings({ calendar: { ...calendar, ...patch } });
   const list = state?.calendars ?? [];
-  const can = list.filter((c) => c.write);
+  const [open, setOpen] = useState(false);
+  const mine = list.filter((c) => !c.device);
+  const device = list.filter((c) => c.device);
   const usual = calendar.newPlans === 'ask' ? null : planCalendar(list, calendar.newPlans);
-  const chip = (key: string, label: string, on: boolean) => (
+  const can = list.filter((c) => c.write && (!c.device || c.key === usual?.key || isShown(c, calendar.show)));
+  const row = (c: CalendarInfo) => (
+    <div key={c.key} className={css.calRow}>
+      <span className={css.dot} style={{ background: c.colour }} aria-hidden />
+      <div className={ui.grow}>
+        <SwitchRow label={c.name} hint={c.birthdays ? 'Already in Special days' : (c.address ?? (c.name.includes('@') ? undefined : c.where))} on={isShown(c, calendar.show)} onChange={(on) => void showCalendar(c.key, on)} />
+      </div>
+    </div>
+  );
+  const chip = (key: string, label: ReactNode, on: boolean) => (
     <button key={key} type="button" role="radio" aria-checked={on} className={cx(ui.small, plans.kind, on && plans.kindOn)} onClick={() => void set({ newPlans: key })}>
       {label}
     </button>
@@ -73,20 +86,25 @@ export function CalendarPage() {
     <>
       <p className={cx(ui.big, css.intro)}>{phone ? 'Your phone already has your Google calendars. Pick the ones to show here. The laptop gets them too.' : `These come from your phone. It last sent them ${sent === today ? 'today' : `on ${shortDate(sent)}`} at ${istTime(Date.parse(state.at))}, and sends again when you open the app there.`}</p>
       <Part title="Show in the app">
-        {list.map((c) => (
-          <div key={c.key} className={css.calRow}>
-            <span className={css.dot} style={{ background: c.colour }} aria-hidden />
-            <div className={ui.grow}>
-              <SwitchRow label={c.name} hint={c.birthdays ? 'Already in Special days' : c.where} on={isShown(c, calendar.show)} onChange={(on) => void showCalendar(c.key, on)} />
-            </div>
-          </div>
-        ))}
+        {mine.map(row)}
         {list.length === 0 && <p className={ui.faint}>No calendars on this phone yet. Sign in to Google in Android’s settings and they show up here.</p>}
+        {device.length > 0 && (
+          <>
+            <button type="button" className={css.fold} aria-expanded={open} onClick={() => setOpen(!open)}>
+              <span className={ui.grow}>Other calendars on this phone</span>
+              <span>{device.length}</span>
+              <span className={open ? css.foldOpen : css.foldShut}>
+                <Icon name="chev" size={18} />
+              </span>
+            </button>
+            {open && device.map(row)}
+          </>
+        )}
       </Part>
       {can.length > 0 && (
         <Part title="New plans go to">
           <div className={cx(plans.kinds, css.chips)} role="radiogroup" aria-label="New plans go to">
-            {can.map((c) => chip(c.key, c.name, usual?.key === c.key))}
+            {can.map((c) => chip(c.key, <CalendarName c={c} />, usual?.key === c.key))}
             {can.length > 1 && chip('ask', 'Ask me', calendar.newPlans === 'ask')}
           </div>
         </Part>

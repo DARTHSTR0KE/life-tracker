@@ -65,10 +65,10 @@ One "Add a plan" sheet (`screens/add-plan-vice.png`), opened from +, Us and the 
 The phone already has his Google calendars. Read and write them with Android's calendar provider (`READ_CALENDAR`, `WRITE_CALENDAR`), not Google's web API.
 
 - **Asking:** only when he opens Calendar in Settings or first switches on "Add to Google Calendar", with one plain sentence first. If refused, everything else works, and "Add to calendar" falls back to opening the calendar app as today.
-- **Reading:** `CalendarContract.Instances`, from yesterday to 60 days ahead, from the calendars he picked. Personal and work on at first, birthdays off. Skip declined and cancelled events. Mind that all-day events are stored in UTC.
+- **Reading:** `CalendarContract.Instances`, from yesterday to 60 days ahead, from the calendars he picked. All on at first but birthdays and the ones that are only on the phone (round 2, see `FEATURE-ROUND-2.md`). Skip declined and cancelled events. Mind that all-day events are stored in UTC.
 - Refresh on open, on resume, when the calendar changes, and from the 15-minute worker.
 - **Laptop:** the phone sends the events to a new table `calendar_events` (row-level security like the others; additive migration). Only title, start, end, all-day, place, calendar name and colour. **Never guests, notes, links or attachments.** Switching a calendar off deletes its rows. The laptop only reads them and says when the phone last sent them.
-- **On the day:** events sit in the route at their time with a small calendar mark. They can't be ticked and earn nothing. A tap opens a small sheet: times, place, "Open in Calendar", "Make it a plan".
+- **On the day:** events sit in the route at their time with a small calendar mark. They can't be ticked and earn nothing. A tap opens a small sheet: times, place, "Open in Calendar", "Make it a plan" and, since round 2, "Make it a task".
 - **Pick a scene by itself:** simple words in the title give an event a scene ("Flight to Delhi" the plane). Can be switched off.
 - **Writing:** a plan with the switch on becomes one event in the chosen calendar. Keep the event's id on the plan. Editing or deleting the plan does the same to the event. If he changes the time in Google Calendar, the plan follows. If he deletes the event there, keep the plan and quietly unlink it.
 - Never write to an event the app didn't create. Never show a plan and its own event twice.

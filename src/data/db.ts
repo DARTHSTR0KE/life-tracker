@@ -56,6 +56,9 @@ export interface Task extends Row {
   plan_day: string | null;
   /** 'HH:MM' India time on that day, or null for "Whenever". */
   plan_time: string | null;
+  /** Made from a calendar event: which, and when that was as last seen (rules/calendar.ts). */
+  calendar_event: string | null;
+  calendar_event_at: string | null;
 }
 
 export interface TaskStep extends Row {
@@ -238,8 +241,7 @@ export interface Meta {
 export function fillNewFields(table: string, row: object): void {
   const r = row as Record<string, unknown>;
   if (table === 'tasks') {
-    r.plan_day ??= null;
-    r.plan_time ??= null;
+    for (const f of ['plan_day', 'plan_time', 'calendar_event', 'calendar_event_at']) r[f] ??= null;
   }
   if (table === 'special_days') r.apart ??= false;
   if (table === 'plans') {
@@ -383,6 +385,13 @@ export class LifeDb extends Dexie {
       });
     // v9: events from the phone's calendars. A copy that is read again and again, never backed up.
     this.version(9).stores({ calendar_events: 'id, starts_at' });
+    // v10 (Phase 11): the calendar event a task was made from.
+    this.version(10)
+      .stores({})
+      .upgrade(async (tx) => {
+        markRemote(tx);
+        await tx.table('tasks').toCollection().modify((r: Row) => fillNewFields('tasks', r));
+      });
     installTracking(this);
   }
 }

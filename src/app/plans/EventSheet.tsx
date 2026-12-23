@@ -1,19 +1,22 @@
 import { useState } from 'react';
 import { Icon, type IconName } from '../../components/Icon';
-import { Btn, cx } from '../../components/kit';
+import { Btn, cx, TextLink } from '../../components/kit';
 import { Sheet } from '../../components/Sheet';
 import ui from '../../components/ui.module.css';
-import { useEventPlans } from '../../data/hooks';
+import { useCalendars, useEventPlans, useTodayKey } from '../../data/hooks';
 import { openEvent } from '../../platform/calendar';
 import { isAndroid } from '../../platform/native';
-import { calendarNote, fromEvent, type EventPlan } from '../../rules/calendar';
+import { calendarNote, eventAt, eventLink, fromEvent, looksWork, type EventPlan } from '../../rules/calendar';
+import { mins, until } from '../../rules/myDay';
+import { NewTaskSheet } from '../NewTaskSheet';
 import { manyDays } from '../../rules/planTime';
+import { CalendarName } from './CalendarName';
 import { PlanSheet } from './PlanSheet';
 import { dateRange, planIcon, shortDate } from './planText';
 import css from './plans.module.css';
 
 /** The picture for an event without a scene. */
-export const eventIcon = (p: EventPlan): IconName => (p.kind !== 'other' ? planIcon(p) : /\b(lunch|breakfast|coffee|tea|birthday|drinks)\b/i.test(p.title) ? 'party' : /^Work\b/.test(p.cal.calendar_name) ? 'work' : 'cal');
+export const eventIcon = (p: EventPlan): IconName => (p.kind !== 'other' ? planIcon(p) : /\b(lunch|breakfast|coffee|tea|birthday|drinks)\b/i.test(p.title) ? 'party' : looksWork(p.cal) ? 'work' : 'cal');
 
 /** "Wed 23 Dec, 15:00 to 16:00" */
 export const eventWhen = (p: EventPlan): string => {
@@ -21,16 +24,44 @@ export const eventWhen = (p: EventPlan): string => {
   return p.time ? `${days}, ${p.time}${p.end_time ? ` to ${p.end_time}` : ''}` : manyDays(p) ? days : `${days}, all day`;
 };
 
-/** An event from the calendar: when and where, a way to the calendar, and "Make it a plan". Never a tick. */
+/** An event from the calendar: when and where, a way to the calendar, and "Make it a task" or a plan. Never a tick. */
 export function EventSheet({ id, onClose }: { id: string; onClose: () => void }) {
   const p = useEventPlans().find((e) => e.id === id);
   const [planning, setPlanning] = useState<EventPlan | null>(null);
+  const [tasking, setTasking] = useState<EventPlan | null>(null);
   const [note, setNote] = useState<string | null>(null);
+  const today = useTodayKey();
+  const calendars = useCalendars()?.calendars;
+  const calendar = calendars?.find((c) => c.key === (p ?? tasking)?.cal.calendar);
+  const work = calendar?.work ?? !!(p && looksWork(p.cal));
   if (planning) {
     const { title, start_date, end_date, time, end_time, place, kind, going_by, cal } = planning;
     return <PlanSheet open from={{ title, start_date, end_date, time, end_time: end_time ?? null, place, kind, going_by: going_by ?? null, calendar_event: fromEvent(cal) }} onClose={onClose} />;
   }
+  if (tasking) {
+    const { title, start_date, time, end_time, cal } = tasking;
+    return (
+      <NewTaskSheet
+        startTitle={title}
+        startList={work ? 'work' : 'personal'}
+        startWhen={start_date >= today ? { day: start_date, time } : undefined}
+        startMinutes={time && end_time ? until(mins(time), mins(end_time)) : null}
+        event={{ link: eventLink(cal), at: eventAt(cal) }}
+        onClose={onClose}
+      />
+    );
+  }
   if (!p) return null;
+  const task = (
+    <Btn key="task" ghost={!work} onClick={() => setTasking(p)}>
+      Make it a task
+    </Btn>
+  );
+  const plan = (
+    <Btn key="plan" ghost={work} onClick={() => setPlanning(p)}>
+      Make it a plan
+    </Btn>
+  );
   return (
     <Sheet open title={p.title} onClose={onClose}>
       <ul className={css.about}>
@@ -46,14 +77,16 @@ export function EventSheet({ id, onClose }: { id: string; onClose: () => void })
         )}
         <li>
           <Icon name="cal" size={20} />
-          {calendarNote(p.cal)}
+          {calendar ? <CalendarName c={calendar} /> : calendarNote(p.cal)}
         </li>
       </ul>
       <div className={css.cardBtns}>
-        <Btn onClick={() => setPlanning(p)}>Make it a plan</Btn>
-        <Btn ghost onClick={async () => setNote((await openEvent(p.cal, p.start_date)) ? null : 'No calendar app answered.')}>
+        {work ? [task, plan] : [plan, task]}
+      </div>
+      <div className={css.openCal}>
+        <TextLink quiet onClick={async () => setNote((await openEvent(p.cal, p.start_date)) ? null : 'No calendar app answered.')}>
           Open in Calendar
-        </Btn>
+        </TextLink>
       </div>
       {note && (
         <p className={ui.faint} role="status">

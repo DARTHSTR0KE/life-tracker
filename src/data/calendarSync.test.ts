@@ -74,6 +74,8 @@ const { db } = await import('./db');
 const { refreshCalendar, receiveCalendar, showCalendar } = await import('./calendarSync');
 const { addPlan, deletePlan, restorePlan, updatePlan } = await import('./plansRepo');
 const { DEFAULT_SETTINGS } = await import('./settings');
+const { addTask } = await import('./tasksRepo');
+const { eventAt, eventLink } = await import('../rules/calendar');
 
 const ist = (s: string) => Date.parse(`${s}:00+05:30`);
 const cal = (id: string, name: string, o: Partial<PhoneCalendar> = {}): PhoneCalendar => ({ id, name, owner: name, account: 'me@gmail.com', type: 'com.google', colour: '#4285f4', primary: true, canWrite: true, visible: true, ...o });
@@ -100,7 +102,7 @@ describe('the phone’s calendars', () => {
     await refreshCalendar();
     expect(await names()).toEqual(['Client review', 'Dentist']);
     expect([...cloud.rows.values()].map((r) => r.title).sort()).toEqual(['Client review', 'Dentist']);
-    expect(JSON.stringify([...cloud.rows.values(), cloud.state])).not.toMatch(/@|event_id/);
+    expect(JSON.stringify([...cloud.rows.values(), cloud.state])).not.toMatch(/event_id|phoneIds/);
   });
 
   it('a plan becomes one event, is never shown twice, and follows both ways', async () => {
@@ -110,7 +112,7 @@ describe('the phone’s calendars', () => {
     expect(phone.own).toHaveLength(1);
     expect(phone.own[0]).toMatchObject({ title: 'Movie with Coony', begin: ist('2026-12-24T21:30'), calendar: '1' });
     expect(await names()).toEqual(['Client review', 'Dentist']);
-    expect(await db.plans.get(p.id)).toMatchObject({ calendar: await keyOf('Personal'), calendar_event: '500' });
+    expect(await db.plans.get(p.id)).toMatchObject({ calendar: await keyOf('me@gmail.com'), calendar_event: '500' });
 
     await updatePlan(p.id, { time: '19:00' });
     await refreshCalendar();
@@ -146,15 +148,38 @@ describe('the phone’s calendars', () => {
 
   it('a calendar switched off is gone here and online; on again brings everything back', async () => {
     await refreshCalendar();
-    await showCalendar(await keyOf('Work'), false);
+    await showCalendar(await keyOf('me@studio.in'), false);
     expect(await names()).toEqual(['Dentist']);
     expect([...cloud.rows.values()].map((r) => r.title)).toEqual(['Dentist']);
-    await showCalendar(await keyOf('Work'), true);
+    await showCalendar(await keyOf('me@studio.in'), true);
     expect(cloud.rows.size).toBe(2);
     // Taken away by the laptop meanwhile: the phone notices.
     for (const [id, r] of cloud.rows) if (r.title === 'Client review') cloud.rows.delete(id);
     await refreshCalendar();
     expect(cloud.rows.size).toBe(2);
+  });
+
+  it('a task made from an event moves with it, on the phone and on the laptop, and Google is never written to', async () => {
+    await refreshCalendar();
+    const e = (await db.calendar_events.toArray()).find((x) => x.title === 'Client review')!;
+    const t = await addTask({ title: e.title, list: 'work', quadrant: 1, estimate_min: 60, due_date: null, steps: [], plan_day: '2026-12-23', plan_time: '15:00', event: { link: eventLink(e), at: eventAt(e) } });
+    const google = phone.events[0] as PhoneEvent;
+    Object.assign(google, { begin: ist('2026-12-24T10:00'), end: ist('2026-12-24T11:00') });
+    const before = JSON.stringify(phone.events);
+    await refreshCalendar();
+    expect(await db.tasks.get(t.id)).toMatchObject({ plan_day: '2026-12-24', plan_time: '10:00', status: 'open' });
+    expect(JSON.stringify(phone.events)).toBe(before);
+    // The laptop still has the old time and hears about it from the account.
+    await db.tasks.update(t.id, { plan_day: '2026-12-23', plan_time: '15:00', calendar_event_at: '2026-12-23 15:00' });
+    await db.meta.clear();
+    phone.android = false;
+    await receiveCalendar();
+    expect(await db.tasks.get(t.id)).toMatchObject({ plan_day: '2026-12-24', plan_time: '10:00' });
+    phone.android = true;
+    // Deleted in Google: the task stays.
+    phone.events = phone.events.slice(1);
+    await refreshCalendar();
+    expect(await db.tasks.get(t.id)).toMatchObject({ plan_day: '2026-12-24', plan_time: '10:00', deleted_at: null });
   });
 
   it('without permission nothing happens; taken away later, what was read goes', async () => {
@@ -178,7 +203,7 @@ describe('the phone’s calendars', () => {
     await receiveCalendar();
     expect(await names()).toEqual(['Client review', 'Dentist']);
     expect((await db.meta.get('calendar:state'))!.value).toMatchObject({ at: '2026-12-22T04:30:00.000Z' });
-    await showCalendar(await keyOf('Work'), false);
+    await showCalendar(await keyOf('me@studio.in'), false);
     expect(await names()).toEqual(['Dentist']);
     expect(cloud.rows.size).toBe(1);
   });

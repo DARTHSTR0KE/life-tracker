@@ -10,6 +10,7 @@ import { CALENDARS, type CalendarState } from './calendarState';
 import { db } from './db';
 import { linkPlan, updatePlan } from './plansRepo';
 import { ruleOf } from './settings';
+import { followEvents } from './tasksRepo';
 import { getSupabase } from './sync/supabase';
 import { signedIn } from './sync/syncStore';
 
@@ -74,6 +75,7 @@ async function refresh(): Promise<void> {
   const read = shown.length ? await phoneEvents(shown.flatMap((c) => c.phoneIds), t - EVENTS_BACK * DAY, t + EVENTS_AHEAD * DAY) : await phoneEvents([], t, t);
   const events = toEvents(read, shown, ownIds);
   await keepEvents(events);
+  await followEvents(events);
   const known: CalendarInfo[] = calendars.map(({ phoneIds: _, ...c }) => c);
   await db.meta.put({ key: CALENDARS, value: { calendars: known, at: now().toISOString() } satisfies CalendarState });
   await send(events, known);
@@ -163,7 +165,7 @@ async function send(events: readonly CalEvent[], calendars: readonly CalendarInf
   return true;
 }
 
-const COLUMNS = 'id,calendar,calendar_name,colour,title,starts_at,ends_at,all_day,place';
+const COLUMNS = 'id,calendar,calendar_name,colour,title,starts_at,ends_at,all_day,place,link';
 /** The laptop (and the browser): what the phone last sent. */
 export const receiveCalendar = (): Promise<void> => receive().catch(() => undefined); // The next look tries again.
 async function receive(): Promise<void> {
@@ -193,6 +195,7 @@ async function receive(): Promise<void> {
     return;
   }
   await keepEvents(events);
+  await followEvents(events);
   await db.meta.put({ key: CALENDARS, value: { calendars, at } satisfies CalendarState });
 }
 

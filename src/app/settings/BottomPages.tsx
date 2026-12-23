@@ -80,7 +80,10 @@ export function ProblemPage() {
     ...(isAndroid() ? [`Steps: ${steps.status ?? 'not read'}${steps.error ? `, ${steps.error}` : ''}`] : []),
     list.length ? 'Lately:' : 'No errors kept.',
     ...list.map((p) => `${p.at.slice(0, 16).replace('T', ' ')} ${p.where}: ${p.text}`),
-  ].join('\n');
+  ]
+    .join('\n')
+    // An error can quote an e-mail address: it never leaves with a report.
+    .replace(/[^\s@,:"'(]+@[^\s@,"')]+/g, '(address)');
   return (
     <>
       <p className={css.lead}>Copy this and paste it where you ask for a fix, with a picture of the screen. It has no tasks, notes or names in it.</p>

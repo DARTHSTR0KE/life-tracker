@@ -10,6 +10,7 @@ import { db } from '../data/db';
 import { useTasks, useTodayKey } from '../data/hooks';
 import { addTask, BoxFullError, boxHasRoom } from '../data/tasksRepo';
 import { RULES, type Quadrant } from '../rules/config';
+import { lengthLabel } from '../rules/route';
 import { openInBox, type TaskList } from '../rules/tasks';
 import { useVocab } from '../theme/themeStore';
 import { fill } from '../theme/vocabulary';
@@ -53,7 +54,7 @@ export const WhatToAdd = ({ value, onChange }: { value: 'task' | 'plan'; onChang
 );
 
 /** A new task with everything: which box, how long, when, and its steps. */
-export function NewTaskSheet({ onClose, noteId, startList, startBox, startTitle, startWhen, onPlan }: { onClose: (box: Quadrant | null) => void; noteId?: string | null; startList?: TaskList; startBox?: Quadrant; startTitle?: string; startWhen?: When; /** Shows the switch to a plan; gets what was typed. */ onPlan?: (title: string) => void }) {
+export function NewTaskSheet({ onClose, noteId, startList, startBox, startTitle, startWhen, startMinutes, event, onPlan }: { onClose: (box: Quadrant | null) => void; noteId?: string | null; startList?: TaskList; startBox?: Quadrant; startTitle?: string; startWhen?: When; startMinutes?: number | null; /** The calendar event it is made from. */ event?: { link: string; at: string }; /** Shows the switch to a plan; gets what was typed. */ onPlan?: (title: string) => void }) {
   const v = useVocab();
   const note = useLiveQuery(() => (noteId ? db.brain_dump.get(noteId) : undefined), [noteId]);
   const today = useTodayKey();
@@ -62,7 +63,7 @@ export function NewTaskSheet({ onClose, noteId, startList, startBox, startTitle,
   const [title, setTitle] = useState(startTitle ?? '');
   const [list, setList] = useState<TaskList>(startList ?? lastList());
   const [quadrant, setQuadrant] = useState<Quadrant | null>(startBox ?? null);
-  const [estimate, setEstimate] = useState<number | null>(null);
+  const [estimate, setEstimate] = useState<number | null>(startMinutes ?? null);
   const [steps, setSteps] = useState<EditableStep[]>([]);
   const [when, setWhen] = useState<When>(startWhen ?? { day: undefined, time: null });
   const [due, setDue] = useState<string | null>(null);
@@ -77,6 +78,8 @@ export function NewTaskSheet({ onClose, noteId, startList, startBox, startTitle,
   useEffect(() => titleRef.current?.focus(), []);
 
   const close = (box: Quadrant | null = null) => onClose(box);
+  // The length of an event is offered as it is.
+  const estimates = [...new Set<number>([...RULES.tasks.estimates, ...(startMinutes ? [startMinutes] : [])])].sort((a, b) => a - b);
   const boxName = quadrant ? v.boxes[quadrant - 1] : '';
   const inBox = (q: Quadrant) => openInBox(tasks, list, q, today).length;
 
@@ -87,7 +90,7 @@ export function NewTaskSheet({ onClose, noteId, startList, startBox, startTitle,
     if (!box) return setError('Say when it is for. That decides the points.');
     if (!(await boxHasRoom(list, box))) return setCapOpen(true);
     try {
-      await addTask({ title, plan_day: when.day, plan_time: when.time, list, quadrant: box, estimate_min: estimate, due_date: due, steps, fromNoteId: noteId ?? undefined });
+      await addTask({ title, plan_day: when.day, plan_time: when.time, list, quadrant: box, estimate_min: estimate, due_date: due, steps, fromNoteId: noteId ?? undefined, event });
       rememberList(list);
       close(box);
     } catch (e) {
@@ -129,7 +132,7 @@ export function NewTaskSheet({ onClose, noteId, startList, startBox, startTitle,
 
         <span className={s.fieldLabel}>Rough time</span>
         <div className={s.chips} role="radiogroup" aria-label="Rough time">
-          {RULES.tasks.estimates.map((m) => (
+          {estimates.map((m) => (
             <button
               key={m}
               type="button"
@@ -138,7 +141,7 @@ export function NewTaskSheet({ onClose, noteId, startList, startBox, startTitle,
               className={estimate === m ? `${ui.chip} ${ui.chipOn}` : ui.chip}
               onClick={() => setEstimate(estimate === m ? null : m)}
             >
-              {m === 60 ? '60+ min' : `${m} min`}
+              {m === 60 ? '60+ min' : m > 60 ? lengthLabel(m) : `${m} min`}
             </button>
           ))}
         </div>

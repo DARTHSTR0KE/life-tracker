@@ -44,13 +44,13 @@ const titleOf = (id: PageId) => (id === 'account' ? 'Account' : id === 'device' 
 function useValues(): Partial<Record<PageId, string>> {
   const st = useSettings();
   const theme = useThemeStore((s) => s.theme);
-  const calendars = useCalendars()?.calendars.filter((c) => isShown(c, st.calendar.show)).map((c) => c.name);
+  const calendars = useCalendars()?.calendars.filter((c) => isShown(c, st.calendar.show)).length;
   return {
     look: vocabulary[theme].themeName,
     day: st.myDay ? `${plainTime(st.myDay.wake)} to ${plainTime(st.myDay.sleep)}` : 'Wake, work and sleep',
     habits: `${st.targets.steps.toLocaleString('en-IN')} steps, ${st.targets.pages} pages`,
     reminders: `${NUDGES[st.nudgeStyle]}${st.quietAsleep ? `, quiet after ${plainTime(st.quietHours.start)}` : ''}`,
-    calendar: !calendars ? 'Google Calendar' : calendars.join(', ') || 'None shown',
+    calendar: calendars === undefined ? 'Google Calendar' : calendars ? `${calendars} shown` : 'None shown',
     device: isAndroid() ? 'Widgets, app icon, permissions' : isDesktop() ? 'Starts with Windows, floating panel' : 'Quick note',
     watch: 'Round trip face, plans',
   };

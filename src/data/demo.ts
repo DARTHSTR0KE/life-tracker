@@ -124,6 +124,10 @@ export async function seedCalendar(): Promise<void> {
     { id: '1', name: 'home@gmail.com', owner: 'home@gmail.com', account: 'home@gmail.com', type: 'com.google', colour: '#4c8dff', primary: true, canWrite: true, visible: true },
     { id: '2', name: 'desk@studio.example', owner: 'desk@studio.example', account: 'desk@studio.example', type: 'com.google', colour: '#5be3b4', primary: true, canWrite: true, visible: true },
     { id: '3', name: 'Holidays in India', owner: 'en.indian#holiday@group.v.calendar.google.com', account: 'home@gmail.com', type: 'com.google', colour: '#ffb14e', primary: false, canWrite: false, visible: true },
+    { id: '5', name: 'Holidays in India', owner: 'en-gb.indian#holiday@group.v.calendar.google.com', account: 'desk@studio.example', type: 'com.google', colour: '#ffb14e', primary: false, canWrite: false, visible: true },
+    { id: '6', name: 'Family', owner: 'family123@group.calendar.google.com', account: 'home@gmail.com', type: 'com.google', colour: '#ff7bac', primary: false, canWrite: true, visible: true },
+    { id: '7', name: 'My calendar', owner: 'My calendar', account: 'My calendar', type: 'LOCAL', colour: '#8a8f98', primary: false, canWrite: true, visible: true },
+    { id: '8', name: 'Samsung Calendar', owner: 'home@gmail.com', account: 'home@gmail.com', type: 'com.osp.app.signin', colour: '#8a8f98', primary: false, canWrite: true, visible: true },
     { id: '4', name: 'Birthdays', owner: 'addressbook#contacts@group.v.calendar.google.com', account: 'home@gmail.com', type: 'com.google', colour: '#b9a6ff', primary: false, canWrite: false, visible: true },
   ]);
   const at = (n: number, hm: string) => Date.parse(`${addDays(day, n)}T${hm}:00+05:30`);

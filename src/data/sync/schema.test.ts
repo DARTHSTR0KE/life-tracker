@@ -38,7 +38,7 @@ const REMOTE_COLUMNS: Record<string, string> = {
   redemptions: 'claimed_at,cost,created_at,deleted_at,id,reward_id,server_at,updated_at,user_id',
   rewards: 'active,cost,created_at,deleted_at,id,name,server_at,sort_order,updated_at,user_id',
   task_steps: 'created_at,deleted_at,done,est_min,id,server_at,sort_order,task_id,title,updated_at,user_id',
-  tasks: 'actual_min,completed_at,created_at,deleted_at,due_date,estimate_min,id,list,plan_day,plan_time,quadrant,server_at,sort_order,status,title,updated_at,user_id',
+  tasks: 'actual_min,calendar_event,calendar_event_at,completed_at,created_at,deleted_at,due_date,estimate_min,id,list,plan_day,plan_time,quadrant,server_at,sort_order,status,title,updated_at,user_id',
 };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;

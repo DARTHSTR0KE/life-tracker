@@ -1,4 +1,5 @@
 import type { Quadrant } from '../rules/config';
+import { followEvent, type CalEvent } from '../rules/calendar';
 import { addDays, dayKey } from '../rules/day';
 import { baseRefId, grantOnce, reconcileAwards } from '../rules/ledger';
 import { xpMultiplier } from '../rules/levels';
@@ -60,6 +61,8 @@ export interface NewTask {
   /** The day and time on the route (Plan the day, Quick add), if known. */
   plan_day?: string | null;
   plan_time?: string | null;
+  /** The calendar event it is made from. */
+  event?: { link: string; at: string } | null;
 }
 
 export async function addTask(input: NewTask): Promise<Task> {
@@ -78,6 +81,8 @@ export async function addTask(input: NewTask): Promise<Task> {
       actual_min: null,
       plan_day: input.plan_day ?? null,
       plan_time: input.plan_time ?? null,
+      calendar_event: input.event?.link ?? null,
+      calendar_event_at: input.event?.at ?? null,
     };
     await db.tasks.add(task);
     const steps = input.steps
@@ -166,6 +171,14 @@ export async function planTask(id: string, plan_day: string | null, plan_time: s
       await db.tasks.update(id, touched({ quadrant: t.quadrant, plan_day: t.plan_day, plan_time: t.plan_time, due_date: t.due_date }));
     };
   });
+}
+
+/** Calendar events moved: their open tasks go along, unless he gave them a time of his own. */
+export async function followEvents(events: readonly CalEvent[]): Promise<void> {
+  for (const t of await db.tasks.filter((x) => !!x.calendar_event).toArray()) {
+    const patch = followEvent(t, events);
+    if (patch) await db.tasks.update(t.id, touched(patch));
+  }
 }
 
 /** What happened to all of them, with one Undo. `stayed`: their box is full. */

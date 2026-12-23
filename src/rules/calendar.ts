@@ -5,7 +5,7 @@ import { istClock } from './day';
 import { planWords } from './planKinds';
 import type { TimedPlan } from './planTime';
 
-/** A calendar as Android has it. Stays on the phone: owner and account are e-mail addresses. */
+/** A calendar as Android has it. Stays on the phone. */
 export interface PhoneCalendar {
   id: string;
   name: string;
@@ -20,10 +20,19 @@ export interface PhoneCalendar {
 /** The same calendar as the app and the laptop know it. */
 export interface CalendarInfo {
   key: string;
+  /** Its own name, or its e-mail address when that is its name. */
   name: string;
+  /** The e-mail address under the name. For his own account and screens only, never in a report. */
+  address?: string;
   colour: string;
-  /** "Google Calendar", "This phone". */
+  /** "Google Calendar", "On this phone". */
   where: string;
+  /** From a work account. */
+  work?: boolean;
+  /** Only on this phone (Samsung Calendar, My calendar): in the closed group, off at first. */
+  device?: boolean;
+  /** Keys it had when each account's copy was a calendar of its own: a choice made then still counts. */
+  was?: string[];
   /** Shown until he says otherwise. */
   on: boolean;
   write: boolean;
@@ -38,6 +47,10 @@ export interface PhoneEvent {
   end: number;
   allDay: boolean;
   place: string;
+  /** One of a series; `original` and `originalAt` when this one was moved out of it. */
+  repeats?: boolean;
+  original?: string;
+  originalAt?: number;
 }
 /** An event in the app. The laptop gets the same, without `event_id`. */
 export interface CalEvent {
@@ -51,6 +64,8 @@ export interface CalEvent {
   ends_at: string;
   all_day: boolean;
   place: string | null;
+  /** The same after it moves; for one of a series, the one of that day. */
+  link?: string | null;
   /** The phone's own number for it, for "Open in Calendar". Only on the phone. */
   event_id?: string | null;
 }
@@ -66,47 +81,73 @@ const isGoogle = (c: Pick<PhoneCalendar, 'type'>) => c.type === 'com.google';
 const isBirthdays = (c: PhoneCalendar) => c.owner.includes('#contacts@') || /birthday/i.test(c.name);
 const isHome = (mail: string) => /@(gmail|googlemail)\.com$/i.test(mail);
 
+const isMail = (s: string) => /^[^@\s]+@[^@\s]+$/.test(s) && !/@(group|resource|import)\./i.test(s);
+/** "en.indian#holiday@…" and "en-gb.indian#holiday@…" are both the holidays of "indian". */
+const holidayRegion = (owner: string) => /^(?:[\w-]+\.)?([\w-]+?)(?:\.official)?#holiday@/i.exec(owner)?.[1].toLowerCase() ?? null;
+const isOffice = (c: PhoneCalendar) => /exchange|outlook|office|\beas\b/i.test(c.type);
+const isDevice = (c: PhoneCalendar) => !isGoogle(c) && !isOffice(c) && (/local|samsung|osp\.app|sec\.android|contacts/i.test(c.type) || !isMail(c.account));
+const keyOf = (c: PhoneCalendar, of: string) => stableId('calendar', `${c.type}|${of}`).slice(0, 8);
+
 /**
- * The phone's calendars with plain names: his own are "Personal" and "Work" instead of e-mail
- * addresses, one that two accounts share (holidays) is there once, birthdays come last and off.
+ * The phone's calendars, each with its own name and its e-mail address: his own first, then the
+ * others, holidays once however many accounts have them, birthdays last and off.
  * `phoneIds` stays on the phone.
  */
 export function nameCalendars(list: readonly PhoneCalendar[]): (CalendarInfo & { phoneIds: string[] })[] {
   const seen = new Map<string, CalendarInfo & { phoneIds: string[]; rank: number }>();
   for (const c of list) {
-    const shared = isGoogle(c) && c.owner ? c.owner : `${c.account}|${c.owner}|${c.name}`;
-    const key = stableId('calendar', `${c.type}|${shared}`).slice(0, 8);
+    const old = keyOf(c, isGoogle(c) && c.owner ? c.owner : `${c.account}|${c.owner}|${c.name}`);
+    const region = isGoogle(c) ? holidayRegion(c.owner) : null;
+    const key = region ? keyOf(c, `holiday:${region}`) : old;
     const same = seen.get(key);
     if (same) {
       same.phoneIds.push(c.id);
       same.write ||= c.canWrite;
+      if (region && !same.was!.includes(old)) same.was!.push(old);
       continue;
     }
     const birthdays = isBirthdays(c);
-    const mail = [c.name, c.owner].find((x) => x.includes('@') && !x.includes('group.')) ?? '';
-    const own = c.primary || c.name.includes('@');
-    const name = birthdays ? 'Birthdays' : own && isGoogle(c) ? (!mail || isHome(mail) ? 'Personal' : 'Work') : c.name.includes('@') ? 'Personal' : c.name.trim() || 'Calendar';
-    const rank = birthdays ? 5 : own && isGoogle(c) ? (name === 'Personal' ? 0 : 1) : c.canWrite ? (isGoogle(c) ? 2 : 3) : 4;
-    const info = { key, name, colour: c.colour, where: isGoogle(c) ? 'Google Calendar' : /exchange|outlook|office/i.test(c.type) ? 'Outlook' : 'On this phone', on: !birthdays && c.visible, write: c.canWrite && !birthdays, phoneIds: [c.id], rank };
-    seen.set(key, birthdays ? { ...info, birthdays } : info);
-  }
-  const names = new Map<string, number>();
-  return [...seen.values()]
-    .sort((a, b) => a.rank - b.rank || a.name.localeCompare(b.name))
-    .map(({ rank: _, ...c }) => {
-      const n = (names.get(c.name) ?? 0) + 1;
-      names.set(c.name, n);
-      return n > 1 ? { ...c, name: `${c.name} ${n}` } : c;
+    const device = isDevice(c);
+    const address = birthdays || region ? '' : ([c.owner, c.account].find(isMail) ?? '');
+    const own = isGoogle(c) && (c.primary || isMail(c.name));
+    const work = !birthdays && !region && (isOffice(c) || (isGoogle(c) && isMail(c.account) && !isHome(c.account)));
+    const name = birthdays ? 'Birthdays' : c.name.trim() || address || 'Calendar';
+    const rank = birthdays ? 5 : own ? (isHome(address) || !address ? 0 : 1) : c.canWrite ? (isGoogle(c) ? 2 : 3) : 4;
+    seen.set(key, {
+      key,
+      name,
+      ...(address && address.toLowerCase() !== name.toLowerCase() ? { address } : {}),
+      colour: c.colour,
+      where: isGoogle(c) ? 'Google Calendar' : isOffice(c) ? 'Outlook' : 'On this phone',
+      on: !birthdays && !device && c.visible,
+      write: c.canWrite && !birthdays,
+      ...(work ? { work } : {}),
+      ...(device ? { device } : {}),
+      ...(birthdays ? { birthdays } : {}),
+      ...(region ? { was: [old] } : {}),
+      phoneIds: [c.id],
+      rank,
     });
+  }
+  return [...seen.values()].sort((a, b) => a.rank - b.rank || a.name.localeCompare(b.name)).map(({ rank: _, ...c }) => c);
 }
 
 /** Does he want to see this one? */
-export const isShown = (c: Pick<CalendarInfo, 'key' | 'on'>, show: Readonly<Record<string, boolean>>): boolean => show[c.key] ?? c.on;
+export const isShown = (c: Pick<CalendarInfo, 'key' | 'on' | 'was'>, show: Readonly<Record<string, boolean>>): boolean =>
+  // Three copies of the holidays, two switched off: he wants it once.
+  show[c.key] ?? (c.was ? c.was.some((k) => show[k] ?? c.on) : c.on);
+/** "Family, me@gmail.com" on one line. */
+export const fullName = (c: Pick<CalendarInfo, 'name' | 'address'>): string => [c.name, c.address].filter(Boolean).join(', ');
 /** Where a new plan goes: the one he picked, else his first own one. Null: nowhere to write. */
 export function planCalendar(list: readonly CalendarInfo[], picked: string | null): CalendarInfo | null {
   const can = list.filter((c) => c.write);
   return can.find((c) => c.key === picked) ?? can[0] ?? null;
 }
+
+const linkOf = (key: string, e: PhoneEvent): string => {
+  const at = e.originalAt || e.begin;
+  return stableId('calendar_link', e.repeats || e.original ? `${key}|${e.original || e.id}|${e.allDay ? utcDay(at) : istDay(at)}` : `${key}|${e.id}`);
+};
 
 /** What the phone read, as the app keeps it: without its own plans' events, and each thing once. */
 export function toEvents(events: readonly PhoneEvent[], calendars: readonly (CalendarInfo & { phoneIds: string[] })[], own: ReadonlySet<string>): CalEvent[] {
@@ -130,6 +171,7 @@ export function toEvents(events: readonly PhoneEvent[], calendars: readonly (Cal
       ends_at: new Date(Math.max(e.begin, e.end)).toISOString(),
       all_day: e.allDay,
       place: e.place.trim().slice(0, 200) || null,
+      link: linkOf(c.key, e),
       event_id: e.id,
     });
   }
@@ -163,8 +205,10 @@ export function eventPlan(e: CalEvent, scenes: boolean): EventPlan {
   return { id: `cal:${e.id}`, title: e.title, place: e.place, ...whenOf(Date.parse(e.starts_at), Date.parse(e.ends_at), e.all_day), kind: words?.kind ?? 'other', going_by: words?.going_by ?? null, event: true, cal: e };
 }
 
-/** "Work calendar" under its title on the day. */
-export const calendarNote = (e: Pick<CalEvent, 'calendar_name'>): string => (e.calendar_name === 'Personal' ? 'Google Calendar' : /^Work\b/.test(e.calendar_name) ? `${e.calendar_name} calendar` : e.calendar_name);
+/** From a work account, as far as the name says: its address, or "Work" from an earlier version. */
+export const looksWork = (e: Pick<CalEvent, 'calendar_name'>): boolean => /^Work\b/.test(e.calendar_name) || (isMail(e.calendar_name) && !isHome(e.calendar_name));
+/** Under its title on the day: "Work calendar", "Google Calendar" or the calendar's name, never an address. */
+export const calendarNote = (e: Pick<CalEvent, 'calendar_name'>): string => (looksWork(e) ? 'Work calendar' : isMail(e.calendar_name) || e.calendar_name === 'Personal' ? 'Google Calendar' : e.calendar_name);
 
 /** A plan made from an event remembers which, so the two never show together. */
 export const FROM_EVENT = 'from:';
@@ -181,6 +225,48 @@ export function withoutPlans(events: readonly CalEvent[], plans: readonly (Timed
     const w = whenOf(Date.parse(e.starts_at), Date.parse(e.ends_at), e.all_day);
     return !made.has(fromEvent(e)) && !same.has(`${plain(e.title)}|${w.start_date}|${w.time ?? ''}`);
   });
+}
+
+// --- "Make it a task" ---
+
+export interface EventTask {
+  title: string;
+  status: string;
+  deleted_at?: string | null;
+  plan_day?: string | null;
+  plan_time?: string | null;
+  /** The event it was made from, and when that was as last seen. */
+  calendar_event?: string | null;
+  calendar_event_at?: string | null;
+}
+export const eventLink = (e: Pick<CalEvent, 'id' | 'link'>): string => e.link ?? e.id;
+const dayTime = (day: string | null | undefined, time: string | null | undefined) => [day, time].filter(Boolean).join(' ');
+/** "2026-12-23 15:00", or only the day. */
+export function eventAt(e: CalEvent): string {
+  const w = whenOf(Date.parse(e.starts_at), Date.parse(e.ends_at), e.all_day);
+  return dayTime(w.start_date, w.time);
+}
+
+/** Events that are a task now are there once, as the task. The task deleted, the event is back. */
+export function withoutTasks(events: readonly CalEvent[], tasks: readonly EventTask[]): CalEvent[] {
+  const live = tasks.filter((t) => t.calendar_event && !t.deleted_at);
+  if (!live.length) return [...events];
+  const made = new Set(live.map((t) => t.calendar_event));
+  // A new phone gives its events new numbers.
+  const same = new Set(live.map((t) => `${plain(t.title)}|${t.calendar_event_at ?? ''}`));
+  return events.filter((e) => !made.has(eventLink(e)) && !same.has(`${plain(e.title)}|${eventAt(e)}`));
+}
+
+/** The event moved: its open task goes along, unless he gave it another time himself. Null: nothing to do. */
+export function followEvent(t: EventTask, events: readonly CalEvent[]): Pick<EventTask, 'plan_day' | 'plan_time' | 'calendar_event_at'> | null {
+  if (!t.calendar_event || t.deleted_at || t.status !== 'open') return null;
+  const e = events.find((x) => eventLink(x) === t.calendar_event);
+  if (!e) return null;
+  const at = eventAt(e);
+  if (at === t.calendar_event_at) return null;
+  if (dayTime(t.plan_day, t.plan_time) !== t.calendar_event_at) return { calendar_event_at: at };
+  const w = whenOf(Date.parse(e.starts_at), Date.parse(e.ends_at), e.all_day);
+  return { plan_day: w.start_date, plan_time: w.time, calendar_event_at: at };
 }
 
 /** For the list: something that comes again and again (a daily call) is there once, the next time. */

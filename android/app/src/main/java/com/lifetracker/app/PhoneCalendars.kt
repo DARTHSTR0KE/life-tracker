@@ -66,8 +66,10 @@ object PhoneCalendars {
     /** Every time of every event between two moments, repeating ones spelled out. */
     fun events(ctx: Context, ids: List<Long>, from: Long, to: Long): JSONArray {
         val out = JSONArray()
-        rows(instances(ctx, ids, from, to, arrayOf(Instances.EVENT_ID, Instances.CALENDAR_ID, Instances.TITLE, Instances.BEGIN, Instances.END, Instances.ALL_DAY, Instances.EVENT_LOCATION))) {
+        rows(instances(ctx, ids, from, to, arrayOf(Instances.EVENT_ID, Instances.CALENDAR_ID, Instances.TITLE, Instances.BEGIN, Instances.END, Instances.ALL_DAY, Instances.EVENT_LOCATION, Instances.RRULE, Instances.RDATE, Instances.ORIGINAL_ID, Instances.ORIGINAL_INSTANCE_TIME))) {
             JSONObject().put("id", it.text(0)).put("calendar", it.text(1)).put("title", it.text(2)).put("begin", it.getLong(3)).put("end", it.getLong(4)).put("allDay", it.getInt(5) == 1).put("place", it.text(6))
+                // One of a series, or one that was moved out of it: the app knows it again after a move.
+                .put("repeats", it.text(7).isNotEmpty() || it.text(8).isNotEmpty()).put("original", it.text(9)).put("originalAt", it.getLong(10))
         }.forEach(out::put)
         // The 15-minute worker looks at the same calendars.
         ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("ids", ids.joinToString(",")).apply()

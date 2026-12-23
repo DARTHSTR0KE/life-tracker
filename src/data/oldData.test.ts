@@ -43,7 +43,7 @@ describe('a phone that updates from the last version', () => {
 
     const next = new LifeDb(name);
     await next.open();
-    expect(await next.tasks.get('task-1')).toEqual({ ...oldTask, plan_day: null, plan_time: null, _dirty: 0 });
+    expect(await next.tasks.get('task-1')).toEqual({ ...oldTask, plan_day: null, plan_time: null, calendar_event: null, calendar_event_at: null, _dirty: 0 });
     expect(await next.special_days.get('day-1')).toMatchObject({ title: 'Movie night', apart: false, _dirty: 0 });
     expect((await next.profiles.get(ME))?.settings).toMatchObject({ partnerName: 'Coony' });
     expect(await next.plans.get('plan-1')).toMatchObject({ ...oldPlan, kind: null, going_by: null, bag: null, left_at: null, _dirty: 0 });

@@ -6,9 +6,10 @@ import type { Plan } from '../../data/db';
 import { useCalendars, useSettings } from '../../data/hooks';
 import { addToCalendar, askCalendar } from '../../platform/calendar';
 import { isAndroid } from '../../platform/native';
-import { isFromEvent, planCalendar } from '../../rules/calendar';
+import { fullName, isFromEvent, isShown, planCalendar } from '../../rules/calendar';
 import type { PlanLike } from '../../rules/plans';
 import { SwitchRow } from '../settings/parts';
+import { CalendarName } from './CalendarName';
 import css from './plans.module.css';
 
 /** What he is told before Android asks. */
@@ -23,7 +24,7 @@ const BY_HAND = 'by-hand';
  */
 export function useCalendarChoice(plan: Pick<Plan, 'calendar' | 'calendar_event'> | undefined, isEvent: boolean) {
   const { calendar } = useSettings();
-  const list = (useCalendars()?.calendars ?? []).filter((c) => c.write);
+  const list = (useCalendars()?.calendars ?? []).filter((c) => c.write && (!c.device || c.key === calendar.newPlans || c.key === plan?.calendar || isShown(c, calendar.show)));
   const usual = planCalendar(list, calendar.newPlans);
   const [picked, setPicked] = useState<string | null | undefined>(plan ? plan.calendar : undefined);
   const [asking, setAsking] = useState(false);
@@ -46,7 +47,7 @@ export function useCalendarChoice(plan: Pick<Plan, 'calendar' | 'calendar_event'
     setPicked(write ? DEFAULT_CALENDAR : BY_HAND);
     if (write) void refreshCalendar();
   };
-  const hint = to === BY_HAND ? (phone ? 'Opens your calendar app, you save it there' : 'Saves a small file to open there') : chosen ? `${chosen.name}${!phone && !plan?.calendar_event ? '. Your phone will add it' : ''}` : !phone && !list.length ? 'Saves a small file to open there' : undefined;
+  const hint = to === BY_HAND ? (phone ? 'Opens your calendar app, you save it there' : 'Saves a small file to open there') : chosen ? `${fullName(chosen)}${!phone && !plan?.calendar_event ? '. Your phone will add it' : ''}` : !phone && !list.length ? 'Saves a small file to open there' : undefined;
 
   const view = already ? null : (
     <>
@@ -68,7 +69,7 @@ export function useCalendarChoice(plan: Pick<Plan, 'calendar' | 'calendar_event'
         <div className={css.kinds} role="radiogroup" aria-label="Which calendar">
           {list.map((c) => (
             <button key={c.key} type="button" role="radio" aria-checked={c.key === chosen?.key} className={cx(ui.small, css.kind, c.key === chosen?.key && css.kindOn)} onClick={() => setPicked(c.key)}>
-              {c.name}
+              <CalendarName c={c} />
             </button>
           ))}
         </div>

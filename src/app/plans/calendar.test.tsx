@@ -49,6 +49,35 @@ describe('events from the phone’s calendars', () => {
   });
 });
 
+describe('"Make it a task"', () => {
+  it('opens New task filled in; then it is there once, and back when the task is deleted', async () => {
+    show(<PlansScreen />);
+    fireEvent.click(await screen.findByRole('button', { name: /Client review/ }));
+    const both = (await screen.findAllByRole('button', { name: /^Make it a/ })).map((b) => b.textContent);
+    // From a work account the task comes first.
+    expect(both).toEqual(['Make it a task', 'Make it a plan']);
+    expect(await screen.findByText('desk@studio.example')).toBeTruthy();
+    await click('Make it a task');
+    expect(((await screen.findByLabelText('What is it?')) as HTMLInputElement).value).toBe('Client review');
+    expect(screen.getByRole('radio', { name: 'Work' }).getAttribute('aria-checked')).toBe('true');
+    expect(screen.getByRole('radio', { name: 'Tomorrow' }).getAttribute('aria-checked')).toBe('true');
+    expect(screen.getByRole('radio', { name: '60+ min' }).getAttribute('aria-checked')).toBe('true');
+    await click('Matters today', 'radio');
+    await act(async () => void fireEvent.click(document.querySelector('form button[type="submit"]')!));
+    await waitFor(async () => expect(await db.tasks.count()).toBe(1));
+    const [t] = await db.tasks.toArray();
+    expect(t).toMatchObject({ title: 'Client review', list: 'work', plan_time: '15:00', estimate_min: 60, due_date: null });
+    await waitFor(() => expect(screen.queryByRole('button', { name: /Client review.*from your calendar/ })).toBeNull());
+    await act(async () => void (await db.tasks.update(t.id, { deleted_at: new Date().toISOString() })));
+    expect(await screen.findByRole('button', { name: /Client review.*from your calendar/ })).toBeTruthy();
+  });
+  it('from a personal calendar the plan comes first', async () => {
+    show(<PlansScreen />);
+    fireEvent.click(await screen.findByRole('button', { name: /Vicky’s birthday lunch/ }));
+    expect((await screen.findAllByRole('button', { name: /^Make it a/ })).map((b) => b.textContent)).toEqual(['Make it a plan', 'Make it a task']);
+  });
+});
+
 describe('Add to Google Calendar', () => {
   const save = async () => {
     fireEvent.change(await screen.findByRole('textbox', { name: 'What' }), { target: { value: 'Movie tomorrow 21:30' } });
@@ -59,10 +88,10 @@ describe('Add to Google Calendar', () => {
   const keyOf = async (name: string) => ((await db.meta.get(CALENDARS))!.value as { calendars: { key: string; name: string }[] }).calendars.find((c) => c.name === name)!.key;
 
   it('is on by itself and goes to the calendar he picked', async () => {
-    await updateSettings({ calendar: { ...(await getSettings()).calendar, newPlans: await keyOf('Work') } });
+    await updateSettings({ calendar: { ...(await getSettings()).calendar, newPlans: await keyOf('desk@studio.example') } });
     show(<PlanSheet open onClose={() => {}} />);
     await waitFor(() => expect(screen.getByRole('switch', { name: /Add to Google Calendar/ }).getAttribute('aria-checked')).toBe('true'));
-    expect(await save()).toBe(await keyOf('Work'));
+    expect(await save()).toBe(await keyOf('desk@studio.example'));
   });
   it('off stays off', async () => {
     show(<PlanSheet open onClose={() => {}} />);
@@ -73,15 +102,25 @@ describe('Add to Google Calendar', () => {
   it('"Ask me" asks on the sheet', async () => {
     await updateSettings({ calendar: { ...(await getSettings()).calendar, newPlans: 'ask' } });
     show(<PlanSheet open onClose={() => {}} />);
-    fireEvent.click(await screen.findByRole('radio', { name: 'Work' }));
-    expect(await save()).toBe(await keyOf('Work'));
+    fireEvent.click(await screen.findByRole('radio', { name: /desk@studio/ }));
+    expect(await save()).toBe(await keyOf('desk@studio.example'));
   });
 });
 
 describe('Settings, Calendar', () => {
+  it('says which is which, and keeps the phone’s own in a closed group', async () => {
+    show(<CalendarPage />);
+    expect(await screen.findByRole('switch', { name: 'home@gmail.com' })).toBeTruthy();
+    expect(screen.getAllByRole('switch', { name: 'Holidays in India' })).toHaveLength(1);
+    expect(screen.getByRole('switch', { name: 'Family' })).toBeTruthy();
+    expect(screen.queryByRole('switch', { name: 'Samsung Calendar' })).toBeNull();
+    await click(/Other calendars on this phone/);
+    expect(screen.getByRole('switch', { name: 'Samsung Calendar' }).getAttribute('aria-checked')).toBe('false');
+    expect(screen.queryByRole('radio', { name: /Samsung/ })).toBeNull();
+  });
   it('a calendar switched off leaves every screen', async () => {
     show(<CalendarPage />);
-    fireEvent.click(await screen.findByRole('switch', { name: /^Work/ }));
+    fireEvent.click(await screen.findByRole('switch', { name: /^desk@studio/ }));
     await waitFor(async () => expect((await db.calendar_events.toArray()).map((e) => e.title)).not.toContain('Client review'));
     expect(Object.values((await getSettings()).calendar.show)).toEqual([false]);
     fireEvent.click(screen.getByRole('radio', { name: 'Ask me' }));

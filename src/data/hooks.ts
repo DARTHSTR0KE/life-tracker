@@ -2,7 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useMemo, useState } from 'react';
 import { dayKey } from '../rules/day';
 import { lastNight } from '../rules/myDay';
-import { eventPlan, withoutPlans, type CalEvent, type EventPlan } from '../rules/calendar';
+import { eventPlan, withoutPlans, withoutTasks, type CalEvent, type EventPlan } from '../rules/calendar';
 import { now } from './base';
 import type { CalendarState } from './calendarState';
 import { db, ME, type HabitDay, type Inventory, type Plan, type SpecialDay, type Task } from './db';
@@ -174,12 +174,13 @@ export function useRunningSession() {
 }
 
 const NO_EVENTS: CalEvent[] = [];
-/** Events from the calendars he picked, by time, without the ones that are his plans already. */
+/** Events from the calendars he picked, by time, without the ones that are his plans or tasks already. */
 export function useCalendarEvents(): CalEvent[] {
   const events = useKept('events', [], undefined) ?? NO_EVENTS;
   const plans = usePlans();
+  const tasks = useTasks();
   const { show } = useSettings().calendar;
-  return useMemo(() => (events.length ? withoutPlans(events.filter((e) => show[e.calendar] !== false), plans) : NO_EVENTS), [events, plans, show]);
+  return useMemo(() => (events.length ? withoutTasks(withoutPlans(events.filter((e) => show[e.calendar] !== false), plans), tasks) : NO_EVENTS), [events, plans, tasks, show]);
 }
 /** The same events as the day sees them, with the scene their title asks for. */
 export function useEventPlans(): EventPlan[] {
