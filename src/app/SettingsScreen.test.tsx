@@ -11,6 +11,8 @@ vi.hoisted(() =>
   ),
 );
 const phone = vi.hoisted(() => ({ health: 'granted', notify: 'granted' }));
+const watch = vi.hoisted(() => ({}));
+vi.mock('../platform/watch', () => ({ watchStatus: async () => ({ ...watch }), sendToWatch: async () => true }));
 vi.mock('../platform/native', () => ({ isAndroid: () => true }));
 vi.mock('../platform/health', async (original) => ({ ...(await original<object>()), healthStatus: async () => ({ kind: phone.health, background: true }) }));
 vi.mock('../platform/notifications', () => ({ notificationPermission: async () => phone.notify, requestNotificationPermission: async () => 'granted' }));
@@ -100,6 +102,25 @@ describe('Settings', () => {
     open();
     await waitFor(() => expect(screen.getByText(/^Synced/)).toBeTruthy());
     expect(screen.queryByText('Allow')).toBeNull();
+  });
+
+  it('the watch: none, without its app, and all there', async () => {
+    const see = async (s: object) => {
+      Object.assign(watch, { watch: null, near: true, app: true, face: null, active: true, problem: null, sentAt: 0, ...s });
+      const view = open('/me/settings/watch');
+      await waitFor(() => expect(view.container.textContent).not.toContain('Looking'));
+      const text = view.container.textContent!;
+      const button = screen.queryByRole('button', { name: 'Send to my watch' });
+      view.unmount();
+      return { text, button: !!button };
+    };
+    expect(await see({})).toMatchObject({ text: expect.stringContaining('No watch with this phone'), button: false });
+    expect(await see({ watch: 'Galaxy Watch6', app: false })).toMatchObject({ text: expect.stringContaining('goes on once from the laptop'), button: false });
+    const all = await see({ watch: 'Galaxy Watch6', face: 'skylinedate', sentAt: Date.parse('2026-12-22T14:05:00+05:30') });
+    expect(all.button).toBe(true);
+    expect(all.text).toContain('Skyline, date day');
+    expect(all.text).toMatch(/, 14:05/);
+    expect((await see({ watch: 'Galaxy Watch6', face: 'vice', active: false })).text).toContain('hold your watch face and choose Round trip');
   });
 
   it('old links land in the right place', () => {

@@ -10,6 +10,7 @@ import { playProgress } from './media';
 import { dayRoute, minToHm, type RouteTask } from './route';
 import { officialDay } from './specialDays';
 import { orderedSteps, type StepLike } from './steps';
+import { buildWatchPart, type Ended, type WatchPart } from './watch';
 import { dateMoments, sceneMoments, type DateMoment, type SceneMoment, type WidgetDay } from './widgetMoments';
 
 /**
@@ -94,6 +95,8 @@ export interface WidgetSnapshot {
   date: DateMoment[];
   /** The first day of "days together" (YYYY-MM-DD). */
   since: string | null;
+  /** For the watch face (docs/FEATURE-WATCH-FACE.md). */
+  watch: WatchPart;
   words: { now: string; stale: string; staleLine: string; noBook: string; noGame: string; ask: string; noSince: string; noSinceLine: string };
 }
 
@@ -122,6 +125,8 @@ export interface WidgetInput {
   /** From the phone's calendar: only their scene, while they are on. */
   events?: readonly EventPlan[];
   hideTitles?: boolean;
+  /** A date day or film ended by hand. */
+  ended?: Ended | null;
   partner: string;
 }
 
@@ -183,6 +188,7 @@ export function buildWidgetSnapshot(i: WidgetInput): WidgetSnapshot {
     scene: sceneMoments({ ...shared, plans: [...(i.plans ?? []), ...(i.events ?? [])], hideTitles: i.hideTitles, quiet: i.quietHours, myDay: i.myDay, goodnightDay: i.goodnightDay, focusEndsAt: i.focus ? Date.parse(i.focus.started_at) + i.focus.planned_min * 60_000 : null, gameRunning: i.gameRunning, lastPagesAt: i.lastPagesAt }),
     date: dateMoments({ ...shared, partner: i.partner }),
     since: official ? `${official.since_year}-${String(official.month).padStart(2, '0')}-${String(official.day).padStart(2, '0')}` : null,
+    watch: buildWatchPart({ now: i.now, day: i.day, rolloverMin: i.rolloverMin, theme: i.theme, tasks: i.tasks, plans: i.plans ?? [], specialDays: i.specialDays, ended: i.ended, partner: i.partner }),
     words: { now: 'Now', stale: 'A new day', staleLine: 'Open the app to plan it', noBook: 'No book yet', noGame: 'No game yet', ask: 'Free on Sunday?', noSince: 'The two of you', noSinceLine: 'Pick a date day' },
   };
 }

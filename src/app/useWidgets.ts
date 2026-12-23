@@ -84,6 +84,7 @@ export function useWidgets() {
         plans,
         events,
         hideTitles: settings.calendar.hideTitles,
+        ended: settings.liveEnded,
         partner: partnerName(settings.partnerName),
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps

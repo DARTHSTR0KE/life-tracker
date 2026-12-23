@@ -1,17 +1,18 @@
 // Every page of Settings, and every setting by its name, for the menu, "Add or find anything" and old links.
 import type { IconName } from '../../components/Icon';
 
-export type PageId = 'account' | 'look' | 'day' | 'habits' | 'reminders' | 'calendar' | 'device' | 'backup' | 'problem' | 'about';
+export type PageId = 'account' | 'look' | 'day' | 'habits' | 'reminders' | 'calendar' | 'device' | 'watch' | 'backup' | 'problem' | 'about';
 export const pageTo = (id: PageId) => `/me/settings/${id}`;
 
 /** The rows of the front page, in order. */
-export const MENU: { id: PageId; icon: IconName; title: string }[] = [
+export const MENU: { id: PageId; icon: IconName; title: string; on?: 'phone' }[] = [
   { id: 'look', icon: 'brush', title: 'Look' },
   { id: 'day', icon: 'sun', title: 'My day' },
   { id: 'habits', icon: 'steps', title: 'Habits and steps' },
   { id: 'reminders', icon: 'bell', title: 'Reminders and focus' },
   { id: 'calendar', icon: 'cal', title: 'Calendar' },
   { id: 'device', icon: 'phone', title: 'This phone' },
+  { id: 'watch', icon: 'watch', title: 'Watch', on: 'phone' },
 ];
 /** The three words at the bottom. */
 export const BOTTOM: { id: PageId; title: string }[] = [
@@ -56,6 +57,7 @@ export const FIND: { title: string; to: string; also: string; note?: string; on?
   { title: 'App icon', to: pageTo('device'), also: 'follows my theme special days', on: 'phone' },
   { title: 'Widgets', to: pageTo('device'), also: 'home screen add', on: 'phone' },
   { title: 'Quick note', to: pageTo('device'), also: 'side button lock screen capture' },
+  { title: 'Watch', to: pageTo('watch'), also: 'watch face round trip galaxy send to my watch plans', on: 'phone' },
   { title: 'Start with Windows', to: pageTo('device'), also: 'desktop laptop autostart', on: 'laptop' },
   { title: 'Floating panel', to: pageTo('device'), also: 'desktop laptop show', on: 'laptop' },
   { title: 'Account and sync', to: pageTo('account'), also: 'sign in out email sync between devices sync now' },

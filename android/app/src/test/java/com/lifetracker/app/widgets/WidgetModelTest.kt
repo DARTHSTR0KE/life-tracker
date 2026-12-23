@@ -233,4 +233,12 @@ class WidgetModelTest {
         assertEquals(5_400_000L, com.lifetracker.app.PhoneCalendars.durationMs("PT1H30M"))
         assertEquals(86_400_000L, com.lifetracker.app.PhoneCalendars.durationMs("P1D"))
     }
+
+    @Test
+    fun aTickOnAWidgetTurnsItsDotOnTheWatchGreen() {
+        val json = """{"v":2,"day":"2026-12-22","days":[],"watch":{"theme":"vice","days":[{"from":0,"to":900,"plans":[{"id":"t1","title":"Lunch","at":500,"doneAt":null},{"id":"t2","title":"Call","at":600,"doneAt":null}]}]}}"""
+        val watch = JSONObject(WidgetModel.markDone(json, "task", "t1", 400)).getJSONObject("watch")
+        val plans = com.lifetracker.app.watch.WatchModel.parse(watch.toString())!!.days[0].plans
+        assertEquals(listOf<Long?>(400, null), plans.map { it.doneAt })
+    }
 }

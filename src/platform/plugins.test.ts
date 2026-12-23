@@ -48,6 +48,7 @@ vi.mock('@capacitor/core', () => ({
       remove: { removed: true },
       open: { opened: true },
       setPlan: undefined,
+      send: { sent: true },
     }),
 }));
 vi.mock('@capgo/capacitor-health', () => ({
@@ -139,6 +140,13 @@ describe('native plugins that answer to every name, like Capacitor’s', () => {
     await finishes(scanIsbn());
     expect(calls.list.filter((c) => c.endsWith('.then'))).toEqual([]);
   });
+});
+
+it('the watch answers', async () => {
+  const w = await import('./watch');
+  expect(await finishes(w.watchStatus())).toMatchObject({ available: true });
+  expect(await finishes(w.sendToWatch())).toBe(true);
+  expect(calls.list.filter((n) => n.endsWith('.then'))).toEqual([]);
 });
 
 describe('the calendar', () => {

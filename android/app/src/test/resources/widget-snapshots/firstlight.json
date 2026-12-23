@@ -390,6 +390,65 @@
     }
   ],
   "since": "2026-05-17",
+  "watch": {
+    "theme": "firstlight",
+    "days": [
+      {
+        "from": 1797532200000,
+        "to": 1797618600000,
+        "plans": [
+          {
+            "id": "mn",
+            "title": "Coony",
+            "at": 1797607800000,
+            "doneAt": 1797618600000,
+            "until": 1797618600000,
+            "route": "us/days"
+          }
+        ]
+      },
+      {
+        "from": 1797618600000,
+        "to": 1797705000000,
+        "plans": []
+      }
+    ],
+    "faces": [
+      {
+        "from": 1797571800000,
+        "kind": ""
+      },
+      {
+        "from": 1797607800000,
+        "kind": "movie"
+      },
+      {
+        "from": 1797618600000,
+        "kind": ""
+      },
+      {
+        "from": 1797766200000,
+        "kind": "date"
+      },
+      {
+        "from": 1797791400000,
+        "kind": ""
+      }
+    ],
+    "road": {
+      "from": 9,
+      "to": 26,
+      "angle": 210,
+      "sweep": 300,
+      "sleep": 2,
+      "wake": 9
+    },
+    "words": {
+      "done": "All done",
+      "free": "Free day",
+      "night": "Goodnight"
+    }
+  },
   "words": {
     "now": "Now",
     "stale": "A new day",

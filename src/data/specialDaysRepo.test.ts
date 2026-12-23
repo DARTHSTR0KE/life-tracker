@@ -1,13 +1,14 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { db } from './db';
-import { ensureSeeded, pointsBalance, setClock } from './base';
+import { ensureSeeded, getSettings, pointsBalance, setClock } from './base';
 import { addTask } from './tasksRepo';
 import {
   addSpecialDay,
   addStop,
   clearTheDay,
   deleteSpecialDay,
+  endLive,
   removeStop,
   seedSpecialDays,
   setPlanFinal,
@@ -95,5 +96,16 @@ describe('special days', () => {
     const m = await addSpecialDay({ kind: 'movie_night', title: 'Movie night', date: '2026-12-22' });
     await startLive(m.id);
     expect((await db.special_days.get(m.id))!.started_at).toBe('2026-12-22T06:30:00.000Z');
+  });
+
+  it('a day ended by hand stays ended, until it is started again', async () => {
+    await seedSpecialDays();
+    const id = specialDayId('partner_birthday');
+    await startLive(id);
+    await endLive(id);
+    expect((await db.special_days.get(id))!.started_at).toBeNull();
+    expect((await getSettings()).liveEnded).toEqual({ id, day: '2026-12-22' });
+    await startLive(id);
+    expect((await getSettings()).liveEnded).toBeNull();
   });
 });

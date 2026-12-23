@@ -29,10 +29,13 @@ import { NUDGES, RemindersPage } from './settings/RemindersPage';
 import { usePhoneState } from './settings/usePhoneState';
 import { useWorld } from './useWorld';
 import { WorldScene } from './WorldScene';
+import { WatchPage } from './settings/WatchPage';
 import css from './settings/settings.module.css';
 
-const PAGES: Partial<Record<PageId, () => ReactNode>> = { account: AccountPage, look: LookPage, day: MyDayPage, habits: HabitsPage, reminders: RemindersPage, calendar: CalendarPage, device: DevicePage, backup: BackupPage, problem: ProblemPage, about: AboutPage };
-const isPage = (id: string | undefined): id is PageId => !!id && Object.hasOwn(PAGES, id);
+const PAGES: Partial<Record<PageId, () => ReactNode>> = { account: AccountPage, look: LookPage, day: MyDayPage, habits: HabitsPage, reminders: RemindersPage, calendar: CalendarPage, device: DevicePage, watch: WatchPage, backup: BackupPage, problem: ProblemPage, about: AboutPage };
+/** The watch hangs on the phone, so the laptop doesn't show it. */
+const here = (id: PageId) => isAndroid() || !MENU.some((m) => m.id === id && m.on === 'phone');
+const isPage = (id: string | undefined): id is PageId => !!id && Object.hasOwn(PAGES, id) && here(id as PageId);
 
 const deviceName = () => (isAndroid() ? 'This phone' : isDesktop() ? 'This laptop' : 'This browser');
 const titleOf = (id: PageId) => (id === 'account' ? 'Account' : id === 'device' ? deviceName() : [...MENU, ...BOTTOM].find((p) => p.id === id)!.title);
@@ -49,6 +52,7 @@ function useValues(): Partial<Record<PageId, string>> {
     reminders: `${NUDGES[st.nudgeStyle]}${st.quietAsleep ? `, quiet after ${plainTime(st.quietHours.start)}` : ''}`,
     calendar: !calendars ? 'Google Calendar' : calendars.join(', ') || 'None shown',
     device: isAndroid() ? 'Widgets, app icon, permissions' : isDesktop() ? 'Starts with Windows, floating panel' : 'Quick note',
+    watch: 'Round trip face, plans',
   };
 }
 
@@ -56,7 +60,7 @@ function Menu({ on }: { on: PageId | null }) {
   const values = useValues();
   return (
     <nav className={css.menu} aria-label="Settings">
-      {MENU.map((m) => (
+      {MENU.filter((m) => here(m.id)).map((m) => (
         <Link key={m.id} to={pageTo(m.id)} className={cx(ui.big, css.menuRow, on === m.id && css.menuOn)} aria-current={on === m.id ? 'page' : undefined}>
           <span className={cx(ui.small, css.menuIcon)}>
             <Icon name={m.id === 'device' && !isAndroid() ? 'laptop' : m.icon} size={22} />

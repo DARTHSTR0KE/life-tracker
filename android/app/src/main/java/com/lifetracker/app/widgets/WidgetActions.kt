@@ -26,5 +26,6 @@ class DoneCallback : ActionCallback {
         }
         WidgetStore.recordDone(context, type, kind, id, WidgetClock.now(context).day)
         Widgets.updateAll(context)
+        com.lifetracker.app.watch.WatchLink.soon(context)
     }
 }

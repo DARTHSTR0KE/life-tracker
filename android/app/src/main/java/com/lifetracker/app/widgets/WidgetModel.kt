@@ -221,10 +221,12 @@ object WidgetModel {
      * Returns the snapshot JSON with the habit done and its ring full, or the task gone, so the
      * next one takes its place.
      */
-    fun markDone(json: String, kind: String, id: String): String {
+    fun markDone(json: String, kind: String, id: String, now: Long = System.currentTimeMillis()): String {
         val o = JSONObject(json)
         if (kind == "task") {
             for (day in list(o.optJSONArray("days")) { it }) day.put("tasks", withoutIds(day.optJSONArray("tasks") ?: JSONArray(), setOf(id)))
+            // Its dot on the watch turns green too.
+            for (day in list(o.optJSONObject("watch")?.optJSONArray("days")) { it }) for (p in list(day.optJSONArray("plans")) { it }) if (p.optString("id") == id && p.isNull("doneAt")) p.put("doneAt", now)
         }
         if (kind == "habit") {
             for (h in list(o.optJSONArray("habits")) { it }) if (h.optString("id") == id) h.put("done", true).put("progress", 1.0)

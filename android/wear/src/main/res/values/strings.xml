@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Life Tracker</string>
+    <string name="next_plan">Next plan</string>
+    <string name="plans">Plans on the road</string>
+    <!-- Our own twelve faces: the watch doesn't ask before showing them the plans. -->
+    <string name="faces" translatable="false">com.lifetracker.app.watchfacepush.vice,com.lifetracker.app.watchfacepush.vicedate,com.lifetracker.app.watchfacepush.vicemovie,com.lifetracker.app.watchfacepush.viceapart,com.lifetracker.app.watchfacepush.skyline,com.lifetracker.app.watchfacepush.skylinedate,com.lifetracker.app.watchfacepush.skylinemovie,com.lifetracker.app.watchfacepush.skylineapart,com.lifetracker.app.watchfacepush.firstlight,com.lifetracker.app.watchfacepush.firstlightdate,com.lifetracker.app.watchfacepush.firstlightmovie,com.lifetracker.app.watchfacepush.firstlightapart</string>
+
+    <string name="title">Round trip</string>
+    <string name="ask">Show Round trip on your watch now? Your watch asks this only once.</string>
+    <string name="ask_yes">Show it</string>
+    <string name="by_hand">To show it: hold your watch face, swipe to Round trip and tap it.</string>
+    <string name="showing">It is on your watch.</string>
+    <string name="ready">It is ready on your watch.</string>
+    <string name="waiting">Open Life Tracker on your phone. The face and your plans come from there.</string>
+    <string name="plans_from">Plans from your phone: %1$s</string>
+    <string name="no_plans">Open Life Tracker on your phone once, and your plans show up here.</string>
+    <string name="unsupported">This needs Wear OS 6. Check for a software update on your watch.</string>
+    <string name="problem">The face did not go on. Restart your watch and open this again.</string>
+    <string name="on_phone">Open on your phone</string>
+    <string name="no_phone">Your phone is not near</string>
+</resources>

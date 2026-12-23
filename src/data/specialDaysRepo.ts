@@ -3,7 +3,7 @@
 import seed from '../../seed/special-days.json';
 import { clearedTo, defaultPlan, jobsDueOn, seedRows, sortPlan } from '../rules/specialDays';
 import type { SpecialKind } from '../rules/notify';
-import { getSettings, newRow, now, seedRow, touched } from './base';
+import { getSettings, newRow, now, seedRow, today, touched, updateSettings } from './base';
 import { db, type PlanStop, type SpecialDay } from './db';
 import { stableId } from './sync/ids';
 
@@ -161,8 +161,11 @@ export async function unclearTheDay(date: string, taskIds: readonly string[]): P
 /** The date day or movie night starts now, on every device. A movie night pauses reminders for 3 hours. */
 export async function startLive(id: string): Promise<void> {
   await db.special_days.update(id, touched({ started_at: now().toISOString() }));
+  await updateSettings({ liveEnded: null });
 }
 
 export async function endLive(id: string): Promise<void> {
   await db.special_days.update(id, touched({ started_at: null }));
+  // So the watch doesn't start it again from its planned time.
+  await updateSettings({ liveEnded: { id, day: await today() } });
 }

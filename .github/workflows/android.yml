@@ -6,10 +6,14 @@ name: Android app
 # Each run replaces the previous release of that name, so the download link never changes:
 #   https://github.com/<owner>/<repo>/releases/download/android-latest/life-tracker.apk
 #   https://github.com/<owner>/<repo>/releases/download/android-preview/life-tracker.apk
+# and next to it, for the watch (docs/WATCH-INSTALL.md): life-tracker-watch.zip
+#
+# A watch problem never stops the phone app: its steps may fail, the phone app is still built and
+# published, and the last step turns the check red.
 #
 # Signing uses one fixed keystore committed to this private repo (android/keystore/release.jks),
 # so every new APK installs over the old one and your data stays. Never delete or replace it:
-# see docs/ANDROID-KEYSTORE.md. Its password is below on purpose (private repo, personal app).
+# see docs/ANDROID-KEYSTORE.md. The watch faces have their own key (watchface.jks). The passwords are below on purpose (private repo, personal app).
 # Repository secrets used: only VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY, for sync.
 
 on:
@@ -43,6 +47,14 @@ jobs:
 
       - run: npm ci
 
+      # Twelve small face APKs from one template, each passed by Google's own validator.
+      - name: Make the watch faces
+        id: faces
+        continue-on-error: true
+        env:
+          WATCHFACE_KEY_PASSWORD: wf-6cff91c0ffe3c21eca4ddad4
+        run: node scripts/watch-faces.mjs --version ${{ github.run_number }}
+
       # Sync keys are baked into the web build (same as Vercel). Without them the app still works,
       # it just can't sign in.
       - name: Build the web app
@@ -63,7 +75,7 @@ jobs:
         run: |
           chmod +x gradlew
           # Widget logic unit tests (app/src/test) first, then the APK.
-          ./gradlew testReleaseUnitTest assembleRelease --no-daemon -PltVersionCode=${{ github.run_number }}
+          ./gradlew :app:testReleaseUnitTest :app:assembleRelease --no-daemon -PltVersionCode=${{ github.run_number }}
           cp app/build/outputs/apk/release/app-release.apk ../life-tracker.apk
 
       - uses: actions/upload-artifact@v4
@@ -71,6 +83,20 @@ jobs:
           name: life-tracker-apk
           path: life-tracker.apk
           retention-days: 14
+
+      - name: Build the watch app and its installer
+        id: watch
+        if: steps.faces.outcome == 'success'
+        continue-on-error: true
+        working-directory: android
+        env:
+          ANDROID_KEYSTORE_FILE: ${{ github.workspace }}/android/keystore/release.jks
+          ANDROID_KEYSTORE_PASSWORD: lt-5126d3cdcf75b6a212d12162
+          ANDROID_KEY_ALIAS: lifetracker
+          ANDROID_KEY_PASSWORD: lt-5126d3cdcf75b6a212d12162
+        run: |
+          ./gradlew :wear:testReleaseUnitTest :wear:assembleRelease --no-daemon -PltVersionCode=${{ github.run_number }}
+          ../scripts/watch-zip.sh wear/build/outputs/apk/release/wear-release.apk ../life-tracker-watch.zip
 
       - name: Publish the release
         # Pull requests from forks can't publish (no write token); they still get the artifact above.
@@ -96,4 +122,15 @@ jobs:
             FLAGS=--latest=false
           fi
           gh release delete "$TAG" --cleanup-tag --yes || true
-          gh release create "$TAG" life-tracker.apk --target "$SHA" --title "$TITLE" --notes "$NOTES" $FLAGS
+          FILES=(life-tracker.apk)
+          if [ -f life-tracker-watch.zip ]; then
+            FILES+=(life-tracker-watch.zip)
+            NOTES="$NOTES Watch: open life-tracker-watch.zip on the laptop, once."
+          fi
+          gh release create "$TAG" "${FILES[@]}" --target "$SHA" --title "$TITLE" --notes "$NOTES" $FLAGS
+
+      - name: The watch part worked
+        if: ${{ !cancelled() && (steps.faces.outcome != 'success' || steps.watch.outcome != 'success') }}
+        run: |
+          echo "::error::The phone app is built and published, but the watch faces or the watch app are not. See the steps above."
+          exit 1

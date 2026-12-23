@@ -48,6 +48,8 @@ export interface Settings {
   nowPin: NowPin | null;
   /** The day "Goodnight" was said for: Ro sleeps until the next day starts. */
   goodnightDay: string | null;
+  /** A date day or film you ended yourself: the watch goes back to its everyday face and stays there. */
+  liveEnded: { id: string; day: string } | null;
   /** A focus timer you paused: which task, and the minutes that were left. */
   focusPaused: { taskId: string; leftMin: number } | null;
   /** Partner's name, used for notes, special days and notifications (blank → Coony). */
@@ -78,6 +80,7 @@ export const DEFAULT_SETTINGS: Settings = {
   yearBookGoal: 12,
   nowPin: null,
   goodnightDay: null,
+  liveEnded: null,
   focusPaused: null,
   partnerName: DEFAULT_PARTNER_NAME,
   calendar: { show: {}, newPlans: null, scene: true, hideTitles: false },
