@@ -56,7 +56,7 @@ Everything that differs per world is a CSS variable in `src/theme/tokens.css`. S
 
 Same two people everywhere: same skin and hair colours; Ro has medium-length salt-and-pepper hair. The eyes live in the lenses: open, happy, wink, side, sleep, focus, wow, heart, star, tick, ring, play, sun. `figure()` and `face()` are pure functions that return SVG text; tests compare them with `design/final/cast/`.
 
-**What Ro is doing** is one pure function, `src/rules/scene.ts`, first match wins: date day live, movie night live, goodnight said or quiet hours (asleep), focus timer (working), game timer (gaming), pages logged in the last 30 minutes (reading), date day today (the couple, dressed and ready), else walking. After a tick he cheers for two seconds. Today, Focus, Shelf, Me, Goodnight, the panel and the widgets all use it.
+**What Ro is doing** is one pure function, `src/rules/scene.ts`, first match wins: date day live, movie night live, goodnight said or quiet hours (asleep), focus timer (working), game timer (gaming), pages logged in the last 30 minutes (reading), date day or plan later today, else his usual day from My day (walking until work, at the desk, gaming until he sleeps, the chosen weekend activity). A plan going on comes right after the live screens. `nowScene` also says what plan has the scene. After a tick he cheers for two seconds. Today, Focus, Shelf, Me, Goodnight, the panel and the widgets all use it.
 
 ## Scenes (`src/scenes/`)
 A scene is a list of flat pictures (layers). The browser only slides, turns or fades finished pictures: transform and opacity, nothing else. `worlds.ts` draws the streets, `rooms.ts` the rooms and couples, `ScenePlayer.tsx` plays them. The walk is a four-picture strip. Scenes stop when the window or screen is hidden, after 30 seconds without a touch, and in battery saver; with Reduce motion they are still pictures. `e2e/scenes.spec.ts` compares them with `design/final/scenes/`.
@@ -79,6 +79,11 @@ Three, built with Jetpack Glance (`android/app/src/main/java/com/lifetracker/app
 - **Days together 2×1 and 1×1:** a heart and the number.
 - **Movement:** a widget can only flip through ready-made pictures. `npm run widgets:art` renders eight per scene: one whole picture and seven with only what changed, which a `ViewFlipper` (`res/layout/widget_scene*.xml`) lays over it. Each 15-minute refresh shows another stretch of the street. The trips and outings (`src/scenes/plans.ts`) have three pictures each, as every one is on show for a day or two. All pictures together stay under 8 MB, and the plan scenes under 5 MB more (a test checks). In battery saver, or with "Remove animations" on, they stand still.
 - The phone's own corner radius, text over a fade, 48 dp taps, no empty areas, no old day's numbers after midnight. Headlines are drawn in the theme's font; other text uses the phone's own.
+
+## Watch face
+`design/watch/` has the artwork and `docs/FEATURE-WATCH-FACE.md` the rules. `scripts/watch-faces.mjs` makes the twelve faces (three worlds: everyday, date day, movie night, movie night apart) from one template in Watch Face Format 4 and has Google's validator check each one. Road, car, line and scenes are in the face; the dots and the next plan come from the watch app (`DotsDrawing.kt`, `Sources.kt`). `src/rules/watchHours.ts` is the one place for the road's hours and angles.
+- `node scripts/watch-faces.mjs --xml && node scripts/watch-preview.mjs <folder>` draws every face at every hour in a browser and fails when more than 15% is lit with the wrist down.
+- After a change to the artwork or the template the phone sends the new face by itself. The laptop is only needed again after a change in `android/wear` or `android/watch-shared`.
 
 ## Checking a change
 `npm run test:visual` (Playwright, 390 × 844 and 1440 × 900, three themes; pictures in `e2e/__screenshots__`). Look at a changed picture before updating it with `-- --update-snapshots`.

@@ -1,3 +1,8 @@
+# Update 22 Dec 2026: Phases 9 and 10, built together
+
+Phase 9 (plans, Google Calendar, My day, a cleaner Settings: `docs/FEATURE-PLANS-CALENDAR-SETTINGS.md`) and Phase 10 (the watch face
+"Round trip": `docs/FEATURE-WATCH-FACE.md`) were built in one go on top of Phase 8, in one pull request. Nothing is planned after them.
+
 # Update 22 Dec 2026: Phase 8, the final look
 
 Runs after the Phase 7 fixes. Spec and "Done when" list: `docs/DESIGN-FINAL.md`. Pictures and drawings: `design/final/`.

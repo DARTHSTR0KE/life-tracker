@@ -83,11 +83,11 @@ Ro asleep, what got done today, points today, the streak. What is still open fro
 Three small steps, each skippable: sort new notes, pick up to three things that matter, give them times (gaps inside work hours are suggested).
 
 ### The little secrets
-Five in each world, fifteen in all, worked out from the date, the time and what you did (`src/rules/secrets.ts`). Found by tapping or holding them in the scene; Me counts them and gives a hint. They give no points and nothing ever needs them.
+Five in each world, fifteen in all, worked out from the date, the time and what you did (`src/rules/secrets.ts`). Found by tapping or holding them in the scene; Me counts them and gives a hint. They give no points and nothing ever needs them. Some are only in the street: in his free time Ro is outside while one of those is there that was never found.
 
 ## Laptop
 - Rail with the five places and Settings. **Add or find anything** (Ctrl K) finds tasks, books, games, days and settings, and adds tasks with the same quick-add text.
-- **Today:** a wide scene with Ro standing at the current time, the hours 08 to 22 under it with the day's things hanging from them, then three columns: Now; every day, whenever, to sort; next date day and on the go.
+- **Today:** a wide scene with Ro standing at the current time, his hours (9:00 to 2:00, from My day) under it with the day's things hanging from them, then three columns: Now; every day, whenever, to sort; next date day and on the go.
 - **Tasks:** To sort, Today, This week, Someday side by side. Drag between them, or keys: N new, T today, W this week, S someday, Space done, F focus, arrows to move, ? for the list.
 - The main window opens at 1280 × 820 and remembers its size. Closing it hides it to the tray.
 
@@ -100,10 +100,11 @@ Always on top, 360 px wide, as tall as it needs up to 640; the tiny version is o
 ## Phone extras
 - **Widgets:** Today (4×4, and 4×2 when smaller), Date day (4×2 and 2×2), Days together (2×1 and 1×1). See `DESIGN.md` "Widgets". A tick on a widget shows at once and is counted, through the rules, when the app next opens. Only push-ups, plank and the task shown can be ticked.
 - **Quick note:** its own launcher entry, a long-press shortcut, and the digital assistant slot (Samsung side button). One line, then add it to tasks or to partner notes.
+- **Watch:** the face **Round trip** on a Galaxy Watch (Wear OS 6). The road round the edge is the day from 9:00 to 2:00, the car is now, the dots are the timed plans, and inside it Ro does what fits the hour. It follows the theme and changes by itself on date days and movie nights. Tapping the next plan opens it on the phone. Settings, Watch: which watch, which face, when plans were last sent, "Send to my watch"; not shown on the laptop. Calendar events don't go on the watch. Putting it on the first time: `WATCH-INSTALL.md`.
 - **App icon:** follows the theme and special days (two switches). The laptop always shows Ro's face.
 
 ## Notifications
-Planned ahead by `src/rules/notify.ts` and rebuilt on open, resume and every change. A morning line at 08:30; nudges at fixed slots, at most every 90 minutes and capped by nudge style (3, 6 or 10 a day): in work hours only while a work task is open, in the evening only while a habit is open; bedtime at 23:30; special days as in `RULES.md`. Quiet hours hold everything except bedtime and the 23:30 birthday reminder. On the laptop the panel sends them as toasts.
+Planned ahead by `src/rules/notify.ts` and rebuilt on open, resume and every change. A morning line at 08:30, or when he wakes if that is later; nudges at fixed slots, at most every 90 minutes and capped by nudge style (3, 6 or 10 a day): in work hours only while a work task is open, in the evening only while a habit is open; bedtime 30 minutes before he sleeps (1:30); special days as in `RULES.md`. Quiet hours hold everything except bedtime and the 23:30 birthday reminder. On the laptop the panel sends them as toasts.
 
 ## Data sources
 - Steps: Health Connect (Samsung Health writes the watch's steps there), read on open, on resume and every 15 minutes, also in the background. A reading never lowers the count. A manual count is allowed.

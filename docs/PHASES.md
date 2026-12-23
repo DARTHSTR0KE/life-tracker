@@ -109,5 +109,9 @@ Done when: the screens match `design/final` in all three themes; every old featu
 ## Phase 9 — Plans, Google Calendar, My day and a cleaner Settings
 Build `docs/FEATURE-PLANS-CALENDAR-SETTINGS.md` with the drawings in `design/plans/`. Its "Done when" list is this phase's list. Built together with Phase 10, on top of Phase 8.
 
+**Built (Dec 2026):** My day (`src/rules/myDay.ts`) is the one place for his hours; changing the day start waits until the old and the new rule agree, so nothing is lost or counted twice. Settings is a front page and small pages (`src/app/settings/`). 14 trip and outing scenes in three worlds, alone and with Ar (`src/scenes/plans.ts`), on Today, the live screens and the widgets. Plans: the sheet, the bag list, the day before, the day itself, Coming up. Google Calendar through Android's own calendar (`PhoneCalendars.kt`, `src/rules/calendarLink.ts`); the laptop gets the events from the phone when the app is opened there. Database: only added columns and tables.
+
 ## Phase 10 — Watch face
 Build `docs/FEATURE-WATCH-FACE.md` with the artwork in `design/watch/`. Its "Done when" list is this phase's list. Built together with Phase 9.
+
+**Built (Dec 2026):** the watch app (`android/wear`), twelve faces from one template (`scripts/watch-faces.mjs`), the phone side (`android/app/.../watch/`), Settings, Watch, and `life-tracker-watch.zip` with a Windows installer in the same release as the phone app. Checks in `.github/workflows/watch.yml`. How it fits together: `DATA-MODEL.md` "The watch".

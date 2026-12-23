@@ -10,12 +10,14 @@ Personal, non-commercial project. Not affiliated with any game publisher.
 - `docs/DESIGN.md` — the look: three themes' tokens, layout, Ro and Ar, scenes, icons, widgets
 - `design/final/` — the pictures of the final look and the programs they were drawn with. Reference only; the app draws its own.
 - `docs/messages.json` — character lines per theme and moment
+- `docs/FEATURE-PLANS-CALENDAR-SETTINGS.md`, `docs/FEATURE-WATCH-FACE.md` — plans, calendar and Settings; the watch face
 - `docs/PHASES.md` — how it was built, phase by phase; only build the phase you are asked to build
 - No AI anywhere in the app. No game names, logos, characters or music.
 
 ## Stack (decided — don't change without asking)
 - One Vite + React 19 + TypeScript app at the repo root. All UI lives in `src/`.
 - Windows app: Tauri v2 (`src-tauri/`). Two windows: `main` and `panel` (the always-on-top floating panel, route `/panel`).
+- Watch: a small Kotlin app (`android/wear`, Wear OS 6) and twelve faces in Watch Face Format, made by `scripts/watch-faces.mjs`.
 - Android app: Capacitor 8 (`android/`). Health Connect via `@capgo/capacitor-health`. Home-screen widgets in Kotlin with Jetpack Glance inside `android/`.
 - Local-first data: Dexie (IndexedDB) in the app; sync to Supabase (Postgres + Auth + Realtime). Supabase Edge Functions in `supabase/functions/` for IGDB and HowLongToBeat lookups.
 - State: Zustand. Routing: React Router (hash router, works in Tauri and Capacitor).
@@ -37,6 +39,7 @@ src/
   content/        messages loader (docs/messages.json copied at build)
 src-tauri/        Tauri app (Rust): windows, tray, global shortcut, autostart
 android/          Capacitor Android project + Glance widgets + WidgetBridge plugin
+  wear/           the watch app; watch-shared/ is compiled into both; watch-installer/ goes in the zip
 supabase/         migrations/, functions/
 ```
 
@@ -54,8 +57,9 @@ supabase/         migrations/, functions/
 - `npm test` — Vitest
 - `npm run test:visual` — Playwright: screenshots, scenes against the design, the little secrets
 - `npm run icons:art`, `npm run widgets:art` — draw the icons and the widget pictures again after a drawing changes
+- `node scripts/watch-faces.mjs --xml && node scripts/watch-preview.mjs <folder>` — draw the watch faces in a browser and check the wrist-down light
 - `npm run tauri dev` — Windows app (only on the laptop; in the cloud the Windows build runs in GitHub Actions)
-- `npx cap sync android` — update the Android project (the APK itself is built by GitHub Actions; signing key setup in `docs/ANDROID-KEYSTORE.md`)
+- `npx cap sync android` — update the Android project (the APK itself is built by GitHub Actions; signing keys in `docs/ANDROID-KEYSTORE.md`; never touch either of them)
 
 ## Cloud sessions (how this project is usually worked on)
 - Sessions run in Claude Code's cloud VM against the GitHub repo; the user reviews from a phone. There is no phone or Windows machine attached.
