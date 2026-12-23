@@ -1,0 +1,7 @@
+12-22 14:30:18.390  3743  3743 I LifeTracker: OpenOnPhone: today
+12-29 14:30:18.376  5044  5044 I LifeTracker: OpenOnPhone: today
+01-01 12:00:15.470  5704  5704 I LifeTracker: The watch does not let the app show it: The maximum number of attempts to set the watch face as active has been reached.
+01-02 12:00:15.432  5971  5971 I LifeTracker: The watch does not let the app show it: The maximum number of attempts to set the watch face as active has been reached.
+01-05 14:30:18.373  6284  6284 I LifeTracker: OpenOnPhone: today
+01-08 12:00:15.029  6912  6912 I LifeTracker: The watch does not let the app show it: The maximum number of attempts to set the watch face as active has been reached.
+01-09 12:00:15.202  7171  7171 I LifeTracker: The watch does not let the app show it: The maximum number of attempts to set the watch face as active has been reached.
