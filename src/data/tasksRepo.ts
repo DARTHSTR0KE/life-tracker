@@ -6,7 +6,7 @@ import { orderedSteps, sortOrdersFor, type StepLike } from '../rules/steps';
 import { captureTarget, cleanCapture, type CaptureChoice, type CaptureResult } from '../rules/capture';
 import { endedMsLeft } from '../rules/panel';
 import { stoppedMinutes } from '../rules/time';
-import { canAddToBox, deskClearAward, stepAward, taskAward, type TaskLike, type TaskList } from '../rules/tasks';
+import { canAddToBox, deskClearAward, isLeftover, leftovers, stepAward, taskAward, type TaskLike, type TaskList } from '../rules/tasks';
 import { checkAchievements } from './achievementsRepo';
 import { appendLedger, getInventory, getSettings, newRow, now, today, touched, updateSettings } from './base';
 import { db, type Task } from './db';
@@ -31,8 +31,11 @@ async function asLike(): Promise<TaskLike[]> {
 }
 
 export async function boxHasRoom(list: TaskList, quadrant: Quadrant, ignoreId?: string): Promise<boolean> {
-  return canAddToBox(await asLike(), list, quadrant, ignoreId);
+  return canAddToBox(await asLike(), list, quadrant, ignoreId, await today());
 }
+
+/** Moved to Today without a day of its own: it is for today, not from the day it was once added. */
+const forToday = (t: Task, day: string): Partial<Task> => (isLeftover(t, day) ? { plan_day: day, plan_time: null } : {});
 
 export interface NewStep {
   title: string;
@@ -90,7 +93,9 @@ export async function moveTask(id: string, quadrant: Quadrant): Promise<void> {
     const t = await db.tasks.get(id);
     if (!t) return;
     if (t.status === 'open' && !(await boxHasRoom(t.list, quadrant, id))) throw new BoxFullError(t.list, quadrant);
-    await db.tasks.update(id, touched({ quadrant }));
+    const day = await today();
+    // One from before stays one until you give it a day.
+    await db.tasks.update(id, touched({ quadrant, ...(isLeftover(t, day) ? {} : forToday({ ...t, quadrant }, day)) }));
   });
 }
 
@@ -101,7 +106,7 @@ const BOX_OF = { matters: 1, quick: 3, week: 2, someday: 4 } as const satisfies 
 
 /**
  * Move a task by when it is for (the Tasks tab, the laptop's columns and keys, Goodnight). The box
- * gives the points and keeps its cap of 5: a full box throws BoxFullError, except Someday, where
+ * gives the points and keeps its cap: a full box throws BoxFullError, except Someday, where
  * the task is parked instead. Returns a function that puts everything back.
  */
 export async function placeTask(id: string, place: Place): Promise<() => Promise<void>> {
@@ -113,14 +118,15 @@ export async function placeTask(id: string, place: Place): Promise<() => Promise
     let patch: Partial<Task>;
     if (place === 'today' || place === 'tomorrow') {
       const to = place === 'today' ? day : addDays(day, 1);
+      await roomFor(t, day);
       patch = { plan_day: to, plan_time: null, ...(dueNow ? { due_date: to } : {}) };
     } else {
       const quadrant = BOX_OF[place];
-      const forToday = place === 'matters' || place === 'quick';
+      const now = place === 'matters' || place === 'quick';
       patch = {
         quadrant,
         status: 'open',
-        ...(forToday ? (t.plan_day && t.plan_day > day ? { plan_day: null, plan_time: null } : {}) : { plan_day: null, plan_time: null, ...(dueNow ? { due_date: null } : {}) }),
+        ...(now ? (t.plan_day && t.plan_day > day ? { plan_day: day, plan_time: null } : forToday({ ...t, quadrant, status: 'open' }, day)) : { plan_day: null, plan_time: null, ...(dueNow ? { due_date: null } : {}) }),
       };
       if (!(await boxHasRoom(t.list, quadrant, id))) {
         if (place !== 'someday') throw new BoxFullError(t.list, quadrant);
@@ -135,6 +141,56 @@ export async function placeTask(id: string, place: Place): Promise<() => Promise
     };
   });
 }
+
+/** One from before starts to count again when it gets a day: is there a place for it? */
+async function roomFor(t: Task, day: string, box = t.quadrant): Promise<void> {
+  if ((box !== t.quadrant || isLeftover(t, day)) && !(await boxHasRoom(t.list, box, t.id))) throw new BoxFullError(t.list, box);
+}
+
+/** Pick it up on this day (at this time), in another box if you like. A leftover needs a place in its box: BoxFullError. Returns Undo. */
+export async function planTask(id: string, plan_day: string | null, plan_time: string | null, box?: Quadrant): Promise<() => Promise<void>> {
+  return db.transaction('rw', TABLES, async () => {
+    const t = await db.tasks.get(id);
+    if (!t) return async () => {};
+    const quadrant = box ?? t.quadrant;
+    await roomFor(t, await today(), quadrant);
+    await db.tasks.update(id, touched({ quadrant, plan_day, plan_time: plan_day ? plan_time : null }));
+    return async () => {
+      await db.tasks.update(id, touched({ quadrant: t.quadrant, plan_day: t.plan_day, plan_time: t.plan_time }));
+    };
+  });
+}
+
+/** What happened to all of them, with one Undo. `stayed`: their box is full. */
+export interface MovedAll {
+  moved: number;
+  stayed: number;
+  undo: () => Promise<void>;
+}
+async function moveAll(place: 'today' | 'someday'): Promise<MovedAll> {
+  const undos: (() => Promise<void>)[] = [];
+  let stayed = 0;
+  // One by one: a full box refuses its own and stops none of the others.
+  for (const t of leftovers(await db.tasks.toArray(), await today())) {
+    try {
+      undos.push(await placeTask(t.id, place));
+    } catch (e) {
+      if (!(e instanceof BoxFullError)) throw e;
+      stayed++;
+    }
+  }
+  return {
+    moved: undos.length,
+    stayed,
+    undo: async () => {
+      for (const u of undos) await u();
+    },
+  };
+}
+/** "Bring all to today": the oldest first, as many as fit. */
+export const allToToday = () => moveAll('today');
+/** "Move all to Someday". */
+export const allToSomeday = () => moveAll('someday');
 
 /**
  * Pin a task as NOW on the panel and on Today (null: back to the usual order). Stays until the
@@ -159,7 +215,7 @@ export async function unparkTask(id: string): Promise<void> {
     const t = await db.tasks.get(id);
     if (!t) return;
     if (!(await boxHasRoom(t.list, t.quadrant))) throw new BoxFullError(t.list, t.quadrant);
-    await db.tasks.update(id, touched({ status: 'open' as const }));
+    await db.tasks.update(id, touched({ status: 'open' as const, ...forToday({ ...t, status: 'open' }, await today()) }));
   });
 }
 
@@ -327,7 +383,8 @@ export async function captureTask(
   const title = cleanCapture(text);
   if (!title) return null;
   const like = await asLike();
-  const target = captureTarget(picked, defaults, (list, q) => canAddToBox(like, list, q));
+  const day = await today();
+  const target = captureTarget(picked, defaults, (list, q) => canAddToBox(like, list, q, undefined, day));
   if (target.kind === 'task') await addTask({ title, list: target.list, quadrant: target.quadrant, estimate_min: null, due_date: null, steps: [] });
   else if (target.kind === 'note') await addNote(title);
   return target;

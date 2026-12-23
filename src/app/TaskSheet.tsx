@@ -21,7 +21,6 @@ import {
   toggleStep,
   unparkTask,
   updateStep,
-  updateTask,
 } from '../data/tasksRepo';
 import { useVocab } from '../theme/themeStore';
 import { fill } from '../theme/vocabulary';
@@ -76,7 +75,7 @@ export function TaskSheet({ taskId, onClose, focusSteps = false }: { taskId: str
 
   const open = task.status === 'open';
   const paused = settings.focusPaused?.taskId === task.id;
-  const setPlan = (day: string | null, time: string | null) => updateTask(task.id, { plan_day: day, plan_time: day ? time : null });
+  const setPlan = (day: string | null, time: string | null) => act.plan(task, day, time);
 
   return (
     <Sheet open title={task.title} onClose={close}>

@@ -23,7 +23,7 @@ export const RULES = {
       3: { xp: 15, pts: 15 },
       4: { xp: 5, pts: 5 },
     } as Record<1 | 2 | 3 | 4, { xp: number; pts: number }>,
-    capPerBox: 5,
+    capPerBox: 7,
     stepXp: 5,
     cleanDesk: { xp: 50, pts: 100 },
     clearHome: { xp: 25, pts: 50 },

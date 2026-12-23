@@ -1,9 +1,10 @@
-import { getSettings } from '../data/base';
+import { getSettings, today } from '../data/base';
 import { db } from '../data/db';
 import type { Outcome } from '../data/outcome';
 import { habitCompletion, habitsDoneCount, type HabitState } from '../rules/habits';
 import { newlyDone } from '../rules/moments';
 import { formatDuration, todayNow } from '../rules/panel';
+import { isLeftover } from '../rules/tasks';
 import { taskMinutes } from '../rules/time';
 import { useFeedback } from './feedback';
 
@@ -28,6 +29,7 @@ export async function celebrateHabits(before: HabitState, after: HabitState, out
 
 /** Task completed → slide-up card with the time spent and what's next. */
 export async function celebrateTask(taskId: string, title: string, out: Outcome): Promise<void> {
+  const day = await today();
   const [sessions, tasks, steps, settings] = await Promise.all([
     db.focus_sessions.filter((f) => !f.deleted_at).toArray(),
     db.tasks.filter((t) => !t.deleted_at).toArray(),
@@ -35,7 +37,7 @@ export async function celebrateTask(taskId: string, title: string, out: Outcome)
     getSettings(),
   ]);
   const min = taskMinutes(sessions, taskId, Date.now());
-  const next = todayNow(tasks, steps, settings.nowPin);
+  const next = todayNow(tasks.filter((t) => !isLeftover(t, day)), steps, settings.nowPin);
   useFeedback.getState().showScene('task_cleared', {
     task: title,
     t: min > 0 ? formatDuration(min) : '',

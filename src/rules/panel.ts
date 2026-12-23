@@ -3,7 +3,7 @@ import { istClock } from './day';
 import { isWorkDay, until, wakingDay } from './myDay';
 import type { HabitId } from './habits';
 import { nowStepTask, orderedSteps, type StepLike } from './steps';
-import { sortBoxTasks, type TaskLike, type TaskList } from './tasks';
+import { isLeftover, leftovers, sortBoxTasks, type TaskLike, type TaskList } from './tasks';
 
 /**
  * Pure logic for the desktop floating panel and its nudges (Phase 3): what NOW is, the work-day
@@ -169,9 +169,9 @@ export interface PanelPlan<T, S> {
   pinned: boolean;
 }
 
-/** Open tasks of one list, most important first (box order, then due date / manual order). */
-export function tasksInNextOrder<T extends TaskLike>(tasks: readonly T[], list: TaskList): T[] {
-  const open = tasks.filter((t) => !t.deleted_at && t.status === 'open' && t.list === list);
+/** Open tasks of one list, most important first (box order, then due date / manual order). With `today`, without leftovers. */
+export function tasksInNextOrder<T extends TaskLike>(tasks: readonly T[], list: TaskList, today?: string): T[] {
+  const open = tasks.filter((t) => !t.deleted_at && t.status === 'open' && t.list === list && !(today && isLeftover(t, today)));
   return NEXT_ORDER.flatMap((q) => sortBoxTasks(open.filter((t) => t.quadrant === q)));
 }
 
@@ -191,6 +191,7 @@ export function panelPlan<T extends TaskLike & { title: string }, S extends Step
   pin?: NowPin | null;
   /** The task a focus timer is running on: that is what you are doing, whatever the hour. */
   focusTaskId?: string | null;
+  today?: string;
 }): PanelPlan<T, S> {
   const count = input.upNextCount ?? RULES.panel.upNextCount;
   const asTask = (task: T): PanelNow<T, S> => {
@@ -202,12 +203,12 @@ export function panelPlan<T extends TaskLike & { title: string }, S extends Step
   const pinned = pinnedTask(input.pin, input.tasks);
   const chosen = input.tasks.find((t) => t.id === input.focusTaskId && t.status === 'open' && !t.deleted_at) ?? pinned;
   if (chosen) {
-    const rest = tasksInNextOrder(input.tasks, chosen.list).filter((t) => t.id !== chosen.id);
+    const rest = tasksInNextOrder(input.tasks, chosen.list, input.today).filter((t) => t.id !== chosen.id);
     return { now: asTask(chosen), upNext: rest.slice(0, count), list: chosen.list, pinned: chosen === pinned };
   }
   const during = workDay(input.now, input.workHours).phase === 'during';
   const list: TaskList = during ? 'work' : 'personal';
-  const ordered = tasksInNextOrder(input.tasks, list);
+  const ordered = tasksInNextOrder(input.tasks, list, input.today);
   const habit = PANEL_HABIT_ORDER.find((h) => !input.habitsDone[h]);
   let now: PanelNow<T, S> | null = null;
   if (during && ordered[0]) now = asTask(ordered[0]);
@@ -255,16 +256,17 @@ export function todayNow<T extends TaskLike & { title: string }, S extends StepL
 
 /**
  * The panel's Switch list: open tasks, the current list first, each in box order (Do first
- * first), with the first open step of each. Capped so the list stays short.
+ * first), with the first open step of each. Leftovers come last. Capped so the list stays short.
  */
 export function switchChoices<T extends TaskLike & { title: string }, S extends StepLike>(
   tasks: readonly T[],
   steps: readonly S[],
   firstList: TaskList,
   max: number = RULES.panel.switchMax,
+  today?: string,
 ): { task: T; step: S | null }[] {
   const other: TaskList = firstList === 'work' ? 'personal' : 'work';
-  return [...tasksInNextOrder(tasks, firstList), ...tasksInNextOrder(tasks, other)]
+  return [...tasksInNextOrder(tasks, firstList, today), ...tasksInNextOrder(tasks, other, today), ...(today ? leftovers(tasks, today) : [])]
     .slice(0, max)
     .map((task) => ({ task, step: orderedSteps(steps, task.id).find((s) => !s.done) ?? null }));
 }

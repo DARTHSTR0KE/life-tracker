@@ -10,6 +10,7 @@ import { lengthLabel, type TaskView } from '../rules/route';
 import type { TaskList } from '../rules/tasks';
 import { useVocab } from '../theme/themeStore';
 import { useWide } from '../theme/useWide';
+import { FromBefore } from './FromBefore';
 import { NewTaskSheet } from './NewTaskSheet';
 import { QuickAddBar } from './QuickAdd';
 import { SortCard } from './SortCard';
@@ -131,6 +132,7 @@ function Lists({ lists: l, view, setView, onOpen }: TasksProps) {
         <>
           <TaskGroup title={v.boxes[0]} note={lengthLabel(l.minutes(l.matters))} tasks={[...l.matters, ...l.done.matters]} {...row} empty={nothing ? 'A clear list. One small thing is enough to start.' : undefined} />
           <TaskGroup title={v.boxes[2]} note={lengthLabel(l.minutes(l.quick))} tasks={[...l.quick, ...l.done.quick]} {...row} />
+          <FromBefore tasks={l.before} steps={l.steps} today={l.day} onOpen={onOpen} />
         </>
       )}
       {view === 'week' && <TaskGroup title={v.boxes[1]} note={lengthLabel(l.minutes(l.week))} tasks={l.week} {...row} empty="Nothing for this week yet. Things that matter but can wait a few days go here." />}

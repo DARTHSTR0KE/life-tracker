@@ -14,6 +14,7 @@ import { orderedSteps } from '../../rules/steps';
 import { useVocab } from '../../theme/themeStore';
 import { useCommand } from '../CommandBox';
 import { useFeedback } from '../feedback';
+import { FromBefore } from '../FromBefore';
 import { lastList } from '../NewTaskSheet';
 import { noted } from '../SortCard';
 import type { TasksProps } from '../TasksScreen';
@@ -219,6 +220,7 @@ export function WideTasks({ lists: l, filter, setFilter, onOpen, capture }: Task
               })}
             </ul>
             {cards[c.id].length === 0 && <p className={css.empty}>{c.empty}</p>}
+            {c.id === 'today' && <FromBefore tasks={l.before} steps={l.steps} today={l.day} onOpen={onOpen} className={css.before} />}
             {c.id === 'someday' && (
               <div className={cx(ui.small, css.peek)}>
                 <WorldScene world={world} activity={world.activity === 'walk' ? 'visit' : world.activity} at={0.31} h={180} />

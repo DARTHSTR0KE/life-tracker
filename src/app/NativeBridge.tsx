@@ -151,7 +151,7 @@ function useNotificationSchedule() {
       return { habitsDone: Object.values(done).filter(Boolean).length, nextHabit: next ? v.habitShort[next] : null };
     };
     const pinned = pinnedTask(settings.nowPin, tasks);
-    const topWork = pinned?.list === 'work' ? pinned : tasksInNextOrder(tasks, 'work')[0];
+    const topWork = pinned?.list === 'work' ? pinned : tasksInNextOrder(tasks, 'work', day)[0];
     const topWorkTitle = topWork ? (firstOpenStep(steps, topWork.id)?.title ?? topWork.title) : null;
     const nudges = linesFor(theme, 'nudge');
     const mornings = linesFor(theme, 'morning');

@@ -15,6 +15,7 @@ import { titleOn } from '../../rules/specialDays';
 import { extendFocus, keepForLater } from '../../data/tasksRepo';
 import { ClearDateDay } from '../ClearDateDay';
 import { EmptyNow } from '../DayRoute';
+import { FromBefore } from '../FromBefore';
 import { Dial } from '../Dial';
 import { HabitRow } from '../Habits';
 import { lastList } from '../NewTaskSheet';
@@ -91,6 +92,7 @@ export function WideToday({ d, world, sheets }: { d: Day; world: World; sheets: 
           </div>
           <Soon d={d} onOpen={sheets.openPlan} />
           <Whenever d={d} onOpen={sheets.openTask} onOpenStop={sheets.openStop} />
+          <FromBefore tasks={d.before} steps={d.steps} today={d.day} onOpen={sheets.openTask} />
           <ToSort />
         </div>
         <SideColumn world={world} />

@@ -11,6 +11,7 @@ import { useThemeStore, useVocab } from '../theme/themeStore';
 import { briefDay, type Day } from './useDay';
 import { addDays } from '../rules/day';
 import { useTaskActions } from './useTaskActions';
+import { FromBefore } from './FromBefore';
 import { tapSecret } from './WorldScene';
 import css from './today.module.css';
 
@@ -100,6 +101,7 @@ export function DayRoute({ d, top, onOpenTask, onOpenStop, onAdd, after, card }:
         {d.waits.map((t) => (
           <StopRow key={t.id} s={{ id: t.id, kind: 'task', title: t.title, time: null, task: t }} onOpen={() => onOpenTask(t.id)} />
         ))}
+        <FromBefore tasks={d.before} steps={d.steps} today={d.day} onOpen={onOpenTask} />
         <span className="sr-only">{v.nav.today}</span>
       </div>
     </div>

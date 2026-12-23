@@ -2,14 +2,18 @@ import { useState } from 'react';
 import { Bar, Btn, cx, Tick } from '../components/kit';
 import { Sheet } from '../components/Sheet';
 import ui from '../components/ui.module.css';
-import { updateTask } from '../data/tasksRepo';
+import { BoxFullError, planTask } from '../data/tasksRepo';
 import { useNotes } from '../data/hooks';
 import { aboutTime, hmToMin, lengthLabel, minutesLeft, suggestTimes, taskView, todayTasks } from '../rules/route';
 import { orderedSteps } from '../rules/steps';
 import type { Task } from '../data/db';
+import { isLeftover, leftoverSince } from '../rules/tasks';
+import { useVocab } from '../theme/themeStore';
+import { fill } from '../theme/vocabulary';
+import { useFeedback } from './feedback';
 import { SortCard } from './SortCard';
 import { useDay, type Day } from './useDay';
-import { beforeLabel } from './taskLabels';
+import { beforeLabel, dueLabel } from './taskLabels';
 import css from './planDay.module.css';
 import { workOf } from '../data/settings';
 import { until } from '../rules/myDay';
@@ -41,6 +45,8 @@ export const offerPlan = (d: Day): boolean => planned() !== d.day && (d.settings
 /** The three steps: sort what is new, pick what matters, give it a time. */
 export function usePlanDay(onDone: () => void) {
   const d = useDay();
+  const v = useVocab();
+  const say = useFeedback((s) => s.say);
   const notes = useNotes();
   // Notes load a moment later: once there were any, sorting them is the first of three steps.
   const [startedWithNotes, setStarted] = useState(false);
@@ -49,7 +55,8 @@ export function usePlanDay(onDone: () => void) {
   const at = step ?? (notes.length ? 1 : 2);
   const today = todayTasks(d.tasks, d.day);
   const week = d.tasks.filter((t) => t.status === 'open' && taskView(t, d.day) === 'week' && t.quadrant === 2 && !t.plan_day);
-  const choices = [...today, ...week];
+  // From before comes last: picking one is planning it for today.
+  const choices = [...today, ...week, ...d.before];
   const [picks, setPicks] = useState<string[]>([]);
   const chosen = picks.map((id) => choices.find((t) => t.id === id)).filter((t): t is Task => !!t);
   const mins = chosen.map((t) => minutesLeft(t, d.steps));
@@ -62,7 +69,13 @@ export function usePlanDay(onDone: () => void) {
     setStep(3);
   };
   const finish = async () => {
-    for (const [i, t] of chosen.entries()) await updateTask(t.id, { plan_day: d.day, plan_time: times[i] ?? null });
+    for (const [i, t] of chosen.entries())
+      try {
+        await planTask(t.id, d.day, times[i] ?? null);
+      } catch (e) {
+        if (!(e instanceof BoxFullError)) throw e;
+        say(`${fill(v.boxFull, { box: v.boxes[e.quadrant - 1] })}, so “${t.title}” stays in From before.`);
+      }
     markPlanned(d.day);
     onDone();
   };
@@ -74,7 +87,7 @@ export function usePlanDay(onDone: () => void) {
   const detail = (t: Task) => {
     const n = orderedSteps(d.steps, t.id).filter((s) => !s.done).length;
     const m = minutesLeft(t, d.steps);
-    return [lengthLabel(m), n ? `in ${n} ${n === 1 ? 'step' : 'steps'}` : '', t.due_date && t.due_date > d.day ? beforeLabel(t.due_date, d.day).replace(/^B/, 'b') : ''].filter(Boolean).join(', ');
+    return [isLeftover(t, d.day) ? dueLabel(leftoverSince(t, d.day), d.day) : '', lengthLabel(m), n ? `in ${n} ${n === 1 ? 'step' : 'steps'}` : '', t.due_date && t.due_date > d.day ? beforeLabel(t.due_date, d.day).replace(/^B/, 'b') : ''].filter(Boolean).join(', ');
   };
   const steps = startedWithNotes || at === 1 ? 3 : 2;
   return {

@@ -177,9 +177,9 @@ describe('day rollover', () => {
 describe('tasks', () => {
   const base = { list: 'work' as const, quadrant: 1 as const, estimate_min: 15, due_date: '2026-12-17', steps: [] };
 
-  it('the 6th task in a box is refused', async () => {
-    for (let i = 0; i < 5; i++) await addTask({ ...base, title: `t${i}` });
-    await expect(addTask({ ...base, title: 'six' })).rejects.toBeInstanceOf(BoxFullError);
+  it('the 8th task in a box is refused', async () => {
+    for (let i = 0; i < 7; i++) await addTask({ ...base, title: `t${i}` });
+    await expect(addTask({ ...base, title: 'eight' })).rejects.toBeInstanceOf(BoxFullError);
     await expect(addTask({ ...base, list: 'personal', title: 'other list' })).resolves.toBeTruthy();
   });
 
@@ -368,9 +368,9 @@ describe('capture with the box picker (Phase 4b)', () => {
   });
 
   it('a full box you picked: nothing saved; a full Park it on skip: kept as a brain-dump note', async () => {
-    for (let i = 0; i < 5; i++) await addTask({ title: `p${i}`, list: 'work', quadrant: 4, estimate_min: null, due_date: null, steps: [] });
+    for (let i = 0; i < 7; i++) await addTask({ title: `p${i}`, list: 'work', quadrant: 4, estimate_min: null, due_date: null, steps: [] });
     expect(await captureTask('one more', { quadrant: 4, list: 'work' }, defaults)).toMatchObject({ kind: 'full' });
-    expect(await db.tasks.count()).toBe(5);
+    expect(await db.tasks.count()).toBe(7);
     expect(await captureTask('one more', { quadrant: null, list: null }, defaults)).toEqual({ kind: 'note' });
     expect((await db.brain_dump.toArray()).map((n) => n.text)).toEqual(['one more']);
   });

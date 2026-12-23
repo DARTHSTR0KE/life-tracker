@@ -3,10 +3,9 @@ import { useMemo } from 'react';
 import { useAllSteps, useSettings, useTasks, useTodayKey } from '../data/hooks';
 import type { Task } from '../data/db';
 import { byAdded } from '../rules/order';
-import type { Quadrant } from '../rules/config';
 import { dayKey } from '../rules/day';
 import { isQuick, minutesLeft, taskView, todayTasks } from '../rules/route';
-import type { TaskList } from '../rules/tasks';
+import { isLeftover, leftovers, type TaskList } from '../rules/tasks';
 import { ruleOf } from '../data/settings';
 
 export type ListFilter = TaskList | 'all';
@@ -41,7 +40,7 @@ export function useTaskLists(filter: ListFilter) {
   return useMemo(() => {
     const tasks = all.filter((t) => filter === 'all' || t.list === filter);
     const today = todayTasks(tasks, day);
-    const open = tasks.filter((t) => t.status === 'open');
+    const open = tasks.filter((t) => t.status === 'open' && !isLeftover(t, day));
     const done = tasks.filter((t) => t.status === 'done' && !!t.completed_at && dayKey(t.completed_at, rule) === day).sort((a, b) => a.completed_at!.localeCompare(b.completed_at!));
     return {
       day,
@@ -49,11 +48,12 @@ export function useTaskLists(filter: ListFilter) {
       steps,
       matters: today.filter((t) => !isQuick(t)),
       quick: today.filter(isQuick),
+      /** "From before". */
+      before: leftovers(tasks, day),
       week: open.filter((t) => taskView(t, day) === 'week').sort(byPlan),
       someday: open.filter((t) => taskView(t, day) === 'someday').sort(byPlan),
       parked: tasks.filter((t) => t.status === 'parked').sort((a, b) => a.created_at.localeCompare(b.created_at)),
       done: { matters: done.filter((t) => t.quadrant <= 2), quick: done.filter((t) => t.quadrant > 2) },
-      inBox: (q: Quadrant) => open.filter((t) => t.quadrant === q).length,
       minutes: (list: readonly Task[]) => list.reduce((n, t) => n + (minutesLeft(t, steps) ?? 0), 0) || null,
     };
   }, [all, steps, day, rule, filter]);

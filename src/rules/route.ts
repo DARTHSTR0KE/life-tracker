@@ -4,7 +4,7 @@ import type { Quadrant } from './config';
 import { RULES } from './config';
 import { minuteOfDay } from './day';
 import type { WorkHours } from './panel';
-import { sortBoxTasks, type TaskLike } from './tasks';
+import { isLeftover, sortBoxTasks, type TaskLike } from './tasks';
 import { orderedSteps, type StepLike } from './steps';
 
 export interface RouteTask extends TaskLike {
@@ -29,9 +29,9 @@ export function taskView(t: Pick<RouteTask, 'quadrant' | 'status' | 'due_date' |
 /** "Quick ones" or "Matters today". */
 export const isQuick = (t: { quadrant: Quadrant }): boolean => t.quadrant === 3;
 
-/** Open tasks for today, in the order to do them: what matters, then quick ones. */
+/** Open tasks for today, in the order to do them: what matters, then quick ones. Leftovers are apart. */
 export function todayTasks<T extends RouteTask>(tasks: readonly T[], today: string): T[] {
-  const open = tasks.filter((t) => !t.deleted_at && t.status === 'open' && taskView(t, today) === 'today');
+  const open = tasks.filter((t) => !t.deleted_at && t.status === 'open' && taskView(t, today) === 'today' && !isLeftover(t, today));
   const order: readonly Quadrant[] = [1, 2, 4, 3];
   return order.flatMap((q) => sortBoxTasks(open.filter((t) => t.quadrant === q)));
 }
@@ -104,7 +104,8 @@ export function dayRoute<T extends RouteTask>(i: {
     ...i.events.map((e) => ({ ...e, task: null })),
   ];
   const when = (s: RouteStop<T>) => (s.late ? 24 * 60 : 0) + minuteOfDay(s.time!, from);
-  const all = now ? [now, ...rest] : rest;
+  // A leftover you picked is what is now, but it is not one of today's.
+  const all = now && !isLeftover(now, i.today) ? [now, ...rest] : rest;
   const mins = all.map((t) => minutesLeft(t, i.steps)).filter((m): m is number => !!m);
   return {
     done: [...i.doneToday],

@@ -12,6 +12,7 @@ import { dayLineOf } from './plans/planText';
 import { calendarNote } from '../rules/calendar';
 import { onDate, titleOn } from '../rules/specialDays';
 import { orderedSteps } from '../rules/steps';
+import { leftovers } from '../rules/tasks';
 import { partnerName } from '../rules/partner';
 
 export function useDay() {
@@ -75,6 +76,9 @@ export function useDay() {
   // On a trip, at a wedding or comic con the tasks stay in sight, below.
   const waits = away ? todayTasks(tasks, day).filter((t) => t.id !== focus?.task_id) : [];
 
+  // From earlier days: apart, and out of sight on a date day.
+  const before = useMemo(() => (special.dateDay ? [] : leftovers(tasks, day).filter((t) => t.id !== route.now?.id)), [tasks, day, special.dateDay, route.now?.id]);
+
   const nowSteps = route.now ? orderedSteps(steps, route.now.id) : [];
   const step = nowSteps.find((s) => !s.done) ?? null;
   const running = focus && route.now && focus.task_id === route.now.id ? focus : null;
@@ -114,6 +118,8 @@ export function useDay() {
     card,
     moment,
     waits,
+    /** "From before". */
+    before,
     ...special,
     focus,
     /** The Now task: its steps, the open one, its timer and when it ends. */
@@ -122,7 +128,7 @@ export function useDay() {
     running,
     until,
     left: route.left,
-    summary: special.dateDay ? 'Work can wait today' : (moment && dayLineOf(moment, day, rule)) ? dayLineOf(moment, day, rule)! : away ? 'The rest can wait' : route.left ? [`${route.left} left`, aboutTime(route.leftMin)].filter(Boolean).join(', ') : route.done.length ? 'All done for today' : 'Nothing planned yet',
+    summary: special.dateDay ? 'Work can wait today' : (moment && dayLineOf(moment, day, rule)) ? dayLineOf(moment, day, rule)! : away ? 'The rest can wait' : route.left ? [`${route.left} left`, aboutTime(route.leftMin)].filter(Boolean).join(', ') : route.now ? 'One thing from before' : route.done.length ? 'All done for today' : 'Nothing planned yet',
   };
 }
 export type Day = ReturnType<typeof useDay>;

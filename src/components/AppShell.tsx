@@ -1,5 +1,6 @@
 import { Suspense } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
+import { BoxFullAsk } from '../app/BoxFull';
 import { CommandBox } from '../app/CommandBox';
 import { useWide } from '../theme/useWide';
 import { BottomNav } from './BottomNav';
@@ -50,6 +51,7 @@ export function FullShell() {
 
 const Overlays = () => (
   <>
+    <BoxFullAsk />
     <Toast />
     <SecretCard />
     <UnlockMoment />

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { BOXES_BY_TIME, BoxPicker } from '../components/BoxPicker';
+import { BoxPicker } from '../components/BoxPicker';
 import { Btn } from '../components/kit';
 import { Segmented } from '../components/Segmented';
 import { Sheet } from '../components/Sheet';
@@ -8,14 +8,13 @@ import { StepsEditor, type EditableStep } from '../components/StepsEditor';
 import ui from '../components/ui.module.css';
 import { db } from '../data/db';
 import { useTasks, useTodayKey } from '../data/hooks';
-import { addTask, BoxFullError, boxHasRoom, completeTask, parkTask } from '../data/tasksRepo';
+import { addTask, BoxFullError, boxHasRoom } from '../data/tasksRepo';
 import { addDays } from '../rules/day';
 import { RULES, type Quadrant } from '../rules/config';
-import { openInBox, sortBoxTasks, type TaskList } from '../rules/tasks';
+import { openInBox, type TaskList } from '../rules/tasks';
 import { useVocab } from '../theme/themeStore';
 import { fill } from '../theme/vocabulary';
-import { useFeedback } from './feedback';
-import { celebrateTask } from './moments';
+import { BoxFullSheet } from './BoxFull';
 import s from './newTask.module.css';
 
 type When = 'today' | 'tomorrow' | 'pick' | 'none';
@@ -59,7 +58,6 @@ export function NewTaskSheet({ onClose, noteId, startList, startBox, startTitle,
   const note = useLiveQuery(() => (noteId ? db.brain_dump.get(noteId) : undefined), [noteId]);
   const today = useTodayKey();
   const tasks = useTasks();
-  const report = useFeedback((st) => st.report);
 
   const [title, setTitle] = useState(startTitle ?? '');
   const [list, setList] = useState<TaskList>(startList ?? lastList());
@@ -84,8 +82,7 @@ export function NewTaskSheet({ onClose, noteId, startList, startBox, startTitle,
   const when: When = day ?? (quadrant === 2 || quadrant === 4 ? 'none' : 'today');
   const due = when === 'today' ? today : when === 'tomorrow' ? addDays(today, 1) : when === 'pick' ? picked : null;
   const boxName = quadrant ? v.boxes[quadrant - 1] : '';
-  const inBox = (q: Quadrant) => openInBox(tasks, list, q).length;
-  const fullTasks = quadrant ? sortBoxTasks(openInBox(tasks, list, quadrant).map((t) => ({ ...t, completed_day: null }))) : [];
+  const inBox = (q: Quadrant) => openInBox(tasks, list, q, today).length;
 
   const save = async (box: Quadrant | null = quadrant) => {
     setError(null);
@@ -195,67 +192,18 @@ export function NewTaskSheet({ onClose, noteId, startList, startBox, startTitle,
         </Btn>
       </form>
 
-      <Sheet open={capOpen} title={fill(v.boxFull, { box: boxName })} onClose={() => setCapOpen(false)}>
-        <p className={ui.muted}>
-          {boxName} holds {RULES.tasks.capPerBox} at a time so it stays doable. Finish one, park one, or pick another.
-        </p>
-        <ul className={s.capList}>
-          {fullTasks.map((t) => (
-            <li key={t.id} className={ui.listRow}>
-              <span className={s.capTitle}>{t.title}</span>
-              <span className={ui.row}>
-                <button type="button" className={ui.chip} onClick={async () => {
-                  const out = await completeTask(t.id);
-                  report(out, { vars: { task: t.title } });
-                  void celebrateTask(t.id, t.title, out);
-                }}>
-                  {v.done}
-                </button>
-                <button type="button" className={ui.chip} onClick={() => parkTask(t.id)}>
-                  Park
-                </button>
-              </span>
-            </li>
-          ))}
-        </ul>
-        <div className={ui.stack}>
-          <button
-            type="button"
-            className={`${ui.btn} ${ui.primary}`}
-            disabled={fullTasks.length >= RULES.tasks.capPerBox}
-            onClick={() => {
-              setCapOpen(false);
-              void save();
-            }}
-          >
-            {fill(v.saveTask, { box: boxName })}
-          </button>
-          <span className={ui.label}>Or put it in another box</span>
-          <div className={s.otherBoxes}>
-            {BOXES_BY_TIME.map((q) =>
-              q === quadrant ? (
-                <span key={q} className={s.otherBoxSelf} aria-hidden>
-                  {v.boxes[q - 1]}
-                </span>
-              ) : (
-                <button
-                  key={q}
-                  type="button"
-                  className={ui.chip}
-                  disabled={inBox(q) >= RULES.tasks.capPerBox}
-                  onClick={() => {
-                    setCapOpen(false);
-                    setQuadrant(q);
-                    void save(q);
-                  }}
-                >
-                  {v.boxes[q - 1]}
-                </button>
-              ),
-            )}
-          </div>
-        </div>
-      </Sheet>
+      {capOpen && quadrant && (
+        <BoxFullSheet
+          list={list}
+          quadrant={quadrant}
+          word={fill(v.saveTask, { box: boxName })}
+          onClose={() => setCapOpen(false)}
+          go={(q) => {
+            setQuadrant(q);
+            void save(q);
+          }}
+        />
+      )}
     </Sheet>
   );
 }

@@ -2,11 +2,13 @@ import { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { Task } from '../data/db';
 import { NOTHING } from '../data/outcome';
-import { BoxFullError, completeTask, pauseFocus, placeTask, sortNote, startFocus, toggleStep, type BoxPlace, type Place } from '../data/tasksRepo';
+import { allToSomeday, allToToday, BoxFullError, completeTask, pauseFocus, placeTask, planTask, sortNote, startFocus, toggleStep, type BoxPlace, type Place } from '../data/tasksRepo';
 import { useSettings } from '../data/hooks';
+import type { Quadrant } from '../rules/config';
 import type { TaskList } from '../rules/tasks';
 import { useVocab } from '../theme/themeStore';
 import { fill } from '../theme/vocabulary';
+import { useBoxFull } from './BoxFull';
 import { useFeedback } from './feedback';
 import { celebrateTask } from './moments';
 
@@ -30,7 +32,24 @@ export function useTaskActions() {
         return false;
       }
     };
+    /** Give it a day (and a time). One from before whose box is full: the usual question. */
+    const plan = async (t: Pick<Task, 'id' | 'list'>, day: string | null, time: string | null, box?: Quadrant): Promise<void> => {
+      try {
+        report(NOTHING, { undo: await planTask(t.id, day, time, box) });
+      } catch (e) {
+        if (!(e instanceof BoxFullError)) throw e;
+        useBoxFull.getState().show({ list: t.list, quadrant: e.quadrant, go: (q) => void plan(t, day, time, q) });
+      }
+    };
     return {
+      plan,
+      /** All of "From before" at once, with one Undo. */
+      allFromBefore: async (to: 'today' | 'someday') => {
+        const r = to === 'today' ? await allToToday() : await allToSomeday();
+        const stay = r.stayed ? `${r.stayed} ${r.stayed === 1 ? 'stays' : 'stay'} here: that box is full.` : '';
+        if (r.moved) report(NOTHING, { undo: r.undo, text: [`${r.moved} moved to ${to === 'today' ? 'today' : 'Someday'}.`, stay].filter(Boolean).join(' ') });
+        else if (stay) say(stay);
+      },
       done: async (t: Pick<Task, 'id' | 'title'>) => {
         const out = await completeTask(t.id);
         report(out, { vars: { task: t.title } });

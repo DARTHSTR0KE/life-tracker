@@ -35,7 +35,7 @@ interface FeedbackState {
   toast: Toast | null;
   unlockQueue: string[];
   moment: { id: number; moment: Moment; vars: Record<string, string | number> } | null;
-  report: (o: Outcome, opts?: { undo?: () => Promise<unknown>; vars?: Record<string, string | number> }) => void;
+  report: (o: Outcome, opts?: { undo?: () => Promise<unknown>; vars?: Record<string, string | number>; text?: string }) => void;
   showMoment: (moment: Moment, vars?: Record<string, string | number>) => void;
   /** A short plain message from Ro. */
   say: (text: string) => void;
@@ -68,7 +68,7 @@ export const useFeedback = create<FeedbackState>()((set) => ({
       set({ cheer: true });
     }
     set((s) => ({
-      toast: o.xp !== 0 || o.pts !== 0 || opts?.undo ? { id: ++seq, xp: o.xp, pts: o.pts, undo: opts?.undo } : s.toast,
+      toast: o.xp !== 0 || o.pts !== 0 || opts?.undo ? { id: ++seq, xp: o.xp, pts: o.pts, undo: opts?.undo, text: opts?.text } : s.toast,
       unlockQueue: [...s.unlockQueue, ...o.unlocked],
       moment: o.moment ? { id: ++seq, moment: o.moment, vars: { n: o.pts, ...opts?.vars } } : s.moment,
     }));

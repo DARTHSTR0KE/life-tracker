@@ -26,6 +26,7 @@
 .done .name { color: var(--text-muted); font-weight: 400; }
 .card > .del { width: 32px; margin: 4px -10px 0 0; opacity: 0; }
 .card:hover > .del, .picked > .del, .del:focus-visible { opacity: 1; }
+.before { padding: 0 4px; }
 .empty { padding: 4px; font-size: 14px; color: var(--text-muted); }
 
 .peek { position: relative; height: 240px; margin-top: auto; overflow: hidden; }

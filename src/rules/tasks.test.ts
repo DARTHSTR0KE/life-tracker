@@ -31,22 +31,22 @@ describe('task points by box', () => {
   });
 });
 
-describe('5 per box cap', () => {
-  const five = Array.from({ length: 5 }, () => task({}));
-  it('blocks a 6th open task in the same box and list', () => {
-    expect(canAddToBox(five.slice(0, 4), 'work', 1)).toBe(true);
-    expect(canAddToBox(five, 'work', 1)).toBe(false);
+describe('7 per box cap', () => {
+  const seven = Array.from({ length: 7 }, () => task({}));
+  it('blocks an 8th open task in the same box and list', () => {
+    expect(canAddToBox(seven.slice(0, 6), 'work', 1)).toBe(true);
+    expect(canAddToBox(seven, 'work', 1)).toBe(false);
   });
   it('counts per list and per box', () => {
-    expect(canAddToBox(five, 'personal', 1)).toBe(true);
-    expect(canAddToBox(five, 'work', 2)).toBe(true);
+    expect(canAddToBox(seven, 'personal', 1)).toBe(true);
+    expect(canAddToBox(seven, 'work', 2)).toBe(true);
   });
   it('done, parked and deleted tasks do not count', () => {
-    const mixed = [...five.slice(0, 4), task({ status: 'done' }), task({ status: 'parked' }), task({ deleted_at: 'x' })];
+    const mixed = [...seven.slice(0, 6), task({ status: 'done' }), task({ status: 'parked' }), task({ deleted_at: 'x' })];
     expect(canAddToBox(mixed, 'work', 1)).toBe(true);
   });
   it('moving a task within its own box is allowed', () => {
-    expect(canAddToBox(five, 'work', 1, five[0].id)).toBe(true);
+    expect(canAddToBox(seven, 'work', 1, seven[0].id)).toBe(true);
   });
 });
 
