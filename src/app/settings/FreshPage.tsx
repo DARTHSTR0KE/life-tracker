@@ -64,6 +64,13 @@ export function FreshPage() {
     }
   };
 
+  // Under the button it is about.
+  const note = problem && (
+    <p className={cx(ui.muted, css.freshText)} role="status">
+      {problem}
+    </p>
+  );
+
   return (
     <>
       <p className={css.lead}>
@@ -87,18 +94,15 @@ export function FreshPage() {
           {saved ? 'Saved' : 'Save the file'}
         </Btn>
         {file === 'asked' && <SwitchRow label="I see the file in my downloads" on={seen} onChange={setSeen} />}
+        {!saved && note}
       </Part>
       <Part title="Then type FRESH">
         <input className={cx(ui.input, css.freshWord)} aria-label="Type FRESH" value={word} disabled={!saved || busy} autoCapitalize="characters" autoComplete="off" spellCheck={false} onChange={(e) => setWord(e.target.value)} />
         <Btn className={css.freshBtn} block disabled={!ready} onClick={() => void go()}>
           Start fresh
         </Btn>
+        {saved && note}
       </Part>
-      {problem && (
-        <p className={ui.muted} role="status">
-          {problem}
-        </p>
-      )}
     </>
   );
 }
