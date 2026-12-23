@@ -22,7 +22,7 @@ Story 'a wrong code, then the new one' 'found' @('', '192.168.1.20', '37123', '1
 Story 'the wrong code three times' 'found' (@('') + @('192.168.1.20', '37123', '111111') * 3) 'did not find each other' 1
 Story 'a wrong second port' '' @('', '192.168.1.20', '37123', '123456', '1111', '40001', '') 'That port did not answer.' 0
 Story 'the face does not show: the faces go on directly' 'found' @('', '192.168.1.20', '37123', '123456', 'n') 'look for "Round trip"' 0 'face-vice.apk'
-Story 'an older watch gets the faces' 'old' @('', '192.168.1.20', '37123', '123456', '40001') 'Your watch has an older system.' 0 'face-skyline.apk'
+Story 'an older watch' 'old' @('', '192.168.1.20', '37123', '123456', '40001') 'Your watch has an older system' 1
 Story 'a full watch' 'full' @('', '192.168.1.20', '37123', '123456', '40001') 'The watch is full.' 1
 Story 'a phone by mistake' 'phone' @('', '192.168.1.20', '37123', '123456', '40001') 'This is not a watch.' 1
 

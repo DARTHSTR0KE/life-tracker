@@ -11,6 +11,7 @@ function Stop-Here($text) {
   Write-Host ''
   Write-Host $text -ForegroundColor Yellow
   Write-Host 'Nothing is broken. You can start "Install on watch" again at any time.'
+  if ($script:adb) { Server 'kill-server' }
   exit 1
 }
 # Runs adb and gives back everything it said. adb talks on the error channel too, which is no error here.
@@ -19,6 +20,9 @@ function Adb {
   $said = (& $script:adb @args 2>&1 | ForEach-Object { "$_" }) -join "`n"
   return $said
 }
+
+# adb leaves a helper running in the background. Reading its output would wait for that helper forever.
+function Server($what) { & cmd /c "`"$script:adb`" $what >nul 2>nul" }
 
 function Get-Adb {
   if ($env:LT_ADB) { return $env:LT_ADB }
@@ -63,7 +67,7 @@ if (-not (Test-Path $app)) { Stop-Here 'A file is missing. Right-click life-trac
 Write-Host 'Life Tracker on your watch' -ForegroundColor Magenta
 Say 'This takes about five minutes, once. Keep the watch on its charger or on your wrist, with its screen on.'
 $adb = Get-Adb
-Adb start-server | Out-Null
+Server 'start-server'
 
 Head 'Step 1 of 3. Get the watch ready'
 Say 'The watch and this laptop must be on the same Wi-Fi.'
@@ -120,28 +124,23 @@ function Add-Faces {
 }
 
 Head 'Step 3 of 3. Install'
-if ($sdk -lt 36) {
-  Say 'Your watch has an older system. The app that changes the face by itself needs Wear OS 6 (Settings, Software update).'
-  Say 'Until then you get the three everyday faces, one for each theme. They show the time, steps and the day, but not your plans.'
-  if (-not (Add-Faces)) { Stop-Here 'The faces did not go on. Check for a software update on the watch, then start again.' }
-} else {
-  Say 'Sending the app. This can take two minutes...'
-  $said = Adb -s $watch install -r $app
-  if ($said -match 'UPDATE_INCOMPATIBLE|signatures do not match') { Stop-Here 'The watch has a Life Tracker app from somewhere else. On the watch, hold its icon, tap Uninstall, and start again.' }
-  if ($said -match 'INSUFFICIENT_STORAGE') { Stop-Here 'The watch is full. Remove an app or some music from it, and start again.' }
-  if ($said -match 'VERSION_DOWNGRADE') { Stop-Here 'The watch already has a newer Life Tracker. There is nothing to do.' }
-  if ($said -notmatch 'Success') { Stop-Here "The app did not go on. Keep the watch screen on and close to the Wi-Fi, and start again.`n($said)" }
-  Adb -s $watch shell am start -n "$package/.wear.MainActivity" | Out-Null
-  Say 'It is on. Life Tracker is now open on the watch: tap "Show it", then "Allow".'
-  Say 'If you do not see it: hold your watch face, swipe to "Round trip" and tap it.'
-  $seen = Read-Host 'Do you see the new watch face? Press Enter for yes, or type N for no'
-  if ("$seen".Trim() -match '^(n|no)$') {
-    Say 'Then the faces go on directly...'
-    if (Add-Faces) { Say 'Now hold your watch face, swipe to the end, tap Add, and look for "Round trip". It does not change by itself, and may not show your plans.' }
-  }
+if ($sdk -lt 36) { Stop-Here 'Your watch has an older system, and the watch face needs Wear OS 6. On the watch: Settings, Software update. Then start again.' }
+Say 'Sending the app. This can take two minutes...'
+$said = Adb -s $watch install -r $app
+if ($said -match 'UPDATE_INCOMPATIBLE|signatures do not match') { Stop-Here 'The watch has a Life Tracker app from somewhere else. On the watch, hold its icon, tap Uninstall, and start again.' }
+if ($said -match 'INSUFFICIENT_STORAGE') { Stop-Here 'The watch is full. Remove an app or some music from it, and start again.' }
+if ($said -match 'VERSION_DOWNGRADE') { Stop-Here 'The watch already has a newer Life Tracker. There is nothing to do.' }
+if ($said -notmatch 'Success') { Stop-Here "The app did not go on. Keep the watch screen on and close to the Wi-Fi, and start again.`n($said)" }
+Adb -s $watch shell am start -n "$package/.wear.MainActivity" | Out-Null
+Say 'It is on. Life Tracker is now open on the watch: tap "Show it", then "Allow".'
+Say 'If you do not see it: hold your watch face, swipe to "Round trip" and tap it.'
+$seen = Read-Host 'Do you see the new watch face? Press Enter for yes, or type N for no'
+if ("$seen".Trim() -match '^(n|no)$') {
+  Say 'Then the faces go on directly...'
+  if (Add-Faces) { Say 'Now hold your watch face, swipe to the end, tap Add, and look for "Round trip". It does not change by itself, and may not show your plans.' }
 }
 Adb disconnect $watch | Out-Null
-Adb kill-server | Out-Null
+Server 'kill-server'
 Head 'Done. You can turn Wireless debugging off now.'
-if ($sdk -ge 36) { Say 'Open Life Tracker on your phone once. Your plans and the face of your theme come to the watch from there.' }
+Say 'Open Life Tracker on your phone once. Your plans and the face of your theme come to the watch from there.'
 exit 0

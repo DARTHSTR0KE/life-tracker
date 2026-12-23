@@ -19,10 +19,10 @@ const LIT_MAX = 15;
 
 const LOOK = { vice: ['#2A1A4E', '#FFC23D'], skyline: ['#0B2C3B', '#FF8C93'], firstlight: ['#221A14', '#FFF1DC'] };
 const DAY = [[10, 'done'], [13, ''], [16, ''], [19.5, '']];
-/** name, face, day (1 is Sunday), time, words, plans */
+/** name, face, day (1 is Sunday), time, words (as long as the watch app lets them be), plans */
 const MOMENTS = [
-  ['walk', '', 3, '09:40', 'Edit the reel, 10:00', DAY.map(([h]) => [h, ''])],
-  ['work', '', 3, '14:30', 'Call the bank, 16:00', DAY],
+  ['walk', '', 3, '09:40', 'Edit the…, 10:00', DAY.map(([h]) => [h, ''])],
+  ['work', '', 3, '14:30', 'Call the…, 16:00', DAY],
   ['read', '', 1, '12:00', 'Lunch, 13:00', DAY],
   ['game', '', 3, '00:40', 'All done', DAY.map(([h]) => [h, 'done'])],
   ['sleep', '', 3, '04:00', 'Goodnight', []],

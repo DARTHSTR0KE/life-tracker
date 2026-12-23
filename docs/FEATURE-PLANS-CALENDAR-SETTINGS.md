@@ -100,13 +100,13 @@ One long page becomes a front page and short pages (`screens/settings*.png`). On
 rooms and worlds, reusing the app's own Ro and Ar, not by pasting 84 files into the app. Three frames each for the widgets, as for the other scenes. Respect less motion.
 
 ## 6. Done when
-- [ ] At 00:30 it is still "today", Ro isn't asleep before 2:00, nothing nudges between 2:00 and 9:00, and the bedtime reminder comes at 1:30.
-- [ ] Changing the day start loses no habit, streak or point. Steps don't drop to 0 at midnight.
-- [ ] A trip shows a line a week before, packing the day before, the right vehicle on the day, and is gone afterwards.
-- [ ] All 14 scenes look like the pictures in all three worlds, alone and with Ar.
-- [ ] A plan made in the app appears in Google Calendar; a change or deletion follows; nothing appears twice.
-- [ ] An event made in Google Calendar appears in the app on the phone, then on the laptop. Repeating and all-day events are on the right day.
-- [ ] The app never changes an event it didn't create, and never stores guests or notes.
-- [ ] Without calendar permission, everything else still works.
-- [ ] Settings matches the pictures on phone and laptop, and every old setting is still there or listed as moved.
-- [ ] All old tests pass, with new tests for My day, plan timing, word matching and calendar syncing. The app installs over the old one and keeps its data.
+- [x] At 00:30 it is still "today", Ro isn't asleep before 2:00, nothing nudges between 2:00 and 9:00, and the bedtime reminder comes at 1:30.
+- [x] Changing the day start loses no habit, streak or point. Steps don't drop to 0 at midnight.
+- [x] A trip shows a line a week before, packing the day before, the right vehicle on the day, and is gone afterwards.
+- [x] All 14 scenes look like the pictures in all three worlds, alone and with Ar.
+- [ ] A plan made in the app appears in Google Calendar; a change or deletion follows; nothing appears twice. *(tested with a pretend calendar; needs the phone)*
+- [ ] An event made in Google Calendar appears in the app on the phone, then on the laptop. Repeating and all-day events are on the right day. *(tested with a pretend calendar; needs the phone and the laptop)*
+- [x] The app never changes an event it didn't create, and never stores guests or notes.
+- [x] Without calendar permission, everything else still works.
+- [x] Settings matches the pictures on phone and laptop, and every old setting is still there or listed as moved.
+- [ ] All old tests pass, with new tests for My day, plan timing, word matching and calendar syncing. The app installs over the old one and keeps its data. *(tests done; installing over the old one needs the phone)*

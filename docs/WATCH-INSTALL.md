@@ -30,7 +30,7 @@ the pull request says so when that happens.
 | "The code was not right" | The code is new each time. Tap Pair new device again and type the new one. |
 | "The watch did not answer" | Same Wi-Fi on both, not a guest Wi-Fi. On the watch: Settings, Connections, Wi-Fi must be on. Keep its screen on. |
 | "did not find each other" | Restart the watch, turn Wireless debugging off and on, start again. |
-| "an older system" | You get the three everyday faces for now. Update the watch (Settings, Software update), then start again. |
+| "an older system" | The face needs Wear OS 6. Update the watch (Settings, Software update), then start again. |
 | "from somewhere else" | On the watch, hold the Life Tracker icon, tap Uninstall, start again. Nothing is lost: everything is on the phone. |
 | You tapped No on the watch | Hold your watch face, swipe to **Round trip** and tap it. |
 | No plans on the face | Open Life Tracker on the phone. Then Me, Settings, Watch: **Send to my watch**. |
