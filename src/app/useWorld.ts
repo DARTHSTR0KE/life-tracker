@@ -1,11 +1,11 @@
 // What is going on right now, for the scenes: what Ro is doing, day or night, which secrets are out.
 import { useEffect, useMemo, useState } from 'react';
 import type { Plan, SpecialDay } from '../data/db';
-import { useActiveFocus, useEventPlans, useLastPagesAt, useNow, usePlans, useRunningSession, useSettings, useSpecialDays, useStreakInfo, useTasks, useTodayKey } from '../data/hooks';
+import { useActiveFocus, useEventPlans, useLastPagesAt, useNow, usePlans, useRunningSession, useSecrets, useSettings, useSpecialDays, useStreakInfo, useTasks, useTodayKey } from '../data/hooks';
 import { dayFrom, dayKey, istClock, minuteOfDay } from '../rules/day';
 import { clearedBySix, todayTasks } from '../rules/route';
 import type { PlanMoment } from '../rules/planTime';
-import { isNightOutside, liveDay, nowScene, type Activity } from '../rules/scene';
+import { isNightOutside, liveDay, nowScene, outForSecret, type Activity } from '../rules/scene';
 import { briefcaseSpot, hatOfWeek, secretsOut } from '../rules/secrets';
 import { weekStart } from '../rules/time';
 import { useThemeStore } from '../theme/themeStore';
@@ -41,11 +41,12 @@ export function useWorld(): World {
   const tasks = useTasks();
   const { streak, best, doneCount } = useStreakInfo(day);
   const lastPagesAt = useLastPagesAt(day);
+  const found = useSecrets();
   const paused = usePaused(theme === 'skyline');
 
   const { hour, minute } = istClock(now);
   const clockMin = hour * 60 + minute;
-  const { activity, plan } = nowScene({ now, plans, rolloverMin: ruleOf(settings), specialDays, goodnightDay: settings.goodnightDay, quiet: settings.quietHours, myDay: settings.myDay, focusRunning: !!focus, gameRunning: !!game, lastPagesAt });
+  const scene = nowScene({ now, plans, rolloverMin: ruleOf(settings), specialDays, goodnightDay: settings.goodnightDay, quiet: settings.quietHours, myDay: settings.myDay, focusRunning: !!focus, gameRunning: !!game, lastPagesAt });
   const live = liveDay(specialDays, now, ruleOf(settings));
 
   const codes = useMemo(() => {
@@ -69,7 +70,7 @@ export function useWorld(): World {
   // Same set, same object: the scene is only redrawn when something in it changes.
   const out = useMemo(() => new Set([...codes.split(' ').filter(Boolean), ...(paused ? ['thread_spider'] : [])]), [codes, paused]);
   const week = weekStart(day);
-  return { activity, live, night: isNightOutside(clockMin), out, hat: hatOfWeek(week), spot: briefcaseSpot(week), plan: plan as World['plan'] };
+  return { activity: outForSecret(scene, out, found) ? 'walk' : scene.activity, live, night: isNightOutside(clockMin), out, hat: hatOfWeek(week), spot: briefcaseSpot(week), plan: scene.plan as World['plan'] };
 }
 
 /** True once nothing was touched for a while; stays so until you leave the screen. */

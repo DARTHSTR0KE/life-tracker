@@ -189,6 +189,8 @@ export function panelPlan<T extends TaskLike & { title: string }, S extends Step
   upNextCount?: number;
   /** The task you chose as NOW (settings.nowPin), if any. */
   pin?: NowPin | null;
+  /** The task a focus timer is running on: that is what you are doing, whatever the hour. */
+  focusTaskId?: string | null;
 }): PanelPlan<T, S> {
   const count = input.upNextCount ?? RULES.panel.upNextCount;
   const asTask = (task: T): PanelNow<T, S> => {
@@ -196,11 +198,12 @@ export function panelPlan<T extends TaskLike & { title: string }, S extends Step
     const stepIndex = steps.findIndex((s) => !s.done);
     return { kind: 'task', task, step: stepIndex >= 0 ? steps[stepIndex] : null, stepIndex, stepTotal: steps.length };
   };
-  // Your pick wins over work hours and habits; Up next is the rest of its list, in the usual order.
+  // A running timer, then your pick, wins over work hours and habits; Up next is the rest of its list, in the usual order.
   const pinned = pinnedTask(input.pin, input.tasks);
-  if (pinned) {
-    const rest = tasksInNextOrder(input.tasks, pinned.list).filter((t) => t.id !== pinned.id);
-    return { now: asTask(pinned), upNext: rest.slice(0, count), list: pinned.list, pinned: true };
+  const chosen = input.tasks.find((t) => t.id === input.focusTaskId && t.status === 'open' && !t.deleted_at) ?? pinned;
+  if (chosen) {
+    const rest = tasksInNextOrder(input.tasks, chosen.list).filter((t) => t.id !== chosen.id);
+    return { now: asTask(chosen), upNext: rest.slice(0, count), list: chosen.list, pinned: chosen === pinned };
   }
   const during = workDay(input.now, input.workHours).phase === 'during';
   const list: TaskList = during ? 'work' : 'personal';

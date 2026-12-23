@@ -194,6 +194,17 @@ describe('panel plan', () => {
   it('nothing to do: no NOW item', () => {
     expect(panelPlan({ tasks: [], steps: [], habitsDone: all, now: ist('11:00'), workHours: WORK }).now).toBeNull();
   });
+
+  it('a running timer is NOW, also outside work hours and over a pick', () => {
+    const now = ist('20:00');
+    const at = { taskId: home.id, at: '2026-07-15T10:00:00Z' };
+    for (const pin of [null, at]) {
+      const plan = panelPlan({ tasks, steps, habitsDone: none, now, workHours: WORK, pin, focusTaskId: proposal.id });
+      expect(plan).toMatchObject({ now: { kind: 'task', task: proposal }, list: 'work', pinned: false });
+      expect(plan.upNext).not.toContain(proposal);
+    }
+    expect(panelPlan({ tasks, steps, habitsDone: none, now, workHours: WORK, focusTaskId: 'gone' }).now).toEqual({ kind: 'habit', habit: 'pushups' });
+  });
   describe('pinned NOW (your pick)', () => {
     const pin = (id: string) => ({ taskId: id, at: '2026-12-19T10:00:00.000Z' });
 

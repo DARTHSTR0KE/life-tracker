@@ -31,16 +31,17 @@ const hold: Setup = async (page) => {
   await page.mouse.up();
 };
 
+// He works from 11:00 to 23:00 on weekdays, so what is out in the street then is found at the weekend (27 is a Sunday).
 const CASES: Case[] = [
-  { theme: 'vice', code: 'painted_egg', at: '2026-12-22T18:00' },
+  { theme: 'vice', code: 'painted_egg', at: '2026-12-27T18:00' },
   { theme: 'vice', code: 'two_am_visitor', at: '2026-12-22T02:30' },
-  { theme: 'vice', code: 'jet_ski_dog', at: '2026-12-22T17:30', setup: async (page) => void (await repo(page, `for (const t of await db.tasks.toArray()) if (t.status === 'open' && (t.quadrant === 1 || t.quadrant === 3)) await tasks.completeTask(t.id);`)) },
+  { theme: 'vice', code: 'jet_ski_dog', at: '2026-12-27T17:30', setup: async (page) => void (await repo(page, `for (const t of await db.tasks.toArray()) if (t.status === 'open' && (t.quadrant === 1 || t.quadrant === 3)) await tasks.completeTask(t.id);`)) },
   { theme: 'vice', code: 'secret_station', at: '2026-12-22T10:00', find: hold },
   { theme: 'vice', code: 'alligator_hat', at: '2026-12-22T10:00' },
   { theme: 'skyline', code: 'thread_spider', at: '2026-12-22T10:00', find: async (page) => { await page.waitForSelector('[data-secret=thread_spider]', { state: 'attached', timeout: 16_000 }); await tap(page, 'thread_spider'); } },
   { theme: 'skyline', code: 'upside_down', at: '2026-12-22T10:00', setup: finish('Reply to Pritika') },
   { theme: 'skyline', code: 'photo_of_the_day', at: '2026-12-22T10:00', setup: async (page) => void (await repo(page, `await habits.updateToday({ steps: 12000, plank_done: true, pages_read: 12 }); const t = (await db.tasks.toArray()).find((x) => x.title === 'Edit the event reel'); await tasks.startFocus(t.id, 45);`)) },
-  { theme: 'skyline', code: 'ledge_pizza', at: '2026-12-22T12:15' },
+  { theme: 'skyline', code: 'ledge_pizza', at: '2026-12-27T12:15' },
   { theme: 'skyline', code: 'two_of_them', at: '2026-12-22T10:00', setup: async (page) => void (await repo(page, `await days.addSpecialDay({ kind: 'date_day', title: 'Date day', date: '2026-12-22' });`)) },
   { theme: 'firstlight', code: 'briefcase', at: 'BRIEFCASE' },
   { theme: 'firstlight', code: 'scan_mode', at: '2026-12-22T10:00', find: hold },
@@ -54,7 +55,7 @@ const CASES: Case[] = [
       await page.getByRole('button', { name: 'Ro slides under the lasers' }).click();
     },
   },
-  { theme: 'firstlight', code: 'dressed_up', at: '2026-12-22T20:30', find: async (page) => page.getByRole('button', { name: 'Ro: what now?' }).click() },
+  { theme: 'firstlight', code: 'dressed_up', at: '2026-12-27T20:30', find: async (page) => page.getByRole('button', { name: 'Ro: what now?' }).click() },
   { theme: 'firstlight', code: 'getaway_car', at: '2026-12-22T10:00', setup: async (page) => void (await repo(page, `for (const t of (await db.tasks.toArray()).filter((x) => x.status === 'done')) await db.tasks.update(t.id, t.quadrant === 1 ? {} : { completed_at: '2026-12-21T05:00:00.000Z' });`)) },
 ];
 

@@ -54,6 +54,8 @@ export interface SceneInput {
 
 export interface NowScene {
   activity: Activity;
+  /** Nothing else is on: this is what he usually does now. */
+  usual: boolean;
   /** The plan that has the day, with what is drawn for it ('plan'), or why he walks ("In Goa until Monday"). */
   plan: PlanMoment<TimedPlan> | null;
 }
@@ -65,10 +67,17 @@ export const activityNow = (i: SceneInput): Activity => nowScene(i).activity;
  */
 export function nowScene(i: SceneInput): NowScene {
   const plan = i.plans?.length ? planMoment(i.plans, i.now, i.rolloverMin, i.anyEve) : null;
-  return { activity: activityWith(i, plan), plan };
+  const doing = activityWith(i, plan);
+  return { activity: doing ?? (i.myDay ? usualActivity(i.now, i.myDay) : 'walk'), usual: !doing, plan };
 }
 
-function activityWith(i: SceneInput, plan: PlanMoment<TimedPlan> | null): Activity {
+/** These are only in the street, at an hour when he is at work or at home. */
+const STREET_SECRETS = ['painted_egg', 'jet_ski_dog', 'ledge_pizza', 'dressed_up', 'upside_down', 'getaway_car'];
+/** Free time at home: while a street secret is out that was never found, he is outside, so it can be found. */
+export const outForSecret = ({ activity, usual }: NowScene, out: ReadonlySet<string>, found: ReadonlySet<string>): boolean =>
+  usual && (activity === 'game' || activity === 'read') && STREET_SECRETS.some((c) => out.has(c) && !found.has(c));
+
+function activityWith(i: SceneInput, plan: PlanMoment<TimedPlan> | null): Activity | null {
   const t = typeof i.now === 'number' ? i.now : i.now.getTime();
   const today = dayKey(t, i.rolloverMin);
   const live = liveDay(i.specialDays, t, i.rolloverMin);
@@ -84,7 +93,7 @@ function activityWith(i: SceneInput, plan: PlanMoment<TimedPlan> | null): Activi
   }
   if (i.specialDays.some((d) => !d.deleted_at && d.kind === 'date_day' && d.date === today)) return 'ready';
   if (plan) return plan.scene ? 'plan' : 'walk';
-  return i.myDay ? usualActivity(t, i.myDay) : 'walk';
+  return null;
 }
 
 /** Is it dark outside in the scene (Vice Nights and First Light)? */

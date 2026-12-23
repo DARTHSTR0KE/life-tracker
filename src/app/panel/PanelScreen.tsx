@@ -123,7 +123,7 @@ export function PanelScreen() {
   const done = habitCompletion(habits, settings.targets);
   const world = useWorld();
   const leftToday = todayTasks(tasks, day).length;
-  const plan = panelPlan({ tasks, steps, habitsDone: done, now, workHours: workOf(settings), pin: settings.nowPin });
+  const plan = panelPlan({ tasks, steps, habitsDone: done, now, workHours: workOf(settings), pin: settings.nowPin, focusTaskId: focus?.task_id });
   const choices = switchChoices(tasks, steps, plan.list);
   const item = plan.now;
   const work = workDay(now, workOf(settings));

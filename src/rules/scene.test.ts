@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { activityNow, isNightOutside, liveDay, type LiveDay, type SceneInput } from './scene';
+import { activityNow, isNightOutside, liveDay, nowScene, outForSecret, type LiveDay, type SceneInput } from './scene';
 import { MY_DAY } from './myDay';
 
 const at = (hm: string, day = '2026-12-22') => Date.parse(`${day}T${hm}:00+05:30`);
@@ -71,5 +71,16 @@ describe('with My day', () => {
     expect(activityNow({ ...base, now: at('2026-12-22T12:00'), gameRunning: true })).toBe('game');
     expect(activityNow({ ...base, now: at('2026-12-22T23:30'), focusRunning: true })).toBe('work');
     expect(activityNow({ ...base, now: at('2026-12-22T12:00'), lastPagesAt: new Date(at('2026-12-22T11:50')).toISOString() })).toBe('read');
+  });
+  it('in his free time he is outside while a street secret is there that was never found', () => {
+    const none = new Set<string>();
+    const egg = new Set(['painted_egg']);
+    const sunday = nowScene({ ...base, now: at('2026-12-27T18:00') });
+    expect(outForSecret(sunday, egg, none)).toBe(true);
+    expect(outForSecret(sunday, egg, egg)).toBe(false);
+    // The alligator is there all day, every day: he doesn't stay out for it.
+    expect(outForSecret(sunday, new Set(['alligator_hat']), none)).toBe(false);
+    expect(outForSecret(nowScene({ ...base, now: at('2026-12-22T18:00') }), egg, none)).toBe(false);
+    expect(outForSecret(nowScene({ ...base, now: at('2026-12-27T18:00'), gameRunning: true }), egg, none)).toBe(false);
   });
 });
