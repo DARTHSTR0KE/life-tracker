@@ -3,6 +3,9 @@
 Pictures and drawings: `design/plans/` (start with its `README.md`). Names, dates and numbers in them are samples. No AI, no paid
 services, no Google sign-in inside the app, and plans and calendar events never earn or cost points.
 
+> Changed by round 2 (`FEATURE-ROUND-2.md`): the date changes at midnight again, and "A new day starts at 03:00" is gone. My day only says when he is up.
+> Read the lines about 03:00 below as history. Calendars now show their address, and an event can become a task.
+
 ## 1. My day
 Rohit wakes at 9:00, works 11:00 to 23:00 on weekdays and sleeps at 2:00. Weekends are mostly at home, gaming. The app now knows this from one place.
 

@@ -1,3 +1,8 @@
+# Update 24 Dec 2026: Phase 11, round 2
+
+Fixes and changes after testing on the real phone, laptop and watch: `docs/FEATURE-ROUND-2.md`. Built on top of Phases 9 and 10, in one pull
+request. Nothing is planned after it.
+
 # Update 22 Dec 2026: Phases 9 and 10, built together
 
 Phase 9 (plans, Google Calendar, My day, a cleaner Settings: `docs/FEATURE-PLANS-CALENDAR-SETTINGS.md`) and Phase 10 (the watch face

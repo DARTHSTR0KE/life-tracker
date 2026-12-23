@@ -7,7 +7,7 @@ type Lt = { __lt: { seedDemo: (o?: { timer?: boolean }) => Promise<void>; seedPl
 
 const PHONE = [
   ['today', '#/'], ['tasks', '#/tasks'], ['shelf', '#/shelf'], ['us', '#/us'], ['me', '#/me'],
-  ['new-task', '#/tasks/new'], ['treats', '#/me/treats'], ['badges', '#/me/badges'], ['settings', '#/me/settings'], ['settings-look', '#/me/settings/look'], ['settings-day', '#/me/settings/day'], ['settings-reminders', '#/me/settings/reminders'], ['secrets', '#/me/secrets'],
+  ['new-task', '#/tasks/new'], ['treats', '#/me/treats'], ['badges', '#/me/badges'], ['settings', '#/me/settings'], ['settings-look', '#/me/settings/look'], ['settings-day', '#/me/settings/day'], ['settings-reminders', '#/me/settings/reminders'], ['secrets', '#/me/secrets'], ['evening', '#/evening'], ['settings-fresh', '#/me/settings/fresh'],
 ] as const;
 // With plans and the phone's calendar. [name, link, which day the trip is on, what to tap]
 const PLANS = [
@@ -30,6 +30,13 @@ async function start(page: Page, theme: string, demo: { timer?: boolean } | null
 }
 async function shoot(page: Page, name: string) {
   await page.evaluate(() => document.fonts.ready);
+  // The last numbers come from the database a moment after the page: wait until nothing changes any more.
+  let [text, same] = ['', 0];
+  for (let i = 0; i < 50 && same < 5; i++) {
+    const now = await page.locator('body').innerText();
+    [text, same] = [now, now === text ? same + 1 : 0];
+    await page.waitForTimeout(100);
+  }
   await expect(page).toHaveScreenshot(`${name}.png`);
 }
 

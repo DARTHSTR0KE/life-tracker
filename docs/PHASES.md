@@ -115,3 +115,8 @@ Build `docs/FEATURE-PLANS-CALENDAR-SETTINGS.md` with the drawings in `design/pla
 Build `docs/FEATURE-WATCH-FACE.md` with the artwork in `design/watch/`. Its "Done when" list is this phase's list. Built together with Phase 9.
 
 **Built (Dec 2026):** the watch app (`android/wear`), twelve faces from one template (`scripts/watch-faces.mjs`), the phone side (`android/app/.../watch/`), Settings, Watch, and `life-tracker-watch.zip` with a Windows installer in the same release as the phone app. Checks in `.github/workflows/watch.yml`, with a real Wear OS 6 system in an emulator (`scripts/watch-test/emulator.sh`); its pictures go to the branch `screenshots/watch/<branch>`. How it fits together: `DATA-MODEL.md` "The watch".
+
+## Phase 11 — Round 2, after testing on real devices
+Build `docs/FEATURE-ROUND-2.md`. Its "Done when" list is this phase's list.
+
+**Built (Dec 2026):** the date changes at midnight, with "Count for yesterday" on habits until he sleeps; seven tasks per box, and what is from earlier days in its own group, "From before", outside every number; New task asks "When will you pick it up?"; every calendar shows its address and is there once, and "Make it a task" on events; the watch shows calendar events, how many are left and its battery with the wrist down; one reminder at 21:30 with what is still open; Start fresh on all devices; cute moments wait while a plan or date has the scene; one-offs in the laptop's street are there once. Database: three columns on `tasks` and `calendar_events`, `fresh_starts` and `lt_start_fresh`, only additions. The watch app changed, so it has to be installed once more from the laptop.

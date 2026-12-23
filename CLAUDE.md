@@ -11,6 +11,7 @@ Personal, non-commercial project. Not affiliated with any game publisher.
 - `design/final/` — the pictures of the final look and the programs they were drawn with. Reference only; the app draws its own.
 - `docs/messages.json` — character lines per theme and moment
 - `docs/FEATURE-PLANS-CALENDAR-SETTINGS.md`, `docs/FEATURE-WATCH-FACE.md` — plans, calendar and Settings; the watch face
+- `docs/FEATURE-ROUND-2.md` — round 2, after testing on real devices; it wins over the two above
 - `docs/PHASES.md` — how it was built, phase by phase; only build the phase you are asked to build
 - No AI anywhere in the app. No game names, logos, characters or music.
 
@@ -40,13 +41,15 @@ src/
 src-tauri/        Tauri app (Rust): windows, tray, global shortcut, autostart
 android/          Capacitor Android project + Glance widgets + WidgetBridge plugin
   wear/           the watch app; watch-shared/ is compiled into both; watch-installer/ goes in the zip
-supabase/         migrations/, functions/
+supabase/         migrations/, functions/, tests/
 ```
 
 ## Conventions
 - Indian English in all user-facing copy (colour, organise, programme). Currency ₹. Time zone Asia/Kolkata.
 - Words that differ per theme (character lines, badges, the currency: "pts", "tokens", "CR") come from `src/theme/vocabulary.ts`, never hard-coded in screens. Places, titles and buttons are the same in every theme.
 - All points/XP changes go through `rules/` and are written to the append-only `ledger` table. Never mutate a balance directly.
+- The date changes at midnight. "My day" only says when he is up; a day is settled when he sleeps (`src/rules/myDay.ts`).
+- Never call `lt_start_fresh` on the real account, not even to test. Its checks: `src/data/fresh.test.ts` and `supabase/tests/run.sh` (a throwaway Postgres).
 - No guilt copy: never red "failed" states, no countdowns-to-doom. Missed days are neutral; returning is rewarded.
 - Every tap target ≥ 44 px. Respect "Reduce motion".
 - Secrets only in `.env` (never committed). `.env.example` lists the keys.

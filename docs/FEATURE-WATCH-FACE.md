@@ -7,6 +7,8 @@ A face for Rohit's **Galaxy Watch6 Classic** (round, Wear OS 6, One UI 8 Watch).
 now, and inside it Ro does what fits the hour. Look: `design/watch/` (start with its `README.md`). Personal use only: nothing goes
 to Google Play, nothing costs money, no AI, and no change to points, XP or streaks (`docs/RULES.md`).
 
+> Round 2 (`FEATURE-ROUND-2.md` § 2) added calendar events, how many tasks are left, and the battery with the wrist down.
+
 ## 1. What it shows
 | Part | Behaviour |
 |---|---|
@@ -135,7 +137,7 @@ Android can't install a watch app from the phone without Google Play, so the fir
 - [ ] Changing the theme on the phone changes the watch face, with no taps on the watch. *(the watch side works on the emulator; from phone to watch needs the watch)*
 - [ ] A date day and a movie night switch by themselves, start and end, with the phone app closed. *(on the emulator the date face came by itself five seconds after 17:00; needs the watch)*
 - [ ] Plans added, moved or ticked on the phone or laptop reach the watch within about 15 minutes, at once when the phone app is open. *(needs the watch)*
-- [x] Between 00:00 and 02:00 the car keeps moving on the same road; after 03:00 nothing is left from the day before.
+- [x] Between 00:00 and 02:00 the car keeps moving on the same road; once he sleeps nothing is left from the day before.
 - [ ] Phone away or off: time, steps, Ro and the last plans for today still work. *(needs the watch)*
 - [x] Wrist down: 15% or less lit, no movement. *(measured on the drawn faces with the battery: 12.0%, 7.7% and 8.6%)*
 - [ ] The laptop installer works from a clean Windows, and the phone app still installs over the old one with its data. *(tested on a clean Windows with a pretend watch; needs the laptop, the watch and the phone)*
