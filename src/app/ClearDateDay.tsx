@@ -1,6 +1,6 @@
 import { Btn } from '../components/kit';
 import { NOTHING } from '../data/outcome';
-import { clearTheDay, unclearTheDay } from '../data/specialDaysRepo';
+import { clearTheDay } from '../data/specialDaysRepo';
 import { clearedTo, jobsDueOn } from '../rules/specialDays';
 import { useFeedback } from './feedback';
 import type { Day } from './useDay';
@@ -18,8 +18,8 @@ export function ClearDateDay({ d }: { d: Day }) {
       block
       size="mid"
       onClick={async () => {
-        const moved = await clearTheDay(d.day);
-        report(NOTHING, { undo: () => unclearTheDay(d.day, moved) });
+        const undo = await clearTheDay(d.day);
+        report(NOTHING, { undo });
       }}
     >
       Move {n} {n === 1 ? 'task' : 'tasks'} to {WEEKDAY.format(new Date(`${clearedTo(d.day)}T00:00:00Z`))}

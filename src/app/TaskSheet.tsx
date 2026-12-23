@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { BoxPicker } from '../components/BoxPicker';
+import { Icon } from '../components/Icon';
 import { Btn } from '../components/kit';
 import { Sheet } from '../components/Sheet';
 import { StepsEditor } from '../components/StepsEditor';
@@ -21,10 +22,14 @@ import {
   toggleStep,
   unparkTask,
   updateStep,
+  updateTask,
 } from '../data/tasksRepo';
 import { useVocab } from '../theme/themeStore';
 import { fill } from '../theme/vocabulary';
+import { isLeftover, leftoverSince } from '../rules/tasks';
+import { DueField } from './DueField';
 import { useFeedback } from './feedback';
+import { WhenSheet } from './WhenSheet';
 import { useTaskActions } from './useTaskActions';
 import { NOTHING } from '../data/outcome';
 import { dueLabel, estimateLabel } from './taskLabels';
@@ -40,6 +45,7 @@ export function TaskSheet({ taskId, onClose, focusSteps = false }: { taskId: str
   const report = useFeedback((st) => st.report);
   const act = useTaskActions();
   const [message, setMessage] = useState<string | null>(null);
+  const [asking, setAsking] = useState(false);
   const stepsRef = useRef<HTMLDivElement>(null);
   const ready = !!task;
   const now = useNow(30_000);
@@ -75,12 +81,12 @@ export function TaskSheet({ taskId, onClose, focusSteps = false }: { taskId: str
 
   const open = task.status === 'open';
   const paused = settings.focusPaused?.taskId === task.id;
-  const setPlan = (day: string | null, time: string | null) => act.plan(task, day, time);
+  const old = isLeftover(task, today);
 
   return (
     <Sheet open title={task.title} onClose={close}>
       <p className={ui.faint}>
-        {[v.boxes[task.quadrant - 1], task.list === 'work' ? 'Work' : 'Personal', task.due_date ? dueLabel(task.due_date, today) : '', task.estimate_min ? estimateLabel(task.estimate_min) : ''].filter(Boolean).join(', ')}
+        {[v.boxes[task.quadrant - 1], task.list === 'work' ? 'Work' : 'Personal', old ? dueLabel(leftoverSince(task, today), today) : '', task.estimate_min ? estimateLabel(task.estimate_min) : ''].filter(Boolean).join(', ')}
         {focused > 0 && (
           <>
             {'. '}
@@ -131,11 +137,13 @@ export function TaskSheet({ taskId, onClose, focusSteps = false }: { taskId: str
 
       {open && (
         <>
-          <span className={ui.label}>On the day’s route</span>
-          <div className={s.plan}>
-            <input type="date" className={ui.input} min={today} value={task.plan_day ?? ''} aria-label="Day" onChange={(e) => void setPlan(e.target.value || null, task.plan_time)} />
-            <input type="time" className={ui.input} value={task.plan_time ?? ''} aria-label="Time" onChange={(e) => void setPlan(task.plan_day ?? today, e.target.value || null)} />
-          </div>
+          <button type="button" className={s.when} onClick={() => setAsking(true)}>
+            <Icon name="clock" size={20} />
+            <span className={ui.grow}>{task.plan_day && !old ? [dueLabel(task.plan_day, today), task.plan_time ?? 'any time'].join(', ') : 'When will you pick it up?'}</span>
+            <Icon name="chev" size={18} />
+          </button>
+          {asking && <WhenSheet task={task} onClose={() => setAsking(false)} />}
+          <DueField value={task.due_date} onChange={(due_date) => void updateTask(task.id, { due_date })} />
         </>
       )}
 

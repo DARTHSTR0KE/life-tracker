@@ -9,6 +9,8 @@ export interface QuickAdd {
   /** 'HH:MM' */
   time: string | null;
   minutes: number | null;
+  /** "by friday": the day it has to be done by, not the day you pick it up. */
+  by?: boolean;
 }
 
 const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
@@ -35,10 +37,14 @@ export function parseQuickAdd(text: string, now: Date | number, rolloverMin?: Da
   let time: string | null = null;
   let minutes: number | null = null;
   let tonight = false;
+  let by = false;
   /** Takes the first match out of the text when `use` accepts it. */
   const take = (re: RegExp, use: (m: RegExpExecArray) => boolean) => {
     const m = re.exec(rest);
-    if (m && use(m)) rest = `${rest.slice(0, m.index)} ${rest.slice(m.index + m[0].length)}`;
+    if (m && use(m)) {
+      if (day && !by && /^ by /i.test(m[0])) by = !time;
+      rest = `${rest.slice(0, m.index)} ${rest.slice(m.index + m[0].length)}`;
+    }
   };
 
   // How long: "~15 min", "for 1 h 30 m", "45m", "2 hours".
@@ -108,7 +114,7 @@ export function parseQuickAdd(text: string, now: Date | number, rolloverMin?: Da
   if (time && tonight && minuteOfDay(time, from) < 6 * 60 && minuteOfDay(time, from) <= minuteOfDay(hour * 60 + minute, from)) day = addDays(today, 1);
 
   const title = rest.replace(/\s+/g, ' ').replace(/\s+([,.])/g, '$1').replace(/^[\s,.~-]+|[\s,~-]+$/g, '');
-  return title ? { title: title[0].toUpperCase() + title.slice(1), day, time, minutes } : { title: text.trim(), day: null, time: null, minutes: null };
+  return title ? { title: title[0].toUpperCase() + title.slice(1), day, time, minutes, ...(by && !time ? { by } : {}) } : { title: text.trim(), day: null, time: null, minutes: null };
 }
 function clock(h: number, m: number, half?: string): string | null {
   if (half && h > 12) return null;

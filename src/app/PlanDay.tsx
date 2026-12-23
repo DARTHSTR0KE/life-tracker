@@ -99,7 +99,7 @@ export function usePlanDay(onDone: () => void) {
     label: `Step ${steps === 3 ? at : at - 1} of ${steps}`,
     body:
       at === 1 ? (
-        <SortCard onEmpty={() => setStep(2)} />
+        <SortCard asked onEmpty={() => setStep(2)} />
       ) : at === 2 ? (
         <>
           <ul className={css.list}>

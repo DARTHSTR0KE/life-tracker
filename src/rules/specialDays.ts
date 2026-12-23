@@ -125,18 +125,19 @@ export function movieNightPause(days: readonly SpecialDayData[], nowMs: number):
 }
 
 // ---------------------------------------------------------------------------------------------
-// Clearing a date day: the jobs due that day move to the next day (a normal task edit).
+// Clearing a date day: the jobs for that day move to the next day (a normal task edit).
 
 export interface DueTask {
   id: string;
   due_date: string | null;
+  plan_day?: string | null;
   status: string;
   deleted_at?: string | null;
 }
 
-/** Open jobs due on a date. */
+/** Open jobs planned for a date, or due on it when they have no day. */
 export function jobsDueOn<T extends DueTask>(tasks: readonly T[], date: string): T[] {
-  return tasks.filter((t) => !t.deleted_at && t.due_date === date && t.status !== 'done');
+  return tasks.filter((t) => !t.deleted_at && (t.plan_day ?? t.due_date) === date && t.status !== 'done');
 }
 
 /** Where cleared jobs go: the next day ("Move all to Monday" for a Sunday date day). */

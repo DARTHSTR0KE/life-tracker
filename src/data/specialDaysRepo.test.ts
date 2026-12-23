@@ -14,7 +14,6 @@ import {
   setPlanFinal,
   specialDayId,
   startLive,
-  unclearTheDay,
   updateSpecialDay,
   updateStop,
 } from './specialDaysRepo';
@@ -82,11 +81,13 @@ describe('special days', () => {
     const before = await pointsBalance();
     const a = await addTask({ title: 'Reply to vendor', list: 'work', quadrant: 1, estimate_min: 10, due_date: '2026-12-27', steps: [] });
     const b = await addTask({ title: 'Tidy drive', list: 'work', quadrant: 2, estimate_min: null, due_date: '2026-12-26', steps: [] });
-    const moved = await clearTheDay('2026-12-27');
-    expect(moved).toEqual([a.id]);
+    const p = await addTask({ title: 'Call Asha', list: 'work', quadrant: 1, estimate_min: 10, plan_day: '2026-12-27', plan_time: '11:00', due_date: '2026-12-28', steps: [] });
+    const undo = await clearTheDay('2026-12-27');
+    expect(await db.tasks.get(p.id)).toMatchObject({ plan_day: '2026-12-28', plan_time: '11:00', due_date: '2026-12-28' });
     expect((await db.tasks.get(a.id))!.due_date).toBe('2026-12-28');
     expect((await db.tasks.get(b.id))!.due_date).toBe('2026-12-26');
-    await unclearTheDay('2026-12-27', moved);
+    await undo();
+    expect(await db.tasks.get(p.id)).toMatchObject({ plan_day: '2026-12-27', plan_time: '11:00', due_date: '2026-12-28' });
     expect((await db.tasks.get(a.id))!.due_date).toBe('2026-12-27');
     expect(await pointsBalance()).toBe(before);
     expect(await db.ledger.count()).toBe(0);

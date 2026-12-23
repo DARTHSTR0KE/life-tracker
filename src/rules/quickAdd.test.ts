@@ -36,6 +36,16 @@ describe('quick add', () => {
     ['pay 31/2', 'Pay 31/2', null, null, null],
   ])('%s', (text, title, day, time, minutes) => expect(p(text)).toEqual([title, day, time, minutes]));
 
+  it('“by” a day is the day it has to be done by', () => {
+    const q = (s: string) => parseQuickAdd(s, now);
+    expect(q('send the form by friday')).toMatchObject({ title: 'Send the form', day: '2026-12-25', by: true });
+    expect(q('send the form friday').by).toBeUndefined();
+    // With a time it is something you go to.
+    expect(q('send the form by friday 18:00')).toMatchObject({ day: '2026-12-25', time: '18:00' });
+    expect(q('send the form by friday 18:00').by).toBeUndefined();
+    expect(q('call mum friday by 6 pm').by).toBeUndefined();
+  });
+
   it('offers a box, from the text and the tab', () => {
     const box = (s: string, tab?: 'today' | 'week' | 'someday') => quickAddBox(parseQuickAdd(s, now), '2026-12-22', tab);
     expect(box('call the bank ~15 min')).toBe(3);

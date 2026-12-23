@@ -15,7 +15,8 @@ import { useVocab } from '../theme/themeStore';
 import { fill } from '../theme/vocabulary';
 import { useFeedback } from './feedback';
 import { lastList, rememberList } from './NewTaskSheet';
-import { dueLabel } from './taskLabels';
+import { beforeLabel, dueLabel } from './taskLabels';
+import { WhenLine } from './WhenPicker';
 import css from './quickAdd.module.css';
 import { ruleOf } from '../data/settings';
 
@@ -31,13 +32,22 @@ export function useQuickAdd(tab: TaskView) {
   const [box, setBox] = useState<Quadrant | null>(null);
   const [list, setList] = useState<TaskList>(lastList);
   const [without, setWithout] = useState<ReadonlySet<'day' | 'time' | 'minutes'>>(new Set());
+  /** From "When will you pick it up?", when it was not typed. */
+  const [tapped, setTapped] = useState<{ day: string | null; time: string | null }>({ day: null, time: null });
   const read = parseQuickAdd(text, new Date(), rule);
-  const q = { title: read.title, day: without.has('day') ? null : read.day, time: without.has('time') ? null : read.time, minutes: without.has('minutes') ? null : read.minutes };
+  const q = {
+    title: read.title,
+    day: tapped.day ?? (without.has('day') ? null : read.day),
+    time: tapped.time ?? (without.has('time') ? null : read.time),
+    minutes: without.has('minutes') ? null : read.minutes,
+    by: !!read.by && !without.has('day'),
+  };
   const inBox = box ?? quickAddBox(q, today, tab);
   const clear = () => {
     setText('');
     setBox(null);
     setWithout(new Set());
+    setTapped({ day: null, time: null });
   };
   return {
     text,
@@ -51,15 +61,21 @@ export function useQuickAdd(tab: TaskView) {
       rememberList(l);
     },
     today,
-    drop: (k: 'day' | 'time' | 'minutes') => setWithout(new Set([...without, k])),
+    /** The day it would be picked up, as far as is known. */
+    pickUp: q.by ? null : (q.day ?? (inBox === 1 || inBox === 3 ? today : null)),
+    tap: (p: Partial<typeof tapped>) => setTapped({ ...tapped, ...p }),
+    drop: (k: 'day' | 'time' | 'minutes') => {
+      setWithout(new Set([...without, k]));
+      if (k !== 'minutes') setTapped({ ...tapped, [k]: null });
+    },
     clear,
     /** True when it was saved. */
     save: async (): Promise<boolean> => {
       if (!q.title) return false;
       const day = q.day ?? (q.time ? today : null);
-      const row = { quadrant: inBox, status: 'open' as const, due_date: day, plan_day: q.time ? day : null };
+      const row = { quadrant: inBox, status: 'open' as const, due_date: q.by ? day : null, plan_day: q.by ? null : day };
       try {
-        await addTask({ title: q.title, list, quadrant: inBox, estimate_min: q.minutes, due_date: day, plan_day: row.plan_day, plan_time: q.time, steps: [] });
+        await addTask({ title: q.title, list, quadrant: inBox, estimate_min: q.minutes, due_date: row.due_date, plan_day: row.plan_day, plan_time: q.time, steps: [] });
       } catch (e) {
         if (!(e instanceof BoxFullError)) throw e;
         say(`${fill(v.boxFull, { box: v.boxes[e.quadrant - 1] })}. Pick another, or keep it as a note.`);
@@ -85,7 +101,7 @@ export function QuickAddChips({ a, onMore, onPlan }: { a: QuickAddState; onMore?
   const v = useVocab();
   const { q } = a;
   const parts = [
-    q.day && { k: 'day' as const, label: dueLabel(q.day, a.today) },
+    q.day && { k: 'day' as const, label: q.by && q.day > a.today ? beforeLabel(q.day, a.today) : dueLabel(q.day, a.today) },
     q.time && { k: 'time' as const, label: q.time },
     q.minutes && { k: 'minutes' as const, label: `${q.minutes} min` },
   ].filter((x) => !!x);
@@ -108,6 +124,7 @@ export function QuickAddChips({ a, onMore, onPlan }: { a: QuickAddState; onMore?
           </button>
         ))}
       </div>
+      {q.title && !q.time && !q.by && a.box !== 4 && <WhenLine day={a.pickUp} minutes={q.minutes} onDay={(day) => a.tap({ day })} onTime={(time) => a.tap({ time })} />}
       <div className={css.foot}>
         <div role="radiogroup" aria-label="Work or personal" className={css.lists}>
           {(['work', 'personal'] as const).map((x) => (

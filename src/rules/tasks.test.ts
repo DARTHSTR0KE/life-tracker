@@ -78,6 +78,12 @@ describe('clean desk / clear home', () => {
     ];
     expect(deskClearAward(tasks, 'work', day)).not.toBeNull();
   });
+  it('a task planned for today or earlier counts too, one with a later day does not', () => {
+    const done = task({ due_date: null, plan_day: day, status: 'done', completed_day: day });
+    expect(deskClearAward([done], 'work', day)).not.toBeNull();
+    expect(deskClearAward([done, task({ due_date: null, plan_day: '2026-12-10' })], 'work', day)).toBeNull();
+    expect(deskClearAward([done, task({ due_date: null, plan_day: '2026-12-31' })], 'work', day)).not.toBeNull();
+  });
   it('needs at least one finished today (an empty board earns nothing)', () => {
     expect(deskClearAward([], 'work', day)).toBeNull();
     expect(deskClearAward([task({ due_date: '2026-12-10', status: 'done', completed_day: '2026-12-10' })], 'work', day)).toBeNull();

@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { Task } from '../data/db';
 import { NOTHING } from '../data/outcome';
-import { allToSomeday, allToToday, BoxFullError, completeTask, pauseFocus, placeTask, planTask, sortNote, startFocus, toggleStep, type BoxPlace, type Place } from '../data/tasksRepo';
+import { allToSomeday, allToToday, BoxFullError, completeTask, pauseFocus, placeTask, placeHasRoom, planTask, sortNote, startFocus, toggleStep, type BoxPlace, type PickUp, type Place } from '../data/tasksRepo';
 import { useSettings } from '../data/hooks';
 import type { Quadrant } from '../rules/config';
 import type { TaskList } from '../rules/tasks';
@@ -11,6 +11,7 @@ import { fill } from '../theme/vocabulary';
 import { useBoxFull } from './BoxFull';
 import { useFeedback } from './feedback';
 import { celebrateTask } from './moments';
+import { useWhenAsk } from './WhenSheet';
 
 /** What you can do to a task from anywhere, with its reward, Undo and friendly messages. */
 export function useTaskActions() {
@@ -21,6 +22,7 @@ export function useTaskActions() {
   const { focusMin, focusPaused } = useSettings();
   return useMemo(() => {
     const open = (id: string) => navigate(`/focus/${id}`);
+    const full = (box: string) => say(`${fill(v.boxFull, { box })}. Finish or move one first, so it stays doable.`);
     /** Runs a move with Undo; a full box answers kindly and nothing moves. */
     const kindly = async (move: () => Promise<() => Promise<void>>): Promise<boolean> => {
       try {
@@ -28,7 +30,7 @@ export function useTaskActions() {
         return true;
       } catch (e) {
         if (!(e instanceof BoxFullError)) throw e;
-        say(`${fill(v.boxFull, { box: v.boxes[e.quadrant - 1] })}. Finish or move one first, so it stays doable.`);
+        full(v.boxes[e.quadrant - 1]);
         return false;
       }
     };
@@ -67,7 +69,13 @@ export function useTaskActions() {
       open,
       /** Move by when it is for. */
       place: (id: string, place: Place) => kindly(() => placeTask(id, place)),
-      sort: (noteId: string, place: BoxPlace, list: TaskList) => kindly(() => sortNote(noteId, place, list)),
+      /** A note becomes a task, and says when you will pick it up. Someday needs no answer. `asked`: you say it in the next step. */
+      sort: async (note: { id: string; text: string }, place: BoxPlace, list: TaskList, asked = false): Promise<void> => {
+        const go = (plan?: PickUp) => void kindly(() => sortNote(note.id, place, list, plan));
+        if (place === 'someday' || asked) return go();
+        if (!(await placeHasRoom(list, place))) return full(v.boxes[{ matters: 1, quick: 3, week: 2 }[place] - 1]);
+        useWhenAsk.getState().show({ title: note.text, start: place === 'week' ? 'open' : 'today', go });
+      },
     };
   }, [navigate, report, say, focusMin, focusPaused, v]);
 }

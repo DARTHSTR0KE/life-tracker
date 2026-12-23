@@ -102,7 +102,7 @@ export function WideTasks({ lists: l, filter, setFilter, onOpen, capture }: Task
     if (to === 'sort' || to === colOf(card.id) || card.task?.status === 'done') return;
     const quick = (card.task?.estimate_min ?? Infinity) <= QUICK_MIN || card.task?.quadrant === 3;
     const place: BoxPlace = to === 'today' ? (quick ? 'quick' : 'matters') : to;
-    if (card.jotted) await act.sort(card.id, place, lastList());
+    if (card.jotted) await act.sort(card.jotted, place, lastList());
     else await act.place(card.id, place);
   };
   const finish = async (card: Card) => {

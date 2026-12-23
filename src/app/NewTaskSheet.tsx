@@ -9,15 +9,15 @@ import ui from '../components/ui.module.css';
 import { db } from '../data/db';
 import { useTasks, useTodayKey } from '../data/hooks';
 import { addTask, BoxFullError, boxHasRoom } from '../data/tasksRepo';
-import { addDays } from '../rules/day';
 import { RULES, type Quadrant } from '../rules/config';
 import { openInBox, type TaskList } from '../rules/tasks';
 import { useVocab } from '../theme/themeStore';
 import { fill } from '../theme/vocabulary';
 import { BoxFullSheet } from './BoxFull';
+import { DueField } from './DueField';
+import { WhenPicker, type When } from './WhenPicker';
 import s from './newTask.module.css';
 
-type When = 'today' | 'tomorrow' | 'pick' | 'none';
 let draftSeq = 0;
 
 const LIST_KEY = 'lt-last-list';
@@ -53,7 +53,7 @@ export const WhatToAdd = ({ value, onChange }: { value: 'task' | 'plan'; onChang
 );
 
 /** A new task with everything: which box, how long, when, and its steps. */
-export function NewTaskSheet({ onClose, noteId, startList, startBox, startTitle, onPlan }: { onClose: (box: Quadrant | null) => void; noteId?: string | null; startList?: TaskList; startBox?: Quadrant; startTitle?: string; /** Shows the switch to a plan; gets what was typed. */ onPlan?: (title: string) => void }) {
+export function NewTaskSheet({ onClose, noteId, startList, startBox, startTitle, startWhen, onPlan }: { onClose: (box: Quadrant | null) => void; noteId?: string | null; startList?: TaskList; startBox?: Quadrant; startTitle?: string; startWhen?: When; /** Shows the switch to a plan; gets what was typed. */ onPlan?: (title: string) => void }) {
   const v = useVocab();
   const note = useLiveQuery(() => (noteId ? db.brain_dump.get(noteId) : undefined), [noteId]);
   const today = useTodayKey();
@@ -64,9 +64,8 @@ export function NewTaskSheet({ onClose, noteId, startList, startBox, startTitle,
   const [quadrant, setQuadrant] = useState<Quadrant | null>(startBox ?? null);
   const [estimate, setEstimate] = useState<number | null>(null);
   const [steps, setSteps] = useState<EditableStep[]>([]);
-  const [day, setWhen] = useState<When | null>(null);
-  const [picked, setPicked] = useState(addDays(today, 2));
-  const [time, setTime] = useState('');
+  const [when, setWhen] = useState<When>(startWhen ?? { day: undefined, time: null });
+  const [due, setDue] = useState<string | null>(null);
   const [capOpen, setCapOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const titleRef = useRef<HTMLInputElement>(null);
@@ -78,19 +77,17 @@ export function NewTaskSheet({ onClose, noteId, startList, startBox, startTitle,
   useEffect(() => titleRef.current?.focus(), []);
 
   const close = (box: Quadrant | null = null) => onClose(box);
-  // This week and Someday have no day unless you pick one.
-  const when: When = day ?? (quadrant === 2 || quadrant === 4 ? 'none' : 'today');
-  const due = when === 'today' ? today : when === 'tomorrow' ? addDays(today, 1) : when === 'pick' ? picked : null;
   const boxName = quadrant ? v.boxes[quadrant - 1] : '';
   const inBox = (q: Quadrant) => openInBox(tasks, list, q, today).length;
 
   const save = async (box: Quadrant | null = quadrant) => {
     setError(null);
     if (!title.trim()) return setError('Give it a short title first.');
+    if (when.day === undefined) return setError('Say when you will pick it up. “Not sure yet” is fine.');
     if (!box) return setError('Say when it is for. That decides the points.');
     if (!(await boxHasRoom(list, box))) return setCapOpen(true);
     try {
-      await addTask({ title, plan_day: time && due ? due : null, plan_time: time && due ? time : null, list, quadrant: box, estimate_min: estimate, due_date: due, steps, fromNoteId: noteId ?? undefined });
+      await addTask({ title, plan_day: when.day, plan_time: when.time, list, quadrant: box, estimate_min: estimate, due_date: due, steps, fromNoteId: noteId ?? undefined });
       rememberList(list);
       close(box);
     } catch (e) {
@@ -122,6 +119,9 @@ export function NewTaskSheet({ onClose, noteId, startList, startBox, startTitle,
             { value: 'personal', label: 'Personal' },
           ]}
         />
+
+        <span className={s.fieldLabel}>When will you pick it up?</span>
+        <WhenPicker value={when} onChange={setWhen} minutes={estimate} />
 
         <span className={s.fieldLabel}>Where does it go?</span>
         <BoxPicker label="Where does it go?" value={quadrant} onChange={setQuadrant} detail={(q) => `${inBox(q)} of ${RULES.tasks.capPerBox}, +${RULES.tasks.byQuadrant[q].pts}`} />
@@ -159,31 +159,7 @@ export function NewTaskSheet({ onClose, noteId, startList, startBox, startTitle,
           />
         </div>
 
-        <span className={s.fieldLabel}>Which day?</span>
-        <Segmented
-          label="Which day?"
-          fill={false}
-          small
-          value={when}
-          onChange={setWhen}
-          options={[
-            { value: 'today', label: 'Today' },
-            { value: 'tomorrow', label: 'Tomorrow' },
-            { value: 'pick', label: 'Pick a day' },
-            { value: 'none', label: 'Any day' },
-          ]}
-        />
-        {when === 'pick' && (
-          <input type="date" className={ui.input} style={{ marginTop: 8 }} value={picked} min={today} onChange={(e) => setPicked(e.target.value)} aria-label="Which day" />
-        )}
-        {when !== 'none' && (
-          <>
-            <label className={s.fieldLabel} htmlFor="task-time">
-              At a time? It joins the route
-            </label>
-            <input id="task-time" type="time" className={ui.input} value={time} onChange={(e) => setTime(e.target.value)} />
-          </>
-        )}
+        <DueField value={due} onChange={setDue} />
 
         {error && <p className={ui.error}>{error}</p>}
         <span className={s.spacer} />

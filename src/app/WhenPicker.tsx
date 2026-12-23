@@ -2,6 +2,7 @@ import type { MouseEvent, ReactNode } from 'react';
 import { cx } from '../components/kit';
 import ui from '../components/ui.module.css';
 import { addDays } from '../rules/day';
+import { dueLabel } from './taskLabels';
 import { briefDay } from './useDay';
 import { useWhen } from './useWhen';
 import css from './when.module.css';
@@ -77,5 +78,34 @@ function Field({ type, label, value, show, min, onPick }: { type: 'date' | 'time
       <span aria-hidden>{show ?? label}</span>
       <input type={type} aria-label={label} value={value ?? ''} min={min} onClick={open} onChange={(e) => e.target.value && onPick(e.target.value)} />
     </span>
+  );
+}
+
+const DAYS_AHEAD = 5;
+/** One line that can be skipped: a time for that day, or a day for something of this week. */
+export function WhenLine({ day, minutes, onDay, onTime, time = null }: { day: string | null; minutes: number | null; onDay?: (day: string) => void; onTime: (time: string | null) => void; time?: string | null }) {
+  const w = useWhen();
+  const gap = day ? w.gap(day, minutes) : null;
+  const chips = day ? w.chips(day) : [];
+  const offered = [...(gap && !chips.some((c) => c.time === gap) ? [{ label: 'Free at', time: gap }] : []), ...chips];
+  if (day ? !offered.length : !onDay) return null;
+  return (
+    <div className={css.line}>
+      <span className={ui.faint}>When will you pick it up?</span>
+      <div className={css.scroll} role="group" aria-label="When will you pick it up?">
+        {day
+          ? offered.map((c) => (
+              <button key={c.label} type="button" aria-pressed={time === c.time} className={cx(ui.chip, time === c.time && ui.chipOn)} onClick={() => onTime(time === c.time ? null : c.time)}>
+                {c.label}
+                <span className={css.clock}>{c.time}</span>
+              </button>
+            ))
+          : Array.from({ length: DAYS_AHEAD }, (_, i) => addDays(w.today, i + 1)).map((k) => (
+              <button key={k} type="button" className={ui.chip} onClick={() => onDay!(k)}>
+                {dueLabel(k, w.today)}
+              </button>
+            ))}
+      </div>
+    </div>
   );
 }

@@ -76,12 +76,12 @@ export function sortBoxTasks<T extends TaskLike>(tasks: readonly T[]): T[] {
 }
 
 /**
- * Clean desk (work) / clear home (personal): every task in that list due today or earlier,
+ * Clean desk (work) / clear home (personal): every task in that list for today or earlier (due, or planned),
  * outside Park it, is done — and at least one of them was finished today. Once per day.
  */
 export function deskClearAward(tasks: readonly TaskLike[], list: TaskList, day: string): AwardSlot | null {
   const relevant = tasks.filter(
-    (t) => live(t) && t.list === list && t.quadrant !== 4 && t.status !== 'parked' && t.due_date !== null && t.due_date <= day,
+    (t) => live(t) && t.list === list && t.quadrant !== 4 && t.status !== 'parked' && ((!!t.due_date && t.due_date <= day) || (!!t.plan_day && t.plan_day <= day)),
   );
   if (relevant.length === 0) return null;
   if (!relevant.every((t) => t.status === 'done')) return null;

@@ -25,7 +25,7 @@ export function noted(at: string, today: string): string {
 }
 
 /** Notes to sort, one at a time: right for today, left for someday, up for this week. */
-export function SortCard({ onEmpty, title }: { onEmpty?: () => void; title?: boolean }) {
+export function SortCard({ onEmpty, title, asked }: { onEmpty?: () => void; title?: boolean; /** "When will you pick it up?" comes later (Plan the day). */ asked?: boolean }) {
   const notes = [...useNotes()].sort(oldestFirst);
   const today = useTodayKey();
   const act = useTaskActions();
@@ -47,7 +47,7 @@ export function SortCard({ onEmpty, title }: { onEmpty?: () => void; title?: boo
   const put = async (place: 'matters' | 'quick' | 'week' | 'someday') => {
     setAsking(false);
     rememberList(list);
-    await act.sort(note.id, place, list);
+    await act.sort(note, place, list, asked);
   };
   const drop = () => {
     const d = drag;

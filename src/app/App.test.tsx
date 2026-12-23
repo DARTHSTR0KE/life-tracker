@@ -82,6 +82,7 @@ describe('adding things', () => {
     const q = within(dialog);
     fireEvent.change(q.getByLabelText('What is it?'), { target: { value: 'Fix the tap' } });
     fireEvent.click(q.getByRole('radio', { name: 'Matters today' }));
+    fireEvent.click(q.getByRole('radio', { name: 'Not sure yet' }));
     const step = q.getByPlaceholderText('Type the next step');
     for (const title of ['Find the spanner', 'Turn off the water']) {
       fireEvent.change(step, { target: { value: title } });

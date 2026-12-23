@@ -79,6 +79,9 @@ describe('Tasks on the laptop', () => {
     await screen.findByText('Fix the lamp');
     key('ArrowDown');
     key('w');
+    const ask = within(await screen.findByRole('dialog', { name: 'When will you pick it up?' }));
+    fireEvent.click(ask.getByRole('radio', { name: 'Not sure yet' }));
+    fireEvent.click(ask.getByRole('button', { name: 'Save' }));
     await waitFor(async () => expect((await db.tasks.toArray()).map((t) => [t.title, t.quadrant])).toEqual([['Fix the lamp', 2]]));
   });
 });

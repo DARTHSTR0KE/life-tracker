@@ -13,6 +13,7 @@ import { addDays } from '../rules/day';
 import { useTaskActions } from './useTaskActions';
 import { FromBefore } from './FromBefore';
 import { tapSecret } from './WorldScene';
+import { useWhenAsk } from './WhenSheet';
 import css from './today.module.css';
 
 /** The day in order, with the road, the building or the map line drawn beside it. */
@@ -109,15 +110,26 @@ export function DayRoute({ d, top, onOpenTask, onOpenStop, onAdd, after, card }:
 }
 
 function StopRow({ s, onOpen }: { s: RouteStop<Task>; onOpen: () => void }) {
-  return (
+  const change = useWhenAsk((a) => a.change);
+  const timed = !!s.task && !!s.time;
+  const row = (
     <button type="button" className={css.stop} data-stop="next" onClick={onOpen}>
       <span className={cx(ui.grow, css.stopWords)}>
         <span className={ui.cut}>{s.title}</span>
         {s.note && <span className={cx(ui.faint, ui.cut)}>{s.note}</span>}
       </span>
       {s.cal && <span className={css.calMark}><Icon name="cal" size={17} /></span>}
-      {s.time ? <span className={css.time}>{s.time}</span> : s.task?.estimate_min ? <span className={css.time}>{s.task.estimate_min} min</span> : null}
+      {timed ? null : s.time ? <span className={css.time}>{s.time}</span> : s.task?.estimate_min ? <span className={css.time}>{s.task.estimate_min} min</span> : null}
     </button>
+  );
+  if (!timed) return row;
+  return (
+    <div className={css.timed}>
+      {row}
+      <button type="button" className={cx(css.time, css.change)} aria-label={`${s.title}: ${s.time}, change the time`} onClick={() => change(s.task!.id)}>
+        {s.time}
+      </button>
+    </div>
   );
 }
 

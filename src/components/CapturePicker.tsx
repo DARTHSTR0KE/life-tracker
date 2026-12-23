@@ -2,7 +2,8 @@ import { useState } from 'react';
 import type { Quadrant } from '../rules/config';
 import { captureDefaults, type CaptureResult } from '../rules/capture';
 import type { TaskList } from '../rules/tasks';
-import { useSettings } from '../data/hooks';
+import { WhenLine } from '../app/WhenPicker';
+import { useSettings, useTodayKey } from '../data/hooks';
 import { captureTask } from '../data/tasksRepo';
 import { useVocab } from '../theme/themeStore';
 import { fill } from '../theme/vocabulary';
@@ -31,6 +32,9 @@ export function CapturePicker({
   const [defaults] = useState(() => captureDefaults(new Date(), workOf(settings)));
   const [quadrant, setQuadrant] = useState<Quadrant | null>(null);
   const [list, setList] = useState<TaskList>(defaults.list);
+  const [time, setTime] = useState<string | null>(null);
+  const today = useTodayKey();
+  const forToday = quadrant === 1 || quadrant === 3;
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const park = v.boxes[defaults.quadrant - 1];
@@ -39,7 +43,7 @@ export function CapturePicker({
     if (busy) return;
     setBusy(true);
     try {
-      const r = await captureTask(text, { quadrant: q, list }, defaults);
+      const r = await captureTask(text, { quadrant: q, list }, defaults, q && forToday && time ? { day: today, time } : undefined);
       if (!r) return;
       if (r.kind === 'full') setMessage(fill(v.capture.full, { box: v.boxes[r.quadrant - 1] }));
       else onSaved(r.kind === 'note' ? fill(v.capture.savedNote, { box: park }) : fill(v.capture.saved, { box: v.boxes[r.quadrant - 1] }), r);
@@ -53,6 +57,7 @@ export function CapturePicker({
       <p className={styles.text}>{text}</p>
       <span className={styles.label}>{v.capture.pickTitle}</span>
       <BoxPicker value={quadrant ?? defaults.quadrant} onChange={setQuadrant} label={v.capture.pickTitle} />
+      {forToday && <WhenLine day={today} minutes={null} time={time} onTime={setTime} />}
       <Segmented
         value={list}
         onChange={setList}

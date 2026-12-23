@@ -138,23 +138,19 @@ export async function setPlanFinal(id: string, final: boolean): Promise<void> {
 }
 
 /**
- * "Move all to Monday": the open jobs due on the date move to the next day. A normal task
- * edit; no points change. Returns the moved task ids (for Undo).
+ * "Move all to Monday": the open jobs of the date move to the next day. A normal task
+ * edit; no points change. Returns Undo.
  */
-export async function clearTheDay(date: string): Promise<string[]> {
+export async function clearTheDay(date: string): Promise<() => Promise<void>> {
   const to = clearedTo(date);
   const tasks = jobsDueOn(await db.tasks.toArray(), date);
   await db.transaction('rw', db.tasks, async () => {
-    for (const t of tasks) await db.tasks.update(t.id, touched({ due_date: to }));
+    for (const t of tasks) await db.tasks.update(t.id, touched({ plan_day: t.plan_day ? to : null, due_date: t.due_date === date ? to : t.due_date }));
   });
-  return tasks.map((t) => t.id);
-}
-
-/** Undo for clearTheDay. */
-export async function unclearTheDay(date: string, taskIds: readonly string[]): Promise<void> {
-  await db.transaction('rw', db.tasks, async () => {
-    for (const id of taskIds) await db.tasks.update(id, touched({ due_date: date }));
-  });
+  return () =>
+    db.transaction('rw', db.tasks, async () => {
+      for (const { id, plan_day, due_date } of tasks) await db.tasks.update(id, touched({ plan_day, due_date }));
+    });
 }
 
 // --- Happening now ---

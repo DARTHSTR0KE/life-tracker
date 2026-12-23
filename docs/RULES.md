@@ -42,7 +42,7 @@ All numbers here are the single source of truth. Implement them as pure function
 - **Cap: 7 open tasks per box per list.** Adding an 8th shows a gentle prompt: finish one, move one to another box, or park one. Never block the brain dump. Leftovers take no place.
 - **Leftovers ("From before")**: an open task whose day is before today. Its day is `plan_day`, else `due_date`, else, for a task in Today without either, the date it was added (`leftoverSince` in `src/rules/tasks.ts`). They count in none of today's numbers (left, minutes, panel, widgets, watch, reminder) and are in a quiet group with their own number, closed when there are more than 3. "Today" plans one for today and it counts again; if its box is full the usual question is asked. Finishing one gives its normal points. Something moved to Today gets today as its day.
 - Subtask steps: +5 XP each when ticked (no points).
-- **Clean desk (work):** when every Work task due today or earlier (not in Q4) is done, +100 points and +50 XP, once per day.
+- **Clean desk (work):** when every Work task planned for or due today or earlier (not in Q4; the ones from before too) is done, +100 points and +50 XP, once per day.
 - **Clear home (personal):** same rule for Personal, +50 points and +25 XP, once per day.
 - Overdue tasks are never penalised. They simply stay at the top of their box.
 - Estimate chips: 5 / 15 / 30 / 45 / 60+ minutes. Actual minutes come from focus timer sessions; show the estimate vs actual ratio in Settings over the last 30 tasks (time-blindness feedback).

@@ -280,7 +280,7 @@ function ToSort() {
       const place = { t: 'matters', w: 'week', s: 'someday' }[e.key.toLowerCase()] as 'matters' | 'week' | 'someday' | undefined;
       if (!place) return;
       e.preventDefault();
-      void act.sort(target.id, place, lastList());
+      void act.sort(target, place, lastList());
     };
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
@@ -293,10 +293,10 @@ function ToSort() {
         {notes.slice(0, NOTES).map((n) => (
           <li key={n.id} className={n.id === target.id ? css.noteOn : undefined} onMouseEnter={() => setOn(n.id)} onFocus={() => setOn(n.id)}>
             <span className={cx(ui.grow, ui.cut)}>{n.text}</span>
-            <button type="button" className={css.key} aria-label={`${n.text}: today`} onClick={() => void act.sort(n.id, 'matters', lastList())}>
+            <button type="button" className={css.key} aria-label={`${n.text}: today`} onClick={() => void act.sort(n, 'matters', lastList())}>
               T
             </button>
-            <button type="button" className={css.key} aria-label={`${n.text}: someday`} onClick={() => void act.sort(n.id, 'someday', lastList())}>
+            <button type="button" className={css.key} aria-label={`${n.text}: someday`} onClick={() => void act.sort(n, 'someday', lastList())}>
               S
             </button>
           </li>

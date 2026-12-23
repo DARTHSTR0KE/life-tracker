@@ -5,7 +5,7 @@ import { ScreenHeader } from '../components/ScreenHeader';
 import ui from '../components/ui.module.css';
 import { useNow, useSettings, useSpecialDay, useTasks, useTodayKey } from '../data/hooks';
 import { NOTHING } from '../data/outcome';
-import { addStop, clearTheDay, removeStop, setPlanFinal, unclearTheDay, updateStop } from '../data/specialDaysRepo';
+import { addStop, clearTheDay, removeStop, setPlanFinal, updateStop } from '../data/specialDaysRepo';
 import { istClock } from '../rules/day';
 import { ruleOf } from '../data/settings';
 import { eveningOf, lateUntil } from '../rules/myDay';
@@ -137,8 +137,8 @@ export function DatePlanScreen() {
                 type="button"
                 className={ui.btn}
                 onClick={async () => {
-                  const moved = await clearTheDay(date);
-                  report(NOTHING, { undo: () => unclearTheDay(date, moved) });
+                  const undo = await clearTheDay(date);
+                  report(NOTHING, { undo });
                 }}
               >
                 Move all to {nextDay}

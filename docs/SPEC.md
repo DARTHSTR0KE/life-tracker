@@ -48,11 +48,13 @@ Old addresses (`/books`, `/games`, `/shop`, `/achievements`, `/settings`, `/time
 Ro at his desk, the task, the timer dial, the steps, **Pause**, **Step done** (or **Done** without steps), and "Keep for later", which stops the timer, keeps the minutes and leaves the task open. +10 min and Break it up sit in a small menu. While a timer runs elsewhere, a small chip sits above the tabs.
 
 ### Tasks
-The four boxes stay in the data and the rules; the screen shows them by time: **Today** ("Matters today" is box 1, "Quick ones" box 3), **This week** (box 2), **Someday** (box 4, then parked). Five per box, with a friendly prompt when one is full: finish, move or park one, or choose another box.
-- **To sort:** notes you jotted down, one card at a time. Swipe or tap: Today, This week, Someday. Today then asks "Matters" or "Quick"; Work or Personal is remembered.
-- **Quick add** at the bottom understands plain text on the device: "gym at 7 tomorrow", "call mum friday 18:00", "~15 min". It shows what it understood as chips you can change (`src/rules/quickAdd.ts`).
+The four boxes stay in the data and the rules; the screen shows them by time: **Today** ("Matters today" is box 1, "Quick ones" box 3), **This week** (box 2), **Someday** (box 4, then parked). Seven per box, with a friendly prompt when one is full: finish, move or park one, or choose another box.
+- **To sort:** notes you jotted down, one card at a time. Swipe or tap: Today, This week, Someday. Today then asks "Matters" or "Quick", and Today and This week ask when he will pick it up; Work or Personal is remembered.
+- **From before:** open tasks of earlier days, in a quiet group under today's list, also on Today and on the laptop. See `RULES.md`.
+- **Quick add** at the bottom understands plain text on the device: "gym at 7 tomorrow", "call mum friday 18:00", "~15 min". It shows what it understood as chips you can change (`src/rules/quickAdd.ts`). With no time typed, one line of times (or days, for This week) can be tapped or skipped. "by friday" is the day it has to be done by.
 - Filter: All, Work, Personal. Search finds tasks and notes.
-- **New task:** title, list, box, rough time, steps, when. **Task sheet:** done, start, do this now, edit, steps, day and time, move, park, delete, time spent.
+- **New task:** title, list, **When will you pick it up?**, box, rough time, steps, "Has to be done by". The question has to be answered: Today, Tomorrow, Pick a day or Not sure yet, then a time from his hours (Morning, Afternoon, Evening, Late, each with its clock time), the first free gap picked for him, "Pick a time" or "Any time" (`WhenPicker`, `src/rules/when.ts`). It is a plan, not a promise: when the time passes nothing looks late. It writes `plan_day` and `plan_time`; "Has to be done by" is `due_date`, empty at first. Tap a time on the route or in the task sheet to change it.
+- **Task sheet:** done, start, do this now, edit, steps, when, done by, move, park, delete, time spent.
 - **Steps** are typed by hand: add, edit, a rough time (2, 5, 10, 15, 25 min), drag or move, swipe away, tick (+5 XP).
 
 ### Shelf
