@@ -1,12 +1,14 @@
 // What the watch needs (docs/FEATURE-WATCH-FACE.md): today's and tomorrow's timed plans, and when
 // the face changes for a date day or a film. Everything carries its time, so the watch can go on
-// by itself for as long as the phone is away. Calendar events don't go on the watch.
+// by itself for as long as the phone is away. The phone's 15-minute job puts new calendar events in
+// by itself (WidgetModel.withEvents), so what an event looks like here is the same there.
 import { addDays, dayKey, dayStart, type DayRule } from './day';
+import type { CalEvent } from './calendar';
 import { eveningOf, lateUntil, settlesAt, type MyDay } from './myDay';
 import { occurrences } from './notify';
 import { kindOf } from './planKinds';
 import { dayOff, manyDays, plansOfDay, planSpan, shortName, type TimedPlan } from './planTime';
-import type { RouteTask } from './route';
+import { todayTasks, type RouteTask } from './route';
 import { MOVIE_MAX_MIN } from './scene';
 import { fillPartner, MOVIE_PAUSE_MIN, sortPlan, type SpecialDayData } from './specialDays';
 import { ROAD, SCENES, type WatchKind } from './watchHours';
@@ -30,6 +32,13 @@ export interface WatchDay {
   to: number;
   plans: WatchPlan[];
 }
+/** A date's tasks, from its midnight on. open: their ids, so a tick on a widget can take one off. */
+export interface WatchCount {
+  from: number;
+  open: string[];
+  /** Something was done. */
+  done: boolean;
+}
 export interface WatchPart {
   theme: ThemeId;
   days: WatchDay[];
@@ -37,7 +46,11 @@ export interface WatchPart {
   faces: { from: number; kind: WatchKind }[];
   /** Hours: where the road starts and ends, and when he sleeps. */
   road: { from: number; to: number; angle: number; sweep: number; sleep: number; wake: number };
+  counts: WatchCount[];
+  /** `free` and `done` are for a watch app from before round 2: the phone puts "4 to do" there. */
   words: { done: string; free: string; night: string };
+  /** {n}: how many are open. */
+  say: { todo: string; left: string; done: string; free: string };
 }
 
 /** How far ahead the changes of face are sent. */
@@ -65,6 +78,10 @@ export interface WatchInput {
   tasks: readonly (RouteTask & { completed_at?: string | null })[];
   plans: readonly TimedPlan[];
   specialDays: readonly WatchSpecial[];
+  /** From the calendars he shows, without the ones that are his plans or tasks. */
+  events?: readonly CalEvent[];
+  /** "Hide titles on the lock screen". */
+  hideTitles?: boolean;
   ended?: Ended | null;
   partner: string;
 }
@@ -116,13 +133,23 @@ export function watchFaces(i: WatchInput): WatchPart['faces'] {
   return times.map((from) => ({ from, kind: kindAt(from) })).filter((f, n, all) => n === 0 || f.kind !== all[n - 1].kind);
 }
 
+/** On a date day or away, open tasks wait. */
+const waitsOn = (i: WatchInput, day: string): boolean =>
+  i.specialDays.some((d) => !d.deleted_at && d.kind === 'date_day' && d.date === day) || !!dayOff(i.plans, day === i.day ? i.now : dayStart(day, i.rolloverMin).getTime(), i.rolloverMin);
+
+export const BUSY = 'Busy';
+/** The events that start on a date. All-day ones have no place on the road. */
+const eventsOf = (i: WatchInput, day: string): WatchPlan[] =>
+  (i.events ?? [])
+    .filter((e) => !e.all_day && dayKey(e.starts_at, i.rolloverMin) === day)
+    .map((e) => ({ id: `cal:${e.event_id ?? e.id}@${Date.parse(e.starts_at)}`, title: i.hideTitles ? BUSY : e.title, at: Date.parse(e.starts_at), doneAt: Date.parse(e.ends_at), until: null, route: 'today' }));
+
 /** Everything of one date with a time. */
 function plansOf(i: WatchInput, day: string): WatchPlan[] {
   const from = dayStart(day, i.rolloverMin).getTime();
   const my = i.myDay ?? null;
-  const out: WatchPlan[] = [];
+  const out: WatchPlan[] = eventsOf(i, day);
   const special = specials(i).filter((s) => s.day === day);
-  const dateDay = i.specialDays.find((d) => !d.deleted_at && d.kind === 'date_day' && d.date === day);
   for (const s of special) {
     const stops = s.kind === 'date' ? sortPlan(s.d.plan ?? [], lateUntil(my)).filter((p) => p.time) : [];
     const route = s.kind === 'date' ? `us/days/${s.d.id}/plan` : 'us/days';
@@ -140,7 +167,7 @@ function plansOf(i: WatchInput, day: string): WatchPlan[] {
     else if (trip && s.last === day && s.first < day && p.end_time) out.push({ id: p.id, title: 'Home', at: s.to, doneAt: s.to, until: null, route });
   }
   // As on Today: on a date day or away, open tasks wait, but not in the night before it. What he did stays.
-  const waits = !!dateDay || !!dayOff(i.plans, day === i.day ? i.now : from, i.rolloverMin);
+  const waits = waitsOn(i, day);
   for (const t of i.tasks) {
     if (t.deleted_at || t.plan_day !== day || !t.plan_time) continue;
     const done = t.status === 'done';
@@ -159,6 +186,15 @@ function roadDay(i: WatchInput, day: string): WatchDay {
   return { from, to, plans: plans.sort((a, b) => a.at - b.at) };
 }
 
+/** Today's open tasks, as Today counts them: nothing from before, and none while they wait. */
+function countOf(i: WatchInput, day: string): WatchCount {
+  return {
+    from: dayStart(day, i.rolloverMin).getTime(),
+    open: waitsOn(i, day) ? [] : todayTasks(i.tasks, day).map((t) => t.id),
+    done: i.tasks.some((t) => !t.deleted_at && t.status === 'done' && !!t.completed_at && dayKey(t.completed_at, i.rolloverMin) === day),
+  };
+}
+
 export function buildWatchPart(i: WatchInput): WatchPart {
   const tonight = eveningOf(i.now, i.rolloverMin ?? 0, i.myDay ?? null);
   return {
@@ -166,6 +202,8 @@ export function buildWatchPart(i: WatchInput): WatchPart {
     days: [roadDay(i, tonight), roadDay(i, addDays(tonight, 1))],
     faces: watchFaces(i),
     road: { ...ROAD, sleep: SCENES.sleep.from, wake: SCENES.sleep.to },
+    counts: [0, 1, 2].map((n) => countOf(i, addDays(i.day, n))),
+    say: { todo: '{n} to do', left: '{n} left', done: 'All done', free: 'Free day' },
     words: { done: 'All done', free: 'Free day', night: 'Goodnight' },
   };
 }

@@ -1,5 +1,6 @@
 package com.lifetracker.app.widgets
 
+import com.lifetracker.app.Timed
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -240,5 +241,32 @@ class WidgetModelTest {
         val watch = JSONObject(WidgetModel.markDone(json, "task", "t1", 400)).getJSONObject("watch")
         val plans = com.lifetracker.app.watch.WatchModel.parse(watch.toString())!!.days[0].plans
         assertEquals(listOf<Long?>(400, null), plans.map { it.doneAt })
+    }
+
+    @Test fun `a tick on the widget is one less on the watch`() {
+        val json = """{"v":2,"day":"2026-12-22","days":[],"watch":{"theme":"vice","days":[],"counts":[{"from":0,"open":["t1","t2"],"done":false},{"from":900,"open":["t3"],"done":false}]}}"""
+        val counts = com.lifetracker.app.watch.WatchModel.parse(JSONObject(WidgetModel.markDone(json, "task", "t1", 400)).getJSONObject("watch").toString())!!.counts
+        assertEquals(listOf(1 to true, 1 to false), counts.map { it.open to it.done })
+    }
+
+    @Test fun `new events reach the watch by themselves`() {
+        val json = """{"v":2,"day":"2026-12-22","days":[],"calendar":{"busy":null,"skip":["5@300","6@400"]},"watch":{"theme":"vice","days":[{"from":100,"to":500,"plans":[{"id":"t1","title":"Lunch","at":250,"doneAt":null,"until":null,"route":""},{"id":"cal:1@200","title":"Old","at":200,"doneAt":210,"until":null,"route":"today"}]},{"from":500,"to":900,"plans":[]}]}}"""
+        val events = listOf(
+            Timed("2", "Client review", 200, 260, false),
+            Timed("2b", "Client review", 200, 260, false),
+            // Made a plan in the app, also when it moved; of a series only that one.
+            Timed("5", "Dinner", 320, 380, false),
+            Timed("6", "Stand up", 400, 410, true),
+            Timed("6", "Stand up", 600, 610, true),
+            Timed("9", "Started before", 50, 150, false),
+        )
+        assertEquals(100L to 900L, WidgetModel.watchSpan(json))
+        fun plans(j: String) = com.lifetracker.app.watch.WatchModel.parse(JSONObject(j).getJSONObject("watch").toString())!!.days.map { d -> d.plans.map { "${it.id} ${it.title} ${it.doneAt}" } }
+        val next = WidgetModel.withEvents(json, events)
+        assertEquals(listOf(listOf("cal:2@200 Client review 260", "t1 Lunch null"), listOf("cal:6@600 Stand up 610")), plans(next))
+        assertEquals(next, WidgetModel.withEvents(next, events))
+        // Titles hidden; not allowed any more: gone.
+        assertTrue(plans(WidgetModel.withEvents(json.replace("\"busy\":null", "\"busy\":\"Busy\""), events)).flatten().none { it.contains("Client") })
+        assertEquals(listOf(listOf("t1 Lunch null"), emptyList<String>()), plans(WidgetModel.withEvents(json, emptyList())))
     }
 }

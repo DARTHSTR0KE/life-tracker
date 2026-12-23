@@ -1,5 +1,6 @@
 package com.lifetracker.app.widgets
 
+import com.lifetracker.app.Timed
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.LocalDate
@@ -227,6 +228,13 @@ object WidgetModel {
             for (day in list(o.optJSONArray("days")) { it }) day.put("tasks", withoutIds(day.optJSONArray("tasks") ?: JSONArray(), setOf(id)))
             // Its dot on the watch turns green too.
             for (day in list(o.optJSONObject("watch")?.optJSONArray("days")) { it }) for (p in list(day.optJSONArray("plans")) { it }) if (p.optString("id") == id && p.isNull("doneAt")) p.put("doneAt", now)
+            // And it is one less there.
+            for (count in list(o.optJSONObject("watch")?.optJSONArray("counts")) { it }) {
+                val open = count.optJSONArray("open") ?: continue
+                val left = JSONArray()
+                for (i in 0 until open.length()) if (open.optString(i) != id) left.put(open.optString(i))
+                if (left.length() < open.length()) count.put("open", left).put("done", true)
+            }
         }
         if (kind == "habit") {
             for (h in list(o.optJSONArray("habits")) { it }) if (h.optString("id") == id) h.put("done", true).put("progress", 1.0)
@@ -255,6 +263,36 @@ object WidgetModel {
             }
         }
         return if (changed) o.toString() else json
+    }
+
+    /** From when to when the watch part knows the plans. */
+    fun watchSpan(json: String): Pair<Long, Long>? = try {
+        val days = list(JSONObject(json).optJSONObject("watch")?.optJSONArray("days")) { it }
+        if (days.isEmpty()) null else days.minOf { it.optLong("from") } to days.maxOf { it.optLong("to") }
+    } catch (e: Exception) {
+        null
+    }
+
+    /**
+     * The calendar's events on the watch as they are now, the way src/rules/watch.ts puts them there:
+     * the ones that are a plan or task in the app stay out, and hidden titles stay hidden.
+     */
+    fun withEvents(json: String, events: List<Timed>): String {
+        val o = try { JSONObject(json) } catch (e: Exception) { return json }
+        // A snapshot from an older app doesn't say which to leave out.
+        val calendar = o.optJSONObject("calendar") ?: return json
+        val skip = calendar.optJSONArray("skip")?.let { a -> (0 until a.length()).map { a.optString(it) } }?.toSet() ?: emptySet()
+        val skipped = skip.map { it.substringBefore('@') }.toSet()
+        val busy = calendar.text("busy")
+        val shown = events.filter { "${it.event}@${it.begin}" !in skip && (it.repeats || it.event !in skipped) }.distinctBy { Triple(it.title, it.begin, it.end) }
+        for (day in list(o.optJSONObject("watch")?.optJSONArray("days")) { it }) {
+            val plans = list(day.optJSONArray("plans")) { it }.filter { !it.optString("id").startsWith("cal:") } +
+                shown.filter { it.begin >= day.optLong("from") && it.begin < day.optLong("to") }.map {
+                    JSONObject().put("id", "cal:${it.event}@${it.begin}").put("title", busy ?: it.title.ifEmpty { "Busy" }.take(200)).put("at", it.begin).put("doneAt", maxOf(it.begin, it.end)).put("until", JSONObject.NULL).put("route", "today")
+                }
+            day.put("plans", JSONArray(plans.sortedBy { it.optLong("at") }))
+        }
+        return o.toString()
     }
 
     /** A tap waiting for the app (src/data/widgetActions.ts reads these). */

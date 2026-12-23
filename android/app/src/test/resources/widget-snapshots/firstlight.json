@@ -443,11 +443,45 @@
       "sleep": 2,
       "wake": 9
     },
+    "counts": [
+      {
+        "from": 1797532200000,
+        "open": [
+          "t1",
+          "t2"
+        ],
+        "done": false
+      },
+      {
+        "from": 1797618600000,
+        "open": [
+          "t1",
+          "t3",
+          "t2"
+        ],
+        "done": false
+      },
+      {
+        "from": 1797705000000,
+        "open": [],
+        "done": false
+      }
+    ],
+    "say": {
+      "todo": "{n} to do",
+      "left": "{n} left",
+      "done": "All done",
+      "free": "Free day"
+    },
     "words": {
       "done": "All done",
       "free": "Free day",
       "night": "Goodnight"
     }
+  },
+  "calendar": {
+    "busy": null,
+    "skip": []
   },
   "words": {
     "now": "Now",

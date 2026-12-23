@@ -29,6 +29,10 @@ function fixture(): string {
     ] as unknown as RouteTask[],
     plans: [{ id: 'dinner', title: 'Dinner at Oasis', kind: 'dinner', start_date: '2026-12-22', end_date: null, time: '20:00', end_time: '22:00', deleted_at: null } as unknown as TimedPlan],
     specialDays: [{ id: 'dd', kind: 'date_day', date: '2026-12-23', month: null, day: null, repeat_yearly: false, title: 'Date day', reminders: null, time: '17:00', started_at: null, plan: [] } as unknown as WatchSpecial],
+    events: [
+      { id: 'x', event_id: '7', calendar: 'w', calendar_name: 'Work', colour: null, title: 'Client review', starts_at: '2026-12-22T09:30:00.000Z', ends_at: '2026-12-22T10:30:00.000Z', all_day: false, place: null },
+      { id: 'y', event_id: '8', calendar: 'w', calendar_name: 'Work', colour: null, title: 'Holiday', starts_at: '2026-12-22T00:00:00.000Z', ends_at: '2026-12-23T00:00:00.000Z', all_day: true, place: null },
+    ],
     partner: 'Coony',
   });
   const angles = [540, 624, 1439, 0, 40, 119, 120, 500].map((m) => [m, roadAngle(roadHour(Math.floor(m / 60), m % 60))]);

@@ -182,6 +182,12 @@ export function useCalendarEvents(): CalEvent[] {
   const { show } = useSettings().calendar;
   return useMemo(() => (events.length ? withoutTasks(withoutPlans(events.filter((e) => show[e.calendar] !== false), plans), tasks) : NO_EVENTS), [events, plans, tasks, show]);
 }
+/** The ones that are his plans or tasks ("event@begin"), for the phone's 15-minute job. */
+export function useCalendarSkips(): string[] {
+  const all = useKept('events', [], undefined) ?? NO_EVENTS;
+  const left = useCalendarEvents();
+  return useMemo(() => all.filter((e) => e.event_id && !left.includes(e)).map((e) => `${e.event_id}@${Date.parse(e.starts_at)}`), [all, left]);
+}
 /** The same events as the day sees them, with the scene their title asks for. */
 export function useEventPlans(): EventPlan[] {
   const events = useCalendarEvents();

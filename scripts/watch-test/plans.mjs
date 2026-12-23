@@ -26,6 +26,8 @@ process.stdout.write(
       { from: at('2026-12-27T03:00'), kind: '' },
     ],
     road: { from: ROAD.from, to: ROAD.to, angle: ROAD.angle, sweep: ROAD.sweep, sleep: 2, wake: 9 },
+    counts: ['22', '23', '24', '25', '26', '27'].map((d) => ({ from: at(`2026-12-${d}T00:00`), open: ['23', '24', '25'].includes(d) ? [] : ['a', 'b', 'c', 'd'], done: true })),
+    say: { todo: '{n} to do', left: '{n} left', done: 'All done', free: 'Free day' },
     words: { done: 'All done', free: 'Free day', night: 'Goodnight' },
   }),
 );

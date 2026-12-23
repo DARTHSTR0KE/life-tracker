@@ -71,6 +71,7 @@ export function WatchPage() {
           }
         />
         <Row label="Plans last sent" hint={sent ?? 'Not yet'} />
+        {st.old && <Row label="There is a newer watch app" hint="It also says how many tasks are left. Put it on from the laptop, like the first time. Everything else works as it is." />}
       </Part>
       <Btn block className={css.after} onClick={() => void send()} disabled={busy}>
         {busy ? 'Sending…' : 'Send to my watch'}

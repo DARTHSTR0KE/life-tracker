@@ -12,6 +12,8 @@ export interface WatchStatus {
   face: string | null;
   active: boolean;
   problem: string | null;
+  /** The watch app is from before something new on the face. */
+  old?: boolean;
   /** When plans last went out, in ms. 0: never. */
   sentAt: number;
 }

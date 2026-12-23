@@ -2,7 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useMemo, useRef } from 'react';
 import { now } from '../data/base';
 import { db } from '../data/db';
-import { useActiveFocus, useAllSteps, useCurrentBook, useEventPlans, useHabitDay, useLastPagesAt, useNow, usePlans, useRunningSession, useSettings, useSpecialDays, useTasks, useTodayKey } from '../data/hooks';
+import { useActiveFocus, useAllSteps, useCalendarEvents, useCalendarSkips, useCurrentBook, useEventPlans, useHabitDay, useLastPagesAt, useNow, usePlans, useRunningSession, useSettings, useSpecialDays, useTasks, useTodayKey } from '../data/hooks';
 import { ruleOf } from '../data/settings';
 import { partnerName } from '../rules/partner';
 import { applyWidgetActions } from '../data/widgetActions';
@@ -57,6 +57,8 @@ export function useWidgets() {
   const specialDays = useSpecialDays();
   const plans = usePlans();
   const events = useEventPlans();
+  const calendar = useCalendarEvents();
+  const calendarSkip = useCalendarSkips();
 
   const snapshot = useMemo(
     () =>
@@ -83,12 +85,14 @@ export function useWidgets() {
         specialDays,
         plans,
         events,
+        calendar,
+        calendarSkip,
         hideTitles: settings.calendar.hideTitles,
         ended: settings.liveEnded,
         partner: partnerName(settings.partnerName),
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [theme, v, day, settings, row, tasks, steps, book, game, focus, running, lastPagesAt, tick, specialDays, plans, events],
+    [theme, v, day, settings, row, tasks, steps, book, game, focus, running, lastPagesAt, tick, specialDays, plans, events, calendar, calendarSkip],
   );
 
   // Debounced: a burst of edits redraws the widgets once.

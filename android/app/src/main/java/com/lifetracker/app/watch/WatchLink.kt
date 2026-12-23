@@ -38,7 +38,7 @@ object WatchLink {
 
     private fun prefs(c: Context) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     private fun part(c: Context): String? = try {
-        WidgetStore.snapshotJson(c)?.let { JSONObject(it).optJSONObject("watch")?.toString() }
+        WidgetStore.snapshotJson(c)?.let { JSONObject(it).optJSONObject("watch")?.toString() }?.let { WatchModel.withWords(it, System.currentTimeMillis()) }
     } catch (e: Exception) {
         null
     }

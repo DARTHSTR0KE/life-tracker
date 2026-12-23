@@ -31,6 +31,14 @@
             "route": "tasks?task=lunch"
           },
           {
+            "id": "cal:7@1797931800000",
+            "title": "Client review",
+            "at": 1797931800000,
+            "doneAt": 1797935400000,
+            "until": null,
+            "route": "today"
+          },
+          {
             "id": "dinner",
             "title": "Dinner at Oasis",
             "at": 1797949800000,
@@ -84,6 +92,32 @@
       "sweep": 300,
       "sleep": 2,
       "wake": 9
+    },
+    "counts": [
+      {
+        "from": 1797877800000,
+        "open": [
+          "mail",
+          "lunch"
+        ],
+        "done": true
+      },
+      {
+        "from": 1797964200000,
+        "open": [],
+        "done": false
+      },
+      {
+        "from": 1798050600000,
+        "open": [],
+        "done": false
+      }
+    ],
+    "say": {
+      "todo": "{n} to do",
+      "left": "{n} left",
+      "done": "All done",
+      "free": "Free day"
     },
     "words": {
       "done": "All done",

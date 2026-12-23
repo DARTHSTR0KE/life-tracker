@@ -14,6 +14,9 @@ import androidx.core.content.ContextCompat
 import org.json.JSONArray
 import org.json.JSONObject
 
+/** One time of an event. */
+data class Timed(val event: String, val title: String, val begin: Long, val end: Long, val repeats: Boolean)
+
 /**
  * The calendars on this phone, through Android's calendar provider (CalendarContract). Reads the
  * ones that were picked; writes only events this app made: each carries the app's package and its
@@ -83,6 +86,20 @@ object PhoneCalendars {
         val ids = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("ids", null) ?: return null
         return try {
             rows(instances(ctx, ids.split(",").mapNotNull { it.toLongOrNull() }, now - DAY, now + 60 * DAY, arrayOf(Instances.EVENT_ID, Instances.BEGIN))) { "${it.text(0)}@${it.getLong(1)}" }.toSet()
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    /** What starts between two moments in the picked calendars, without the app's own. Null as in `keys`. For the watch. */
+    fun timed(ctx: Context, from: Long, to: Long): List<Timed>? {
+        if (!canRead(ctx)) return emptyList()
+        val ids = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("ids", null) ?: return null
+        return try {
+            rows(instances(ctx, ids.split(",").mapNotNull { it.toLongOrNull() }, from, to, arrayOf(Instances.EVENT_ID, Instances.TITLE, Instances.BEGIN, Instances.END, Instances.ALL_DAY, Instances.RRULE, Instances.RDATE, Instances.ORIGINAL_ID, Instances.CUSTOM_APP_PACKAGE))) {
+                if (it.getInt(4) == 1 || it.text(8) == ctx.packageName) null
+                else Timed(it.text(0), it.text(1).trim(), it.getLong(2), it.getLong(3), it.text(5).isNotEmpty() || it.text(6).isNotEmpty() || it.text(7).isNotEmpty())
+            }.filterNotNull()
         } catch (e: Exception) {
             null
         }

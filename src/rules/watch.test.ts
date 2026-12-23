@@ -52,8 +52,30 @@ describe('plans for the watch', () => {
     expect(p).toMatchObject({ title: 'Dinner', at: ist('2026-12-22T20:00'), doneAt: ist('2026-12-22T22:00'), route: 'us/plans?open=p' });
   });
 
-  it('calendar events are not asked for at all', () => {
-    expect(Object.keys(input({}))).not.toContain('events');
+  it('calendar events are there like plans, green when over; hidden titles say "Busy"; all day is not on the road', () => {
+    const event = (o: object) => ({ id: 'x', event_id: '7', calendar: 'w', calendar_name: 'Work', colour: null, title: 'Client review', starts_at: iso('2026-12-22T15:00'), ends_at: iso('2026-12-22T16:00'), all_day: false, place: null, ...o });
+    const events = [event({}), event({ id: 'y', event_id: '8', title: 'Holiday', all_day: true })];
+    const want = { id: `cal:7@${ist('2026-12-22T15:00')}`, title: 'Client review', at: ist('2026-12-22T15:00'), doneAt: ist('2026-12-22T16:00'), until: null, route: 'today' };
+    expect(today({ events })).toEqual([want]);
+    expect(today({ events, hideTitles: true })).toEqual([{ ...want, title: 'Busy' }]);
+    // Never where or whose.
+    expect(JSON.stringify(buildWatchPart(input({ events: [event({ place: 'Studio' })] })))).not.toMatch(/Studio|Work/);
+  });
+
+  it('counts what is open on each date, and nothing from before', () => {
+    const tasks = [
+      task({}), task({ id: 'any', plan_time: null }), task({ id: 'old', plan_day: '2026-12-21' }), task({ id: 'some', plan_day: null, quadrant: 4 }),
+      task({ id: 'did', status: 'done', completed_at: iso('2026-12-22T09:50') }), task({ id: 'next', plan_day: '2026-12-23', plan_time: null }),
+    ];
+    const { counts, say } = buildWatchPart(input({ tasks }));
+    expect(counts.map((c) => [c.from, [...c.open].sort(), c.done])).toEqual([
+      [ist('2026-12-22T00:00'), ['any', 't'], true],
+      [ist('2026-12-23T00:00'), ['next'], false],
+      [ist('2026-12-24T00:00'), [], false],
+    ]);
+    expect(say).toEqual({ todo: '{n} to do', left: '{n} left', done: 'All done', free: 'Free day' });
+    // On a date day the tasks wait.
+    expect(buildWatchPart(input({ tasks, specialDays: [special({})] })).counts[0].open).toEqual([]);
   });
 
   it('on a date day its stops are the plans, and open tasks wait', () => {

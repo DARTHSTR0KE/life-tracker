@@ -57,7 +57,7 @@ abstract class PlansSource : SuspendingTimelineComplicationDataSourceService() {
 
 /** "Lunch, 13:00". With the wrist up it can be tapped (long text); with the wrist down it is only read (short text). */
 class NextPlanSource : PlansSource() {
-    override fun getPreviewData(type: ComplicationType) = build(type, "Lunch, 13:00", null)
+    override fun getPreviewData(type: ComplicationType) = build(type, "Lunch, 13:00", null, "4 left")
 
     override fun blank(type: ComplicationType, part: WatchPart) = build(type, " ", null)
 
@@ -68,12 +68,14 @@ class NextPlanSource : PlansSource() {
             textSize = if (type == ComplicationType.LONG_TEXT) 24f else 25f
         }
         val room = if (type == ComplicationType.LONG_TEXT) 186f else 264f
-        return build(type, WatchModel.fit(next.title, next.at?.let { clock(this, it) }) { paint.measureText(it) <= room }, tap(next))
+        return build(type, WatchModel.fit(next.title, next.at?.let { clock(this, it) }) { paint.measureText(it) <= room }, tap(next), next.left)
     }
 
-    private fun build(type: ComplicationType, words: String, tap: PendingIntent?): ComplicationData {
-        val text = PlainComplicationText.Builder(words).build()
-        return if (type == ComplicationType.LONG_TEXT) LongTextComplicationData.Builder(text, text).setTapAction(tap).build()
+    private fun build(type: ComplicationType, words: String, tap: PendingIntent?, left: String? = null): ComplicationData {
+        fun plain(s: String) = PlainComplicationText.Builder(s).build()
+        val text = plain(words)
+        // "4 left" is the title: the face puts it small under the plan. Not on the faces of a date day or film.
+        return if (type == ComplicationType.LONG_TEXT) LongTextComplicationData.Builder(text, plain(listOfNotNull(words, left).joinToString(", "))).setTitle(left?.let(::plain)).setTapAction(tap).build()
         else ShortTextComplicationData.Builder(text, text).build()
     }
 

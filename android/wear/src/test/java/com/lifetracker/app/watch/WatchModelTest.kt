@@ -32,7 +32,9 @@ class WatchModelTest {
         assertEquals("Lunch", line("2026-12-22T10:24")!!.title)
         assertEquals(at("2026-12-22T13:00"), line("2026-12-22T10:24")!!.at)
         assertEquals("tasks?task=lunch", line("2026-12-22T10:24")!!.route)
-        assertEquals("Dinner at Oasis", line("2026-12-22T13:00")!!.title)
+        // From the calendar, like a plan.
+        assertEquals("Client review", line("2026-12-22T13:00")!!.title)
+        assertEquals("Dinner at Oasis", line("2026-12-22T15:00")!!.title)
         assertEquals("Upload", line("2026-12-22T20:30")!!.title)
         // It belongs to this evening, after midnight too.
         assertEquals("Upload", line("2026-12-23T00:10")!!.title)
@@ -44,7 +46,7 @@ class WatchModelTest {
         assertEquals("Goodnight", line("2026-12-23T04:00")!!.title)
         // Tomorrow is a date day: the gym waits, as it does on Today.
         assertEquals("Coony", line("2026-12-23T09:00")!!.title)
-        assertEquals(5, looks("2026-12-23T01:59").size)
+        assertEquals(6, looks("2026-12-23T01:59").size)
         assertEquals(listOf(DotLook.NEXT), looks("2026-12-23T02:00"))
     }
 
@@ -56,12 +58,38 @@ class WatchModelTest {
 
     @Test fun `nothing planned, all done, and a day nobody told us about`() {
         val empty = part.copy(days = listOf(part.days[0].copy(plans = emptyList())))
-        assertEquals("Free day", line("2026-12-22T12:00", empty)!!.title)
+        assertEquals("2 to do", line("2026-12-22T12:00", empty)!!.title)
+        val none = empty.copy(counts = emptyList())
+        assertEquals("Free day", line("2026-12-22T12:00", none)!!.title)
+        assertEquals("All done", line("2026-12-22T12:00", none.copy(counts = listOf(DayCount(0, 0, true))))!!.title)
         val dinner = part.copy(days = listOf(part.days[0].copy(plans = part.days[0].plans.filter { it.id == "dinner" })))
         assertEquals("Dinner at Oasis", line("2026-12-22T21:00", dinner)!!.title)
-        assertEquals("All done", line("2026-12-22T22:00", dinner)!!.title)
+        assertEquals("2 to do", line("2026-12-22T22:00", dinner)!!.title)
+        assertEquals("All done", line("2026-12-22T22:00", dinner.copy(counts = emptyList()))!!.title)
         assertNull(line("2026-12-25T12:00"))
         assertTrue(looks("2026-12-25T12:00").isEmpty())
+    }
+
+    @Test fun `how many are left goes with the plan, by the date it is, and not while he sleeps`() {
+        assertEquals("2 left", line("2026-12-22T10:24")!!.left)
+        assertEquals("2 left", line("2026-12-22T23:59")!!.left)
+        // The next date has none open: it is a date day.
+        assertNull(line("2026-12-23T00:10")!!.left)
+        assertNull(line("2026-12-23T04:00")!!.left)
+        assertNull(line("2026-12-22T22:30", part.copy(days = listOf(part.days[0].copy(plans = emptyList()))))!!.left)
+        assertTrue(at("2026-12-23T00:00") in WatchModel.changes(part, at("2026-12-22T10:24"), ::minute))
+    }
+
+    @Test fun `a watch app from before this one says how many too`() {
+        val json = fixture.getJSONObject("part").toString()
+        val w = JSONObject(WatchModel.withWords(json, at("2026-12-22T10:24"))).getJSONObject("words")
+        assertEquals("2 to do", w.getString("free"))
+        assertEquals("2 to do", w.getString("done"))
+        assertEquals(json, WatchModel.withWords(json, at("2026-12-23T10:24")))
+        // And this app reads what a phone from before sent.
+        val old = JSONObject(json).apply { remove("say"); remove("counts") }.toString()
+        assertEquals("All done", line("2026-12-23T00:31", WatchModel.parse(old)!!)!!.title)
+        assertNull(line("2026-12-22T10:24", WatchModel.parse(old)!!)!!.left)
     }
 
     @Test fun `an early plan is said while he sleeps`() {
@@ -71,7 +99,10 @@ class WatchModelTest {
     }
 
     @Test fun `dots, done, next, later and passed`() {
-        assertEquals(listOf(DotLook.DONE, DotLook.PASSED, DotLook.NEXT, DotLook.LATER, DotLook.LATER), looks("2026-12-22T10:24"))
+        assertEquals(listOf(DotLook.DONE, DotLook.PASSED, DotLook.NEXT, DotLook.LATER, DotLook.LATER, DotLook.LATER), looks("2026-12-22T10:24"))
+        // The meeting is green when it is over.
+        assertEquals(DotLook.PASSED, looks("2026-12-22T15:30")[3])
+        assertEquals(DotLook.DONE, looks("2026-12-22T16:00")[3])
         // Before he ticked it, it was only passed; dinner is done when it is over.
         assertEquals(DotLook.PASSED, looks("2026-12-22T09:45")[0])
         assertEquals(listOf(DotLook.PASSED, DotLook.NEXT), looks("2026-12-22T21:00").takeLast(2))
@@ -132,6 +163,8 @@ class WatchModelTest {
         assertEquals(listOf("vicedate"), names(s.copy(have = mapOf("vicedate" to "older"))))
         assertEquals(listOf("vice"), names(s.copy(onHash = "older")))
         assertEquals(s, WatchModel.parseState(WatchModel.stateJson(s)))
+        // The app from before didn't say what it knows.
+        assertEquals(1, WatchModel.parseState("""{"active":true,"app":5}""")!!.knows)
     }
 
     @Test fun `only our own names, and nothing breaks on nonsense`() {

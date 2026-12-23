@@ -19,11 +19,12 @@ const LIT_MAX = 15;
 
 const LOOK = { vice: ['#2A1A4E', '#FFC23D'], skyline: ['#0B2C3B', '#FF8C93'], firstlight: ['#221A14', '#FFF1DC'] };
 const DAY = [[10, 'done'], [13, ''], [16, ''], [19.5, '']];
-/** name, face, day (1 is Sunday), time, words (as long as the watch app lets them be), plans */
+/** name, face, day (1 is Sunday), time, words (as long as the watch app lets them be), plans, the small words under it */
 const MOMENTS = [
-  ['walk', '', 3, '09:40', 'Edit the…, 10:00', DAY.map(([h]) => [h, ''])],
-  ['work', '', 3, '14:30', 'Call the…, 16:00', DAY],
-  ['read', '', 1, '12:00', 'Lunch, 13:00', DAY],
+  ['walk', '', 3, '09:40', 'Edit the…, 10:00', DAY.map(([h]) => [h, '']), '4 left'],
+  ['work', '', 3, '14:30', 'Call the…, 16:00', DAY, '3 left'],
+  ['read', '', 1, '12:00', 'Lunch, 13:00', DAY, '12 left'],
+  ['to-do', '', 3, '20:10', '4 to do', DAY.map(([h]) => [h, 'done'])],
   ['game', '', 3, '00:40', 'All done', DAY.map(([h]) => [h, 'done'])],
   ['sleep', '', 3, '04:00', 'Goodnight', []],
   ['date', 'date', 1, '17:10', 'Coony, 17:00', [[10, 'done'], [17, '']]],
@@ -48,9 +49,9 @@ function dots(theme, plans, h, down) {
     .join('');
 }
 
-function draw({ xml, files, fonts, sources, down, dots, words, size }) {
+function draw({ xml, files, fonts, sources, down, dots, words, title, size }) {
   const js = (e) => {
-    const code = e.replace(/\[([A-Z0-9_.]+)\]/g, (_, k) => JSON.stringify(k === 'COMPLICATION.TEXT' ? words : sources[k]));
+    const code = e.replace(/\[([A-Z0-9_.]+)\]/g, (_, k) => JSON.stringify(k === 'COMPLICATION.TEXT' ? words : k === 'COMPLICATION.TITLE' ? (title ?? null) : sources[k]));
     const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
     const numberFormat = (_, n) => n.toLocaleString('en-US');
     return new Function('clamp', 'numberFormat', `return (${code})`)(clamp, numberFormat);
@@ -95,7 +96,7 @@ function draw({ xml, files, fonts, sources, down, dots, words, size }) {
       case 'PartAnimatedImage':
         return boxed(el, picture(kids(el, 'SequenceImages')[0].getAttribute('thumbnail'), w, h));
       case 'PartDraw':
-        return boxed(el, kids(el).map((c) => (c.tagName === 'Arc' ? arc(c) : c.tagName === 'Ellipse' ? `<ellipse cx="${n(c, 'width') / 2}" cy="${n(c, 'height') / 2}" rx="${n(c, 'width') / 2}" ry="${n(c, 'height') / 2}" fill="${c.querySelector('Fill').getAttribute('color')}"/>` : '')).join(''));
+        return boxed(el, kids(el).map((c) => (c.tagName === 'RoundRectangle' ? `<rect x="${n(c, 'x')}" y="${n(c, 'y')}" width="${n(c, 'width')}" height="${n(c, 'height')}" rx="${n(c, 'cornerRadiusX')}" ${kids(c, 'Fill').length ? `fill="${kids(c, 'Fill')[0].getAttribute('color')}"` : `fill="none" stroke="${kids(c, 'Stroke')[0].getAttribute('color')}" stroke-width="${kids(c, 'Stroke')[0].getAttribute('thickness')}"`}/>` : c.tagName === 'Arc' ? arc(c) : c.tagName === 'Ellipse' ? `<ellipse cx="${n(c, 'width') / 2}" cy="${n(c, 'height') / 2}" rx="${n(c, 'width') / 2}" ry="${n(c, 'height') / 2}" fill="${c.querySelector('Fill').getAttribute('color')}"/>` : '')).join(''));
       case 'PartText': {
         const font = el.querySelector('Font');
         const t = font.querySelector('Template');
@@ -136,7 +137,7 @@ const jobs = Object.keys(LOOK).map(async (theme) => {
   const font = (name) => `@font-face{font-family:${name};src:url(data:font/ttf;base64,${b64(join(ROOT, 'design/watch/fonts', `${name.replaceAll('_', '-')}.ttf`))})}`;
   await page.setContent(`<style>body{margin:0;background:#000}${Object.keys(BASELINES).filter((f) => f.includes(theme) || f.startsWith('text')).map(font).join('')}</style><body></body>`);
   const out = [];
-  for (const [name, kind, weekday, time, words, plans] of MOMENTS) {
+  for (const [name, kind, weekday, time, words, plans, title] of MOMENTS) {
     const dir = join(FACES, theme + kind);
     const xml = readFileSync(join(dir, 'res/raw/watchface.xml'), 'utf8');
     const files = {};
@@ -147,8 +148,8 @@ const jobs = Object.keys(LOOK).map(async (theme) => {
     }
     const [h, m] = time.split(':').map(Number);
     const down = name === 'wrist-down';
-    const sources = { HOUR_0_23: h, MINUTE: m, DAY_OF_WEEK: weekday, DAY_OF_WEEK_S: ['', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][weekday], DAY: 22, MONTH_S: 'Dec', STEP_COUNT: 6240 };
-    await page.evaluate(draw, { xml, files, fonts: BASELINES, sources, down, dots: dots(theme, plans, h >= 2 && h < 9 ? 26 : roadHour(h, m), down), words, size: SIZE });
+    const sources = { HOUR_0_23: h, MINUTE: m, DAY_OF_WEEK: weekday, DAY_OF_WEEK_S: ['', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][weekday], DAY: 22, MONTH_S: 'Dec', STEP_COUNT: 6240, BATTERY_PERCENT: 82 };
+    await page.evaluate(draw, { xml, files, fonts: BASELINES, sources, down, dots: dots(theme, plans, h >= 2 && h < 9 ? 26 : roadHour(h, m), down), words, title, size: SIZE });
     await page.evaluate(async () => {
       await document.fonts.ready;
       await Promise.all([...document.querySelectorAll('image')].map((i) => i.decode?.().catch(() => undefined)));

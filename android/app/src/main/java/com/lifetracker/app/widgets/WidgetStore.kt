@@ -1,6 +1,7 @@
 package com.lifetracker.app.widgets
 
 import android.content.Context
+import com.lifetracker.app.PhoneCalendars
 import org.json.JSONArray
 import java.util.UUID
 
@@ -31,11 +32,13 @@ object WidgetStore {
         if (next != snap) prefs(c).edit().putString(SNAPSHOT, next).apply()
     }
 
-    /** Takes calendar events off the widgets that aren't in the calendar any more. */
+    /** The calendar as it is now: events that are gone leave the widgets, and the watch gets the new ones. */
     @Synchronized
     fun checkCalendar(c: Context, now: Long) {
-        val snap = snapshotJson(c)?.takeIf { it.contains("\"event\"") } ?: return
-        val next = WidgetModel.withoutGone(snap, com.lifetracker.app.PhoneCalendars.keys(c, now) ?: return)
+        val snap = snapshotJson(c) ?: return
+        var next = snap
+        if (snap.contains("\"event\"")) PhoneCalendars.keys(c, now)?.let { next = WidgetModel.withoutGone(next, it) }
+        WidgetModel.watchSpan(next)?.let { (from, to) -> PhoneCalendars.timed(c, from, to) }?.let { next = WidgetModel.withEvents(next, it) }
         if (next != snap) prefs(c).edit().putString(SNAPSHOT, next).apply()
     }
 

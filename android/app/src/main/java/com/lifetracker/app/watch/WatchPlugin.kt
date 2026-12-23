@@ -28,6 +28,8 @@ class WatchPlugin : Plugin() {
                     .put("face", s.state?.on ?: JSONObject.NULL)
                     .put("active", s.state?.active ?: false)
                     .put("problem", s.state?.problem ?: JSONObject.NULL)
+                    // It works, but doesn't show what is new.
+                    .put("old", s.state != null && s.state.knows < WatchModel.KNOWS)
                     .put("sentAt", s.sentAt)
                     .put("faces", s.faces),
             )

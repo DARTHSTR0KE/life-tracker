@@ -42,6 +42,8 @@ const THEMES = {
 };
 const TEXT = { font: 'text_inter_600', up: 0.3638 };
 const PASSED = '#5CE0A4';
+const LEFT = '#FFFFFF';
+const BATTERY = '#7A7391';
 const KIND_LABEL = { '': '', date: ', date day', movie: ', movie night', apart: ', movie night apart' };
 /** Frames and frames a second: a loop is 3 seconds. */
 const FRAMES = { walk: [24, 8], date: [24, 8], work: [12, 4], read: [12, 4], game: [12, 4], sleep: [12, 4], movie: [12, 4], apart: [12, 4] };
@@ -115,6 +117,19 @@ function scene(kind) {
 const source = (service, type) => `<DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="EMPTY" primaryProvider="${APP}/${APP}.wear.${service}" primaryProviderType="${type}"/>`;
 const words = (name, w, size, colour) => text(name, `x="0" y="0" width="${w}" height="${Math.ceil(size * 1.6)}"`, size, colour, template('%s', '[COMPLICATION.TEXT]'));
 
+/** The plan, and on the everyday face "4 left" small under it (the title, when there is one). */
+function planLine(kind) {
+  const alone = words('next', 190, 24, '#FFFFFF');
+  if (kind) return alone;
+  return `
+        <Condition>
+          <Expressions><Expression name="left"><![CDATA[[COMPLICATION.TITLE] != null]]></Expression></Expressions>
+          <Compare expression="left"><Group name="plan and left" x="0" y="0" width="190" height="50">${text('next', 'x="0" y="-3" width="190" height="39"', 24, '#FFFFFF', template('%s', '[COMPLICATION.TEXT]'))}${text('left', 'x="0" y="24" width="190" height="28"', 17, LEFT, template('%s', '[COMPLICATION.TITLE]'))}
+          </Group></Compare>
+          <Default>${alone}</Default>
+        </Condition>`;
+}
+
 function watchface(theme, kind) {
   const t = THEMES[theme];
   // With the wrist down: under the scene, so a tap on Ro never lands on it.
@@ -137,10 +152,10 @@ function watchface(theme, kind) {
       <Complication type="EMPTY"/>
     </ComplicationSlot>`;
   const slotNext = `
-    <ComplicationSlot slotId="2" name="next plan" displayName="next_plan" supportedTypes="LONG_TEXT EMPTY" isCustomizable="FALSE" x="130" y="181" width="190" height="39">${AMBIENT_OFF}
+    <ComplicationSlot slotId="2" name="next plan" displayName="next_plan" supportedTypes="LONG_TEXT EMPTY" isCustomizable="FALSE" x="130" y="181" width="190" height="50">${AMBIENT_OFF}
       ${source('NextPlanSource', 'LONG_TEXT')}
-      <BoundingBox x="0" y="0" width="190" height="39"/>
-      <Complication type="LONG_TEXT">${words('next', 190, 24, '#FFFFFF')}</Complication>
+      <BoundingBox x="0" y="0" width="190" height="50"/>
+      <Complication type="LONG_TEXT">${planLine(kind)}</Complication>
       <Complication type="EMPTY"/>
     </ComplicationSlot>`;
   return `<?xml version="1.0" encoding="utf-8"?>
@@ -164,6 +179,10 @@ function watchface(theme, kind) {
           <Stroke color="${t.dim}" thickness="3" dashIntervals="12 20" cap="ROUND"/>
         </Arc>
       </PartDraw>${clock(t, { size: t.down, base: 238 }, '#CFC9DE')}
+      <PartDraw name="battery" x="181" y="412" width="28" height="18">
+        <RoundRectangle x="2" y="3" width="20" height="12" cornerRadiusX="3" cornerRadiusY="3"><Stroke color="${BATTERY}" thickness="2"/></RoundRectangle>
+        <RoundRectangle x="23" y="7" width="3" height="4" cornerRadiusX="1" cornerRadiusY="1"><Fill color="${BATTERY}"/></RoundRectangle>
+      </PartDraw>${text('battery percent', box(429, 21, TEXT.up, 239, 64), 21, BATTERY, template('%s%s', '[BATTERY_PERCENT]', '"%"'))}
     </Group>${slotDots}
     <Group name="now" x="0" y="0" width="450" height="450">${AMBIENT_OFF}
       <Condition>
