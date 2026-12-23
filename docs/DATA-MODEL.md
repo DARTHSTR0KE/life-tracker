@@ -32,7 +32,7 @@ Migration: `supabase/migrations/20261218000000_phase2_sync.sql` (applied with th
 | `books` | `title`, `author`, `isbn`, `ol_key`, `cover_url`, `pages_total int`, `status` ('want' \| 'reading' \| 'finished'), `current_page int`, `started_at`, `finished_at` |
 | `reading_logs` | `book_id`, `day date`, `pages int` |
 | `games` | `igdb_id int`, `title`, `cover_url`, `platform text` default 'PS5', `hltb_main_hours numeric`, `est_hours numeric`, `status` ('backlog' \| 'playing' \| 'finished'; up to 3 'playing'), `hours_logged numeric`, `finished_at` |
-| `game_sessions` | `game_id`, `started_at`, `ended_at`, `minutes int`. Timed sessions, and "Add time" sessions (started 12:00 IST on the chosen day; editing or deleting one moves `hours_logged` by the difference) |
+| `game_sessions` | `game_id`, `started_at`, `ended_at`, `minutes int`. Timed sessions, and "Add time" sessions (started 12:00 IST on the chosen day; from +30 min and +1 h at 12:00:01 on today, which is how Night owl reformed leaves them out; editing or deleting one moves `hours_logged` by the difference) |
 | `ledger` | `ts timestamptz`, `kind text`, `xp_delta int`, `pts_delta int`, `ref_type text`, `ref_id text`, `day date`, `note text`; unique (`user_id`, `kind`, `ref_type`, `ref_id`, `day`) |
 | `inventory` | `freezes_held int`, `freeze_slots int`, `double_xp_until timestamptz` (one row per user) |
 | `rewards` | `name`, `cost int`, `active bool`, `sort_order real` |

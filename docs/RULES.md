@@ -54,7 +54,7 @@ All numbers here are the single source of truth. Implement them as pure function
 - Finishing a game: points = hours-to-beat × 40, rounded to the nearest 50, minimum 300, maximum 2,500. XP = same number.
   - Hours-to-beat = HowLongToBeat "main story" hours if found, otherwise the user's own estimate.
 - Logging play sessions gives no points (avoid rewarding more gaming); it only fills the progress bar.
-  - +30 min / +1 h add to hours logged (with Undo). The session timer adds its minutes when stopped; a forgotten timer counts at most 6 hours. One timer at a time: starting it on another game stops and saves the first.
+  - +30 min / +1 h add to hours logged and save a session for today, like Add time (Undo takes both back). They never start or change Night owl reformed. Hours from before this was saved have no day and stay as they are. The session timer adds its minutes when stopped; a forgotten timer counts at most 6 hours. One timer at a time: starting it on another game stops and saves the first.
   - **Up to 3 games Playing at once** (Phase 7 fix). Each has its own total and its own timer button; only one timer runs. A new game starts as Playing while fewer than 3 are; with 3 playing, "Play this now" waits until one moves to Up next or is finished.
   - **Add time** (each game): hours and minutes (up to 12 h) on Today, Yesterday or a picked day. It is saved as a session (anchored at 12:00 so it never counts as a late night) and can be edited, deleted or undone. Like timed play it pays nothing, so nothing is paid twice, and it never changes streaks for past days.
   - Hours beyond the hours-to-beat never show as finished: the bar stops at 92% and the line reads "N h played". Only **Finished it** finishes a game.

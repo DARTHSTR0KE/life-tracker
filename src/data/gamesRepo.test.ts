@@ -1,9 +1,12 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { db } from './db';
-import { ensureSeeded, pointsBalance, setClock } from './base';
-import { addGame, addPlayTime, deletePlayTime, editPlayTime, moveToUpNext, playingGames, finishGame, logPlay, removeGame, restoreHours, runningSession, setGameHours, setHltbHours, startPlaying, startSession, stopSession } from './gamesRepo';
-import { checkAchievements } from './achievementsRepo';
+import { ensureSeeded, pointsBalance, setClock, updateSettings } from './base';
+import { addGame, addPlayTime, deletePlayTime, editPlayTime, moveToUpNext, playingGames, finishGame, logPlay, removeGame, runningSession, setGameHours, setHltbHours, startPlaying, startSession, stopSession } from './gamesRepo';
+import { checkAchievements, computeStats } from './achievementsRepo';
+import { getOrCreateDay } from './habitsRepo';
+import { dayKey } from '../rules/day';
+import { MY_DAY } from '../rules/myDay';
 import { lateSessionDay } from '../rules/media';
 
 // 20:00 IST on 18 Dec 2026
@@ -12,6 +15,12 @@ setClock(() => current);
 const at = (iso: string) => {
   current = new Date(iso);
 };
+
+/** Every saved play session: its day and minutes, oldest first. */
+const savedPlay = async () =>
+  (await db.game_sessions.filter((s) => !s.deleted_at).toArray())
+    .sort((a, b) => a.started_at.localeCompare(b.started_at) || a.minutes! - b.minutes!)
+    .map((s) => [dayKey(s.started_at, 0), s.minutes]);
 
 beforeEach(async () => {
   at('2026-12-18T14:30:00Z');
@@ -74,14 +83,59 @@ describe('games', () => {
     expect((await db.habit_days.toArray()).map((d) => d.day)).not.toContain('2026-12-17');
   });
 
-  it('+30 min and +1 h fill the bar but give no points; undo restores the hours', async () => {
+  it('+30 min and +1 h raise the total once, save today as their day and give no points; undo puts both back', async () => {
     const g = await addGame({ title: 'A', est_hours: 10 });
-    await logPlay(g.id, 30);
-    await logPlay(g.id, 60);
+    const before = await db.ledger.count();
+    const half = await logPlay(g.id, 30);
+    const hour = await logPlay(g.id, 60);
     expect((await db.games.get(g.id))?.hours_logged).toBe(1.5);
-    expect(await pointsBalance()).toBe(0);
-    await restoreHours(g.id, 0.5);
+    expect(await savedPlay()).toEqual([['2026-12-18', 30], ['2026-12-18', 60]]);
+    await deletePlayTime(hour!.id);
+    await deletePlayTime(hour!.id); // a second tap on Undo
     expect((await db.games.get(g.id))?.hours_logged).toBe(0.5);
+    expect(await savedPlay()).toEqual([['2026-12-18', 30]]);
+    await deletePlayTime(half!.id);
+    expect((await db.games.get(g.id))?.hours_logged).toBe(0);
+    expect(await savedPlay()).toEqual([]);
+    expect(await pointsBalance()).toBe(0);
+    expect(await db.ledger.count()).toBe(before);
+    expect(await logPlay('no-such-game', 60)).toBeNull();
+    expect(await savedPlay()).toEqual([]);
+  });
+
+  it('+1 h just before and just after midnight is saved on the date on the phone', async () => {
+    const g = await addGame({ title: 'A', est_hours: 10 });
+    at('2026-12-31T18:29:00Z'); // 23:59 on the 31st
+    await logPlay(g.id, 30);
+    at('2026-12-31T18:31:00Z'); // 00:01 on 1 January
+    await logPlay(g.id, 60);
+    expect(await savedPlay()).toEqual([['2026-12-31', 30], ['2027-01-01', 60]]);
+  });
+
+  it('hours from before stay as they are and get no date', async () => {
+    const g = await addGame({ title: 'A', est_hours: 40 });
+    await db.games.update(g.id, { hours_logged: 12.5 });
+    const s = await logPlay(g.id, 60);
+    expect((await db.games.get(g.id))?.hours_logged).toBe(13.5);
+    expect(await savedPlay()).toEqual([['2026-12-18', 60]]);
+    await deletePlayTime(s!.id);
+    expect((await db.games.get(g.id))?.hours_logged).toBe(12.5);
+  });
+
+  it('+1 h does not start, stop or change Night owl reformed; Add time does what it did', async () => {
+    const g = await addGame({ title: 'A', est_hours: 10 });
+    for (let d = 1; d <= 17; d++) await getOrCreateDay(`2026-12-${String(d).padStart(2, '0')}`);
+    await db.habit_days.toCollection().modify({ status: 'done' });
+    const s = await logPlay(g.id, 60);
+    expect((await computeStats()).nightOwlRun).toBe(0);
+    await editPlayTime(s!.id, 30, '2026-12-17'); // changed in the play log
+    expect((await computeStats()).nightOwlRun).toBe(0);
+    // Also when he is asleep at noon.
+    await addPlayTime(g.id, 60, '2026-12-01');
+    expect((await computeStats()).nightOwlRun).toBe(17);
+    await updateSettings({ myDay: { ...MY_DAY, wake: '14:00', sleep: '06:00' } });
+    await logPlay(g.id, 60);
+    expect((await computeStats()).nightOwlRun).toBe(17);
   });
 
   it('the session timer adds its minutes to the game when stopped', async () => {
