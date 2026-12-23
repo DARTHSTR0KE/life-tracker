@@ -57,14 +57,20 @@ adb logcat -G 16M
 for theme in ${THEMES:-vice skyline firstlight}; do
   WEEK=$((WEEK + 1))
   say "$theme"
+  # The plans go over once. From then on only the clock moves, and the watch does the rest, as on his wrist.
+  clock 2026-12-22T09:40 || true
+  sleep 8; feed "$theme"; open_app 12
+  [ "$theme" = vice ] && shot app-first
+  home
   while read -r when name; do
     clock "$when" || true
-    feed "$theme"
-    open_app
-    [ "$theme-$name" = vice-walk ] && shot app-first
-    home
+    sleep 9; home
     shot "$theme-$name"
-    if [ "$name" = work ]; then sh_ input keyevent KEYCODE_SLEEP; sleep 5; shot "$theme-down"; sh_ input keyevent KEYCODE_WAKEUP; sleep 1; fi
+    if [ "$name" = work ]; then
+      sh_ input tap 227 203; sleep 3; sh_ dumpsys activity activities | grep -q OpenOnPhoneActivity && say "A tap on the plan goes to the phone" || { sh_ dumpsys activity activities | grep -m3 "ResumedActivity\|topResumed"; }
+      shot "$theme-tapped"; home
+      sh_ input keyevent KEYCODE_SLEEP; sleep 5; shot "$theme-down"; sh_ input keyevent KEYCODE_WAKEUP; sleep 1
+    fi
   done <<'T'
 2026-12-22T09:40 walk
 2026-12-22T14:30 work
@@ -77,6 +83,7 @@ for theme in ${THEMES:-vice skyline firstlight}; do
 T
 done
 adb logcat -d > "$TMP/all.txt"; gzip -c "$TMP/all.txt" > "$OUT/log.gz"
+grep -q "START.*OpenOnPhoneActivity" "$TMP/all.txt" && say "A tap on the plan opens it on the phone" || say "The tap on the plan did nothing"
 grep "LifeTracker\|AndroidRuntime" "$TMP/all.txt" | tail -200 > "$OUT/log.txt"
 [ "$(find "$OUT" -name '*.png' -size +3k | wc -l)" -ge 9 ] || { say "Too few pictures"; exit 1; }
 if grep -q "AndroidRuntime: Process: $PKG," "$TMP/all.txt"; then say "The watch app stopped by itself:"; grep -A1 "AndroidRuntime: Process: $PKG," "$TMP/all.txt" | cut -c1-300 | tail -8; exit 1; fi
