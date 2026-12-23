@@ -60,7 +60,7 @@ describe('what Ro is doing', () => {
 
 describe('with My day', () => {
   const at = (s: string) => Date.parse(`${s}:00+05:30`);
-  const base = { rolloverMin: 180, specialDays: [], goodnightDay: null, quiet: { start: '00:00', end: '00:00' }, focusRunning: false, gameRunning: false, lastPagesAt: null, myDay: MY_DAY };
+  const base = { rolloverMin: 0, specialDays: [], goodnightDay: null, quiet: { start: '00:00', end: '00:00' }, focusRunning: false, gameRunning: false, lastPagesAt: null, myDay: MY_DAY };
   it('at 00:30 he plays; from 2:00 he sleeps, quiet hours or not; Goodnight sends him to bed early', () => {
     expect(activityNow({ ...base, now: at('2026-12-23T00:30') })).toBe('game');
     expect(activityNow({ ...base, now: at('2026-12-23T02:00') })).toBe('sleep');

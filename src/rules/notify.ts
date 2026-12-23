@@ -1,6 +1,6 @@
 import { RULES } from './config';
 import { addDays, dayKey, dayStart, timeInDay, type DayRule } from './day';
-import { isWorkDay, until } from './myDay';
+import { isWorkDay, settlesAt, until } from './myDay';
 import { LEAVE_BEFORE, leaveTimes, type TimedPlan } from './planTime';
 import { isQuietHours, parseHM, type NudgeStyleId, type WorkHours } from './panel';
 
@@ -108,8 +108,9 @@ export function nudgeSlots(input: {
 }): NudgeSlot[] {
   const rollover = input.rolloverMin ?? RULES.defaultRolloverMin;
   const dayFrom = dayStart(input.day, rollover).getTime();
-  const dayTo = dayStart(addDays(input.day, 1), rollover).getTime();
   const { workHours: work, quiet } = input;
+  // His evening runs past midnight, until he sleeps.
+  const dayTo = settlesAt(input.day, rollover, work.wake && work.sleep ? { wake: work.wake, sleep: work.sleep } : null);
   const asleep = work.wake && work.sleep ? { start: work.sleep, end: work.wake } : quiet;
   /** The next time a clock time comes round after a moment. */
   const after = (from: number, hm: string) => from + (until(istMin(from), parseHM(hm)) || 24 * 60) * MIN;
@@ -162,6 +163,8 @@ export interface DayPlanInput {
   quietDay?: boolean;
   /** Travelling, at a wedding or during a show: no nudges and no bedtime reminder in here. */
   noNudge?: readonly { from: number; to: number }[];
+  /** Last night, while he is still up: its reminders go on, about its own habits. */
+  night?: { day: string; habitsDone: number; nextHabit: string | null; quietDay?: boolean } | null;
   /** Habits done today (0–4). */
   habitsDone: number;
   /** Title of the top open work task, if any (work-hour nudges are about it). */
@@ -205,13 +208,15 @@ export function planDay(i: DayPlanInput): PlannedNotification[] {
     out.push(make(`morning:${istDate(morningAt)}`, 'morning', morningAt, i.text.appName, i.text.morning, '/'));
   }
 
-  for (const s of nudgeSlots({ day: i.day, style: i.style, workHours: i.workHours, quiet: i.quiet, rolloverMin: i.rolloverMin })) {
-    if (s.at <= i.now || i.quietDay) continue;
-    if (busy(s.at) || (i.pausedUntil && s.at < i.pausedUntil)) continue;
-    const subject = s.window === 'work' ? i.topWorkTask : i.nextHabit;
-    if (!subject) continue;
-    const body = i.text.nudge(s.index).replace(/\{task\}/g, subject);
-    out.push(make(`nudge:${i.day}:${s.index}`, 'nudge', s.at, i.text.appName, body, s.window === 'work' ? '/tasks' : '/'));
+  for (const d of [...(i.night ? [i.night] : []), i]) {
+    if (d.quietDay) continue;
+    for (const s of nudgeSlots({ day: d.day, style: i.style, workHours: i.workHours, quiet: i.quiet, rolloverMin: i.rolloverMin })) {
+      if (s.at <= i.now || busy(s.at) || (i.pausedUntil && s.at < i.pausedUntil)) continue;
+      const subject = s.window === 'work' ? i.topWorkTask : d.nextHabit;
+      if (!subject) continue;
+      const body = i.text.nudge(s.index).replace(/\{task\}/g, subject);
+      out.push(make(`nudge:${d.day}:${s.index}`, 'nudge', s.at, i.text.appName, body, s.window === 'work' ? '/tasks' : '/'));
+    }
   }
 
   // The evening belongs to the day he woke up in, also when bedtime is after midnight.
@@ -219,8 +224,9 @@ export function planDay(i: DayPlanInput): PlannedNotification[] {
   const evenings = bedtime === null ? [] : [addDays(i.day, -1), i.day].map((d) => ({ d, at: istAt(d, asleep.end) + until(parseHM(asleep.end), parseHM(bedtime)) * MIN }));
   const evening = evenings.find((e) => e.at > i.now) ?? { d: i.day, at: 0 };
   const bedtimeAt = evening.at;
-  const needsBedtime = i.habitsDone < RULES.streak.doneThreshold || i.gameRunning;
-  const bedtimePaused = i.quietDay || busy(bedtimeAt) || (i.pausedUntil != null && bedtimeAt < i.pausedUntil);
+  const its = i.night?.day === evening.d ? i.night : i;
+  const needsBedtime = its.habitsDone < RULES.streak.doneThreshold || i.gameRunning;
+  const bedtimePaused = its.quietDay || busy(bedtimeAt) || (i.pausedUntil != null && bedtimeAt < i.pausedUntil);
   if (needsBedtime && !bedtimePaused && bedtimeAt > i.now) {
     out.push(make(`bedtime:${evening.d}`, 'bedtime', bedtimeAt, i.text.appName, i.text.bedtime, '/'));
   }

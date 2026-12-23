@@ -3,9 +3,9 @@ import { Btn, cx } from '../../components/kit';
 import { Sheet } from '../../components/Sheet';
 import ui from '../../components/ui.module.css';
 import { useSettings } from '../../data/hooks';
-import { changeDayStart, saveMyDay } from '../../data/myDayRepo';
+import { saveMyDay } from '../../data/myDayRepo';
 import { DEFAULT_SETTINGS } from '../../data/settings';
-import { BAR_STEP, barPlaces, fitDay, MY_DAY, MY_DAY_ROLLOVER, moveBar, plainTime, WEEKEND_LABEL, workDaysText, type BarHandle, type MyDay, type Weekend } from '../../rules/myDay';
+import { BAR_STEP, barPlaces, fitDay, MY_DAY, moveBar, plainTime, WEEKEND_LABEL, workDaysText, type BarHandle, type MyDay, type Weekend } from '../../rules/myDay';
 import { Line, PickValue, Row, TimeValue, ValueButton } from './parts';
 import css from './settings.module.css';
 
@@ -107,19 +107,16 @@ function WorkDaysSheet({ my, onChange, onClose }: { my: MyDay; onChange: (my: My
   );
 }
 
-const STARTS = [0, 1, 2, 3, 4, 5, 6].map((h) => ({ value: String(h * 60), label: `${h}:00` }));
-
 /** My day: when he is up, at work and asleep. Reminders, Ro and the watch follow it. */
 export function MyDayPage() {
   const s = useSettings();
   const [days, setDays] = useState(false);
   // Nothing is saved until he says that this is his day.
-  const [draft, setDraft] = useState({ my: MY_DAY, start: MY_DAY_ROLLOVER });
+  const [draft, setDraft] = useState(MY_DAY);
   if (s === DEFAULT_SETTINGS) return null;
   const known = s.myDay !== null;
-  const my = s.myDay ?? draft.my;
-  const start = known ? s.rolloverMin : draft.start;
-  const save = (next: MyDay) => (known ? void saveMyDay(next) : setDraft({ ...draft, my: next }));
+  const my = s.myDay ?? draft;
+  const save = (next: MyDay) => (known ? void saveMyDay(next) : setDraft(next));
   return (
     <>
       <p className={css.lead}>Drag the lines. Reminders, Ro and the watch follow this.</p>
@@ -154,14 +151,10 @@ export function MyDayPage() {
           <Row label="Weekends" hint="What Ro does by day">
             <PickValue<Weekend> label="Weekends" value={my.weekend} onChange={(weekend) => save({ ...my, weekend })} options={(['game', 'out', 'read'] as const).map((value) => ({ value, label: WEEKEND_LABEL[value] }))} />
           </Row>
-          <Line />
-          <Row label="A new day starts at" hint={start ? 'Push-ups at 00:30 still count for tonight' : 'Midnight, like most calendars'}>
-            <PickValue label="A new day starts at" value={String(start)} onChange={(x) => (known ? void changeDayStart(Number(x)) : setDraft({ ...draft, start: Number(x) }))} options={STARTS} />
-          </Row>
         </div>
       </div>
       {!known && (
-        <Btn block size="lg" icon="tick" onClick={() => void saveMyDay(my, start)}>
+        <Btn block size="lg" icon="tick" onClick={() => void saveMyDay(my)}>
           Yes, this is my day
         </Btn>
       )}

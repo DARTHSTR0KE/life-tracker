@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { comingPlans, dayOff, leaveTimes, nextLine, noNudgeSpans, planMoment, planPhase, planSpan, plansOfDay, type TimedPlan } from './planTime';
 
-const RULE = 180;
+const RULE = 0;
 const at = (d: string, t: string) => Date.parse(`${d}T${t}:00+05:30`);
 const plan = (o: Partial<TimedPlan>): TimedPlan => ({ id: 'p', title: 'Flight to Goa', start_date: '2027-02-05', end_date: null, time: '14:35', place: null, kind: 'trip', going_by: 'flight', deleted_at: null, ...o });
 const GOA = plan({ end_date: '2027-02-08', leave_at: '11:30', with_name: '{partner}' });
@@ -11,13 +11,14 @@ describe('a trip', () => {
   it('packing the day before, the vehicle on the day, a walk until the way back, then gone', () => {
     expect(phase(GOA, '2027-02-03', '12:00')).toBeNull();
     expect(phase(GOA, '2027-02-04', '09:00')).toBe('eve');
-    expect(phase(GOA, '2027-02-05', '01:00')).toBe('eve'); // still the 4th until 3:00
+    expect(phase(GOA, '2027-02-04', '23:59')).toBe('eve');
+    expect(phase(GOA, '2027-02-05', '00:00')).toBe('today');
     expect(phase(GOA, '2027-02-05', '09:00')).toBe('today');
     expect(phase(GOA, '2027-02-05', '11:30')).toBe('now');
-    expect(phase(GOA, '2027-02-06', '01:00')).toBe('now');
+    expect(phase(GOA, '2027-02-05', '23:59')).toBe('now');
     expect(phase(GOA, '2027-02-06', '10:00')).toBe('away');
     expect(phase(GOA, '2027-02-08', '20:00')).toBe('away');
-    expect(phase(GOA, '2027-02-09', '03:00')).toBeNull();
+    expect(phase(GOA, '2027-02-09', '00:00')).toBeNull();
     const m = (d: string, t: string) => { const x = planMoment([GOA], at(d, t), RULE); return x && [x.scene, x.pair]; };
     expect(m('2027-02-04', '09:00')).toEqual(['packing', true]);
     expect(m('2027-02-05', '09:00')).toEqual(['flight', true]);
@@ -29,8 +30,15 @@ describe('a trip', () => {
     expect(phase(p, '2027-02-08', '18:20')).toBeNull();
   });
   it('without a way back it lasts the day', () => {
-    expect(phase(plan({}), '2027-02-06', '02:59')).toBe('now');
-    expect(phase(plan({}), '2027-02-06', '03:00')).toBeNull();
+    expect(phase(plan({}), '2027-02-05', '23:59')).toBe('now');
+    expect(phase(plan({}), '2027-02-06', '00:00')).toBeNull();
+  });
+  it('a night train is still on after midnight', () => {
+    const p = plan({ going_by: 'train', time: '22:30', end_date: '2027-02-08' });
+    expect(phase(p, '2027-02-06', '04:29')).toBe('now');
+    expect(phase(p, '2027-02-06', '04:30')).toBe('away');
+    expect(phase({ ...p, end_date: null }, '2027-02-06', '04:29')).toBe('now');
+    expect(phase({ ...p, end_date: null }, '2027-02-06', '04:30')).toBeNull();
   });
   it('leaving the evening before a night flight', () => {
     const p = plan({ start_date: '2027-02-06', time: '04:10', leave_at: '23:45' });
@@ -38,11 +46,11 @@ describe('a trip', () => {
     expect(phase(p, '2027-02-05', '20:00')).toBe('eve');
     expect(phase(p, '2027-02-06', '00:30')).toBe('now');
   });
-  it('a flight at 00:30 belongs to the night before', () => {
+  it('a flight at 00:30 is on its own date', () => {
     const p = plan({ start_date: '2027-02-06', time: '00:30' });
-    expect(planSpan(p, RULE)).toMatchObject({ first: '2027-02-05', last: '2027-02-05' });
-    expect(plansOfDay([p], '2027-02-05', RULE)).toHaveLength(1);
-    expect(plansOfDay([p], '2027-02-06', RULE)).toHaveLength(0);
+    expect(planSpan(p, RULE)).toMatchObject({ first: '2027-02-06', last: '2027-02-06' });
+    expect(plansOfDay([p], '2027-02-05', RULE)).toHaveLength(0);
+    expect(plansOfDay([p], '2027-02-06', RULE)).toHaveLength(1);
   });
   it('"On my way" starts it early', () => {
     const p = { ...GOA, left_at: new Date(at('2027-02-05', '11:00')).toISOString() };
@@ -62,7 +70,8 @@ describe('an evening out', () => {
     expect(len({ kind: 'friends' })).toBe(240);
     expect(len({ kind: 'gym' })).toBe(90);
     expect(len({ kind: 'other' })).toBe(60);
-    expect(len({ kind: 'wedding' })).toBe(8 * 60); // until 3:00
+    expect(len({ kind: 'wedding' })).toBe(6 * 60); // until 1:00
+    expect(len({ kind: 'wedding', time: '11:00' })).toBe(13 * 60); // the whole day
     expect(len({ kind: 'movie', end_time: '21:40' })).toBe(160);
     expect(len({ kind: 'show', time: '22:00', end_time: '01:00' })).toBe(180);
   });
@@ -118,7 +127,7 @@ it('the rest can wait on trips, weddings and comic con only', () => {
 });
 
 it('no nudges while travelling, at a wedding or during a show', () => {
-  expect(noNudgeSpans([GOA], at('2027-02-05', '09:00'), RULE)).toEqual([{ from: at('2027-02-05', '11:30'), to: at('2027-02-09', '03:00') }]);
+  expect(noNudgeSpans([GOA], at('2027-02-05', '09:00'), RULE)).toEqual([{ from: at('2027-02-05', '11:30'), to: at('2027-02-09', '00:00') }]);
   expect(noNudgeSpans([plan({ kind: 'dinner', going_by: null })], at('2027-02-05', '09:00'), RULE)).toEqual([]);
 });
 

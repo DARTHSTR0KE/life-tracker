@@ -9,11 +9,13 @@ export interface StepsReaderDeps<O> {
   status(): Promise<HealthStatus>;
   rolloverMin(): Promise<DayRule>;
   day(): Promise<string>;
+  /** Yesterday, while he is still up after midnight: its last steps may not have been read yet. */
+  night(): Promise<string | null>;
   schedule(rule: DayRule): Promise<void>;
   /** The background job's reading for the steps range starting at startMs, if any. */
   background(startMs: number): Promise<{ steps: number; readAt: number } | null>;
   read(day: string, at: Date): Promise<StepsReading>;
-  apply(steps: number, at: Date): Promise<O>;
+  apply(steps: number, at: Date, day: string): Promise<O>;
   report(outcome: O): void;
   record(at: Date, status: HealthStatus['kind'], reading: StepsReading | null): void;
 }
@@ -38,11 +40,16 @@ export function createStepsReader<O>(deps: StepsReaderDeps<O>, timeoutMs = HEALT
     await deps.schedule(rule);
     // A reading the background job took while the app was closed (applied first, never lowers).
     const bg = await deps.background(stepsRange(day, t).start.getTime());
-    if (bg) deps.report(await deps.apply(bg.steps, new Date(bg.readAt)));
+    if (bg) deps.report(await deps.apply(bg.steps, new Date(bg.readAt), day));
+    const night = await deps.night();
+    if (night) {
+      const last = await deps.read(night, t);
+      if (last.steps !== null) deps.report(await deps.apply(last.steps, t, night));
+    }
     const reading = await deps.read(day, t);
     deps.record(t, status.kind, reading);
     if (reading.steps !== null) {
-      deps.report(await deps.apply(reading.steps, t));
+      deps.report(await deps.apply(reading.steps, t, day));
       lastRead = t.getTime();
     }
   };

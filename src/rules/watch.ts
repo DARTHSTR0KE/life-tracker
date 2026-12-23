@@ -1,7 +1,8 @@
 // What the watch needs (docs/FEATURE-WATCH-FACE.md): today's and tomorrow's timed plans, and when
 // the face changes for a date day or a film. Everything carries its time, so the watch can go on
 // by itself for as long as the phone is away. Calendar events don't go on the watch.
-import { addDays, dayStart, type DayRule } from './day';
+import { addDays, dayKey, dayStart, type DayRule } from './day';
+import { eveningOf, lateUntil, settlesAt, type MyDay } from './myDay';
 import { occurrences } from './notify';
 import { kindOf } from './planKinds';
 import { dayOff, manyDays, plansOfDay, planSpan, shortName, type TimedPlan } from './planTime';
@@ -43,10 +44,10 @@ export interface WatchPart {
 export const FACE_DAYS = 30;
 const MIN = 60_000;
 const atTime = (day: string, hm: string) => Date.parse(`${day}T${hm}:00+05:30`);
-/** "HH:MM" on an app day: 00:30 is after its midnight. */
-const onDay = (day: string, hm: string, rule?: DayRule) => {
+/** A stop of a date day only has a time: 00:30 is that night, not the morning before. */
+const thatNight = (day: string, hm: string, my: MyDay | null) => {
   const t = atTime(day, hm);
-  return t < dayStart(day, rule).getTime() ? t + 24 * 60 * MIN : t;
+  return t < atTime(day, '00:00') + lateUntil(my) * MIN ? t + 24 * 60 * MIN : t;
 };
 
 export type WatchSpecial = SpecialDayData & { apart?: boolean; plan?: readonly { id: string; time: string | null; title: string }[] | null };
@@ -59,6 +60,7 @@ export interface WatchInput {
   now: Date;
   day: string;
   rolloverMin?: DayRule;
+  myDay?: MyDay | null;
   theme: ThemeId;
   tasks: readonly (RouteTask & { completed_at?: string | null })[];
   plans: readonly TimedPlan[];
@@ -77,23 +79,27 @@ interface Special {
 /** Date days and films with their times: when he started them, else when they are planned. */
 function specials(i: WatchInput): Special[] {
   const last = addDays(i.day, FACE_DAYS);
+  const my = i.myDay ?? null;
+  // A date day that is still on at 00:30 is last night's.
+  const tonight = eveningOf(i.now, i.rolloverMin ?? 0, my);
   return i.specialDays
     .filter((d) => !d.deleted_at && (d.kind === 'date_day' || d.kind === 'movie_night'))
-    .flatMap((d) => occurrences(d, i.day, last).map((day) => ({ d, day })))
+    .flatMap((d) => occurrences(d, tonight, last).map((day) => ({ d, day })))
     .flatMap(({ d, day }): Special[] => {
-      if (i.ended?.id === d.id && i.ended.day === day) return [];
-      const dayEnd = dayStart(addDays(day, 1), i.rolloverMin).getTime();
-      const started = day === i.day && d.started_at ? Date.parse(d.started_at) : null;
+      // Ended after midnight, it is still the one from the evening before.
+      if (i.ended?.id === d.id && (i.ended.day === day || i.ended.day === addDays(day, 1))) return [];
+      const dayEnd = settlesAt(day, i.rolloverMin ?? 0, my);
+      const started = d.started_at && (day === i.day || day === tonight) && [day, addDays(day, 1)].includes(dayKey(d.started_at, i.rolloverMin)) ? Date.parse(d.started_at) : null;
       if (d.kind === 'date_day') {
-        const first = sortPlan(d.plan ?? []).find((p) => p.time)?.time ?? d.time;
+        const first = sortPlan(d.plan ?? [], lateUntil(my)).find((p) => p.time)?.time ?? d.time;
         // Without a time the whole day is theirs, from when the road starts.
-        const planned = first ? onDay(day, first, i.rolloverMin) : atTime(day, `${String(ROAD.from).padStart(2, '0')}:00`);
+        const planned = first ? thatNight(day, first, my) : atTime(day, `${String(ROAD.from).padStart(2, '0')}:00`);
         return [{ d, day, kind: 'date', from: started === null ? planned : Math.min(started, planned), to: dayEnd }];
       }
       const kind = d.apart ? 'apart' : 'movie';
       if (started !== null) return [{ d, day, kind, from: started, to: started + MOVIE_MAX_MIN * MIN }];
       if (!d.time) return [];
-      const from = onDay(day, d.time, i.rolloverMin);
+      const from = atTime(day, d.time);
       return [{ d, day, kind, from, to: from + MOVIE_PAUSE_MIN * MIN }];
     });
 }
@@ -110,19 +116,20 @@ export function watchFaces(i: WatchInput): WatchPart['faces'] {
   return times.map((from) => ({ from, kind: kindAt(from) })).filter((f, n, all) => n === 0 || f.kind !== all[n - 1].kind);
 }
 
-function plansOn(i: WatchInput, day: string): WatchDay {
+/** Everything of one date with a time. */
+function plansOf(i: WatchInput, day: string): WatchPlan[] {
   const from = dayStart(day, i.rolloverMin).getTime();
-  const to = dayStart(addDays(day, 1), i.rolloverMin).getTime();
+  const my = i.myDay ?? null;
   const out: WatchPlan[] = [];
   const special = specials(i).filter((s) => s.day === day);
   const dateDay = i.specialDays.find((d) => !d.deleted_at && d.kind === 'date_day' && d.date === day);
   for (const s of special) {
-    const stops = s.kind === 'date' ? sortPlan(s.d.plan ?? []).filter((p) => p.time) : [];
+    const stops = s.kind === 'date' ? sortPlan(s.d.plan ?? [], lateUntil(my)).filter((p) => p.time) : [];
     const route = s.kind === 'date' ? `us/days/${s.d.id}/plan` : 'us/days';
     if (stops.length) {
-      const at = stops.map((p) => onDay(day, p.time!, i.rolloverMin));
+      const at = stops.map((p) => thatNight(day, p.time!, my));
       stops.forEach((p, n) => out.push({ id: `${s.d.id}:${p.id}`, title: fillPartner(p.title, i.partner), at: at[n], doneAt: at[n + 1] ?? s.to, until: at[n + 1] ?? s.to, route }));
-    } else if (s.d.time || s.kind !== 'date') out.push({ id: s.d.id, title: s.d.with_name ?? i.partner, at: s.d.time ? onDay(day, s.d.time, i.rolloverMin) : s.from, doneAt: s.to, until: s.to, route });
+    } else if (s.d.time || s.kind !== 'date') out.push({ id: s.d.id, title: s.d.with_name ?? i.partner, at: s.d.time ? (s.kind === 'date' ? thatNight(day, s.d.time, my) : atTime(day, s.d.time)) : s.from, doneAt: s.to, until: s.to, route });
   }
   for (const p of plansOfDay(i.plans, day, i.rolloverMin)) {
     const s = planSpan(p, i.rolloverMin);
@@ -132,21 +139,31 @@ function plansOn(i: WatchInput, day: string): WatchDay {
     if (s.first === day && p.time) out.push({ id: p.id, title: trip ? shortName(p) : p.title, at: s.from, doneAt: trip || manyDays(p) ? s.from : s.to, until: null, route });
     else if (trip && s.last === day && s.first < day && p.end_time) out.push({ id: p.id, title: 'Home', at: s.to, doneAt: s.to, until: null, route });
   }
-  // As on Today: on a date day or away, open tasks wait. What he did stays.
+  // As on Today: on a date day or away, open tasks wait, but not in the night before it. What he did stays.
   const waits = !!dateDay || !!dayOff(i.plans, day === i.day ? i.now : from, i.rolloverMin);
   for (const t of i.tasks) {
     if (t.deleted_at || t.plan_day !== day || !t.plan_time) continue;
     const done = t.status === 'done';
-    if (!done && (t.status !== 'open' || waits)) continue;
-    out.push({ id: t.id, title: t.title, at: onDay(day, t.plan_time, i.rolloverMin), doneAt: done ? (t.completed_at ? Date.parse(t.completed_at) : from) : null, until: null, route: `tasks?task=${t.id}` });
+    if (!done && (t.status !== 'open' || (waits && atTime(day, t.plan_time) >= atTime(day, '00:00') + lateUntil(my) * MIN))) continue;
+    out.push({ id: t.id, title: t.title, at: atTime(day, t.plan_time), doneAt: done ? (t.completed_at ? Date.parse(t.completed_at) : from) : null, until: null, route: `tasks?task=${t.id}` });
   }
-  return { from, to, plans: out.sort((a, b) => a.at - b.at) };
+  return out;
+}
+
+/** A day on the road: from when he sleeps to when he sleeps again, so 00:50 is on tonight's last part. */
+function roadDay(i: WatchInput, day: string): WatchDay {
+  const rule = i.rolloverMin ?? 0;
+  const [from, to] = [addDays(day, -1), day].map((d) => settlesAt(d, rule, i.myDay ?? null));
+  // What a date day has after midnight is of its own date.
+  const plans = [addDays(day, -1), day, addDays(day, 1)].flatMap((d) => plansOf(i, d)).filter((p) => p.at >= from && p.at < to);
+  return { from, to, plans: plans.sort((a, b) => a.at - b.at) };
 }
 
 export function buildWatchPart(i: WatchInput): WatchPart {
+  const tonight = eveningOf(i.now, i.rolloverMin ?? 0, i.myDay ?? null);
   return {
     theme: i.theme,
-    days: [plansOn(i, i.day), plansOn(i, addDays(i.day, 1))],
+    days: [roadDay(i, tonight), roadDay(i, addDays(tonight, 1))],
     faces: watchFaces(i),
     road: { ...ROAD, sleep: SCENES.sleep.from, wake: SCENES.sleep.to },
     words: { done: 'All done', free: 'Free day', night: 'Goodnight' },

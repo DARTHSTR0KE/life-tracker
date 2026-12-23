@@ -3,6 +3,7 @@
 import seed from '../../seed/special-days.json';
 import { clearedTo, defaultPlan, jobsDueOn, seedRows, sortPlan } from '../rules/specialDays';
 import type { SpecialKind } from '../rules/notify';
+import { lateUntil } from '../rules/myDay';
 import { getSettings, newRow, now, seedRow, today, touched, updateSettings } from './base';
 import { db, type PlanStop, type SpecialDay } from './db';
 import { stableId } from './sync/ids';
@@ -113,7 +114,7 @@ export async function restoreSpecialDay(id: string): Promise<void> {
 // --- The date-day plan ----------------------------------------------------------------------
 
 export async function savePlan(id: string, plan: PlanStop[]): Promise<void> {
-  await db.special_days.update(id, touched({ plan: sortPlan(plan, (await getSettings()).rolloverMin) }));
+  await db.special_days.update(id, touched({ plan: sortPlan(plan, lateUntil((await getSettings()).myDay)) }));
 }
 
 export async function addStop(id: string, stop: Omit<PlanStop, 'id'>): Promise<void> {

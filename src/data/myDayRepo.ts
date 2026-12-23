@@ -22,10 +22,18 @@ const change = (patch: (s: Settings) => Partial<Settings>) =>
     await updateSettings(patch(s));
   });
 
-/** His hours, and with them quiet hours and work hours. `dayStart`: when a new day starts (minutes). */
-export const saveMyDay = (my: MyDay, dayStart?: number) => change((s) => ({ myDay: my, ...windows(my, s.quietAsleep), ...(dayStart === undefined ? {} : dayStartPatch(s, dayStart)) }));
+/** His hours, and with them quiet hours and work hours. They say when he is up, never which date it is. */
+export const saveMyDay = (my: MyDay) => change((s) => ({ myDay: my, ...windows(my, s.quietAsleep) }));
 
-/** When a new day starts, from the next day on. Nothing already done moves (rules/day.ts changeRollover). */
+/**
+ * When a new day starts, from the next day on. Nothing already done moves (rules/day.ts changeRollover).
+ * Days start at midnight since round 2; this only brings older settings and backups there.
+ */
 export const changeDayStart = (min: number) => change((s) => dayStartPatch(s, min));
 
 export const setQuietAsleep = (on: boolean) => change((s) => ({ quietAsleep: on, quietHours: on ? { start: s.myDay?.sleep ?? '22:30', end: s.myDay?.wake ?? '07:30' } : NEVER }));
+
+/** Settings from before round 2 (an old backup) could start the day later. The date is the phone's now. */
+export async function startAtMidnight(): Promise<void> {
+  if ((await getSettings()).rolloverMin !== 0) await changeDayStart(0);
+}

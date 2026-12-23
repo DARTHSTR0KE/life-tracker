@@ -7,6 +7,8 @@ import { useNow, useSettings, useSpecialDay, useTasks, useTodayKey } from '../da
 import { NOTHING } from '../data/outcome';
 import { addStop, clearTheDay, removeStop, setPlanFinal, unclearTheDay, updateStop } from '../data/specialDaysRepo';
 import { istClock } from '../rules/day';
+import { ruleOf } from '../data/settings';
+import { eveningOf, lateUntil } from '../rules/myDay';
 import { occurrences } from '../rules/notify';
 import { partnerName } from '../rules/partner';
 import { clearedTo, currentStop, fillPartner, jobsDueOn } from '../rules/specialDays';
@@ -45,7 +47,7 @@ export function DatePlanScreen() {
   const nextDay = WEEKDAY.format(at(clearedTo(date)));
   const jobs = jobsDueOn(tasks, date);
   const c = istClock(now);
-  const nowIdx = date === today ? currentStop(day.plan, `${String(c.hour).padStart(2, '0')}:${String(c.minute).padStart(2, '0')}`, settings.rolloverMin) : -1;
+  const nowIdx = date === today || date === eveningOf(now, ruleOf(settings), settings.myDay) ? currentStop(day.plan, `${String(c.hour).padStart(2, '0')}:${String(c.minute).padStart(2, '0')}`, lateUntil(settings.myDay)) : -1;
 
   return (
     <>

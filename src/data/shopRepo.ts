@@ -1,7 +1,6 @@
 import { RULES } from '../rules/config';
 import { canAfford, canBuyFreeze, doubleXpUntil, type PowerUp } from '../rules/shop';
-import { repairableDay } from '../rules/streak';
-import { closedDayRecords } from './achievementsRepo';
+import { streakNow } from './achievementsRepo';
 import { appendLedger, getInventory, newRow, now, pointsBalance, today, touched, uuid } from './base';
 import { db, ME } from './db';
 
@@ -23,7 +22,7 @@ export async function buyPowerUp(p: PowerUp): Promise<void> {
       await spend('purchase', 'shop', `freeze:${uuid()}`, cost, 'Streak freeze');
       await db.inventory.update(ME, touched({ freezes_held: inv.freezes_held + 1 }));
     } else if (p === 'repair') {
-      const day = repairableDay(await closedDayRecords(), await today());
+      const day = (await streakNow()).repairable;
       if (!day) throw new Error('nothing to repair');
       await spend('purchase', 'shop', `repair:${day}`, cost, 'Streak repair');
       const row = await db.habit_days.where('day').equals(day).first();

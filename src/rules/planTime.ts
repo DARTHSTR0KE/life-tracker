@@ -22,6 +22,8 @@ const DAY = 24 * 60 * MIN;
 const at = (date: string, hm: string) => Date.parse(`${date}T${hm}:00+05:30`);
 /** A line about a plan comes this many days before. */
 export const LINE_DAYS = 7;
+/** A night train or a wedding does not end at midnight: it lasts at least this long. */
+const LATE_MIN = 6 * 60;
 /** The reminder comes this long before "leave home at". */
 export const LEAVE_BEFORE = 30;
 
@@ -48,7 +50,10 @@ export function planSpan(p: TimedPlan, rule?: DayRule): PlanSpan {
     to = at(endDate, p.end_time);
     // 22:00 to 01:00 ends the next day.
     while (to <= from) to += DAY;
-  } else if (more || !p.time || USUAL_LENGTH[kind] === null) to = dayStart(addDays(more ? endDate : first, 1), rule).getTime();
+  } else if (more || !p.time || USUAL_LENGTH[kind] === null) {
+    to = dayStart(addDays(more ? endDate : first, 1), rule).getTime();
+    if (!more && p.time) to = Math.max(to, from + LATE_MIN * MIN);
+  }
   else to = from + USUAL_LENGTH[kind]! * MIN;
   let leave = from;
   if (p.leave_at) {
@@ -79,7 +84,8 @@ export function occurrencesOf<T extends TimedPlan>(p: T, from: string, to: strin
 export const spellOut = <T extends TimedPlan>(plans: readonly T[], from: string, to: string): T[] => plans.flatMap((p) => occurrencesOf(p, addDays(from, -1), to));
 
 /**
- * 'now': from leaving home until the end (a trip: until the day it starts is over). 'today': its
+ * 'now': from leaving home until the end, past midnight too (a trip: until the day it starts is over,
+ * a late one a few hours longer). 'today': its
  * day, before it starts, or a day of a longer plan. 'eve': the day before. 'away': between the day
  * a trip starts and the way back.
  */
@@ -92,7 +98,8 @@ export function planPhase(p: TimedPlan, now: Date | number, rule?: DayRule): Pla
   const day = dayKey(t, rule);
   if (t >= s.leave) {
     if (day <= s.first) return s.timed ? 'now' : 'today';
-    return kindOf(p) === 'trip' ? 'away' : 'today';
+    if (kindOf(p) === 'trip') return s.timed && t < s.from + LATE_MIN * MIN ? 'now' : 'away';
+    return manyDays(p) ? 'today' : 'now';
   }
   return day === s.first ? 'today' : day === addDays(s.first, -1) ? 'eve' : null;
 }

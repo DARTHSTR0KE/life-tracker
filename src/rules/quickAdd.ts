@@ -34,6 +34,7 @@ export function parseQuickAdd(text: string, now: Date | number, rolloverMin?: Da
   let day: string | null = null;
   let time: string | null = null;
   let minutes: number | null = null;
+  let tonight = false;
   /** Takes the first match out of the text when `use` accepts it. */
   const take = (re: RegExp, use: (m: RegExpExecArray) => boolean) => {
     const m = re.exec(rest);
@@ -54,6 +55,7 @@ export function parseQuickAdd(text: string, now: Date | number, rolloverMin?: Da
   // Which day.
   take(/ (?:on |by )?(day after tomorrow|tomorrow|tmrw|tmr|today|tonight)(?= |,|\.)/i, (m) => {
     const w = m[1].toLowerCase();
+    tonight = w === 'tonight';
     day = w === 'today' || w === 'tonight' ? today : addDays(today, w.startsWith('day') ? 2 : 1);
     return true;
   });
@@ -101,6 +103,9 @@ export function parseQuickAdd(text: string, now: Date | number, rolloverMin?: Da
   // A time with no day: today, or tomorrow when it has gone.
   const from = dayFrom(today, rolloverMin);
   if (time && !day) day = minuteOfDay(time, from) <= minuteOfDay(hour * 60 + minute, from) ? addDays(today, 1) : today;
+
+  // "tonight at 00:30", said in the evening, is after midnight: the next date.
+  if (time && tonight && minuteOfDay(time, from) < 6 * 60 && minuteOfDay(time, from) <= minuteOfDay(hour * 60 + minute, from)) day = addDays(today, 1);
 
   const title = rest.replace(/\s+/g, ' ').replace(/\s+([,.])/g, '$1').replace(/^[\s,.~-]+|[\s,~-]+$/g, '');
   return title ? { title: title[0].toUpperCase() + title.slice(1), day, time, minutes } : { title: text.trim(), day: null, time: null, minutes: null };

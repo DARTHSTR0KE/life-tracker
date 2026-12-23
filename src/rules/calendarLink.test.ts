@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { fieldsOf, reconcile, timePatch, type LinkedPlan, type Links, type OwnEvent, type Step } from './calendarLink';
 
-const RULE = 180;
+const RULE = 0;
 const ist = (s: string) => Date.parse(`${s}:00+05:30`);
 const NOW = ist('2026-12-22T10:00');
 const plan = (o: Partial<LinkedPlan> = {}): LinkedPlan => ({ id: 'p', title: 'Movie', start_date: '2026-12-24', end_date: null, time: '21:30', place: 'PVR Juhu', kind: 'movie', calendar: 'home', calendar_event: null, ...o });

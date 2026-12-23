@@ -1,7 +1,7 @@
 // "My day": when he wakes, works and sleeps. The one place that knows his hours; reminders, Ro, the
 // route, the widgets and the watch ask here. Every time may cross midnight, so nothing outside this
 // file (and day.ts) compares clock times.
-import { dayFrom, dayKey, istClock, minuteOfDay, type DayRule } from './day';
+import { addDays, dayKey, dayStart, istClock, minuteOfDay, type DayRule } from './day';
 
 export type Weekend = 'game' | 'out' | 'read';
 export interface MyDay {
@@ -14,7 +14,6 @@ export interface MyDay {
 }
 /** His hours. Suggested once on Today; saved only when he says yes. */
 export const MY_DAY: MyDay = { wake: '09:00', sleep: '02:00', work: { start: '11:00', end: '23:00' }, workDays: [1, 2, 3, 4, 5], weekend: 'game' };
-export const MY_DAY_ROLLOVER = 180;
 /** The bedtime reminder comes this long before sleep. */
 export const BEDTIME_BEFORE = 30;
 /** Goodnight and the wrap-up are offered this long before sleep. */
@@ -67,11 +66,29 @@ export function usualActivity(ts: Date | number, my: MyDay): 'sleep' | 'walk' | 
 /** The clock times at which that can change. */
 export const changesAt = (my: MyDay): string[] => [my.wake, my.work.start, my.work.end, my.sleep];
 
-/** From two hours before sleep until the new day starts (or he sleeps, when that is later). */
-export function wrapUpNow(ts: Date | number, my: Pick<MyDay, 'wake' | 'sleep'>, rule: DayRule): boolean {
+type Hours = Pick<MyDay, 'wake' | 'sleep'>;
+/** He is up after midnight until this minute of the clock; 0 when he sleeps before midnight. */
+export const lateUntil = (my: Hours | null): number => (my && mins(my.sleep) < mins(my.wake) ? mins(my.sleep) : 0);
+/**
+ * When a day is settled (full, a freeze used, the streak lost): when the next one starts, or when he
+ * sleeps, if that is after midnight. Until then habits can still count for it.
+ */
+export function settlesAt(day: string, rule: DayRule, my: Hours | null): number {
+  const next = addDays(day, 1);
+  return Math.max(dayStart(next, rule).getTime(), dayStart(next, 0).getTime() + lateUntil(my) * 60_000);
+}
+/** Yesterday's date while he is still up after midnight ("Count for yesterday"), else null. */
+export function lastNight(ts: Date | number, rule: DayRule, my: Hours | null): string | null {
+  const day = addDays(dayKey(ts, rule), -1);
+  return Number(ts) < settlesAt(day, rule, my) ? day : null;
+}
+/** The day his evening belongs to: 01:00 is still yesterday's evening. For what follows his hours and not the date. */
+export const eveningOf = (ts: Date | number, rule: DayRule, my: Hours | null): string => lastNight(ts, rule, my) ?? dayKey(ts, rule);
+
+/** From two hours before sleep until he sleeps, or until midnight when that is later. */
+export function wrapUpNow(ts: Date | number, my: Hours): boolean {
   const start = shift(my.sleep, -WRAP_UP_BEFORE);
-  const from = dayFrom(dayKey(ts, rule), rule);
-  return between(clockMin(ts), start, between(from, start, my.wake) ? from : my.sleep);
+  return between(clockMin(ts), start, lateUntil(my) ? my.sleep : '00:00');
 }
 export const bedtimeOf = (my: Pick<MyDay, 'sleep'>): string => shift(my.sleep, -BEDTIME_BEFORE);
 

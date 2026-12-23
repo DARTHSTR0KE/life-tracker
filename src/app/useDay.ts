@@ -1,10 +1,11 @@
 // Everything about today that Today, the laptop, the floating panel and Focus share.
 import { useMemo } from 'react';
-import { useActiveFocus, useAllSteps, useEventPlans, useNow, usePlans, useSettings, useSpecialDays, useTasks, useTodayKey } from '../data/hooks';
+import { useActiveFocus, useAllSteps, useEventPlans, useLastNight, useNow, usePlans, useSettings, useSpecialDays, useTasks, useTodayKey } from '../data/hooks';
 import { ruleOf, hoursOf } from '../data/settings';
-import { dayFrom, dayKey, istClock, minuteOfDay } from '../rules/day';
-import { isWorkDay, wrapUpNow } from '../rules/myDay';
-import { aboutTime, dayRoute, minToHm, minutesLeft, todayTasks, wrapUpTime, type RouteEvent } from '../rules/route';
+import { addDays, dayFrom, dayKey, istClock, minuteOfDay, type DayRule } from '../rules/day';
+import { isWorkDay, lateUntil, wrapUpNow } from '../rules/myDay';
+import { aboutTime, dayRoute, minToHm, minutesLeft, todayTasks, wrapUpTime, hmToMin, type RouteEvent, type RouteStop } from '../rules/route';
+import type { Plan, SpecialDay, Task } from '../data/db';
 import { kindOf } from '../rules/planKinds';
 import { dayOff, planMoment, plansOfDay, planSpan, shortName } from '../rules/planTime';
 import { dayLineOf } from './plans/planText';
@@ -29,6 +30,8 @@ export function useDay() {
   const rule = ruleOf(settings);
   const from = dayFrom(day, rule);
   const hours = hoursOf(settings);
+  const night = useLastNight();
+  const late = lateUntil(settings.myDay);
 
   const special = useMemo(() => {
     const on = onDate(specialDays, day);
@@ -48,23 +51,27 @@ export function useDay() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const route = useMemo(() => {
     const { dateDay, movie } = special;
-    const events: RouteEvent[] = [
-      // A date day is its plan; without one, the day itself.
-      ...(dateDay ? (dateDay.plan.length ? dateDay.plan.map((p) => ({ id: `${dateDay.id}:${p.id}`, kind: 'date' as const, title: p.place ? `${p.title}, ${p.place}` : p.title, time: p.time })) : [{ id: dateDay.id, kind: 'date' as const, title: titleOn(dateDay, day, partner), time: dateDay.time }]) : []),
-      ...(movie ? [{ id: movie.id, kind: 'movie' as const, title: movie.film ? `Movie night, ${movie.film}` : movie.apart ? 'Movie night, apart' : 'Movie night', time: movie.time }] : []),
-      ...plansOfDay(plans, day, rule).flatMap((p) => {
-        const s = planSpan(p, rule);
-        // In between, a trip is only the line under the date; on its last day it is the way home.
-        if (kindOf(p) === 'trip' && s.first < day) return s.last === day && p.end_time ? [{ id: p.id, kind: 'plan' as const, title: `Home from ${shortName(p)}`, time: p.end_time }] : [];
-        return p.id === cardId ? [] : [{ id: p.id, kind: 'plan' as const, title: p.place ? `${p.title}, ${p.place}` : p.title, time: s.first === day ? p.time : null }];
-      }),
-      // From the phone's calendar: they have no box and earn nothing.
-      ...plansOfDay(calendar, day, rule).map((p) => ({ id: p.id, kind: 'event' as const, title: p.title, time: planSpan(p, rule).first === day ? p.time : null, note: calendarNote(p.cal), cal: true })),
-    ];
+    const events = eventsOn({ day, dateDay, movie, plans, calendar, partner, rule, cardId, late });
     const doneToday = tasks.filter((t) => t.status === 'done' && t.completed_at && dayKey(t.completed_at, rule) === day).sort((a, b) => a.completed_at!.localeCompare(b.completed_at!));
-    // On a date day work is out of sight: the route is the date (docs/SPEC.md "Special days").
-    return dayRoute({ tasks: dateDay ? [] : away ? tasks.filter((t) => t.id === focus?.task_id) : tasks, steps, events, today: day, nowId: dateDay ? null : (focus?.task_id ?? (away ? null : settings.nowPin?.taskId) ?? null), doneToday, nowMin: Math.floor(clockMin / 5) * 5, from });
-  }, [Math.floor(clockMin / 5), tasks, steps, plans, calendar, special, day, partner, focus?.task_id, settings.nowPin?.taskId, rule, cardId, away]);
+    // On a date day work is out of sight: the route is the date (docs/SPEC.md "Special days"). In the
+    // night before it, what he planned for tonight is still there.
+    const tonight = night ? tasks.filter((t) => t.plan_day === day && t.plan_time && hmToMin(t.plan_time) < late) : [];
+    return dayRoute({ tasks: dateDay ? tonight : away ? tasks.filter((t) => t.id === focus?.task_id) : tasks, steps, events, today: day, nowId: dateDay && !night ? null : (focus?.task_id ?? (away ? null : settings.nowPin?.taskId) ?? null), doneToday, nowMin: Math.floor(clockMin / 5) * 5, from });
+  }, [Math.floor(clockMin / 5), tasks, steps, plans, calendar, special, day, partner, focus?.task_id, settings.nowPin?.taskId, rule, cardId, away, night, late]);
+  // Tonight still, by his hours: what has a time after midnight, on the next date. It is not part of
+  // today's numbers, and once it is midnight it is simply on the list.
+  const afterMidnight = useMemo((): RouteStop<Task>[] => {
+    if (!late || night) return [];
+    const next = addDays(day, 1);
+    const on = onDate(specialDays, next);
+    const dateDay = on.find((d) => d.kind === 'date_day') ?? null;
+    const events = eventsOn({ day: next, dateDay, movie: on.find((d) => d.kind === 'movie_night') ?? null, plans, calendar, partner, rule, cardId, late: 0 });
+    const mine = tasks.filter((t) => t.status === 'open' && t.plan_day === next && t.plan_time);
+    return [...events.map((e) => ({ ...e, task: null })), ...mine.map((t) => ({ id: t.id, kind: 'task' as const, title: t.title, time: t.plan_time!, task: t }))]
+      .filter((s) => s.time && hmToMin(s.time) < late)
+      .map((s) => ({ ...s, late: true }))
+      .sort((a, b) => a.time!.localeCompare(b.time!));
+  }, [late, night, day, specialDays, plans, calendar, tasks, partner, rule, cardId]);
   // On a trip, at a wedding or comic con the tasks stay in sight, below.
   const waits = away ? todayTasks(tasks, day).filter((t) => t.id !== focus?.task_id) : [];
 
@@ -84,6 +91,12 @@ export function useDay() {
     day,
     now,
     clockMin,
+    /** Yesterday, between midnight and his sleep time, else null. */
+    night,
+    /** The day his evening belongs to: yesterday until he sleeps. */
+    evening: night ?? day,
+    /** Later tonight, with the next date. */
+    afterMidnight,
     /** The clock counted from the day's midnight: 00:30 is 1470 while it is still tonight. */
     dayMin: minuteOfDay(clockMin, from),
     /** When this day started, in minutes after midnight. */
@@ -91,7 +104,7 @@ export function useDay() {
     hours,
     /** No work today (weekends). */
     off: !!settings.myDay && !isWorkDay(day, hours),
-    wrapUp: settings.myDay ? wrapUpNow(now, hours, rule) : wrapUpTime(clockMin, from),
+    wrapUp: settings.myDay ? wrapUpNow(now, hours) : wrapUpTime(clockMin, from),
     settings,
     partner,
     tasks,
@@ -114,6 +127,24 @@ export function useDay() {
 }
 export type Day = ReturnType<typeof useDay>;
 
+/** Everything of a date that is not a task. */
+function eventsOn(i: { day: string; dateDay: SpecialDay | null; movie: SpecialDay | null; plans: readonly Plan[]; calendar: ReturnType<typeof useEventPlans>; partner: string; rule: DayRule; cardId: string | null; late: number }): RouteEvent[] {
+  const { day, dateDay, movie, rule } = i;
+  return [
+    // A date day is its plan; without one, the day itself.
+    ...(dateDay ? (dateDay.plan.length ? dateDay.plan.map((p) => ({ id: `${dateDay.id}:${p.id}`, kind: 'date' as const, title: p.place ? `${p.title}, ${p.place}` : p.title, time: p.time, late: !!p.time && hmToMin(p.time) < i.late })) : [{ id: dateDay.id, kind: 'date' as const, title: titleOn(dateDay, day, i.partner), time: dateDay.time }]) : []),
+    ...(movie ? [{ id: movie.id, kind: 'movie' as const, title: movie.film ? `Movie night, ${movie.film}` : movie.apart ? 'Movie night, apart' : 'Movie night', time: movie.time }] : []),
+    ...plansOfDay(i.plans, day, rule).flatMap((p) => {
+      const s = planSpan(p, rule);
+      // In between, a trip is only the line under the date; on its last day it is the way home.
+      if (kindOf(p) === 'trip' && s.first < day) return s.last === day && p.end_time ? [{ id: p.id, kind: 'plan' as const, title: `Home from ${shortName(p)}`, time: p.end_time }] : [];
+      return p.id === i.cardId ? [] : [{ id: p.id, kind: 'plan' as const, title: p.place ? `${p.title}, ${p.place}` : p.title, time: s.first === day ? p.time : null }];
+    }),
+    // From the phone's calendar: they have no box and earn nothing.
+    ...plansOfDay(i.calendar, day, rule).map((p) => ({ id: p.id, kind: 'event' as const, title: p.title, time: planSpan(p, rule).first === day ? p.time : null, note: calendarNote(p.cal), cal: true })),
+  ];
+}
+
 const clockOf = (ms: number) => {
   const c = istClock(ms);
   return minToHm(c.hour * 60 + c.minute);
@@ -123,6 +154,8 @@ const LONG = new Intl.DateTimeFormat('en-IN', { weekday: 'long', day: 'numeric',
 const parts = (day: string) => Object.fromEntries(LONG.formatToParts(new Date(`${day}T12:00:00Z`)).map((p) => [p.type, p.value]));
 /** "Tuesday 22" */
 export const shortDay = (day: string): string => `${parts(day).weekday} ${parts(day).day}`;
+/** "Thu 24 Dec" */
+export const briefDay = (day: string): string => `${parts(day).weekday.slice(0, 3)} ${parts(day).day} ${parts(day).month.slice(0, 3)}`;
 /** "Tuesday 22 December" */
 export const fullDay = (day: string): string => `${shortDay(day)} ${parts(day).month}`;
 /** "Sunday, 17:00" within the week, else as it is. */

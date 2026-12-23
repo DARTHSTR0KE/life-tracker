@@ -6,7 +6,7 @@ import type { TimedPlan } from './planTime';
 import { activityNow, type LiveDay, type SceneInput } from './scene';
 import { dateMoments, sceneMoments, type WidgetDay } from './widgetMoments';
 
-const RULE = 180;
+const RULE = 0;
 const ist = (s: string) => Date.parse(`${s}:00+05:30`);
 const plan = (o: Partial<TimedPlan>): TimedPlan => ({ id: 'goa', title: 'Flight to Goa', start_date: '2027-02-05', end_date: '2027-02-08', time: '14:35', place: null, kind: 'trip', going_by: 'flight', leave_at: '11:30', with_name: '{partner}', deleted_at: null, ...o });
 const film = plan({ id: 'film', title: 'Movie with Vicky', kind: 'movie', going_by: null, end_date: null, time: '21:30', leave_at: null, with_name: 'Vicky' });

@@ -6,6 +6,7 @@ import { useBooks, useGames, useHabitDay, useRunningSession, useSettings, useTod
 import { NOTHING, type Outcome } from '../../data/outcome';
 import { byAdded } from '../../rules/order';
 import { useFeedback } from '../feedback';
+import { useForYesterday } from '../ForYesterday';
 import { celebratePages } from '../moments';
 
 export type Item = { kind: 'book'; it: Book } | { kind: 'game'; it: Game };
@@ -30,15 +31,20 @@ export function useShelf() {
   const year = day.slice(0, 4);
   const thisYear = <T extends { finished_at: string | null }>(l: T[]) => l.filter((x) => (x.finished_at ?? '').startsWith(year));
   const todayPages = habit?.pages_read ?? 0;
+  const yesterday = useForYesterday();
+  const nightRow = useHabitDay(yesterday.night ?? '');
 
   /** Runs a page change, with its points, its cheer and Undo. */
-  const pages = async (book: Book, run: () => Promise<Outcome>, added: number) => {
-    const undo = () => restorePages(book.id, book.current_page, todayPages);
-    const out = await run();
+  const pages = async (book: Book, run: (on: string) => Promise<Outcome>, added: number) => {
+    const [on, row] = yesterday.on ? [yesterday.night!, nightRow] : [day, habit];
+    yesterday.used();
+    const was = row?.pages_read ?? 0;
+    const undo = () => restorePages(book.id, book.current_page, was, on);
+    const out = await run(on);
     report(out, { undo });
     if (added <= 0) return;
-    const before = { steps: habit?.steps ?? 0, pushups_done: !!habit?.pushups_done, plank_done: !!habit?.plank_done, pages_read: todayPages };
-    await celebratePages(added, before, { ...before, pages_read: todayPages + added }, out, undo);
+    const before = { steps: row?.steps ?? 0, pushups_done: !!row?.pushups_done, plank_done: !!row?.plank_done, pages_read: was };
+    await celebratePages(added, before, { ...before, pages_read: was + added }, out, undo);
   };
 
   return {
@@ -57,8 +63,8 @@ export function useShelf() {
     gamesDone,
     booksThisYear: thisYear(booksDone),
     gamesThisYear: thisYear(gamesDone),
-    addPages: (b: Book, n: number) => pages(b, () => readPages(b.id, n), b.pages_total ? Math.min(n, b.pages_total - b.current_page) : n),
-    toPage: (b: Book, p: number) => pages(b, () => setPage(b.id, p), p - b.current_page),
+    addPages: (b: Book, n: number) => pages(b, (on) => readPages(b.id, n, on), b.pages_total ? Math.min(n, b.pages_total - b.current_page) : n),
+    toPage: (b: Book, p: number) => pages(b, (on) => setPage(b.id, p, on), p - b.current_page),
     addTime: async (g: Game, minutes: number) => {
       await logPlay(g.id, minutes);
       report(NOTHING, { undo: () => restoreHours(g.id, g.hours_logged) });

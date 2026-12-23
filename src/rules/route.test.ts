@@ -81,6 +81,15 @@ describe('planning the day', () => {
   });
 });
 
+describe('up until 2:00, with dates that change at midnight', () => {
+  const work = { start: '11:00', end: '23:00', wake: '09:00', sleep: '02:00' };
+  it('finds gaps until sleep, but none that starts on the next date', () => {
+    expect(suggestTimes([30, 60], [], work, 22 * 60 + 50)).toEqual(['23:00', '23:30']);
+    expect(suggestTimes([30, 60], [], work, 23 * 60 + 40)).toEqual(['23:45', null]);
+    expect(suggestTimes([30], [], { ...work, sleep: '23:30' }, 23 * 60 + 10)).toEqual([null]);
+  });
+});
+
 describe('a day that ends at 3:00', () => {
   const from = 180;
   it('00:30 comes after 23:00, and is not now at noon', () => {

@@ -2,7 +2,7 @@
 // snapshot carries every change (midnight, quiet hours, the end of a film) with its time, and
 // Android only picks the last one that has started.
 import { addDays, dayKey, daysBetween, dayStart, type DayRule } from './day';
-import { changesAt } from './myDay';
+import { changesAt, settlesAt, type MyDay } from './myDay';
 import type { EventPlan } from './calendar';
 import { occurrences } from './notify';
 import { nowScene, liveDay, MOVIE_MAX_MIN, READING_MIN, type Activity, type LiveDay, type SceneInput } from './scene';
@@ -54,7 +54,8 @@ const liveWords = (d: LiveDay) => {
   return { art, words: { title: LIVE_WORDS[art][0], line: LIVE_WORDS[art][1], route: `live/${d.id}` } } as const;
 };
 /** When what is on now would be over by itself. */
-const liveEnds = (days: readonly LiveDay[]): number[] => days.filter((d) => d.started_at && d.kind === 'movie_night').map((d) => Date.parse(d.started_at!) + MOVIE_MAX_MIN * 60_000);
+const liveEnds = (days: readonly LiveDay[], rule: DayRule = 0, my: MyDay | null = null): number[] =>
+  days.filter((d) => d.started_at).map((d) => (d.kind === 'movie_night' ? Date.parse(d.started_at!) + MOVIE_MAX_MIN * 60_000 : settlesAt(dayKey(d.started_at!, rule), rule, my)));
 
 /** When the plans change what is shown. */
 const planTimes = (plans: readonly TimedPlan[], now: number, rule?: DayRule): number[] => {
@@ -81,7 +82,7 @@ export function sceneMoments(i: Omit<SceneInput, 'now' | 'focusRunning'> & { now
     ...(i.focusEndsAt ? [i.focusEndsAt] : []),
     ...(i.lastPagesAt ? [Date.parse(i.lastPagesAt) + READING_MIN * 60_000] : []),
     ...(i.gameRunning ? [i.now + 4 * HOUR] : []),
-    ...liveEnds(i.specialDays),
+    ...liveEnds(i.specialDays, i.rolloverMin, i.myDay),
     ...planTimes(i.plans ?? [], i.now, i.rolloverMin),
     ...days.flatMap((d) => [startOf(d, i.rolloverMin), ...(i.myDay ? changesAt(i.myDay) : [i.quiet.start, i.quiet.end]).map((t) => atTime(d, t))]),
   ]);
@@ -89,7 +90,7 @@ export function sceneMoments(i: Omit<SceneInput, 'now' | 'focusRunning'> & { now
     times.map((t): SceneMoment => {
       const { activity, plan } = nowScene({ ...i, anyEve: true, now: t, focusRunning: !!i.focusEndsAt && t < i.focusEndsAt, gameRunning: i.gameRunning && t < i.now + 4 * HOUR });
       const art = activity === 'plan' ? planArt(plan!) : ART[activity];
-      const live = liveDay(i.specialDays, t, i.rolloverMin);
+      const live = liveDay(i.specialDays, t, i.rolloverMin, i.myDay ?? null);
       if (live) return { from: t, art, live: liveWords(live).words };
       const words = plan && (activity === 'plan' || activity === 'walk') ? planWordsAt(plan, i.plans!, t, i.rolloverMin) : null;
       if (!words) return { from: t, art };
@@ -123,7 +124,7 @@ const whenLine = (date: string, inDays: number, time?: string | null) => {
 const inWords = (n: number) => (n === 0 ? 'today' : n === 1 ? 'tomorrow' : `in ${n} days`);
 
 /** The Date day widget: on now, the next one, or the days together. */
-export function dateMoments(i: { now: number; rolloverMin?: DayRule; specialDays: readonly WidgetDay[]; plans?: readonly TimedPlan[]; partner: string }): DateMoment[] {
+export function dateMoments(i: { now: number; rolloverMin?: DayRule; myDay?: MyDay | null; specialDays: readonly WidgetDay[]; plans?: readonly TimedPlan[]; partner: string }): DateMoment[] {
   const today = dayKey(i.now, i.rolloverMin);
   const last = addDays(today, 366);
   const booked = i.specialDays
@@ -135,10 +136,10 @@ export function dateMoments(i: { now: number; rolloverMin?: DayRule; specialDays
     })
     .sort((a, b) => a.date.localeCompare(b.date) || Number(a.theirs) - Number(b.theirs));
   const plans = i.plans ?? [];
-  const times = ahead(i.now, [...liveEnds(i.specialDays), ...planTimes(plans, i.now, i.rolloverMin), ...Array.from({ length: AHEAD_DAYS }, (_, k) => startOf(addDays(today, k + 1), i.rolloverMin))]);
+  const times = ahead(i.now, [...liveEnds(i.specialDays, i.rolloverMin, i.myDay), ...planTimes(plans, i.now, i.rolloverMin), ...Array.from({ length: AHEAD_DAYS }, (_, k) => startOf(addDays(today, k + 1), i.rolloverMin))]);
   return joined(
     times.map((t): DateMoment => {
-      const live = liveDay(i.specialDays, t, i.rolloverMin);
+      const live = liveDay(i.specialDays, t, i.rolloverMin, i.myDay ?? null);
       if (live) {
         const { art, words } = liveWords(live);
         return { from: t, art, ...words };

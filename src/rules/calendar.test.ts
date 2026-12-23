@@ -57,7 +57,7 @@ describe('events', () => {
 });
 
 const one = (o: Partial<PhoneEvent>): CalEvent => toEvents([ev({ id: 'z', ...o })], named, new Set())[0];
-const RULE = 180;
+const RULE = 0;
 describe('an event on the day', () => {
   it('sits at its India time', () => expect(eventPlan(one({}), true)).toMatchObject({ start_date: '2026-12-23', time: '15:00', end_date: null, end_time: '16:00', event: true }));
   it('all day is stored in UTC and is still on the right day, for one day and for three', () => {
@@ -68,10 +68,10 @@ describe('an event on the day', () => {
     expect(three).toMatchObject({ start_date: '2026-12-25', end_date: '2026-12-27' });
     expect(['2026-12-24', '2026-12-26', '2026-12-27', '2026-12-28'].map((d) => plansOfDay([three], d, RULE).length)).toEqual([0, 1, 1, 0]);
   });
-  it('past midnight it belongs to the evening before', () => {
+  it('at 00:30 it is on its own date', () => {
     const late = eventPlan(one({ begin: ist('2026-12-24T00:30'), end: ist('2026-12-24T01:30') }), true);
-    expect(plansOfDay([late], '2026-12-23', RULE)).toHaveLength(1);
-    expect(plansOfDay([late], '2026-12-24', RULE)).toHaveLength(0);
+    expect(plansOfDay([late], '2026-12-23', RULE)).toHaveLength(0);
+    expect(plansOfDay([late], '2026-12-24', RULE)).toHaveLength(1);
   });
   it('“Flight to Delhi” gets the plane while it is on, and only then', () => {
     const f = eventPlan(one({ title: 'Flight to Delhi' }), true);

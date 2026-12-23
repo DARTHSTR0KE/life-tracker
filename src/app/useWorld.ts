@@ -47,7 +47,7 @@ export function useWorld(): World {
   const { hour, minute } = istClock(now);
   const clockMin = hour * 60 + minute;
   const scene = nowScene({ now, plans, rolloverMin: ruleOf(settings), specialDays, goodnightDay: settings.goodnightDay, quiet: settings.quietHours, myDay: settings.myDay, focusRunning: !!focus, gameRunning: !!game, lastPagesAt });
-  const live = liveDay(specialDays, now, ruleOf(settings));
+  const live = liveDay(specialDays, now, ruleOf(settings), settings.myDay);
 
   const codes = useMemo(() => {
     const done = tasks.filter((t) => t.status === 'done' && t.completed_at && dayKey(t.completed_at, ruleOf(settings)) === day).sort((a, b) => a.completed_at!.localeCompare(b.completed_at!));

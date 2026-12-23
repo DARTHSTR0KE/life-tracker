@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { MY_DAY } from './myDay';
 import type { TimedPlan } from './planTime';
 import type { RouteTask } from './route';
 import { buildWatchPart, watchFaces, type WatchInput, type WatchSpecial } from './watch';
@@ -8,23 +9,36 @@ const iso = (s: string) => new Date(ist(s)).toISOString();
 const task = (over: Partial<RouteTask> & { completed_at?: string }) => ({ id: 't', title: 'Lunch', quadrant: 1, status: 'open', due_date: null, plan_day: '2026-12-22', plan_time: '13:00', created_at: '', deleted_at: null, ...over }) as RouteTask;
 const plan = (over: Partial<TimedPlan>) => ({ id: 'p', title: 'Dinner', start_date: '2026-12-22', end_date: null, time: '20:00', kind: 'dinner', deleted_at: null, ...over }) as TimedPlan;
 const special = (over: Partial<WatchSpecial>) => ({ id: 'd', kind: 'date_day', date: '2026-12-22', month: null, day: null, repeat_yearly: false, title: 'Date day with {partner}', reminders: null, time: '17:00', started_at: null, plan: [], ...over }) as WatchSpecial;
-const input = (over: Partial<WatchInput>): WatchInput => ({ now: new Date(ist('2026-12-22T10:24')), day: '2026-12-22', rolloverMin: 180, theme: 'vice', tasks: [], plans: [], specialDays: [], partner: 'Coony', ...over });
+const input = (over: Partial<WatchInput>): WatchInput => ({ now: new Date(ist('2026-12-22T10:24')), day: '2026-12-22', rolloverMin: 0, myDay: MY_DAY, theme: 'vice', tasks: [], plans: [], specialDays: [], partner: 'Coony', ...over });
 const today = (over: Partial<WatchInput>) => buildWatchPart(input(over)).days[0].plans;
 
 describe('plans for the watch', () => {
-  it('has today and tomorrow, from the start of the day to the next', () => {
+  it('has today and tomorrow, from when he sleeps to when he sleeps again', () => {
     const { days } = buildWatchPart(input({ tasks: [task({}), task({ id: 'u', title: 'Call', plan_day: '2026-12-23', plan_time: '11:30' })] }));
     expect(days.map((d) => [d.from, d.to])).toEqual([
-      [ist('2026-12-22T03:00'), ist('2026-12-23T03:00')],
-      [ist('2026-12-23T03:00'), ist('2026-12-24T03:00')],
+      [ist('2026-12-22T02:00'), ist('2026-12-23T02:00')],
+      [ist('2026-12-23T02:00'), ist('2026-12-24T02:00')],
     ]);
     expect(days[0].plans).toEqual([{ id: 't', title: 'Lunch', at: ist('2026-12-22T13:00'), doneAt: null, until: null, route: 'tasks?task=t' }]);
     expect(days[1].plans.map((p) => p.title)).toEqual(['Call']);
   });
 
-  it('puts 00:30 after 23:00, on the day it belongs to', () => {
-    const list = today({ tasks: [task({ id: 'late', title: 'Upload', plan_time: '00:30' }), task({ plan_time: '23:00' })] });
+  it('puts 00:30 of the next date after 23:00, on the last part of the road', () => {
+    const list = today({ tasks: [task({ id: 'late', title: 'Upload', plan_day: '2026-12-23', plan_time: '00:30' }), task({ plan_time: '23:00' })] });
     expect(list.map((p) => p.at)).toEqual([ist('2026-12-22T23:00'), ist('2026-12-23T00:30')]);
+  });
+
+  it('at 00:20 the road is still last night, and at 02:00 the next one begins', () => {
+    const tasks = [task({ id: 'late', title: 'Upload', plan_day: '2026-12-23', plan_time: '00:50' }), task({ id: 'gym', title: 'Gym', plan_day: '2026-12-23', plan_time: '10:00' })];
+    const at = (t: string) => buildWatchPart(input({ now: new Date(ist(t)), day: '2026-12-23', tasks })).days.map((d) => d.plans.map((p) => p.title));
+    expect(at('2026-12-23T00:20')).toEqual([['Upload'], ['Gym']]);
+    expect(at('2026-12-23T02:00')).toEqual([['Gym'], []]);
+  });
+
+  it('a task for tonight, after midnight, does not wait for the date day that begins then', () => {
+    const tasks = [task({ id: 'late', title: 'Upload', plan_day: '2026-12-23', plan_time: '00:50' }), task({ id: 'gym', title: 'Gym', plan_day: '2026-12-23', plan_time: '10:00' })];
+    const { days } = buildWatchPart(input({ tasks, specialDays: [special({ date: '2026-12-23' })] }));
+    expect(days.map((d) => d.plans.map((p) => p.title))).toEqual([['Upload'], ['Coony']]);
   });
 
   it('a ticked task is done from when he ticked it; without a time, a task is not on the road', () => {
@@ -48,7 +62,7 @@ describe('plans for the watch', () => {
     expect(list.map((p) => [p.title, p.at, p.until])).toEqual([
       ['Walk', ist('2026-12-22T09:30'), null],
       ['Film', ist('2026-12-22T17:00'), ist('2026-12-22T19:30')],
-      ['Dinner with Coony', ist('2026-12-22T19:30'), ist('2026-12-23T03:00')],
+      ['Dinner with Coony', ist('2026-12-22T19:30'), ist('2026-12-23T02:00')],
     ]);
   });
   it('a date day with only a time has their name', () => {
@@ -63,8 +77,8 @@ describe('which face, and when', () => {
   it('every day, when nothing is special', () => {
     expect(faces({})).toEqual([[now, '']]);
   });
-  it('a date day from its first plan until the new day starts', () => {
-    expect(faces({ specialDays: [special({})] })).toEqual([[now, ''], [ist('2026-12-22T17:00'), 'date'], [ist('2026-12-23T03:00'), '']]);
+  it('a date day from its first plan until he sleeps', () => {
+    expect(faces({ specialDays: [special({})] })).toEqual([[now, ''], [ist('2026-12-22T17:00'), 'date'], [ist('2026-12-23T02:00'), '']]);
   });
   it('started early: from now', () => {
     expect(faces({ specialDays: [special({ started_at: iso('2026-12-22T10:00') })] })[0]).toEqual([now, 'date']);
@@ -75,13 +89,18 @@ describe('which face, and when', () => {
   it('ended by hand: every day again, and it stays so', () => {
     expect(faces({ now: new Date(ist('2026-12-22T21:00')), ended: { id: 'd', day: '2026-12-22' }, specialDays: [special({})] })).toEqual([[ist('2026-12-22T21:00'), '']]);
   });
+  it('ended by hand after midnight: it does not come back either', () => {
+    const over = { now: new Date(ist('2026-12-23T00:40')), day: '2026-12-23', ended: { id: 'd', day: '2026-12-23' } };
+    expect(faces({ ...over, specialDays: [special({})] })).toEqual([[ist('2026-12-23T00:40'), '']]);
+    expect(faces({ ...over, specialDays: [special({ kind: 'movie_night', time: '23:30' })] })).toEqual([[ist('2026-12-23T00:40'), '']]);
+  });
   it('a film for three hours, together or apart, also past midnight', () => {
     const film = special({ kind: 'movie_night', time: '23:30' });
     expect(faces({ specialDays: [film] })).toEqual([[now, ''], [ist('2026-12-22T23:30'), 'movie'], [ist('2026-12-23T02:30'), '']]);
     expect(faces({ specialDays: [{ ...film, apart: true }] })[1][1]).toBe('apart');
   });
-  it('a film past midnight at 00:30 belongs to that evening', () => {
-    expect(faces({ specialDays: [special({ kind: 'movie_night', time: '00:30' })] })[1][0]).toBe(ist('2026-12-23T00:30'));
+  it('a film at 00:30 is on its own date', () => {
+    expect(faces({ specialDays: [special({ kind: 'movie_night', date: '2026-12-23', time: '00:30' })] })[1][0]).toBe(ist('2026-12-23T00:30'));
   });
   it('a date day goes before the film in it', () => {
     expect(faces({ specialDays: [special({}), special({ id: 'm', kind: 'movie_night', time: '21:00' })] }).map((f) => f[1])).toEqual(['', 'date', '']);

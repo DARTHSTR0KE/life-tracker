@@ -28,7 +28,7 @@ export interface Settings {
   focusMin: number;
   breakMin: number;
   workHours: { start: string; end: string };
-  /** When a new day starts, in minutes after midnight. Read it with `ruleOf`, change it with `changeDayStart`. */
+  /** When a new day starts, in minutes after midnight: 0 since round 2. Read it with `ruleOf`. */
   rolloverMin: number;
   /** Day starts that held before, so nothing already done moves to another day. */
   rolloverPast: RolloverPast[];

@@ -2,12 +2,12 @@ import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { cx } from '../../components/kit';
 import ui from '../../components/ui.module.css';
 import type { Task } from '../../data/db';
-import { istClock, minuteOfDay } from '../../rules/day';
-import { lineHours } from '../../rules/myDay';
-import { hourRange, lengthLabel, minToHm, stackRows, type RouteStop } from '../../rules/route';
+import { addDays, istClock, minuteOfDay } from '../../rules/day';
+import { lateUntil, lineHours } from '../../rules/myDay';
+import { hmToMin, hourRange, lengthLabel, minToHm, stackRows, type RouteStop } from '../../rules/route';
 import { lineMark } from '../../scenes/dials';
 import { useThemeStore } from '../../theme/themeStore';
-import type { Day } from '../useDay';
+import { briefDay, type Day } from '../useDay';
 import css from './wideToday.module.css';
 
 /** Where a time sits on the line, 0 to 1. Half an hour of room at both ends. */
@@ -20,6 +20,8 @@ const clockAt = (iso: string) => {
 interface Hanging {
   id: string;
   time: string;
+  /** Minutes from the day's midnight: 00:30 tonight is 1470. */
+  min: number;
   title: string;
   note: string;
   done: boolean;
@@ -35,9 +37,14 @@ const onLine = (d: Day): RouteStop<Task>[] => {
   return c ? [...d.route.later, { id: c.id, kind: 'plan', title: c.title, time: c.time, task: null }] : d.route.later;
 };
 
+/** Done today, for the line. What was done before he slept is not on the next morning's. */
+const doneOnLine = (d: Day) => d.route.done.filter((t) => t.completed_at && (d.night || hmToMin(clockAt(t.completed_at)) >= lateUntil(d.settings.myDay)));
+
 export function dayRange(d: Day): [number, number] {
-  const [from, to] = d.settings.myDay ? lineHours(d.hours) : [8, 22];
-  const times = [...onLine(d).map((s) => s.time!), ...d.route.done.filter((t) => t.completed_at).map((t) => clockAt(t.completed_at!))];
+  const [wake, to] = d.settings.myDay ? lineHours(d.hours) : [8, 22];
+  // Up after midnight, the new date's line begins there.
+  const from = d.night ? 0 : wake;
+  const times = [...onLine(d).map((s) => s.time!), ...doneOnLine(d).map((t) => clockAt(t.completed_at!))];
   return hourRange(times, from, to, d.from);
 }
 
@@ -54,11 +61,11 @@ export function DayLine({ d, range, onOpenTask, onOpenStop }: { d: Day; range: r
     return () => ro.disconnect();
   }, []);
   const hung: Hanging[] = [
-    ...d.route.done.filter((t) => t.completed_at).map((t) => ({ id: t.id, time: clockAt(t.completed_at!), title: t.title, note: t.estimate_min ? lengthLabel(t.actual_min ?? t.estimate_min) : 'Done', done: true, open: () => onOpenTask(t.id) })),
-    ...onLine(d).map((s) => ({ id: s.id, time: s.time!, title: s.title, note: [s.time, s.task?.estimate_min ? lengthLabel(s.task.estimate_min) : '', s.note].filter(Boolean).join(', '), done: false, open: () => (s.task ? onOpenTask(s.task.id) : onOpenStop(s)) })),
-  ].sort((a, b) => minuteOfDay(a.time, d.from) - minuteOfDay(b.time, d.from));
+    ...doneOnLine(d).map((t) => ({ id: t.id, time: clockAt(t.completed_at!), min: minuteOfDay(clockAt(t.completed_at!), d.from), title: t.title, note: t.estimate_min ? lengthLabel(t.actual_min ?? t.estimate_min) : 'Done', done: true, open: () => onOpenTask(t.id) })),
+    ...[...onLine(d), ...d.afterMidnight].map((s) => ({ id: s.id, time: s.time!, min: s.late ? 1440 + hmToMin(s.time!) : minuteOfDay(s.time!, d.from), title: s.title, note: [s.time, s.late ? briefDay(addDays(d.day, 1)) : '', s.task?.estimate_min ? lengthLabel(s.task.estimate_min) : '', s.note].filter(Boolean).join(', '), done: false, open: () => (s.task ? onOpenTask(s.task.id) : onOpenStop(s)) })),
+  ].sort((a, b) => a.min - b.min);
   const at = hung.map((h) => {
-    const x = Math.round(lineAt(minuteOfDay(h.time, d.from), range) * w);
+    const x = Math.round(lineAt(h.min, range) * w);
     const width = widthOf(h);
     return { tick: x, x: Math.max(0, Math.min(x - 10, w - width)), w: width };
   });

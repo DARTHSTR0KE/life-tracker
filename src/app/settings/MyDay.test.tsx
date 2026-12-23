@@ -17,7 +17,7 @@ it('asks once: nothing is saved before Yes, and the other settings stay', async 
   expect((await getSettings()).myDay).toBeNull();
   await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Yes' })));
   await waitFor(() => expect(screen.queryByText('Is this your day?')).toBeNull());
-  expect(await getSettings()).toMatchObject({ myDay: MY_DAY, rolloverMin: 180, nudgeStyle: 'gentle', quietHours: { start: '02:00', end: '09:00' } });
+  expect(await getSettings()).toMatchObject({ myDay: MY_DAY, rolloverMin: 0, nudgeStyle: 'gentle', quietHours: { start: '02:00', end: '09:00' } });
 });
 
 it('Change: the page saves only once he says yes, with what he changed', async () => {

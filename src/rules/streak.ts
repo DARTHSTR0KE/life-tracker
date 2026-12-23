@@ -8,7 +8,7 @@ export interface DayRecord {
   status: DayStatus;
 }
 
-/** What a finished day becomes at rollover. A freeze is used automatically if one is held. */
+/** What a finished day becomes when it is settled (rules/myDay.ts settlesAt). A freeze is used automatically if one is held. */
 export function settleStatus(doneCount: number, freezesHeld: number): { status: DayStatus; freezeUsed: boolean } {
   if (doneCount >= RULES.streak.fullThreshold) return { status: 'full', freezeUsed: false };
   if (doneCount >= RULES.streak.doneThreshold) return { status: 'done', freezeUsed: false };
@@ -46,7 +46,7 @@ export function freezeSlots(unlocked: ReadonlySet<string>): number {
 }
 
 /**
- * A repair can be bought during the 24 h after the rollover that ended a missed day,
+ * A repair can be bought for yesterday, once it is settled as missed and until today is over,
  * if there was a streak to restore.
  */
 export function repairableDay(records: readonly DayRecord[], today: string): string | null {
@@ -66,6 +66,49 @@ export function fullDayRun(records: readonly DayRecord[], today: string, todayDo
   let run = todayDoneCount >= RULES.streak.fullThreshold ? 1 : 0;
   for (let d = addDays(today, -1); map.get(d) === 'full'; d = addDays(d, -1)) run += 1;
   return run;
+}
+
+/** Last night, while it can still change (rules/myDay.ts lastNight). */
+export interface OpenNight {
+  day: string;
+  count: number;
+}
+const statusFor = (count: number): 'done' | 'full' => (count >= RULES.streak.fullThreshold ? 'full' : 'done');
+const isGood = (count: number) => count >= RULES.streak.doneThreshold;
+
+/**
+ * Everything a screen or a badge asks about the streak. Days that are not over yet are only what
+ * was done in them, whatever another device made of them: last night never says "lost", and never
+ * counts for a badge, before he sleeps.
+ */
+export function streakView(all: readonly DayRecord[], today: string, todayCount: number, night: OpenNight | null) {
+  const over = all.filter((r) => r.status !== 'open' && r.day < (night?.day ?? today));
+  const good: DayRecord[] = night && isGood(night.count) ? [...over, { day: night.day, status: statusFor(night.count) }] : over;
+  // As with a freeze: it neither adds nor ends anything yet.
+  const shown: DayRecord[] = night && !isGood(night.count) ? [...over, { day: night.day, status: 'frozen' }] : good;
+  const streak = currentStreak(shown, today, todayCount);
+  return {
+    streak,
+    best: bestStreak(shown, streak),
+    // While he is up it is still the evening after: a full day to think about it.
+    repairable: repairableDay(over, night?.day ?? today),
+    comeback: isComeback(good, today, todayCount),
+    /** For badges. */
+    sure: currentStreak(good, today, todayCount),
+    fullRun: fullDayRun(good, today, todayCount),
+  };
+}
+
+/**
+ * A day that was already settled, looked at again: ticks that arrived later from another device, or
+ * one made in the last moment. `freeze`: how many freezes come back (or are used).
+ */
+export function resettle(status: DayStatus, count: number, freezesHeld: number): { status: DayStatus; freeze: number } {
+  if (status === 'open' || status === 'repaired') return { status, freeze: 0 };
+  if (isGood(count)) return { status: statusFor(count), freeze: status === 'frozen' ? 1 : 0 };
+  if (status === 'missed' || status === 'frozen') return { status, freeze: 0 };
+  const s = settleStatus(count, freezesHeld);
+  return { status: s.status, freeze: s.freezeUsed ? -1 : 0 };
 }
 
 /** Longest streak ever (Skyline's "Best run"), including today's current one. */

@@ -16,6 +16,7 @@ import { fill } from '../../theme/vocabulary';
 import { AddBookSheet } from '../AddBookSheet';
 import { AddGameSheet } from '../AddGameSheet';
 import { AddTimeSheet, sessionDay } from '../AddTimeSheet';
+import { ForYesterday } from '../ForYesterday';
 import { Cover } from './Cover';
 import { hrs, itemLine, itemProgress, nextLine, type Item, type Shelf } from './useShelf';
 import css from './shelf.module.css';
@@ -73,6 +74,9 @@ function PagesSheet({ s, book, onClose }: { s: Shelf; book: Book; onClose: () =>
         Page {book.current_page} to {book.current_page + n}
         {book.pages_total ? ` of ${book.pages_total.toLocaleString('en-IN')}` : ''}
       </p>
+      <div className={css.center}>
+        <ForYesterday />
+      </div>
       <Btn
         block
         size="lg"

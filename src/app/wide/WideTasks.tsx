@@ -5,7 +5,7 @@ import ui from '../../components/ui.module.css';
 import type { BrainDumpNote, Task } from '../../data/db';
 import { useActiveFocus, useNotes } from '../../data/hooks';
 import { NOTHING } from '../../data/outcome';
-import { deleteNote, restoreNote, type Place } from '../../data/tasksRepo';
+import { deleteNote, restoreNote, type BoxPlace } from '../../data/tasksRepo';
 import { RULES } from '../../rules/config';
 import { byAdded } from '../../rules/order';
 import { QUICK_MIN } from '../../rules/quickAdd';
@@ -100,7 +100,7 @@ export function WideTasks({ lists: l, filter, setFilter, onOpen, capture }: Task
   const move = async (card: Card, to: Col) => {
     if (to === 'sort' || to === colOf(card.id) || card.task?.status === 'done') return;
     const quick = (card.task?.estimate_min ?? Infinity) <= QUICK_MIN || card.task?.quadrant === 3;
-    const place: Exclude<Place, 'tomorrow'> = to === 'today' ? (quick ? 'quick' : 'matters') : to;
+    const place: BoxPlace = to === 'today' ? (quick ? 'quick' : 'matters') : to;
     if (card.jotted) await act.sort(card.id, place, lastList());
     else await act.place(card.id, place);
   };

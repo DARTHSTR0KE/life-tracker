@@ -5,6 +5,7 @@ import ui from '../components/ui.module.css';
 import { useNow, useSettings, useSpecialDay } from '../data/hooks';
 import { endLive, startLive } from '../data/specialDaysRepo';
 import { istClock, minuteOfDay } from '../rules/day';
+import { lateUntil } from '../rules/myDay';
 import { minToHm } from '../rules/route';
 import * as rooms from '../scenes/rooms';
 import { ScenePlayer } from '../scenes/ScenePlayer';
@@ -29,7 +30,8 @@ export function LiveScreen() {
   const navigate = useNavigate();
   const day = useSpecialDay(id);
   const now = useNow(20_000);
-  const { rolloverMin: from } = useSettings();
+  // A stop at 00:30 comes after the one at 23:00.
+  const from = lateUntil(useSettings().myDay);
   const aspect = useAspect();
   const [ending, setEnding] = useState(false);
   const start = params.get('start') === '1';

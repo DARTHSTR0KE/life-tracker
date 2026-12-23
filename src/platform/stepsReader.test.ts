@@ -11,6 +11,7 @@ function deps(over: Partial<StepsReaderDeps<string>> = {}): StepsReaderDeps<stri
     status: async (): Promise<HealthStatus> => ({ kind: 'granted', background: true }),
     rolloverMin: async () => 0,
     day: async () => '2026-12-22',
+    night: async () => null,
     schedule: async () => {},
     background: async () => null,
     read: async () => reading(4200),
@@ -40,7 +41,7 @@ describe('steps reader', () => {
     await first;
     await r.read(true);
     expect(calls).toBe(2);
-    expect(d.apply).toHaveBeenCalledWith(4200, T);
+    expect(d.apply).toHaveBeenCalledWith(4200, T, '2026-12-22');
   });
 
   it('"no step records" is not a reading of 0: nothing is applied and the next read is not put off', async () => {
@@ -50,5 +51,11 @@ describe('steps reader', () => {
     expect(d.apply).not.toHaveBeenCalled();
     expect(r.lastRead).toBeNull();
     expect(d.record).toHaveBeenCalledWith(T, 'granted', reading(null, true));
+  });
+
+  it('after midnight it also reads what was walked just before it, for the day it was walked on', async () => {
+    const d = deps({ day: async () => '2026-12-23', night: async () => '2026-12-22', read: async (day) => reading(day === '2026-12-22' ? 9100 : 40) });
+    await createStepsReader(d).read(true);
+    expect(vi.mocked(d.apply).mock.calls).toEqual([[9100, T, '2026-12-22'], [40, T, '2026-12-23']]);
   });
 });

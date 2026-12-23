@@ -6,11 +6,12 @@ import { getSettings, now, today } from '../data/base';
 import { refreshCalendar } from '../data/calendarSync';
 import { db } from '../data/db';
 import { applyHealthSteps } from '../data/habitsRepo';
-import { useAllSteps, useHabitDay, useNow, usePlans, useSettings, useSpecialDays, useStreakInfo, useTasks, useTodayKey } from '../data/hooks';
+import { useAllSteps, useHabitDay, useLastNight, useNow, usePlans, useSettings, useSpecialDays, useStreakInfo, useTasks, useTodayKey } from '../data/hooks';
 import { RULES } from '../rules/config';
 import { habitCompletion } from '../rules/habits';
 import { planDay, planLeaving, planReminders } from '../rules/notify';
 import { noNudgeSpans } from '../rules/planTime';
+import { lastNight } from '../rules/myDay';
 import { flagsFor, movieNightPause, titleOn } from '../rules/specialDays';
 import { partnerName } from '../rules/partner';
 import { PANEL_HABIT_ORDER, pinnedTask, tasksInNextOrder } from '../rules/panel';
@@ -93,6 +94,10 @@ function useHealthSteps() {
         status: healthStatus,
         rolloverMin: async () => ruleOf(await getSettings()),
         day: today,
+        night: async () => {
+          const s = await getSettings();
+          return lastNight(now(), ruleOf(s), s.myDay);
+        },
         schedule: (rule) => scheduleBackgroundSteps(rule, RULES.health.refreshMin),
         background: backgroundReading,
         read: readTodaySteps,
@@ -124,6 +129,8 @@ function useNotificationSchedule() {
   const settings = useSettings();
   const day = useTodayKey();
   const row = useHabitDay(day);
+  const night = useLastNight();
+  const nightRow = useHabitDay(night ?? '');
   const tasks = useTasks();
   const steps = useAllSteps();
   const { streak } = useStreakInfo(day);
@@ -138,9 +145,11 @@ function useNotificationSchedule() {
   const plan = useMemo(() => {
     const t = now().getTime();
     const partner = partnerName(settings.partnerName);
-    const habits = row ?? { steps: 0, pushups_done: false, plank_done: false, pages_read: 0 };
-    const done = habitCompletion(habits, settings.targets);
-    const nextHabitId = PANEL_HABIT_ORDER.find((h) => !done[h]);
+    const habitsOf = (r: typeof row) => {
+      const done = habitCompletion(r ?? { steps: 0, pushups_done: false, plank_done: false, pages_read: 0 }, settings.targets);
+      const next = PANEL_HABIT_ORDER.find((h) => !done[h]);
+      return { habitsDone: Object.values(done).filter(Boolean).length, nextHabit: next ? v.habitShort[next] : null };
+    };
     const pinned = pinnedTask(settings.nowPin, tasks);
     const topWork = pinned?.list === 'work' ? pinned : tasksInNextOrder(tasks, 'work')[0];
     const topWorkTitle = topWork ? (firstOpenStep(steps, topWork.id)?.title ?? topWork.title) : null;
@@ -160,9 +169,9 @@ function useNotificationSchedule() {
       pausedUntil: maxPause(pausedUntil(), movieNightPause(specialDays, t)),
       quietDay: flagsFor(specialDays, day).dateDay,
       noNudge: noNudgeSpans(plans, t, ruleOf(settings)),
-      habitsDone: Object.values(done).filter(Boolean).length,
+      night: night ? { day: night, quietDay: flagsFor(specialDays, night).dateDay, ...habitsOf(nightRow) } : null,
+      ...habitsOf(row),
       topWorkTask: topWorkTitle,
-      nextHabit: nextHabitId ? v.habitShort[nextHabitId] : null,
       gameRunning,
       text: {
         appName: v.characterName,
@@ -185,7 +194,7 @@ function useNotificationSchedule() {
     const leaving = settings.remind.plans ? planLeaving(plans, t, ruleOf(settings)) : [];
     return [...daily, ...reminders, ...leaving].sort((a, b) => a.at - b.at);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [settings, day, row, tasks, steps, streak, gameRunning, theme, v, tick, specialDays, plans]);
+  }, [settings, day, row, night, nightRow, tasks, steps, streak, gameRunning, theme, v, tick, specialDays, plans]);
 
   // Debounced: a burst of edits rebuilds the schedule once.
   useEffect(() => {

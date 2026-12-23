@@ -5,7 +5,7 @@ import { cx, Heading } from '../components/kit';
 import ui from '../components/ui.module.css';
 import type { Plan, SpecialDay, Task } from '../data/db';
 import { findSecret } from '../data/secretsRepo';
-import { useBalances, usePlans, useStreakInfo } from '../data/hooks';
+import { useBalances, usePlans, useSpecialDays, useStreakInfo } from '../data/hooks';
 import { ruleOf } from '../data/settings';
 import { nextLine, shortName } from '../rules/planTime';
 import { type RouteStop } from '../rules/route';
@@ -50,7 +50,7 @@ export function TodayScreen() {
   // "Plan the day" from the laptop's link opens here on the phone.
   const [planning, setPlanning] = useState(useLocation().state === 'plan');
   const cute = useCuteMoment({ dateDay: !!d.dateDay, movieNight: !!d.movie, blocked: !!moment || asked, habitsDone: doneCount });
-  const sheets = useTodaySheets(d);
+  const sheets = useTodaySheets();
   const plan = world.activity === 'plan' && !cute.moment;
 
   /** Two of the secrets are about him: the first tap finds one, after that he answers as always. */
@@ -126,7 +126,7 @@ export function TodayScreen() {
 /** "Goa in 4 days": one quiet line up to a week before. */
 function PlanLine({ d, onOpen }: { d: Day; onOpen: (p: Plan) => void }) {
   const line = nextLine(usePlans(), d.now, ruleOf(d.settings));
-  if (!line || line.plan.id === d.card?.plan.id) return null;
+  if (!line || line.plan.id === d.card?.plan.id || d.afterMidnight.some((s) => s.id === line.plan.id)) return null;
   return (
     <button type="button" className={css.stop} data-stop="next" onClick={() => onOpen(line.plan)}>
       <span className={cx(ui.grow, ui.cut)}>{shortName(line.plan)}</span>
@@ -150,7 +150,7 @@ function SoonRow({ today }: { today: string }) {
 }
 
 /** The sheets Today opens: a task, something new, a plan, movie night. Date days have their page. */
-export function useTodaySheets(d: Day) {
+export function useTodaySheets() {
   const navigate = useNavigate();
   const [taskId, setTaskId] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
@@ -159,14 +159,15 @@ export function useTodaySheets(d: Day) {
   // Always the plan as it is saved: a weekly one shows up with the day it is on.
   const [planId, setPlanId] = useState<string | null>(null);
   const plan = plans.find((p) => p.id === planId);
+  const specialDays = useSpecialDays();
   const [eventId, setEventId] = useState<string | null>(null);
   return {
     openPlan: (p: { id: string }) => setPlanId(p.id),
     openTask: setTaskId,
     add: () => setAdding(true),
     openStop: (s: RouteStop<Task>) => {
-      if (s.kind === 'movie') setMovie(d.movie);
-      else if (s.kind === 'date' && d.dateDay) navigate(`/us/days/${d.dateDay.id}/plan`);
+      if (s.kind === 'movie') setMovie(specialDays.find((x) => x.id === s.id) ?? null);
+      else if (s.kind === 'date') navigate(`/us/days/${s.id.split(':')[0]}/plan`);
       else if (s.kind === 'event') setEventId(s.id);
       else setPlanId(s.id);
     },

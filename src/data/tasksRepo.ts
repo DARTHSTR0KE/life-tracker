@@ -94,8 +94,10 @@ export async function moveTask(id: string, quadrant: Quadrant): Promise<void> {
   });
 }
 
-export type Place = 'matters' | 'quick' | 'week' | 'someday' | 'tomorrow';
-const BOX_OF = { matters: 1, quick: 3, week: 2, someday: 4 } as const satisfies Record<Exclude<Place, 'tomorrow'>, Quadrant>;
+/** `today` and `tomorrow` keep the box and only give a day. */
+export type Place = 'matters' | 'quick' | 'week' | 'someday' | 'today' | 'tomorrow';
+export type BoxPlace = Exclude<Place, 'today' | 'tomorrow'>;
+const BOX_OF = { matters: 1, quick: 3, week: 2, someday: 4 } as const satisfies Record<BoxPlace, Quadrant>;
 
 /**
  * Move a task by when it is for (the Tasks tab, the laptop's columns and keys, Goodnight). The box
@@ -109,8 +111,10 @@ export async function placeTask(id: string, place: Place): Promise<() => Promise
     const day = await today();
     const dueNow = !!t.due_date && t.due_date <= day;
     let patch: Partial<Task>;
-    if (place === 'tomorrow') patch = { plan_day: addDays(day, 1), plan_time: null, ...(dueNow ? { due_date: addDays(day, 1) } : {}) };
-    else {
+    if (place === 'today' || place === 'tomorrow') {
+      const to = place === 'today' ? day : addDays(day, 1);
+      patch = { plan_day: to, plan_time: null, ...(dueNow ? { due_date: to } : {}) };
+    } else {
       const quadrant = BOX_OF[place];
       const forToday = place === 'matters' || place === 'quick';
       patch = {
@@ -124,7 +128,7 @@ export async function placeTask(id: string, place: Place): Promise<() => Promise
       }
     }
     await db.tasks.update(id, touched(patch));
-    if (place !== 'matters' && place !== 'quick') await unpinIf(id);
+    if (place === 'week' || place === 'someday' || place === 'tomorrow') await unpinIf(id);
     const { quadrant, status, plan_day, plan_time, due_date } = t;
     return async () => {
       await db.tasks.update(id, touched({ quadrant, status, plan_day, plan_time, due_date }));
@@ -333,7 +337,7 @@ export async function captureTask(
  * Sort a quick note into a task by when it is for. A full box throws BoxFullError and the note
  * stays where it is. Returns a function that puts it back in the notes.
  */
-export async function sortNote(noteId: string, place: Exclude<Place, 'tomorrow'>, list: TaskList): Promise<() => Promise<void>> {
+export async function sortNote(noteId: string, place: BoxPlace, list: TaskList): Promise<() => Promise<void>> {
   const note = await db.brain_dump.get(noteId);
   if (!note) return async () => {};
   const task = await addTask({ title: note.text, list, quadrant: BOX_OF[place], estimate_min: null, due_date: null, steps: [], fromNoteId: noteId });

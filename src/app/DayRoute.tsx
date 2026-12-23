@@ -8,7 +8,8 @@ import { RULES } from '../rules/config';
 import type { RouteStop } from '../rules/route';
 import { nowMark, rail, RAIL_X, type RailStop, type StopState } from '../scenes/dials';
 import { useThemeStore, useVocab } from '../theme/themeStore';
-import type { Day } from './useDay';
+import { briefDay, type Day } from './useDay';
+import { addDays } from '../rules/day';
 import { useTaskActions } from './useTaskActions';
 import { tapSecret } from './WorldScene';
 import css from './today.module.css';
@@ -53,7 +54,7 @@ export function DayRoute({ d, top, onOpenTask, onOpenStop, onAdd, after, card }:
         {route.done.length > 0 && (
           <>
             <button type="button" className={cx(css.stop, css.past)} data-stop={planIsNow ? undefined : 'done'} aria-expanded={showDone} onClick={() => setShowDone(!showDone)}>
-              <span className={ui.grow}>{route.done.length} done {d.dayMin < 720 ? 'this morning' : 'today'}</span>
+              <span className={ui.grow}>{route.done.length} done {!d.night && d.dayMin < 720 ? 'this morning' : 'today'}</span>
               <span className={showDone ? css.open : undefined}>
                 <Icon name="chev" size={18} />
               </span>
@@ -84,6 +85,14 @@ export function DayRoute({ d, top, onOpenTask, onOpenStop, onAdd, after, card }:
         ))}
         {route.whenever.length > 0 && <p className={css.whenever}>Whenever</p>}
         {route.whenever.map((s) => (
+          <StopRow key={s.id} s={s} onOpen={() => (s.task ? onOpenTask(s.task.id) : onOpenStop(s))} />
+        ))}
+        {d.afterMidnight.length > 0 && (
+          <p className={css.whenever}>
+            After midnight <span className={css.lateDay}>{briefDay(addDays(d.day, 1))}</span>
+          </p>
+        )}
+        {d.afterMidnight.map((s) => (
           <StopRow key={s.id} s={s} onOpen={() => (s.task ? onOpenTask(s.task.id) : onOpenStop(s))} />
         ))}
         {after}

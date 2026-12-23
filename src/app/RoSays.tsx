@@ -46,16 +46,19 @@ export function RoSays({ d, asked, onClose, onPlan }: { d: Day; asked: boolean; 
   const day = useTodayKey();
   const settings = useSettings();
   const { streak } = useStreakInfo(day);
-  const yesterday = useHabitDay(yesterdayOf(day));
+  const yesterday = useHabitDay(yesterdayOf(d.evening));
   const { done, change, addPages } = useHabits();
   const act = useTaskActions();
   const moment = useFeedback((s) => s.moment);
   const dismissMoment = useFeedback((s) => s.dismissMoment);
   const [lastOpen] = useState(() => read(LAST_OPEN_KEY));
   const [closed, setClosed] = useState(false);
-  useEffect(() => write(LAST_OPEN_KEY, day), [day]);
+  // It is a new morning when he has slept, not at midnight.
+  useEffect(() => write(LAST_OPEN_KEY, d.evening), [d.evening]);
 
-  const opening = closed ? null : openingMoment({ lastOpenDay: lastOpen, today: day, now: d.now, quiet: settings.quietHours, yesterday: yesterday?.status ?? null });
+  const moments = closed ? null : openingMoment({ lastOpenDay: lastOpen, today: d.evening, now: d.now, quiet: settings.quietHours, yesterday: yesterday?.status ?? null });
+  // The date has changed, but good morning is for when he is up.
+  const opening = d.night && moments !== 'quiet' ? null : moments;
   const news = moment && (moment.moment === 'miss' || moment.moment === 'comeback') ? moment : null;
   const next = NUDGE_ORDER.find((h) => !done[h]);
   const quietNow = opening === 'quiet';

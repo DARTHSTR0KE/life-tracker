@@ -53,8 +53,10 @@ export interface RouteEvent {
   note?: string;
   /** From the phone's calendar. */
   cal?: boolean;
+  /** After midnight, while he is still up: it is on the next date. */
+  late?: boolean;
 }
-export interface RouteStop<T> extends Pick<RouteEvent, 'note' | 'cal'> {
+export interface RouteStop<T> extends Pick<RouteEvent, 'note' | 'cal' | 'late'> {
   id: string;
   kind: StopKind;
   title: string;
@@ -101,12 +103,13 @@ export function dayRoute<T extends RouteTask>(i: {
     ...rest.map((t) => ({ id: t.id, kind: 'task' as const, title: t.title, time: t.plan_day === i.today ? (t.plan_time ?? null) : null, task: t })),
     ...i.events.map((e) => ({ ...e, task: null })),
   ];
+  const when = (s: RouteStop<T>) => (s.late ? 24 * 60 : 0) + minuteOfDay(s.time!, from);
   const all = now ? [now, ...rest] : rest;
   const mins = all.map((t) => minutesLeft(t, i.steps)).filter((m): m is number => !!m);
   return {
     done: [...i.doneToday],
     now,
-    later: stops.filter((s) => s.time).sort((a, b) => minuteOfDay(a.time!, from) - minuteOfDay(b.time!, from)),
+    later: stops.filter((s) => s.time).sort((a, b) => when(a) - when(b)),
     whenever: stops.filter((s) => !s.time),
     left: all.length,
     leftMin: mins.length ? mins.reduce((a, b) => a + b, 0) : null,
@@ -145,7 +148,9 @@ export function suggestTimes(minutes: readonly (number | null)[], busy: readonly
   const taken = busy.map((b) => ({ from: at0(b.time), to: at0(b.time) + (b.minutes ?? USUAL_MIN) }));
   const start = at0(work.start);
   const end = at0(work.end) > start ? at0(work.end) : 24 * 60 + (day.from ?? 0);
-  const sleep = work.sleep ? at0(work.sleep) : 23 * 60;
+  const sleep = !work.sleep ? 23 * 60 : at0(work.sleep) < at0(work.wake ?? '00:00') ? at0(work.sleep) + 24 * 60 : at0(work.sleep);
+  // It may run past midnight, but what starts after it has the next date.
+  const last = 24 * 60 + (day.from ?? 0);
   const [from, to] = day.off ? [Math.max(at0(work.wake ?? '08:00'), nowMin), sleep] : nowMin >= end - 15 ? [nowMin, sleep] : [Math.max(start, nowMin), end];
   let at = Math.ceil(from / 15) * 15;
   return minutes.map((m) => {
@@ -155,7 +160,7 @@ export function suggestTimes(minutes: readonly (number | null)[], busy: readonly
       if (!clash) break;
       at = Math.ceil(clash.to / 15) * 15;
     }
-    if (at + len > to) return null;
+    if (at + len > to || at >= last) return null;
     const time = minToHm(at);
     at = Math.ceil((at + len) / 15) * 15;
     return time;

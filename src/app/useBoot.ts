@@ -1,5 +1,7 @@
 import { useEffect } from 'react';
-import { dayFrom, dayKey, istClock } from '../rules/day';
+import { dayKey, istClock } from '../rules/day';
+import { eveningOf } from '../rules/myDay';
+import { startAtMidnight } from '../data/myDayRepo';
 import { seedSpecialDays } from '../data/specialDaysRepo';
 import { ensureSeeded, getSettings, now } from '../data/base';
 import { settleDays } from '../data/habitsRepo';
@@ -37,16 +39,18 @@ export function useBoot(): void {
       await ensureSeeded();
       if (firstOpenCheck) await followSavedTheme();
       await seedSpecialDays();
+      await startAtMidnight();
       const out = await settleDays();
       if (cancelled) return;
       report({ ...out, moment: null });
       if (!firstOpenCheck) return;
-      const rule = ruleOf(await getSettings());
-      const today = dayKey(now(), rule);
-      if (lastOpenDay() === today) return;
-      setLastOpenDay(today);
+      const s = await getSettings();
+      // The new date has begun at 00:10, but his morning has not.
+      const evening = eveningOf(now(), ruleOf(s), s.myDay);
+      if (lastOpenDay() === evening) return;
+      setLastOpenDay(evening);
       const { hour, minute } = istClock(now());
-      const late = hour * 60 + minute >= 22 * 60 + 30 || hour * 60 + minute < dayFrom(today, rule);
+      const late = hour * 60 + minute >= 22 * 60 + 30 || evening < dayKey(now(), ruleOf(s));
       showMoment(out.moment === 'miss' ? 'miss' : late ? 'late' : 'morning');
     };
     void run(true);

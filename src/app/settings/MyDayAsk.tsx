@@ -3,7 +3,7 @@ import ui from '../../components/ui.module.css';
 import { useSettings } from '../../data/hooks';
 import { saveMyDay } from '../../data/myDayRepo';
 import { DEFAULT_SETTINGS } from '../../data/settings';
-import { MY_DAY, MY_DAY_ROLLOVER, plainTime, WEEKEND_LABEL, workDaysText } from '../../rules/myDay';
+import { MY_DAY, plainTime, WEEKEND_LABEL, workDaysText } from '../../rules/myDay';
 import css from './settings.module.css';
 
 /** Once, on Today: "Is this your day?" Nothing is saved until he answers. */
@@ -26,11 +26,9 @@ export function MyDayAsk() {
         </dd>
         <dt>Weekends</dt>
         <dd>{WEEKEND_LABEL[my.weekend]}</dd>
-        <dt>New day at</dt>
-        <dd>{plainTime(`0${MY_DAY_ROLLOVER / 60}:00`)}</dd>
       </dl>
       <div className={css.askBtns}>
-        <Btn size="mid" onClick={() => void saveMyDay(my, MY_DAY_ROLLOVER)}>
+        <Btn size="mid" onClick={() => void saveMyDay(my)}>
           Yes
         </Btn>
         <Btn size="mid" ghost to="/me/settings/day">

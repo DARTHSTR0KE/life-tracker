@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { Task } from '../data/db';
 import { NOTHING } from '../data/outcome';
-import { BoxFullError, completeTask, pauseFocus, placeTask, sortNote, startFocus, toggleStep, type Place } from '../data/tasksRepo';
+import { BoxFullError, completeTask, pauseFocus, placeTask, sortNote, startFocus, toggleStep, type BoxPlace, type Place } from '../data/tasksRepo';
 import { useSettings } from '../data/hooks';
 import type { TaskList } from '../rules/tasks';
 import { useVocab } from '../theme/themeStore';
@@ -48,7 +48,7 @@ export function useTaskActions() {
       open,
       /** Move by when it is for. */
       place: (id: string, place: Place) => kindly(() => placeTask(id, place)),
-      sort: (noteId: string, place: Exclude<Place, 'tomorrow'>, list: TaskList) => kindly(() => sortNote(noteId, place, list)),
+      sort: (noteId: string, place: BoxPlace, list: TaskList) => kindly(() => sortNote(noteId, place, list)),
     };
   }, [navigate, report, say, focusMin, focusPaused, v]);
 }

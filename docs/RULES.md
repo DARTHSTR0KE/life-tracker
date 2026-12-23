@@ -9,7 +9,7 @@ All numbers here are the single source of truth. Implement them as pure function
 - Double-XP hour (Shop power-up): XP from any award during the 60 minutes after activation is ×2. Points unchanged.
 
 ## The day
-- Time zone Asia/Kolkata. **When a new day starts is a setting** (Settings, My day): 03:00 for Rohit, 00:00 until he says so, at most 06:00. Before it, a late night still counts as the day before. A change starts with the next day and never moves, repeats or takes back anything already done. Steps are always counted from midnight of the day's date, whatever the setting.
+- Time zone Asia/Kolkata. **The date changes at midnight**, like on the phone, and points, XP, tasks, steps and pages go by it. "My day" (awake 9:00 to 2:00) only says when he is up. **A day is settled** (full, freeze used, streak lost) when he sleeps, or at midnight without My day; until then nothing says that a streak is lost, and a badge never counts a day that is still open. **"Count for yesterday"**: between midnight and his sleep time a tick for push-ups, plank or pages can be for the day that just ended (one tick at a time). It gives that day's points and counts for that day's streak, exactly as if ticked before midnight. Steps have no choice: they are always counted by the calendar date. Ticks from a device that was off arrive later and are still right: that day gets the status they ask for, and a freeze it had used comes back, once. (Until round 2 the start of a day was a setting; `rolloverPast` keeps what was done under it where it was.)
 
 ## Daily habits
 | Habit | Target | Source | XP | Points |
@@ -21,14 +21,14 @@ All numbers here are the single source of truth. Implement them as pure function
 
 - **Extra reading:** each page above 10 in a day gives +3 XP and +2 points. Cap the extra at 50 pages/day (typo guard).
 - Targets are editable in Settings; rewards stay the same.
-- **Undo:** a habit tick can be undone any time before that day's rollover. Undo never deletes ledger rows; it writes a reversing row (same amounts, negated). Right after each tick an Undo button shows for a few seconds. Lowering steps or pages reverses the awards that no longer apply (including the full-day bonus) the same way. Streak milestones and badges already unlocked are never taken back.
+- **Undo:** a habit tick can be undone any time before that day is settled. Undo never deletes ledger rows; it writes a reversing row (same amounts, negated). Right after each tick an Undo button shows for a few seconds. Lowering steps or pages reverses the awards that no longer apply (including the full-day bonus) the same way. Streak milestones and badges already unlocked are never taken back.
 
 ## Streak
 - **Done day:** at least **3 of 4** habits complete → streak +1.
 - **Full day:** all **4 of 4** → also +50 points and +50 XP ("full day bonus").
-- **Missed day** (fewer than 3) at day rollover:
+- **Missed day** (fewer than 3) when the day is settled:
   - If a **streak freeze** is held → one is consumed automatically; streak is kept (does not increase). Show it neutrally: "Freeze used — streak safe."
-  - Else the streak breaks to 0. For 24 hours after rollover the user may buy a **streak repair** to restore it.
+  - Else the streak breaks to 0. Until the next day is settled the user may buy a **streak repair** to restore it.
 - Freezes held: max 2 (3 after the 50-day milestone).
 
 ## Tasks (work and personal)

@@ -1,7 +1,7 @@
 // What Ro is doing right now: one pure function, used by every screen, the widgets, the panel and
 // the notifications (docs/DESIGN.md "Ro and Ar"). The first match wins.
 import { dayKey, type DayRule } from './day';
-import { asleepAt, usualActivity, type MyDay } from './myDay';
+import { asleepAt, eveningOf, usualActivity, type MyDay } from './myDay';
 import type { SpecialKind } from './notify';
 import { isQuietHours } from './panel';
 import { planMoment, type PlanMoment, type TimedPlan } from './planTime';
@@ -22,13 +22,13 @@ export interface LiveDay {
   deleted_at?: string | null;
 }
 
-/** The date day or movie night happening now (started and not ended), a date day first. */
-export function liveDay<T extends LiveDay>(days: readonly T[], now: Date | number, rolloverMin?: DayRule): T | null {
+/** The date day or movie night happening now (started and not ended), a date day first. A date day lasts until he sleeps. */
+export function liveDay<T extends LiveDay>(days: readonly T[], now: Date | number, rolloverMin?: DayRule, myDay: MyDay | null = null): T | null {
   const t = typeof now === 'number' ? now : now.getTime();
   const started = days.filter((d) => !d.deleted_at && d.started_at && Date.parse(d.started_at) <= t);
-  const today = dayKey(t, rolloverMin);
+  const tonight = eveningOf(t, rolloverMin ?? 0, myDay);
   return (
-    started.find((d) => d.kind === 'date_day' && dayKey(d.started_at!, rolloverMin) === today) ??
+    started.find((d) => d.kind === 'date_day' && dayKey(d.started_at!, rolloverMin) >= tonight) ??
     started.find((d) => d.kind === 'movie_night' && t - Date.parse(d.started_at!) < MOVIE_MAX_MIN * 60_000) ??
     null
   );
@@ -38,7 +38,7 @@ export interface SceneInput {
   now: Date | number;
   rolloverMin?: DayRule;
   specialDays: readonly LiveDay[];
-  /** The day "Goodnight" was said for, if any. */
+  /** The evening "Goodnight" was said for, if any (rules/myDay.ts eveningOf). */
   goodnightDay: string | null;
   quiet: { start: string; end: string };
   /** His hours, once he has said them: when he sleeps and what he does when nothing else is on. */
@@ -80,11 +80,11 @@ export const outForSecret = ({ activity, usual }: NowScene, out: ReadonlySet<str
 function activityWith(i: SceneInput, plan: PlanMoment<TimedPlan> | null): Activity | null {
   const t = typeof i.now === 'number' ? i.now : i.now.getTime();
   const today = dayKey(t, i.rolloverMin);
-  const live = liveDay(i.specialDays, t, i.rolloverMin);
+  const live = liveDay(i.specialDays, t, i.rolloverMin, i.myDay ?? null);
   if (live?.kind === 'date_day') return 'date';
   if (live) return live.apart ? 'movie_apart' : 'movie';
   if (plan?.phase === 'now') return plan.scene ? 'plan' : 'walk';
-  if (i.goodnightDay === today || (i.myDay ? asleepAt(t, i.myDay) : isQuietHours(t, i.quiet))) return 'sleep';
+  if (i.goodnightDay === eveningOf(t, i.rolloverMin ?? 0, i.myDay ?? null) || (i.myDay ? asleepAt(t, i.myDay) : isQuietHours(t, i.quiet))) return 'sleep';
   if (i.focusRunning) return 'work';
   if (i.gameRunning) return 'game';
   if (i.lastPagesAt) {

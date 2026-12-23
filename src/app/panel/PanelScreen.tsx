@@ -7,7 +7,7 @@ import { Face } from '../../characters/Person';
 import { breakLines, linesFor, pickLine } from '../../content/messages';
 import { ensureSeeded } from '../../data/base';
 import { readPages } from '../../data/booksRepo';
-import { updateToday } from '../../data/habitsRepo';
+import { updateHabits } from '../../data/habitsRepo';
 import { useActiveFocus, useAllSteps, useCurrentBook, useHabitDay, useNow, useSettings, useTasks, useTodayKey } from '../../data/hooks';
 import { db } from '../../data/db';
 import { completeTask, extendFocus, finishFocus, pauseFocus, pinNow, startFocus, toggleStep } from '../../data/tasksRepo';
@@ -23,6 +23,7 @@ import { pauseNudges } from '../../platform/nudgeLog';
 import { useThemeStore, useVocab } from '../../theme/themeStore';
 import { fill } from '../../theme/vocabulary';
 import { useFeedback } from '../feedback';
+import { ForYesterday, useForYesterday } from '../ForYesterday';
 import { useDay } from '../useDay';
 import { useWorld } from '../useWorld';
 import { WorldScene } from '../WorldScene';
@@ -58,7 +59,12 @@ export function PanelScreen() {
   const settings = useSettings();
   const day = useTodayKey();
   const now = useNow(1000);
-  const row = useHabitDay(day);
+  const yesterday = useForYesterday();
+  const night = useHabitDay(yesterday.night ?? '');
+  const todayRow = useHabitDay(day);
+  /** The day the habit buttons are for. */
+  const habitDay = yesterday.on ? yesterday.night! : day;
+  const row = yesterday.on ? night : todayRow;
   const tasks = useTasks();
   const steps = useAllSteps();
   const book = useCurrentBook();
@@ -120,7 +126,8 @@ export function PanelScreen() {
   }, [moment, dismissMoment]);
 
   const habits = row ?? { steps: 0, pushups_done: false, plank_done: false, pages_read: 0 };
-  const done = habitCompletion(habits, settings.targets);
+  // Steps have no choice, so yesterday's are never asked for.
+  const done = { ...habitCompletion(habits, settings.targets), ...(yesterday.on ? { walk: true } : {}) };
   const world = useWorld();
   const leftToday = todayTasks(tasks, day).length;
   const plan = panelPlan({ tasks, steps, habitsDone: done, now, workHours: workOf(settings), pin: settings.nowPin, focusTaskId: focus?.task_id });
@@ -140,7 +147,7 @@ export function PanelScreen() {
   const focusEnd = focusOnNow ? Date.parse(focusOnNow.started_at) + focusOnNow.planned_min * 60_000 : null;
   const left = focusEnd !== null ? focusEnd - now.getTime() : null;
 
-  usePanelNudges({ now, day, settings, item, title: nowTitle, stepTitle: item?.kind === 'task' ? (item.step?.title ?? null) : null, work, breakDue: brk.due, contMin, runStart });
+  usePanelNudges({ now, day: yesterday.night ?? day, settings, item, title: nowTitle, stepTitle: item?.kind === 'task' ? (item.step?.title ?? null) : null, work, breakDue: brk.due, contMin, runStart });
 
   // The character's line: break reminder, a moment after a win, or a nudge about NOW.
   const line = useMemo(() => {
@@ -170,9 +177,10 @@ export function PanelScreen() {
       return;
     }
     const h = item.habit;
-    if (h === 'pushups') report(await updateToday({ pushups_done: true }));
-    else if (h === 'plank') report(await updateToday({ plank_done: true }));
-    else if (h === 'read') report(book ? await readPages(book.id, 5) : await updateToday({ pages_read: habits.pages_read + 5 }));
+    yesterday.used();
+    if (h === 'pushups') report(await updateHabits({ pushups_done: true }, { day: habitDay }));
+    else if (h === 'plank') report(await updateHabits({ plank_done: true }, { day: habitDay }));
+    else if (h === 'read') report(book ? await readPages(book.id, 5, habitDay) : await updateHabits({ pages_read: habits.pages_read + 5 }, { day: habitDay }));
     else await openInMain('/');
   };
   const doneLabel = item?.kind === 'habit' ? (item.habit === 'read' ? '+5 pages' : item.habit === 'walk' ? 'Enter steps' : v.done) : v.done;
@@ -342,6 +350,7 @@ export function PanelScreen() {
                     ))}
                     {focusOnNow && <TextLink quiet onClick={() => void onPlus10()}>{v.panel.plus10}</TextLink>}
                     {nowTask && <TextLink quiet onClick={() => void openStepsEditor(nowTask.id)}>{v.breakItUp}</TextLink>}
+                    {(yesterday.on || (item.kind === 'habit' && item.habit !== 'walk')) && <ForYesterday plain />}
                   </div>
                 </section>
               ) : (

@@ -39,13 +39,13 @@ class WatchModelTest {
         assertEquals("All done", line("2026-12-23T00:31")!!.title)
     }
 
-    @Test fun `goodnight from two, and nothing old after three`() {
+    @Test fun `goodnight from two, and nothing old after that`() {
         assertEquals("Goodnight", line("2026-12-23T02:00")!!.title)
         assertEquals("Goodnight", line("2026-12-23T04:00")!!.title)
         // Tomorrow is a date day: the gym waits, as it does on Today.
         assertEquals("Coony", line("2026-12-23T09:00")!!.title)
-        assertEquals(5, looks("2026-12-23T02:59").size)
-        assertEquals(listOf(DotLook.NEXT), looks("2026-12-23T03:00"))
+        assertEquals(5, looks("2026-12-23T01:59").size)
+        assertEquals(listOf(DotLook.NEXT), looks("2026-12-23T02:00"))
     }
 
     @Test fun `a date stays on the face while it is on`() {
@@ -66,8 +66,8 @@ class WatchModelTest {
 
     @Test fun `an early plan is said while he sleeps`() {
         val flight = part.copy(days = listOf(part.days[0], part.days[1].copy(plans = listOf(WatchPlan("f", "Flight", at("2026-12-23T06:15"), null, null, "")))))
-        assertEquals("Flight", line("2026-12-23T04:00", flight)!!.title)
-        assertEquals("Goodnight", line("2026-12-23T02:30", flight)!!.title)
+        assertEquals("All done", line("2026-12-23T01:59", flight)!!.title)
+        assertEquals("Flight", line("2026-12-23T02:00", flight)!!.title)
     }
 
     @Test fun `dots, done, next, later and passed`() {
@@ -85,7 +85,7 @@ class WatchModelTest {
         val times = WatchModel.changes(part, now, ::minute)
         assertEquals(times.sorted().distinct(), times)
         assertEquals(at("2026-12-22T13:00"), times.first())
-        assertEquals(at("2026-12-24T03:00"), times.last())
+        assertEquals(at("2026-12-24T02:00"), times.last())
         // Between two of them nothing changes.
         val all = (listOf(now) + times).zipWithNext()
         for ((from, to) in all) for (t in from until to step 5 * 60_000L) {
@@ -107,10 +107,10 @@ class WatchModelTest {
     @Test fun `the face for a date day, on time and back`() {
         assertEquals("vice", WatchModel.faceAt(part, at("2026-12-23T16:59")))
         assertEquals("vicedate", WatchModel.faceAt(part, at("2026-12-23T17:00")))
-        assertEquals("vicedate", WatchModel.faceAt(part, at("2026-12-24T02:59")))
-        assertEquals("vice", WatchModel.faceAt(part, at("2026-12-24T03:00")))
+        assertEquals("vicedate", WatchModel.faceAt(part, at("2026-12-24T01:59")))
+        assertEquals("vice", WatchModel.faceAt(part, at("2026-12-24T02:00")))
         assertEquals(at("2026-12-23T17:00"), WatchModel.nextChange(part, at("2026-12-22T10:24")))
-        assertNull(WatchModel.nextChange(part, at("2026-12-24T03:00")))
+        assertNull(WatchModel.nextChange(part, at("2026-12-24T02:00")))
     }
 
     @Test fun `at most two faces wait on the watch`() {

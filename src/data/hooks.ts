@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useMemo, useState } from 'react';
 import { dayKey } from '../rules/day';
+import { lastNight } from '../rules/myDay';
 import { eventPlan, withoutPlans, type CalEvent, type EventPlan } from '../rules/calendar';
 import { now } from './base';
 import type { CalendarState } from './calendarState';
@@ -33,6 +34,12 @@ export function useTodayKey(): string {
   return dayKey(useNow(), ruleOf(settings));
 }
 
+/** Yesterday, between midnight and his sleep time ("Count for yesterday"), else null. */
+export function useLastNight(): string | null {
+  const settings = useSettings();
+  return lastNight(useNow(), ruleOf(settings), settings.myDay);
+}
+
 export function useHabitDay(day: string): HabitDay | undefined {
   return useKept('habitDay', [day], undefined);
 }
@@ -47,7 +54,8 @@ export function useInventory(): Inventory | undefined {
 
 export function useStreakInfo(day: string): { streak: number; best: number; doneCount: number; repairable: string | null } {
   const { targets } = useSettings();
-  return useKept('streak', [day, targets.steps, targets.pages], { streak: 0, best: 0, doneCount: 0, repairable: null });
+  const night = useLastNight();
+  return useKept('streak', [day, targets.steps, targets.pages, night && night < day ? night : ''], { streak: 0, best: 0, doneCount: 0, repairable: null });
 }
 
 export function useTasks(): Task[] {

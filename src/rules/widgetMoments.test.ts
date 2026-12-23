@@ -1,3 +1,4 @@
+import { MY_DAY } from './myDay';
 import { describe, expect, it } from 'vitest';
 import { dateMoments, sceneMoments, startOf, type WidgetDay } from './widgetMoments';
 
@@ -51,10 +52,13 @@ describe('the Date day widget', () => {
     expect(at(list, '2026-12-21T10:00').art).toBe('street');
   });
 
-  it('the day turns when the settings say so', () => {
-    const list = dateMoments({ now, rolloverMin: 180, specialDays: [mk({ date: '2026-12-19' })], partner: 'C' });
-    expect(at(list, '2026-12-19T02:59').title).toBe('Date day\ntomorrow');
-    expect(at(list, '2026-12-19T03:00').title).toBe('Date day\ntoday');
+  it('the day turns at midnight, and a date day that is on stays until he sleeps', () => {
+    const list = dateMoments({ now, rolloverMin: 0, specialDays: [mk({ date: '2026-12-19' })], partner: 'C' });
+    expect(at(list, '2026-12-18T23:59').title).toBe('Date day\ntomorrow');
+    expect(at(list, '2026-12-19T00:00').title).toBe('Date day\ntoday');
+    const on = dateMoments({ now: ist('2026-12-18T18:00'), rolloverMin: 0, myDay: MY_DAY, specialDays: [mk({ date: '2026-12-18', started_at: new Date(ist('2026-12-18T17:00')).toISOString() })], partner: 'C' });
+    expect(at(on, '2026-12-19T01:59')).toEqual(at(on, '2026-12-18T18:00'));
+    expect(at(on, '2026-12-19T02:00')).not.toEqual(at(on, '2026-12-18T18:00'));
     expect(startOf('2026-12-19', 180)).toBe(ist('2026-12-19T03:00'));
   });
 });

@@ -3,7 +3,8 @@
 // drawn (warmUp), they are right from the first picture.
 import { dayKey } from '../rules/day';
 import { habitsDoneCount } from '../rules/habits';
-import { bestStreak, currentStreak, repairableDay } from '../rules/streak';
+import { eveningOf } from '../rules/myDay';
+import { streakView } from '../rules/streak';
 import { now } from './base';
 import { db, ME } from './db';
 import { CALENDARS, type CalendarState } from './calendarState';
@@ -48,13 +49,15 @@ const reads = {
     return { xp, pts, weekPts };
   },
   habitDay: (day: string) => db.habit_days.where('day').equals(day).first(),
-  streak: async (day: string, steps: number, pages: number) => {
+  /** `night`: yesterday, while he is still up (rules/myDay.ts lastNight), else ''. */
+  streak: async (day: string, steps: number, pages: number, night = '') => {
     const days = await db.habit_days.toArray();
-    const records = days.filter((d) => d.status !== 'open').map((d) => ({ day: d.day, status: d.status }));
-    const today = days.find((d) => d.day === day);
-    const doneCount = today ? habitsDoneCount(today, { steps, pages }) : 0;
-    const streak = currentStreak(records, day, doneCount);
-    return { streak, best: bestStreak(records, streak), doneCount, repairable: repairableDay(records, day) };
+    const count = (on: string) => {
+      const row = days.find((d) => d.day === on);
+      return row ? habitsDoneCount(row, { steps, pages }) : 0;
+    };
+    const { streak, best, repairable } = streakView(days, day, count(day), night ? { day: night, count: count(night) } : null);
+    return { streak, best, doneCount: count(day), repairable };
   },
 };
 export type Reads = typeof reads;
@@ -83,8 +86,9 @@ export async function warmUp(maxMs = 1500): Promise<void> {
     const settings = await kept('settings', []).run();
     const { targets } = settings;
     const day = dayKey(now(), ruleOf(settings));
+    const night = eveningOf(now(), ruleOf(settings), settings.myDay);
     const lists = (Object.keys(reads) as (keyof Reads)[]).filter((k) => k !== 'habitDay' && k !== 'streak');
-    await Promise.all([...lists.map((k) => kept(k, [] as never).run()), kept('habitDay', [day]).run(), kept('streak', [day, targets.steps, targets.pages]).run()]);
+    await Promise.all([...lists.map((k) => kept(k, [] as never).run()), kept('habitDay', [day]).run(), kept('streak', [day, targets.steps, targets.pages, night < day ? night : '']).run()]);
   };
   await Promise.race([all().catch(() => undefined), new Promise((r) => setTimeout(r, maxMs))]);
 }

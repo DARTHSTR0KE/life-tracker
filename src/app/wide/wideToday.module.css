@@ -37,6 +37,7 @@
 .nowMore { margin-top: auto; padding-top: 16px; display: flex; flex-wrap: wrap; gap: 12px 24px; }
 
 .habits { margin: 12px -8px 0; }
+.habits > button { margin-left: 8px; }
 .block { margin-top: 22px; }
 .rows, .notes { margin: 2px 0 0; padding: 0; list-style: none; }
 .rows li { min-height: 48px; display: flex; align-items: center; gap: 12px; }

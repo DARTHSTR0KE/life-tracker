@@ -62,7 +62,7 @@ export function useUs() {
       card,
       next: card.kind === 'next' ? (days.find((d) => d.id === card.id) ?? null) : null,
       movie: up.find((u) => u.day.kind === 'movie_night' && u.inDays === 0)?.day ?? null,
-      live: liveDay(days, now, rule),
+      live: liveDay(days, now, rule, settings.myDay),
       coming,
       been,
       tomorrow: addDays(today, 1),

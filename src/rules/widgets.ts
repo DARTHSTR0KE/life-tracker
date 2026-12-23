@@ -172,7 +172,7 @@ export function buildWidgetSnapshot(i: WidgetInput): WidgetSnapshot {
   const gameHours = i.game ? (i.game.hltb_main_hours ?? i.game.est_hours ?? 0) : 0;
   const official = officialDay(i.specialDays);
   const now = i.now.getTime();
-  const shared = { now, rolloverMin: i.rolloverMin, specialDays: i.specialDays, plans: i.plans };
+  const shared = { now, rolloverMin: i.rolloverMin, myDay: i.myDay, specialDays: i.specialDays, plans: i.plans };
   return {
     v: WIDGET_SNAPSHOT_VERSION,
     updatedAt: i.now.toISOString(),
@@ -185,10 +185,10 @@ export function buildWidgetSnapshot(i: WidgetInput): WidgetSnapshot {
     days: [tasksOf(i, i.day), tasksOf(i, addDays(i.day, 1))],
     book: i.book ? { title: i.book.title, line: `Page ${i.book.current_page.toLocaleString('en-IN')}`, progress: clamp01(i.book.pages_total ? i.book.current_page / i.book.pages_total : 0), ...coverFields(i.book.title, i.book.cover_url) } : null,
     game: i.game ? { title: i.game.title, line: `${Number(i.game.hours_logged.toFixed(1))} hr${i.game.hours_logged === 1 ? '' : 's'}`, progress: playProgress(i.game.hours_logged, gameHours).pct, ...coverFields(i.game.title, i.game.cover_url) } : null,
-    scene: sceneMoments({ ...shared, plans: [...(i.plans ?? []), ...(i.events ?? [])], hideTitles: i.hideTitles, quiet: i.quietHours, myDay: i.myDay, goodnightDay: i.goodnightDay, focusEndsAt: i.focus ? Date.parse(i.focus.started_at) + i.focus.planned_min * 60_000 : null, gameRunning: i.gameRunning, lastPagesAt: i.lastPagesAt }),
+    scene: sceneMoments({ ...shared, plans: [...(i.plans ?? []), ...(i.events ?? [])], hideTitles: i.hideTitles, quiet: i.quietHours, goodnightDay: i.goodnightDay, focusEndsAt: i.focus ? Date.parse(i.focus.started_at) + i.focus.planned_min * 60_000 : null, gameRunning: i.gameRunning, lastPagesAt: i.lastPagesAt }),
     date: dateMoments({ ...shared, partner: i.partner }),
     since: official ? `${official.since_year}-${String(official.month).padStart(2, '0')}-${String(official.day).padStart(2, '0')}` : null,
-    watch: buildWatchPart({ now: i.now, day: i.day, rolloverMin: i.rolloverMin, theme: i.theme, tasks: i.tasks, plans: i.plans ?? [], specialDays: i.specialDays, ended: i.ended, partner: i.partner }),
+    watch: buildWatchPart({ now: i.now, day: i.day, rolloverMin: i.rolloverMin, myDay: i.myDay, theme: i.theme, tasks: i.tasks, plans: i.plans ?? [], specialDays: i.specialDays, ended: i.ended, partner: i.partner }),
     words: { now: 'Now', stale: 'A new day', staleLine: 'Open the app to plan it', noBook: 'No book yet', noGame: 'No game yet', ask: 'Free on Sunday?', noSince: 'The two of you', noSinceLine: 'Pick a date day' },
   };
 }

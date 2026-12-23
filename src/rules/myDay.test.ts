@@ -62,19 +62,19 @@ describe('what Ro does when nothing else is on', () => {
 });
 
 describe('the wrap up', () => {
-  const up = (t: string, rule = 180, my = MY_DAY) => wrapUpNow(at(t), my, rule);
-  it('is offered from midnight until the new day, for a 02:00 sleeper', () => {
+  const up = (t: string, my = MY_DAY) => wrapUpNow(at(t), my);
+  it('is offered from midnight until he sleeps, for a 02:00 sleeper', () => {
     expect(up('2026-12-22T21:30')).toBe(false);
     expect(up('2026-12-22T23:59')).toBe(false);
     expect(up('2026-12-23T00:00')).toBe(true);
-    expect(up('2026-12-23T02:30')).toBe(true);
-    expect(up('2026-12-23T03:00')).toBe(false);
+    expect(up('2026-12-23T01:59')).toBe(true);
+    expect(up('2026-12-23T02:00')).toBe(false);
   });
-  it('ends with the day when days start at midnight', () => {
+  it('ends at midnight for someone who sleeps before it', () => {
     const early = { ...MY_DAY, sleep: '22:30', wake: '07:30' };
-    expect(up('2026-12-22T20:30', 0, early)).toBe(true);
-    expect(up('2026-12-22T23:30', 0, early)).toBe(true);
-    expect(up('2026-12-23T00:10', 0, early)).toBe(false);
+    expect(up('2026-12-22T20:30', early)).toBe(true);
+    expect(up('2026-12-22T23:30', early)).toBe(true);
+    expect(up('2026-12-23T00:10', early)).toBe(false);
   });
 });
 
