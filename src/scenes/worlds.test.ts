@@ -39,8 +39,6 @@ it('on the phone the street is as it was: one stretch, nothing extra to slide', 
   expect(layers.filter((l) => l.move === 'mid')).toHaveLength(1);
   expect(layers.filter((l) => l.move === 'far')).toHaveLength(1);
   expect(layers.some((l) => l.laps)).toBe(false);
-  // What is further along than the picture is wide stands in it when nothing moves.
-  const hat = (w: number) => viceWorld(w, { out: new Set(['alligator_hat']) }).build().layers.find((l) => l.secret === 'alligator_hat')!.rest;
-  expect(hat(624)).toBe(-315);
-  expect(hat(WIDE)).toBeUndefined();
+  // When nothing moves it stands where a small phone shows it and nobody is in front of it.
+  for (const w of [400, 624, WIDE]) expect(viceWorld(w, { out: new Set(['alligator_hat']) }).build().layers.find((l) => l.secret === 'alligator_hat')!.rest).toBe(-315);
 });

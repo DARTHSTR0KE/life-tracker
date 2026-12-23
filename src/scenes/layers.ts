@@ -66,8 +66,7 @@ export class SceneBuilder {
   /** Something on the street there is only one of. `secret`: it can be tapped, at x. */
   once(move: 'far' | 'mid', svg: string, secret?: string, x = 0): this {
     const laps = Math.ceil((this.w + ONCE_W) / LOOP);
-    const unseen = x > REST_X && x + ONCE_W / 2 > this.w;
-    return this.street({ svg, move, ...(laps > 1 ? { laps } : {}), ...(secret ? { secret, ...(unseen ? { rest: REST_X - x } : {}) } : {}) });
+    return this.street({ svg, move, ...(laps > 1 ? { laps } : {}), ...(secret ? { secret, ...(x > REST_X ? { rest: REST_X - x } : {}) } : {}) });
   }
   /** Joins the layer under it when both slide the same way. */
   private street(l: Layer): this {
