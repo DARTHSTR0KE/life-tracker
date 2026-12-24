@@ -1,0 +1,11 @@
+<!doctype html><html lang="en-IN"><meta charset="utf-8"><title>The mentor, to try out</title><link rel="stylesheet" href="../screens/look.css">
+<style>body{padding:24px}.w{display:flex;gap:10px;margin-bottom:16px}.w button{height:44px;padding:0 13px;border:0;border-radius:99px;white-space:nowrap;font:600 15px Figtree;background:#eadfe6;cursor:pointer}#p{width:390px;height:844px;position:relative}</style>
+<div class="w"><button data-w="vice">Vice Nights</button><button data-w="sky">Skyline</button><button data-w="fl">First Light</button><button data-m="skip">Let the clock run out</button></div>
+<div class="nl kboard kpl" style="display:block;padding:0;background:none;width:390px;height:844px"><div id="p"></div></div>
+<script type="module">
+const code=(await Promise.all(['images.js','engine.js','data.js','ui.js'].map(f=>fetch(f).then(r=>r.text())))).map(t=>t.split('\n').filter(l=>!l.startsWith('if(typeof module')).join('\n')).join('\n');
+const {fresh,act,phone}=new Function(code+';return{fresh,act,phone}')();
+let s=fresh();const p=document.getElementById('p'),draw=()=>{p.innerHTML=phone(s)},go=(a,v)=>{s=act(s,a,v);draw()};
+p.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)go(b.dataset.a,p.querySelector('input')?.value)});
+document.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{s={...s,world:b.dataset.w};draw()});document.querySelector('[data-m]').onclick=()=>{s.left=0;go('tick')};draw();
+</script>

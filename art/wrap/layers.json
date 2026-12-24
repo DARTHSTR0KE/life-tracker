@@ -1,0 +1,317 @@
+{
+ "units": "390 x 844, the same as every phone picture",
+ "lights": {
+  "file": "lights.webp",
+  "window": {
+   "w": 6.6,
+   "h": 13.5
+  },
+  "x": "43 + 9.85 * (day - 1)",
+  "y": "404.5 - 26 * month + 0  (month 1 = January, the lowest floor)",
+  "firstX": 43,
+  "stepX": 9.85,
+  "floorY": [
+   404.5,
+   378.5,
+   352.5,
+   326.5,
+   300.5,
+   274.5,
+   248.5,
+   222.5,
+   196.5,
+   170.5,
+   144.5,
+   118.5
+  ],
+  "colours": [
+   "#ffd66b",
+   "#ffd66b",
+   "#ffd66b",
+   "#ffd66b",
+   "#fff0b8"
+  ],
+  "turnOn": "one after another in 3.7 s, eased; each window fades in over 14 windows, the newest ten have a small glow",
+  "front": "worlds.<world>.front goes on top of the lit windows"
+ },
+ "stones": {
+  "order": "biggest reason first",
+  "arrive": [
+   0.6,
+   1.32,
+   1.98,
+   2.64
+  ],
+  "how": "1 and 4 drop 60 units in 0.3 s, 2 slides in from the right and 3 from the left by 90 units in 0.42 s; each lands with a small overshoot (scale 1.16 to 1)",
+  "countUp": "each number counts up in 0.7 s from the moment its stone lands",
+  "colours": {
+   "vice": [
+    "#8c78b8",
+    "#d98a7a",
+    "#6fa8a0",
+    "#c9a26a"
+   ],
+   "skyline": [
+    "#7d8fb5",
+    "#c27460",
+    "#6f93c9",
+    "#b8a07a"
+   ],
+   "first-light": [
+    "#8b8a72",
+    "#a86a5a",
+    "#6d8f88",
+    "#c0a064"
+   ]
+  }
+ },
+ "books": {
+  "bottom": 438,
+  "centreX": 196,
+  "bookHeight": 20.5,
+  "bookWidth": 176,
+  "maxShown": 12,
+  "widthFactor": [
+   0.94,
+   1,
+   0.9,
+   0.97,
+   1.02,
+   0.92,
+   1,
+   0.95,
+   0.89,
+   0.99,
+   0.93
+  ],
+  "offsetX": [
+   -7,
+   5,
+   -3,
+   8,
+   -6,
+   2,
+   7,
+   -4,
+   5,
+   -7,
+   1
+  ],
+  "how": "books slide in at the bottom, left and right in turn, and push the pile and him up; the whole pile takes 3.7 s. He holds on until the last book is in, then he reads.",
+  "ro": "books-ro(-hold).webp is drawn with the top of the pile at y 300: move it by (438 - 20.5 * books) - 300",
+  "titles": "the first four from the top start at the left, because his legs are in front of them; the others are centred"
+ },
+ "map": {
+  "film": "phone/<world>/day/wr_map.webm",
+  "arrives": 4.44,
+  "start": 0.36,
+  "fullRouteKm": 590,
+  "how": "He walks from Mumbai to Goa between 0.36 s and 4.44 s. For less than 590 km, stop the film at 0.36 + 4.08 * easing-inverse(km / 590); from 590 km on, play it to the end."
+ },
+ "worlds": {
+  "vice": {
+   "stones": [
+    {
+     "file": "stone-1.webp",
+     "x": 192.5,
+     "y": 319.0,
+     "w": 132.5,
+     "h": 117.0,
+     "number": {
+      "x": 262,
+      "baseline": 393.8,
+      "size": 56.8
+     }
+    },
+    {
+     "file": "stone-2.webp",
+     "x": 287.5,
+     "y": 363.0,
+     "w": 89.0,
+     "h": 76.5,
+     "number": {
+      "x": 330,
+      "baseline": 411.6,
+      "size": 34.4
+     }
+    },
+    {
+     "file": "stone-3.webp",
+     "x": 158.5,
+     "y": 383.5,
+     "w": 70.0,
+     "h": 58.0,
+     "number": {
+      "x": 196,
+      "baseline": 419.9,
+      "size": 28.4
+     }
+    },
+    {
+     "file": "stone-4.webp",
+     "x": 235.0,
+     "y": 270.0,
+     "w": 63.5,
+     "h": 58.0,
+     "number": {
+      "x": 268,
+      "baseline": 307.2,
+      "size": 25.8
+     }
+    }
+   ],
+   "books": {
+    "ro": {
+     "x": 135.5,
+     "y": 157.0,
+     "w": 152.5,
+     "h": 226.0,
+     "seat": 300
+    }
+   },
+   "front": {
+    "file": "lights-front.webp",
+    "x": 76.5,
+    "y": 378.0,
+    "w": 152.5,
+    "h": 101.0
+   }
+  },
+  "skyline": {
+   "stones": [
+    {
+     "file": "stone-1.webp",
+     "x": 192.5,
+     "y": 319.0,
+     "w": 132.5,
+     "h": 117.0,
+     "number": {
+      "x": 262,
+      "baseline": 393.8,
+      "size": 56.8
+     }
+    },
+    {
+     "file": "stone-2.webp",
+     "x": 287.5,
+     "y": 363.0,
+     "w": 89.0,
+     "h": 76.5,
+     "number": {
+      "x": 330,
+      "baseline": 411.6,
+      "size": 34.4
+     }
+    },
+    {
+     "file": "stone-3.webp",
+     "x": 158.5,
+     "y": 383.5,
+     "w": 70.0,
+     "h": 58.0,
+     "number": {
+      "x": 196,
+      "baseline": 419.9,
+      "size": 28.4
+     }
+    },
+    {
+     "file": "stone-4.webp",
+     "x": 235.0,
+     "y": 270.0,
+     "w": 63.5,
+     "h": 58.0,
+     "number": {
+      "x": 268,
+      "baseline": 307.2,
+      "size": 25.8
+     }
+    }
+   ],
+   "books": {
+    "ro": {
+     "x": 133.5,
+     "y": 155.5,
+     "w": 157.0,
+     "h": 227.5,
+     "seat": 300
+    }
+   },
+   "front": {
+    "file": "lights-front.webp",
+    "x": 76.0,
+    "y": 378.0,
+    "w": 153.0,
+    "h": 101.5
+   }
+  },
+  "first-light": {
+   "stones": [
+    {
+     "file": "stone-1.webp",
+     "x": 192.5,
+     "y": 319.0,
+     "w": 132.5,
+     "h": 117.0,
+     "number": {
+      "x": 262,
+      "baseline": 393.8,
+      "size": 56.8
+     }
+    },
+    {
+     "file": "stone-2.webp",
+     "x": 287.5,
+     "y": 363.0,
+     "w": 89.0,
+     "h": 76.5,
+     "number": {
+      "x": 330,
+      "baseline": 411.6,
+      "size": 34.4
+     }
+    },
+    {
+     "file": "stone-3.webp",
+     "x": 158.5,
+     "y": 383.5,
+     "w": 70.0,
+     "h": 58.0,
+     "number": {
+      "x": 196,
+      "baseline": 419.9,
+      "size": 28.4
+     }
+    },
+    {
+     "file": "stone-4.webp",
+     "x": 235.0,
+     "y": 270.0,
+     "w": 63.5,
+     "h": 58.0,
+     "number": {
+      "x": 268,
+      "baseline": 307.2,
+      "size": 25.8
+     }
+    }
+   ],
+   "books": {
+    "ro": {
+     "x": 132.5,
+     "y": 150.5,
+     "w": 158.0,
+     "h": 232.5,
+     "seat": 300
+    }
+   },
+   "front": {
+    "file": "lights-front.webp",
+    "x": 75.5,
+    "y": 375.5,
+    "w": 153.5,
+    "h": 103.5
+   }
+  }
+ }
+}
