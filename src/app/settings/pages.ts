@@ -28,7 +28,7 @@ export const OLD_GROUPS: Record<string, string> = {
   day: pageTo('day'),
   focus: pageTo('reminders'),
   habits: pageTo('habits'),
-  people: '/us/notes',
+  people: pageTo('account'),
   account: pageTo('account'),
   desktop: pageTo('device'),
   testing: pageTo('about'),
@@ -76,5 +76,5 @@ export const FIND: { title: string; to: string; also: string; note?: string; on?
   { title: 'Report a problem', to: pageTo('problem'), also: 'error bug wrong help' },
   { title: 'About', to: pageTo('about'), also: 'version testing sample days' },
   { title: 'Start fresh', to: pageTo('fresh'), also: 'reset local data delete everything clear begin again' },
-  { title: 'Partner’s name', to: '/us/notes', also: 'people', note: 'Us' },
+  { title: 'Partner’s name', to: pageTo('account'), also: 'people girlfriend wife birthday' },
 ];

@@ -36,6 +36,7 @@ it('from then on every change is saved, work days too', async () => {
   fireEvent.click(await screen.findByRole('button', { name: 'More' }));
   await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Sat' })));
   await waitFor(async () => expect((await getSettings()).myDay?.workDays).toEqual([1, 2, 3, 4, 5, 6]));
+  await waitFor(() => expect(screen.getByRole('switch', { name: 'Weekends' }).getAttribute('aria-checked')).toBe('false'));
   await act(async () => void fireEvent.click(screen.getByRole('switch', { name: 'Weekends' })));
   await waitFor(async () => expect((await getSettings()).myDay?.workDays).toEqual([1, 2, 3, 4, 5]));
   fireEvent.change(screen.getByLabelText('Work starts at'), { target: { value: '12:30' } });

@@ -45,6 +45,9 @@ export interface NewSpecialDay {
   reminders?: SpecialDay['reminders'];
   apart?: boolean;
   who?: SpecialDay['who'];
+  travel_min?: number | null;
+  /** Its stops; without them a date day starts with a few to change. */
+  plan?: PlanStop[];
 }
 
 export async function addSpecialDay(input: NewSpecialDay): Promise<SpecialDay> {
@@ -64,18 +67,19 @@ export async function addSpecialDay(input: NewSpecialDay): Promise<SpecialDay> {
     with_name: input.with_name?.trim() || null,
     film: input.film?.trim() || null,
     reminders: input.reminders ?? null,
-    plan: input.kind === 'date_day' ? defaultPlan(uuid) : [],
+    plan: input.plan ?? (input.kind === 'date_day' ? defaultPlan(uuid) : []),
     plan_final: false,
     started_at: null,
     apart: input.apart ?? false,
     who: input.who ?? null,
+    travel_min: input.travel_min || null,
   };
   await db.special_days.add(row);
   return row;
 }
 
 export type SpecialDayPatch = Partial<
-  Pick<SpecialDay, 'kind' | 'title' | 'group' | 'since_year' | 'time' | 'with_name' | 'film' | 'reminders' | 'plan_final' | 'apart' | 'who'>
+  Pick<SpecialDay, 'kind' | 'title' | 'group' | 'since_year' | 'time' | 'with_name' | 'film' | 'reminders' | 'plan_final' | 'apart' | 'who' | 'travel_min'>
 > & { date?: string; repeat_yearly?: boolean };
 
 export async function updateSpecialDay(id: string, patch: SpecialDayPatch): Promise<void> {

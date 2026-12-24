@@ -14,7 +14,6 @@ import { lengthLabel, type RouteStop } from '../rules/route';
 import { ClearDateDay } from './ClearDateDay';
 import { FromBefore } from './FromBefore';
 import { NoStepsNotice } from './NoStepsNotice';
-import { PlanCard } from './plans/PlanCard';
 import { inDays } from './plans/planText';
 import type { useTodaySheets } from './TodayScreen';
 import { useTaskActions } from './useTaskActions';
@@ -44,7 +43,7 @@ function WholeDay({ d, sheets }: { d: Day; sheets: Sheets }) {
   return (
     <div className={css.list}>
       {now && <Stop s={{ id: now.id, kind: 'task', title: now.title, time: nowTimed ? now.plan_time! : null, task: now }} sheets={sheets} now />}
-      {d.card && !d.dateDay && <PlanCard m={d.card} now={d.now} onEdit={sheets.openPlan} />}
+      {d.card && !d.dateDay && <PlanRow d={d} sheets={sheets} />}
       {timed.map(stop)}
       {loose.length > 0 && <p className={css.group}>No time yet</p>}
       {loose.map(stop)}
@@ -74,6 +73,23 @@ function WholeDay({ d, sheets }: { d: Day; sheets: Sheets }) {
         </Btn>
       </div>
     </div>
+  );
+}
+
+/** Today's plan, or tomorrow's while it is packed for. */
+function PlanRow({ d, sheets }: { d: Day; sheets: Sheets }) {
+  const { plan, phase } = d.card!;
+  const bag = plan.bag ?? [];
+  const pack = bag.length > 0 && bag.some((b) => !b.done) ? `Pack: ${bag.filter((b) => b.done).length} of ${bag.length}` : null;
+  const leave = plan.leave_at && !plan.left_at ? `Leave the house at ${plan.leave_at}` : null;
+  return (
+    <button type="button" className={css.stop} onClick={() => sheets.openPlan(plan)}>
+      <span className={css.words}>
+        {plan.title}
+        <span className={css.note}>{[leave, pack].filter(Boolean).join(', ') || (phase === 'eve' ? 'Everything is packed' : 'Today')}</span>
+      </span>
+      <span className={css.end}>{phase === 'eve' ? 'tomorrow' : plan.time}</span>
+    </button>
   );
 }
 
@@ -112,7 +128,7 @@ function Coming({ d, sheets }: { d: Day; sheets: Sheets }) {
   const navigate = useNavigate();
   const line = nextLine(usePlans(), d.now, ruleOf(d.settings));
   const { coming } = useUs();
-  const soon = coming.find((r) => !!r.day && r.date > d.day);
+  const soon = coming.find((r) => r.table === 'day' && r.date > d.day);
   const n = soon ? daysBetween(d.day, soon.date) : 0;
   const plan = line && line.plan.id !== d.card?.plan.id && !d.afterMidnight.some((s) => s.id === line.plan.id) ? line : null;
   if (!plan && (!soon || n > 7)) return null;
@@ -126,7 +142,7 @@ function Coming({ d, sheets }: { d: Day; sheets: Sheets }) {
         </button>
       )}
       {soon && n <= 7 && (
-        <button type="button" className={css.stop} onClick={() => navigate('/us')}>
+        <button type="button" className={css.stop} onClick={() => navigate(`/us/plan/${soon.id}`)}>
           <span className={css.words}>{soon.title}</span>
           <span className={css.end}>{inDays(n)}</span>
         </button>

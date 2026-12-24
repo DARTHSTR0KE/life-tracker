@@ -35,18 +35,22 @@ interface ListPageProps {
 
 /** The room the cards take as drawn: to the lower edge, phone and laptop. */
 const CARDS = { phone: 488, laptop: 372 };
+/** Phone: with a card that begins above this (per cent of the width) the picture moves up a little,
+ *  so that it doesn't cover the faces. */
+const FACES = 77;
 
 export function ListPage({ title, sub, back, points, right, under, picture, blur, cols, children }: ListPageProps) {
   const wide = useWide();
   const below = useRef<HTMLDivElement>(null);
   const room = useRoom(below, wide ? CARDS.laptop : CARDS.phone);
-  usePicture(picture, { blur, cards: blur ? undefined : room });
+  // On the phone the picture stays where it is: moved up, the faces would touch the title.
+  usePicture(picture, { blur, cards: blur || !wide ? undefined : room });
   if (wide)
     return (
       <div className={css.wide}>
         <WideHead title={title} sub={sub} back={back} under={under} />
         {blur ? <div className={css.wideTop} /> : <div className={css.wideRoom} />}
-        <div ref={below} className={blur ? css.wideStack : css.floor} style={cols && !blur ? { gridTemplateColumns: cols } : undefined}>
+        <div ref={below} className={blur ? css.wideStack : css.floor} style={cols ? { gridTemplateColumns: cols, maxWidth: 'none', alignItems: blur ? 'start' : undefined } : undefined}>
           {children}
         </div>
       </div>
@@ -104,7 +108,7 @@ export function CardPage({ picture, blur, back, say, sub, label, top, above, chi
   const card = useRef<HTMLDivElement>(null);
   const room = useRoom(card, 300);
   const wide = useWide();
-  usePicture(picture, { blur, cards: wide ? undefined : room });
+  usePicture(picture, { blur, cards: wide ? undefined : room, from: FACES, aside: true });
   useEffect(() => {
     useOpen.setState((s) => ({ n: s.n + 1 }));
     return () => useOpen.setState((s) => ({ n: s.n - 1 }));

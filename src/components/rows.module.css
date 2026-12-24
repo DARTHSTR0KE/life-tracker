@@ -1,5 +1,6 @@
 .row, .go { width: 100%; min-height: 54px; display: flex; align-items: center; gap: 10px; border: none; border-bottom: 1.3px solid var(--ln); background: none; color: var(--ink); font-size: 17.5px; font-weight: 600; line-height: 1.22; text-align: left; text-decoration: none; }
 .go { padding: 0; min-height: 51px; gap: 14px; border-bottom: 0; cursor: pointer; }
+@media (max-width: 379px) { .go { gap: 11px; } }
 .go:active .words { opacity: 0.6; }
 .lined { min-height: 54px; border-bottom: 1.3px solid var(--ln); }
 .lined .words { font-weight: 600; }

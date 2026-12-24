@@ -7,6 +7,7 @@ import { eveningOf } from '../rules/myDay';
 import { streakView } from '../rules/streak';
 import { choiceOf, targetArgs, targetsFrom, targetsOn, type TargetArgs } from './targets';
 import { now } from './base';
+import { namelessPlan } from '../rules/planKinds';
 import { db, ME } from './db';
 import { CALENDARS, type CalendarState } from './calendarState';
 import { ruleOf, withDefaults } from './settings';
@@ -26,7 +27,7 @@ const reads = {
   games: () => db.games.filter(alive).toArray(),
   session: () => db.game_sessions.filter((s) => !s.deleted_at && !s.ended_at).first(),
   specialDays: () => db.special_days.filter(alive).toArray(),
-  plans: () => db.plans.filter(alive).toArray(),
+  plans: async () => (await db.plans.filter(alive).toArray()).map(namelessPlan),
   events: () => db.calendar_events.orderBy('starts_at').toArray(),
   calendars: async () => ((await db.meta.get(CALENDARS))?.value ?? null) as CalendarState | null,
   partnerNotes: async () => added(await db.partner_notes.filter(alive).toArray()),

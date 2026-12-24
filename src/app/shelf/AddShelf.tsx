@@ -1,5 +1,5 @@
 // [44] One line for a book or a game: both are looked up, and typing it in always works.
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Icon } from '../../components/Icon';
 import { Btn, cx, TextLink } from '../../components/kit';
@@ -41,6 +41,16 @@ export function mixHits(q: string, books: BookHit[], games: GameHit[], n = 6): H
 }
 const num = (t: string) => Number(t) || null;
 
+function useSlow(busy: boolean, after = 1500): boolean {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (!busy) return;
+    const t = setTimeout(() => setSlow(true), after);
+    return () => (clearTimeout(t), setSlow(false));
+  }, [busy, after]);
+  return slow;
+}
+
 export function AddShelf() {
   const navigate = useNavigate();
   const say = useFeedback((s) => s.say);
@@ -56,6 +66,8 @@ export function AddShelf() {
   const games = useSearch(picked || kind === 'book' ? '' : q, useCallback((t: string) => searchGames(t, any ? 'any' : 'ps5'), [any]));
   const found = mixHits(q, books.data ?? [], games.data?.ok ? games.data.results : []);
   const looking = books.loading || games.loading;
+  // Typing it in never waits long for the lists.
+  const slow = useSlow(looking);
   const problem = games.data && !games.data.ok ? games.data.problem : null;
   const typed = q.trim();
   const what: Kind | undefined = picked?.kind ?? kind;
@@ -136,7 +148,7 @@ export function AddShelf() {
                 ))}
               </ul>
             )}
-            {typed.length > 1 && !looking && (
+            {typed.length > 1 && (!looking || slow) && (
               <>
                 <Ask>{found.length ? 'Not there? Put it on as it is' : 'What is it?'}</Ask>
                 <Chips<Kind | 'none'>

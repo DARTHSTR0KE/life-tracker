@@ -19,6 +19,12 @@ export interface SpecialDayData extends SpecialDayLike {
 
 export const SPECIAL_KINDS: readonly SpecialKind[] = ['date_day', 'movie_night', 'birthday', 'anniversary', 'other'];
 
+/** The app's own words for a day of the two of you, from before a title had no name in it. */
+const OWN: Partial<Record<SpecialKind, { was: RegExp; now: string }>> = {
+  date_day: { was: /^date (day|night)( with \{partner\})?$/i, now: 'Day out' },
+  movie_night: { was: /^movie night( with \{partner\})?$/i, now: 'Movie night' },
+};
+
 /** "Coony's birthday" from "{partner}'s birthday". */
 export const fillPartner = (s: string, partner: string) => s.replace(/\{partner\}/g, partner);
 
@@ -34,6 +40,8 @@ export function yearsOn(d: Pick<SpecialDayData, 'since_year'>, date: string): nu
  * "Anniversary: made it official" on 17 May 2027 → "1 year since we made it official".
  */
 export function titleOn(d: SpecialDayData, date: string, partner: string): string {
+  const own = OWN[d.kind];
+  if (own?.was.test(d.title.trim())) return own.now;
   const title = fillPartner(d.title, partner);
   const n = d.kind === 'anniversary' ? yearsOn(d, date) : null;
   if (!n) return title;
@@ -179,6 +187,7 @@ export interface SeedRowFields {
   started_at: null;
   apart: false;
   who: null;
+  travel_min: null;
 }
 
 const GROUPS: readonly string[] = ['partner', 'family', 'friend', 'anniversary'];
@@ -205,6 +214,7 @@ export function seedRows(seed: { days: readonly SeedDay[] }): SeedRowFields[] {
     started_at: null,
     apart: false,
     who: null,
+    travel_min: null,
   }));
 }
 
@@ -238,7 +248,7 @@ export function sortPlan<T extends { time: string | null }>(plan: readonly T[], 
 // Words for the list and the add sheet (Indian English, 12-hour times as in the mockups).
 
 export const KIND_LABEL: Record<SpecialKind, string> = {
-  date_day: 'Date day',
+  date_day: 'Day out',
   movie_night: 'Movie night',
   birthday: 'Birthday',
   anniversary: 'Anniversary',
@@ -249,8 +259,8 @@ export const GROUP_LABEL: Record<SpecialGroup, string> = { partner: 'Partner', f
 
 /** The title a new day starts with ({partner} is filled in when shown). */
 export const DEFAULT_TITLE: Record<SpecialKind, string> = {
-  date_day: 'Date day with {partner}',
-  movie_night: 'Movie night with {partner}',
+  date_day: 'Day out',
+  movie_night: 'Movie night',
   birthday: '',
   anniversary: 'Anniversary: ',
   other: '',

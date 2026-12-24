@@ -5,9 +5,8 @@ import { Icon, type IconName } from '../components/Icon';
 import { cx } from '../components/kit';
 import { useBooks, useGames, useNotes, usePlans, useSettings, useSpecialDays, useTasks, useTodayKey } from '../data/hooks';
 import { findIn, findScore } from '../rules/find';
-import { parsePlan, type TypedPlan } from '../rules/planKinds';
+import { parsePlan } from '../rules/planKinds';
 import { ruleOf } from '../data/settings';
-import { PlanSheet } from './plans/PlanSheet';
 import { shortDate } from './plans/planText';
 import { partnerName } from '../rules/partner';
 import { titleOn, upcoming } from '../rules/specialDays';
@@ -48,9 +47,11 @@ const places = (partner: string): Hit[] =>
       ['tasks', 'Tasks', '', '/tasks', ''],
       ['shelf', 'Shelf', 'Books and games', '/shelf', 'reading playing'],
       ['us', 'Us', '', '/us', partner],
-      ['cake', 'Special days', 'Birthdays, date days, movie nights', '/us/days', 'anniversary'],
-      ['cal', 'Coming up', 'Trips and plans', '/us/plans', 'holiday travel trips calendar'],
-      ['note', `Notes about ${partner}`, 'Likes, gifts, ideas for a day', '/us/notes', 'partner'],
+      ['cake', 'Special days', 'Birthdays and round days', '/us/days', 'anniversary'],
+      ['cal', 'Coming up', 'Everything planned', '/us/plans', 'holiday travel trips calendar date day movie night'],
+      ['plus', 'Add a plan', 'A film, a dinner, a trip', '/us/plans/new', 'date day movie night'],
+      ['note', 'Things about Ar', 'What to remember', '/us/notes', `partner notes about ${partner}`],
+      ['idea', 'Ideas for a day out', '', '/us/ideas', 'presents gifts food'],
       ['me', 'Me', 'Points, streak and level', '/me', 'your place xp'],
       ['gift', 'Treats', 'Spend your points', '/me/treats', 'shop rewards freeze'],
       ['star', 'Badges', '', '/me/badges', 'achievements'],
@@ -66,7 +67,6 @@ const places = (partner: string): Hit[] =>
 export function CommandBox() {
   const { open, show, hide } = useCommand();
   const { pathname } = useLocation();
-  const [plan, setPlan] = useState<TypedPlan | null>(null);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k') {
@@ -79,15 +79,10 @@ export function CommandBox() {
     return () => window.removeEventListener('keydown', key);
   }, [show, hide]);
   useEffect(() => hide(), [pathname, hide]);
-  return (
-    <>
-      {open && <Finder onClose={hide} onPlan={setPlan} />}
-      {plan && <PlanSheet open typed={plan} onClose={() => setPlan(null)} />}
-    </>
-  );
+  return open ? <Finder onClose={hide} /> : null;
 }
 
-function Finder({ onClose, onPlan }: { onClose: () => void; onPlan: (p: TypedPlan) => void }) {
+function Finder({ onClose }: { onClose: () => void }) {
   const v = useVocab();
   const navigate = useNavigate();
   const today = useTodayKey();
@@ -113,7 +108,7 @@ function Finder({ onClose, onPlan }: { onClose: () => void; onPlan: (p: TypedPla
           const date = u?.date ?? d.date;
           return { id: d.id, icon: d.kind === 'birthday' ? 'cake' : d.kind === 'movie_night' ? 'film' : 'us', title: u?.title ?? titleOn(d, d.date ?? today, partner), also: d.kind.replace('_', ' '), note: date ? fullDay(date) : 'No date yet', to: `/us/days?open=${d.id}` };
         }),
-        ...plans.map((p): Hit => ({ id: p.id, icon: 'pin', title: p.title, also: p.place ?? '', note: fullDay(p.start_date), to: `/us/plans?open=${p.id}` })),
+        ...plans.map((p): Hit => ({ id: p.id, icon: 'pin', title: p.title, also: p.place ?? '', note: fullDay(p.start_date), to: `/us/plan/${p.id}` })),
         ...tasks.filter((t) => t.status === 'done').map((t): Hit => ({ id: t.id, icon: 'tick', title: t.title, note: 'Done', to: `/tasks?task=${t.id}` })),
       ],
       places: places(partner),
@@ -143,7 +138,7 @@ function Finder({ onClose, onPlan }: { onClose: () => void; onPlan: (p: TypedPla
   const pick = (n: 'plan' | 'task') => {
     if (n === 'task') return void add();
     onClose();
-    onPlan(plan!);
+    navigate(`/us/plans/new?text=${encodeURIComponent(typed)}`);
   };
   const go = (h: Hit) => {
     onClose();

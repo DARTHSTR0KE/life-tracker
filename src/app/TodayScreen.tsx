@@ -5,17 +5,14 @@ import { Icon } from '../components/Icon';
 import { cx } from '../components/kit';
 import { PageHead } from '../components/PageHead';
 import ui from '../components/ui.module.css';
-import type { SpecialDay, Task } from '../data/db';
-import { usePlans, useSpecialDays } from '../data/hooks';
+import type { Task } from '../data/db';
 import { type RouteStop } from '../rules/route';
 import { titleOn } from '../rules/specialDays';
 import { usePicture } from '../scenes/backdrop';
 import { useRoom } from '../scenes/room';
 import { useWide } from '../theme/useWide';
 import { HabitRow } from './Habits';
-import { MovieSheet } from './MovieSheet';
 import { EventSheet } from './plans/EventSheet';
-import { PlanSheet } from './plans/PlanSheet';
 import { useOpenTask } from './tasks/useOneTask';
 import { useDeck, useDeckActions } from './useDeck';
 import { shortDay, useDay, type Day } from './useDay';
@@ -79,36 +76,23 @@ function PhoneToday({ d, sheets }: { d: Day; sheets: ReturnType<typeof useTodayS
   );
 }
 
-/** The sheets Today opens: a task, something new, a plan, movie night. Date days have their page. */
+/** What Today opens: a task, something new, a plan (each has its page), an event of the calendar. */
 export function useTodaySheets() {
   const navigate = useNavigate();
   const openTask = useOpenTask();
-  const [movie, setMovie] = useState<SpecialDay | null>(null);
-  const plans = usePlans();
-  // Always the plan as it is saved: a weekly one shows up with the day it is on.
-  const [planId, setPlanId] = useState<string | null>(null);
-  const plan = plans.find((p) => p.id === planId);
-  const specialDays = useSpecialDays();
+  const openPlan = (p: { id: string }) => navigate(`/us/plan/${p.id.split(':')[0]}`);
   const [eventId, setEventId] = useState<string | null>(null);
   return {
-    openPlan: (p: { id: string }) => setPlanId(p.id),
+    openPlan,
     openTask,
     openEvent: setEventId,
     add: () => navigate('/tasks/new'),
     openStop: (s: RouteStop<Task>) => {
-      if (s.kind === 'movie') setMovie(specialDays.find((x) => x.id === s.id) ?? null);
-      else if (s.kind === 'date') navigate(`/us/days/${s.id.split(':')[0]}/plan`);
-      else if (s.kind === 'event') setEventId(s.id);
+      if (s.kind === 'event') setEventId(s.id);
       else if (s.kind === 'lunch') navigate('/me/settings/day');
-      else setPlanId(s.id);
+      else openPlan(s);
     },
-    view: (
-      <>
-        {plan && <PlanSheet open plan={plan} onClose={() => setPlanId(null)} />}
-        {eventId && <EventSheet id={eventId} onClose={() => setEventId(null)} />}
-        {movie && <MovieSheet day={movie} onClose={() => setMovie(null)} />}
-      </>
-    ),
+    view: eventId && <EventSheet id={eventId} onClose={() => setEventId(null)} />,
   };
 }
 

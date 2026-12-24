@@ -2,7 +2,7 @@
 import { newRow, now, touched } from './base';
 import { db, type BagItem, type Plan } from './db';
 
-export type PlanFields = Pick<Plan, 'title' | 'start_date' | 'end_date' | 'time' | 'place' | 'kind' | 'going_by' | 'end_time' | 'leave_at' | 'with_name' | 'repeat_weekly' | 'bag' | 'calendar' | 'who' | 'travel_min'>;
+export type PlanFields = Pick<Plan, 'title' | 'start_date' | 'end_date' | 'time' | 'place' | 'kind' | 'going_by' | 'end_time' | 'leave_at' | 'with_name' | 'repeat_weekly' | 'bag' | 'calendar' | 'who' | 'travel_min' | 'stops' | 'tickets'>;
 export type NewPlan = Pick<Plan, 'title' | 'start_date'> & Partial<PlanFields> & { calendar_event?: string | null };
 
 /** Tidy the fields: an end before the start (or on it) means a one-day plan. */
@@ -25,7 +25,9 @@ function clean(p: NewPlan): PlanFields {
     bag: p.bag ?? null,
     calendar: p.calendar ?? null,
     who: p.who ?? null,
-    travel_min: p.travel_min ?? null,
+    travel_min: p.travel_min || null,
+    stops: p.stops?.length ? p.stops : null,
+    tickets: p.tickets ?? null,
   };
 }
 

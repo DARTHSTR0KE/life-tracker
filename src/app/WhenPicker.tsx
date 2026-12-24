@@ -65,7 +65,7 @@ const Choice = ({ on, onClick, children }: { on: boolean; onClick: () => void; c
 );
 
 /** A chip with the phone's own picker under it. */
-function Field({ type, label, value, show, min, onPick }: { type: 'date' | 'time'; label: string; value: string | null; show: string | null; min?: string; onPick: (v: string) => void }) {
+export function Field({ type, label, value, show, min, onPick }: { type: 'date' | 'time'; label: string; value: string | null; show: string | null; min?: string; onPick: (v: string) => void }) {
   const open = (e: MouseEvent<HTMLInputElement>) => {
     try {
       e.currentTarget.showPicker();

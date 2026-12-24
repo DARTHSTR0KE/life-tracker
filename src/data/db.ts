@@ -93,6 +93,8 @@ export interface PlanStop {
   place: string;
   /** For a film: tickets booked (null when it doesn't apply). */
   tickets?: boolean | null;
+  /** Ticked off on the day. */
+  done?: boolean;
 }
 
 /** A trip or event on one or more days (Today, the day list, the month view). No points. */
@@ -126,6 +128,10 @@ export interface Plan extends Row {
   who: Who | null;
   /** Minutes on the way. */
   travel_min: number | null;
+  /** What happens on it, stop by stop; null: nothing said. */
+  stops: PlanStop[] | null;
+  /** Tickets booked; null: not asked. */
+  tickets: boolean | null;
 }
 export interface BagItem {
   id: string;
@@ -160,6 +166,8 @@ export interface SpecialDay extends Row {
   apart: boolean;
   /** Who goes along; null: not said (read it with rules/who.ts). */
   who: Who | null;
+  /** Minutes on the way to the first stop. */
+  travel_min: number | null;
 }
 
 export interface FocusSession extends Row {
@@ -292,9 +300,10 @@ export function fillNewFields(table: string, row: object): void {
   if (table === 'special_days') {
     r.apart ??= false;
     r.who ??= null;
+    r.travel_min ??= null;
   }
   if (table === 'plans') {
-    for (const f of ['kind', 'going_by', 'end_time', 'leave_at', 'with_name', 'bag', 'left_at', 'calendar', 'calendar_event', 'who', 'travel_min']) r[f] ??= null;
+    for (const f of ['kind', 'going_by', 'end_time', 'leave_at', 'with_name', 'bag', 'left_at', 'calendar', 'calendar_event', 'who', 'travel_min', 'stops', 'tickets']) r[f] ??= null;
     r.repeat_weekly ??= false;
   }
 }

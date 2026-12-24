@@ -1,3 +1,5 @@
+import type { What } from '../rules/outing';
+import type { Who } from '../rules/who';
 import { DEFAULT_APP_ICON, withIconDefaults, type AppIconSettings } from '../rules/appIcon';
 import { RULES } from '../rules/config';
 import type { RestDay } from '../rules/again';
@@ -110,6 +112,10 @@ export interface Settings {
   playLimit: { session: string; at: string } | null;
   /** "Read for 20 min": the book, and when it began. */
   reading: { book: string; started_at: string; min: number } | null;
+  /** Who he said goes along, the last time for each kind of plan. */
+  whoFor: Partial<Record<What, Who>>;
+  /** The film they watch each at home: paused since when, and the minutes lost to pauses before. */
+  film: { id: string; pausedAt: string | null; lostMin: number } | null;
   /** Partner's name, used for notes, special days and notifications (blank → Coony). */
   partnerName: string;
   /** The phone's calendars (docs/SPEC.md "Calendar"). */
@@ -159,6 +165,8 @@ export const DEFAULT_SETTINGS: Settings = {
   playMin: 60,
   playLimit: null,
   reading: null,
+  whoFor: {},
+  film: null,
   partnerName: DEFAULT_PARTNER_NAME,
   calendar: { show: {}, newPlans: null, scene: true, hideTitles: false },
   appIcon: DEFAULT_APP_ICON,

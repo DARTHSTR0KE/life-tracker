@@ -72,7 +72,7 @@ describe('next date day card', () => {
     expect(nextDateDayCard([dd('2026-12-27')], '2026-12-22', 'Coony')).toEqual({
       kind: 'next',
       id: '2026-12-27',
-      title: 'Date day with Coony',
+      title: 'Day out',
       date: '2026-12-27',
       inDays: 5,
     });

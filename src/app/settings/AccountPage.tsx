@@ -1,4 +1,9 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
+import { Row } from '../../components/rows';
+import ui from '../../components/ui.module.css';
+import { updateSettings } from '../../data/base';
+import { useSettings } from '../../data/hooks';
+import { partnerName } from '../../rules/partner';
 import { signOut, syncNow, useSync, type SyncStatus } from '../../data/sync/syncStore';
 import { AccountSheet } from '../AccountSheet';
 import { ButtonRow, Group, ValueRow } from './parts';
@@ -23,12 +28,39 @@ export function syncLine(status: SyncStatus, pending: number, lastSyncedAt: stri
   }
 }
 
+/** Used in birthdays, notes and reminders; plans never carry a name. */
+function PartnerRow() {
+  const saved = partnerName(useSettings().partnerName);
+  const id = useId();
+  return (
+    <Row title={<label htmlFor={id}>Partner’s name</label>} small="For birthdays and reminders">
+      <input
+        id={id}
+        key={saved}
+        className={ui.input}
+        style={{ width: 132, textAlign: 'right' }}
+        defaultValue={saved}
+        maxLength={40}
+        autoComplete="off"
+        enterKeyHint="done"
+        onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+        onBlur={(e) => {
+          const name = partnerName(e.target.value);
+          if (name !== saved) void updateSettings({ partnerName: name });
+          else e.target.value = saved;
+        }}
+      />
+    </Row>
+  );
+}
+
 /** Who is signed in, the last sync, and out again. */
 export function AccountPage() {
   const { status, email, pending, lastSyncedAt } = useSync();
   const [signingIn, setSigningIn] = useState(false);
   return (
     <Group label="Account">
+      <PartnerRow />
       {status === 'off' && <ValueRow label="Sync between devices" hint="Sync isn’t set up in this build. Everything stays on this device." value={null} />}
       {status === 'signed-out' && <ButtonRow label="Sync between devices" hint="Sign in to keep phone and laptop the same." action="Sign in" onClick={() => setSigningIn(true)} />}
       {email && (

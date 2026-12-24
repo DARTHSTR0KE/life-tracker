@@ -48,13 +48,13 @@ describe('app shell', () => {
 describe('old links', () => {
   // Widgets, notifications and saved shortcuts from older versions point at these.
   const places: Record<string, string> = {
-    books: 'On the shelf', games: 'On the shelf', special: 'Special days', plans: 'Coming up', partner: 'Coony notes', shop: 'Treats',
+    books: 'On the shelf', games: 'On the shelf', special: 'Special days', plans: 'Coming up', partner: 'Things about Ar', shop: 'Treats',
     achievements: 'Badges', settings: 'Settings', time: 'Your week', more: 'You',
   };
   it('covers every moved screen', () => expect([...Object.keys(places), 'capture'].sort()).toEqual(Object.keys(MOVED).sort()));
   it.each(Object.entries(places))('/%s opens %s', async (from, title) => {
     renderAt(`/${from}`);
-    expect(await screen.findByRole('heading', { level: 1, name: title })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: title })).toBeTruthy();
   });
   it.each(['/live/gone', '/focus/gone'])('%s, for something deleted, opens Today', async (path) => {
     renderAt(path);

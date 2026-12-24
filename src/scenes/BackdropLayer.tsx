@@ -29,8 +29,8 @@ export function BackdropLayer() {
   const [w, h] = useWindowSize();
   if (!b) return null;
   return (
-    <div style={{ '--cards': `${b.cards ?? 0}px`, '--lift': wide && b.cards ? liftFor(b.cards, w, h) : 1 } as CSSProperties}>
-      <ScenePlayer key={wide ? 'laptop' : 'phone'} device={wide ? 'laptop' : 'phone'} name={b.name} blur={b.blur} light={b.light} still={b.still} />
+    <div style={{ '--cards': `${b.cards ?? 0}px`, '--from': `${b.from ?? 114.4}vw`, '--lift': wide && b.cards ? liftFor(b.cards, w, h) : 1 } as CSSProperties}>
+      <ScenePlayer key={wide ? 'laptop' : 'phone'} device={wide ? 'laptop' : 'phone'} name={b.name} blur={b.blur} light={b.light} still={b.still} className={wide && b.aside ? css.aside : undefined} />
       {!b.blur && PALMS.includes(b.name) && <div className={css.wash} />}
       {!b.blur && <div className={wide ? `${css.veil} ${css.high}` : css.veil} />}
     </div>

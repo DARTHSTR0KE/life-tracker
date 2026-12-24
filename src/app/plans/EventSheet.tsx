@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Icon, type IconName } from '../../components/Icon';
 import { Btn, cx, TextLink } from '../../components/kit';
 import { Sheet } from '../../components/Sheet';
@@ -11,7 +12,6 @@ import { mins, until } from '../../rules/myDay';
 import { AddTask } from '../tasks/AddTask';
 import { manyDays } from '../../rules/planTime';
 import { CalendarName } from './CalendarName';
-import { PlanSheet } from './PlanSheet';
 import { dateRange, planIcon, shortDate } from './planText';
 import css from './plans.module.css';
 
@@ -28,17 +28,18 @@ export const eventWhen = (p: EventPlan): string => {
 /** task: straight to "Make it a task". */
 export function EventSheet({ id, task: atOnce, onClose }: { id: string; task?: boolean; onClose: () => void }) {
   const p = useEventPlans().find((e) => e.id === id);
-  const [planning, setPlanning] = useState<EventPlan | null>(null);
+  const navigate = useNavigate();
   const [tasking, setTasking] = useState<EventPlan | null>(atOnce ? (p ?? null) : null);
   const [note, setNote] = useState<string | null>(null);
   const today = useTodayKey();
   const calendars = useCalendars()?.calendars;
   const calendar = calendars?.find((c) => c.key === (p ?? tasking)?.cal.calendar);
   const work = calendar?.work ?? !!(p && looksWork(p.cal));
-  if (planning) {
-    const { title, start_date, end_date, time, end_time, place, kind, going_by, cal } = planning;
-    return <PlanSheet open from={{ title, start_date, end_date, time, end_time: end_time ?? null, place, kind, going_by: going_by ?? null, calendar_event: fromEvent(cal) }} onClose={onClose} />;
-  }
+  /** The plan is made on its own page, with everything the event already says. */
+  const makePlan = ({ title, start_date, end_date, time, end_time, place, kind, going_by, cal }: EventPlan) => {
+    onClose();
+    navigate('/us/plans/new', { state: { from: { title, start_date, end_date, time, end_time: end_time ?? null, place, kind, going_by: going_by ?? null, calendar_event: fromEvent(cal) } } });
+  };
   if (tasking) {
     const { title, start_date, time, end_time, cal } = tasking;
     return (
@@ -61,7 +62,7 @@ export function EventSheet({ id, task: atOnce, onClose }: { id: string; task?: b
     </Btn>
   );
   const plan = (
-    <Btn key="plan" ghost={work} onClick={() => setPlanning(p)}>
+    <Btn key="plan" ghost={work} onClick={() => makePlan(p)}>
       Make it a plan
     </Btn>
   );

@@ -150,7 +150,7 @@ describe('Settings', () => {
       ['nudge style', remind], ['persistent', remind], ['quiet while i sleep', remind], ['bedtime', remind], ['special days', remind], ['focus timer', remind], ['break reminder', remind],
       ['phone notifications', device], ['app icon', device], ['widgets', device], ['quick note', device], ['start with windows', device], ['floating panel', device],
       ['sync', '/me/settings/account'], ['sign out', device], ['pictures move', look], ['bigger words', look], ['day and night', look], ['rest day', habits], ['how’s it going', remind], ['never before', remind], ['export', '/me/settings/backup'], ['import', '/me/settings/backup'],
-      ['report a problem', '/me/settings/problem'], ['sample days', '/me/settings/about'], ['reset local data', '/me/settings/fresh'], ['start fresh', '/me/settings/fresh'], ['partner', '/us/notes'],
+      ['report a problem', '/me/settings/problem'], ['sample days', '/me/settings/about'], ['reset local data', '/me/settings/fresh'], ['start fresh', '/me/settings/fresh'], ['partner', '/me/settings/account'],
     ])
       expect(go(typed), typed).toContain(to);
   });

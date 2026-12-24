@@ -15,8 +15,27 @@ export const PARTNER_GROUP_LABELS: Record<PartnerGroup, string> = {
   enjoys: 'Enjoys',
   gifts: 'Gift ideas',
   notes: 'Notes',
-  ideas: 'Ideas for a day',
+  ideas: 'For a day out',
 };
+
+const DRINKS = /\b(coffee|filter|tea|chai|juice|wine|beer|cocktails?|smoothies?|water|soda|lassi|milk|drinks?|matcha|cola)\b/i;
+const FOOD = /\b(eats?|food|coriander|spicy|sweet|chocolate|cakes?|pizza|sushi|ramen|noodles|momos?|biryani|dosa|cheese|mushrooms?|breakfast|lunch|dinner|dessert|ice cream|allergic|vegetarian|fish|chicken|paneer|fruit|mango|brunch|snacks?|bakery|curry|pasta|bread)\b/i;
+const PLACES = /\b(museum|gallery|beach|cafe|café|restaurant|parks?|gardens?|fort|hills?|lake|island|city|zoo|aquarium|theatre|concert|wing|market|visit|travel|goes? to|go to|been to|wants? to see|exhibition|bookshop|library|temple|waterfall|trek)\b/i;
+const PRESENT = /\b(presents?|gifts?|buy|needs? (a|an|new)|wants? (a|an|the|new)\b(?! to)|broken|broke|keeps? (cutting|breaking|falling|dying|stopping)|worn out|lost (her|his|their)|old .+ is|size)\b/i;
+
+/** Where a new note goes by itself: something to buy is a present idea. */
+export const groupFor = (text: string): PartnerGroup => (PRESENT.test(text) && !/\bwants? to\b/i.test(text) ? 'gifts' : 'notes');
+
+const GROUP_WORD: Record<PartnerGroup, string> = { likes: 'likes', loves: 'loves', enjoys: 'enjoys', gifts: 'present ideas', notes: 'good to know', ideas: 'a day out' };
+export type NoteWord = 'drinks' | 'food' | 'places' | (typeof GROUP_WORD)[PartnerGroup] | string;
+/** The small word under a note: its group, or what it is about when he never said. */
+export function noteWord(n: { category: string; text: string }): NoteWord {
+  if (n.category === 'gifts' || n.category === 'ideas') return GROUP_WORD[n.category];
+  if (PLACES.test(n.text)) return 'places';
+  if (DRINKS.test(n.text)) return 'drinks';
+  if (FOOD.test(n.text)) return 'food';
+  return GROUP_WORD[isPartnerGroup(n.category) ? n.category : 'notes'];
+}
 
 export function isPartnerGroup(x: unknown): x is PartnerGroup {
   return typeof x === 'string' && (PARTNER_GROUPS as readonly string[]).includes(x);

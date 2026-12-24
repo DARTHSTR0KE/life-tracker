@@ -4,7 +4,7 @@ import { dayKey, daysBetween, type DayRule } from '../../rules/day';
 import { kindOf, wayOf, type GoingBy, type PlanKind } from '../../rules/planKinds';
 import { manyDays, planSpan, shortName, type PlanMoment, type TimedPlan } from '../../rules/planTime';
 
-export const KIND_ICON: Record<PlanKind, IconName> = { trip: 'bag', movie: 'film', show: 'music', dinner: 'food', friends: 'party', gym: 'gym', wedding: 'rings', comic_con: 'mask', other: 'pin' };
+export const KIND_ICON: Record<PlanKind, IconName> = { day_out: 'today', trip: 'plane', movie: 'film', show: 'music', dinner: 'food', friends: 'friends', gym: 'gym', wedding: 'rings', comic_con: 'mask', other: 'pin' };
 const WAY_ICON: Record<GoingBy, IconName> = { flight: 'plane', train: 'train', bus: 'bus', car: 'car', ferry: 'ferry', two_wheeler: 'bike' };
 export const planIcon = (p: TimedPlan): IconName => WAY_ICON[wayOf(p) ?? ('' as GoingBy)] ?? KIND_ICON[kindOf(p)];
 

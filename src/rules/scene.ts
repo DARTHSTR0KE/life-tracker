@@ -138,6 +138,8 @@ export function planPicture(p: TimedPlan & { who?: Who | null }, partner: string
       const way = wayOf(p);
       return way ? (both ? `${WAY_PICTURE[way]}_2` : WAY_PICTURE[way]) : outPicture(who);
     }
+    case 'day_out':
+      return outPicture(who);
     default:
       return null;
   }

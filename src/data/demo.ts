@@ -57,7 +57,7 @@ export async function seedDemo({ timer = false } = {}): Promise<void> {
   await addTask({ ...task, title: 'Reply to Pritika', quadrant: 3, estimate_min: 5 });
   await addTask({ ...task, title: 'Water the plants', quadrant: 3, estimate_min: 5 });
   await addTask({ ...task, title: 'Pack for Alibaug', quadrant: 2, estimate_min: 120, steps: ['Clothes', 'Chargers', 'Snacks', 'Ferry tickets'] });
-  await addTask({ ...task, title: 'Order Coony’s present', quadrant: 2, due_date: addDays(day, 3) });
+  await addTask({ ...task, title: 'Order the present', quadrant: 2, due_date: addDays(day, 3) });
   await addTask({ ...task, title: 'Pay the electricity bill', quadrant: 2, due_date: addDays(day, 4) });
   await addTask({ ...task, title: 'Clean up the photo folder', quadrant: 2, estimate_min: 60, list: 'work' });
   await addTask({ ...task, title: 'Learn three songs on the uke', quadrant: 4 });
@@ -86,9 +86,11 @@ export async function seedDemo({ timer = false } = {}): Promise<void> {
   }
   await addBook({ title: 'Salt & Smoke', pages_total: 350 });
   await addSpecialDay({ kind: 'anniversary', title: 'Anniversary: made it official', date: '2026-05-17', repeat_yearly: true, since_year: 2026 });
-  const date = await addSpecialDay({ kind: 'date_day', title: 'Date day', date: addDays(day, 5), time: '17:00' });
-  await addStop(date.id, { time: '17:00', title: 'Beach walk', place: 'Juhu', tickets: null });
-  await addStop(date.id, { time: '19:30', title: 'Dinner', place: '', tickets: null });
+  const date = await addSpecialDay({ kind: 'date_day', title: 'Day out', date: addDays(day, 4), time: '11:00', travel_min: 30, plan: [] });
+  await addStop(date.id, { time: '11:00', title: 'Ferry', place: '', tickets: true });
+  await addStop(date.id, { time: '13:00', title: 'Lunch by the water', place: '', tickets: null });
+  await addStop(date.id, { time: '16:00', title: 'The beach', place: '', tickets: null });
+  await addStop(date.id, { time: '20:15', title: 'Ferry back', place: '', tickets: null });
   await addSpecialDay({ kind: 'movie_night', title: 'Movie night', date: addDays(day, 2), time: '21:30', apart: true });
   await addSpecialDay({ kind: 'movie_night', title: 'Movie night', date: addDays(day, -8), time: '21:00' });
   await addSpecialDay({ kind: 'date_day', title: 'Beach walk', date: addDays(day, -16), time: '17:00' });
@@ -96,6 +98,7 @@ export async function seedDemo({ timer = false } = {}): Promise<void> {
   await addSpecialDay({ kind: 'date_day', title: 'Dinner out', date: addDays(day, -37), time: '20:00' });
   await addPlan({ title: 'Alibaug', start_date: addDays(day, 25), end_date: addDays(day, 27), time: null, kind: 'trip', going_by: 'ferry', with_name: PARTNER });
   for (const idea of ['Museum', 'Long drive', 'Arcade', 'Old bookshop', 'Cook something new', 'Sunrise walk', 'Pottery class']) await addPartnerNote('ideas', idea);
+  for (const [group, text] of [['gifts', 'Left headphone keeps cutting out'], ['likes', 'Hates coriander'], ['likes', 'Wants to see the new museum wing'], ['likes', 'Filter coffee, no sugar']] as const) await addPartnerNote(group, text);
   await findSecret('painted_egg');
 }
 
@@ -112,7 +115,7 @@ export async function seedPlans(show: 'eve' | 'day' | 'coming' = 'coming'): Prom
     await addPlan({ title: 'Flight to Goa', start_date: day, time: '14:35', end_date: D(3), end_time: '18:20', leave_at: '11:30', kind: 'trip', going_by: 'flight', with_name: PARTNER, bag: [] });
     await addPlan({ title: 'Check in, Anjuna', start_date: day, time: '18:00', kind: 'other' });
   }
-  await addPlan({ title: 'Movie with Coony', start_date: D(2), time: '21:30', place: 'PVR Juhu', kind: 'movie', with_name: PARTNER });
+  await addPlan({ title: 'Cinema', start_date: D(2), time: '21:30', place: 'PVR Juhu', kind: 'movie', with_name: PARTNER });
   await addPlan({ title: 'Train to Pune', start_date: D(4), time: '07:10', kind: 'trip', going_by: 'train', with_name: PARTNER });
   await addPlan({ title: 'Goa', start_date: D(45), end_date: D(48), time: '14:35', kind: 'trip', going_by: 'flight' });
 }

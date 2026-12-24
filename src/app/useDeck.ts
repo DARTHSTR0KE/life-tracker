@@ -105,7 +105,7 @@ export function useDeckActions(d: Day, sheets: { openTask: (id: string) => void;
     switch (c.act) {
       case 'done':
         if (c.kind === 'date' || c.kind === 'movie') {
-          navigate(`/live/${c.id}`);
+          navigate(`/us/live/${c.id}`);
           return false;
         }
         turnNext();
@@ -119,7 +119,7 @@ export function useDeckActions(d: Day, sheets: { openTask: (id: string) => void;
         void onMyWay(c.id);
         return true;
       case 'live':
-        navigate(`/live/${c.id}?start=1`);
+        navigate(`/us/live/${c.id}?start=1`);
         return false;
       case 'pages':
         void addPages(5);

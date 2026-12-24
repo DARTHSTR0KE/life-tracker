@@ -15,9 +15,9 @@ export function LiveChips() {
   return (
     <div className={css.chips}>
       {live && (
-        <Link to={`/live/${live.id}`} className={cx(ui.btn, ui.primary, css.chip)}>
+        <Link to={`/us/live/${live.id}`} className={cx(ui.btn, ui.primary, css.chip)}>
           <Icon name={live.kind === 'movie_night' ? 'film' : 'us'} size={18} />
-          {live.kind === 'movie_night' ? 'Movie night is on' : 'Date day is on'}
+          {live.kind === 'movie_night' ? 'Movie night is on' : 'Your day out is on'}
         </Link>
       )}
       {focus && pathname !== '/' && pathname !== '/plan' && (
