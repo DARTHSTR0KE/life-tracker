@@ -12,7 +12,8 @@ export interface DeckCard {
   title: string;
   /** How far along, 0 to 1; null: no line. */
   f: number | null;
-  act: DeckAct;
+  /** null: there is nothing left to do, so no button. */
+  act: DeckAct | null;
 }
 /** Something with a beginning and an end, in ms. */
 export interface OnThing {
@@ -65,6 +66,8 @@ export interface DeckInput {
   read: { title: string; done: number; of: number } | null;
   /** The last hours of his day, or already after midnight. */
   late: boolean;
+  /** He said good night: only that is on, until he starts something again. */
+  said?: boolean;
   allDone: boolean;
   doneToday: number;
   hour: number;
@@ -101,10 +104,13 @@ function taskCard(t: DeckTask, i: DeckInput): DeckCard {
   return { ...card, sub, f, act: 'start' };
 }
 
+const closeCard = (i: DeckInput): DeckCard => ({ id: 'close', kind: 'close', sub: i.doneToday ? `${inWords(i.doneToday)} ${i.doneToday === 1 ? 'thing' : 'things'} today` : 'The day is over', title: 'Good night', f: null, act: i.said ? null : 'close' });
+
 /** Everything that wants to be the first card, the first one first. Never empty. */
 function tops(i: DeckInput): DeckCard[] {
   const out: DeckCard[] = [];
   if (i.running) out.push({ id: i.running.id, kind: 'task', title: i.running.title, sub: left(i.now, i.running.from + i.running.planned * MIN), f: share(i.now, i.running.from, i.running.from + i.running.planned * MIN), act: 'done' });
+  if (i.said) return [...out, closeCard(i)];
   if (i.askHours) out.push({ id: 'hours', kind: 'hours', sub: 'Is this your day?', title: i.askHours, f: null, act: 'yes' });
   if (i.leave && i.leave.at - i.now <= LEAVE_SOON) out.push({ id: i.leave.id, kind: 'plan', sub: `Leave at ${i.clock(i.leave.at)}`, title: i.leave.title, f: null, act: 'leave' });
   out.push(...i.on.map((t) => onCard(t, i)));
@@ -123,7 +129,7 @@ function tops(i: DeckInput): DeckCard[] {
     out.unshift(...rest);
   }
   if (out.length) return out;
-  if (i.late) return [{ id: 'close', kind: 'close', sub: i.doneToday ? `${inWords(i.doneToday)} ${i.doneToday === 1 ? 'thing' : 'things'} today` : 'The day is over', title: 'Good night', f: null, act: 'close' }];
+  if (i.late) return [closeCard(i)];
   if (i.allDone) return [{ id: 'free', kind: 'free', sub: 'Everything for today is done', title: `Free ${partOfDay(i.hour)}`, f: null, act: 'ideas' }];
   return [{ id: 'empty', kind: 'empty', sub: 'Nothing planned yet', title: 'One small thing is enough', f: null, act: 'add' }];
 }

@@ -102,13 +102,13 @@ export function AppRoutes() {
           <Route path="quick-note" element={<QuickNoteScreen />} />
           <Route element={<FullShell />}>
             <Route path="focus/:taskId" element={<FocusScreen />} />
-            <Route path="goodnight" element={<GoodnightScreen />} />
             <Route path="us/live/:id" element={<LivePage />} />
           </Route>
           <Route element={<AppShell />}>
             <Route index element={<TodayScreen />} />
             <Route path="plan" element={<PlanScreen />} />
             <Route path="evening" element={<EveningScreen />} />
+            <Route path="goodnight" element={<GoodnightScreen />} />
             <Route path="tasks" element={<TasksScreen />} />
             <Route path="tasks/new" element={<AddTaskScreen />} />
             <Route path="tasks/sort" element={<SortScreen />} />

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { asksEasier, nthSlip, SLIP_EASIER, SLIP_REASONS, slipDay, slipOf } from './slips';
+import { asksEasier, biggest, dayAfter, mayAsk, nextTime, nthSlip, SLIP_EASIER, SLIP_REASONS, slipDay, slipOf } from './slips';
 
 const D = '2027-01-04';
 const task = (o: object = {}) => ({ quadrant: 1 as const, status: 'open' as const, due_date: null, plan_day: D, created_at: '2027-01-02T05:00:00.000Z', deleted_at: null, ...o });
@@ -36,5 +36,35 @@ describe('what slips', () => {
   it('six reasons and three answers', () => {
     expect(SLIP_REASONS.map((r) => r.code)).toEqual(['too_big', 'no_start', 'came_up', 'longer', 'forgot', 'no_mood']);
     expect(SLIP_EASIER.map((r) => r.code)).toEqual(['smaller', 'more_time', 'ask_first']);
+  });
+});
+
+describe('what comes of the answer', () => {
+  const s = (o: object) => ({ day: D, reason: null, easier: null, est_min: null, nth: 1, deleted_at: null, ...o });
+  it('one question an evening, and Skip ends it for the day', () => {
+    expect([mayAsk(null, true), mayAsk('asked', true), mayAsk('asked', false), mayAsk('skip', false), mayAsk('skip', true)]).toEqual([true, false, true, false, false]);
+  });
+  it('asks about the biggest one without a reason', () => {
+    const [a, b, c] = [s({ est_min: 30 }), s({ est_min: 90, reason: 'longer' }), s({ est_min: 45 })];
+    expect(biggest([a, b, c])).toBe(c);
+    expect(biggest([s({ est_min: 45, deleted_at: 'x' }), b])).toBeNull();
+    const twice = s({ nth: 2 });
+    expect(biggest([s({}), twice])).toBe(twice);
+  });
+  it('the last answer decides about the next time', () => {
+    expect(nextTime([])).toEqual({ piece: false, ten: false, more: 1 });
+    expect(nextTime([s({ reason: 'too_big' })])).toMatchObject({ piece: true, ten: false });
+    expect(nextTime([s({ reason: 'no_start' })]).piece).toBe(true);
+    expect(nextTime([s({ reason: 'came_up', easier: 'smaller' })]).piece).toBe(true);
+    expect(nextTime([s({ reason: 'no_mood' })])).toEqual({ piece: false, ten: true, more: 1 });
+    expect(nextTime([s({ reason: 'longer' })]).more).toBe(1.15);
+    expect(nextTime([s({ reason: 'forgot', easier: 'more_time' })]).more).toBe(1.15);
+    expect(nextTime([s({ reason: 'too_big' }), s({ day: '2027-01-05', reason: 'forgot' }), s({ day: '2027-01-06' })])).toEqual({ piece: false, ten: false, more: 1 });
+    expect(nextTime([s({ reason: 'too_big', deleted_at: 'x' })]).piece).toBe(false);
+  });
+  it('the day after', () => {
+    expect(dayAfter([s({ reason: 'came_up' }), s({ reason: 'forgot', day: '2027-01-01' })], D)).toEqual({ cameUp: true, askMore: false });
+    expect(dayAfter([s({ reason: 'forgot' })], D)).toEqual({ cameUp: false, askMore: true });
+    expect(dayAfter([s({ reason: 'forgot', deleted_at: 'x' })], D).askMore).toBe(false);
   });
 });

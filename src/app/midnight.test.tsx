@@ -79,24 +79,40 @@ describe('Today around midnight', () => {
   });
 });
 
-it('Goodnight at 1:00 closes the evening of the 23rd, and what is left can go to the 24th', async () => {
-  await addTask({ ...task, title: 'Call mum', plan_day: '2026-12-23' });
+it('Closing the day at 1:00 is about the evening of the 23rd, and what is left gets a time on the 24th', async () => {
+  await addTask({ ...task, title: 'Call mum', plan_day: '2026-12-23', estimate_min: 30 });
+  await addTask({ ...task, title: 'Big one', plan_day: '2026-12-23', estimate_min: 90 });
+  await addTask({ ...task, title: 'Post', plan_day: '2026-12-23' });
   at('2026-12-24T01:00');
   show(<GoodnightScreen />);
-  expect(await screen.findByText('Call mum')).toBeTruthy();
-  expect(screen.getByText('points yesterday')).toBeTruthy();
-  await click('Today');
-  await waitFor(async () => expect((await db.tasks.toArray())[0].plan_day).toBe('2026-12-24'));
-  // It slipped from the 23rd: asked under it, and it can be skipped.
-  await screen.findByText('What got in the way?');
-  await click('Skip');
-  await waitFor(() => expect(screen.queryByText('What got in the way?')).toBeNull());
+  // Ticked by mistake, and taken back: nothing is written before the button.
+  const box = await screen.findByRole('checkbox', { name: 'Call mum' });
+  await act(async () => void fireEvent.click(box));
+  await act(async () => void fireEvent.click(box));
+  await act(async () => void fireEvent.click(screen.getByRole('checkbox', { name: 'Post' })));
+  expect((await db.tasks.toArray()).every((t) => t.status === 'open')).toBe(true);
+  await click('That was the day');
+  // One question, about the biggest one only; Back skips it.
+  expect(await screen.findByText('What got in the way of “Big one”?')).toBeTruthy();
+  await click('It took longer');
+  await screen.findByText('Then my number was wrong, not you.');
+  expect(screen.getByText('1/3')).toBeTruthy();
+  const of = async (title: string) => (await db.tasks.toArray()).find((t) => t.title === title)!;
+  expect((await of('Post')).status).toBe('done');
+  expect(await of('Big one')).toMatchObject({ plan_day: '2026-12-24', status: 'open' });
+  expect((await of('Big one')).plan_time).toBeTruthy();
+  expect((await of('Call mum')).plan_time).toBeTruthy();
   await click('Remember this day');
-  await click('Goodnight');
+  await click('Good night');
   await waitFor(async () => expect((await db.profiles.toArray())[0].settings).toMatchObject({ goodnightDay: '2026-12-23' }));
-  expect(await db.slips.toArray()).toMatchObject([{ day: '2026-12-23', reason: null, moved_to: '2026-12-24' }]);
+  const slips = (await db.slips.toArray()).filter((x) => !x.deleted_at).sort((x, y) => x.title.localeCompare(y.title));
+  expect(slips).toMatchObject([
+    { title: 'Big one', day: '2026-12-23', reason: 'longer', moved_to: '2026-12-24' },
+    { title: 'Call mum', day: '2026-12-23', reason: null, moved_to: '2026-12-24' },
+  ]);
   expect(Object.fromEntries((await db.day_facts.toArray()).map((f) => [`${f.day} ${f.kind}`, f.value]))).toMatchObject({
     '2026-12-23 heart': '1',
+    '2026-12-23 why': 'asked',
     '2026-12-23 asleep': '2026-12-23T19:30:00.000Z',
     '2026-12-23 asleep_from': 'goodnight',
   });

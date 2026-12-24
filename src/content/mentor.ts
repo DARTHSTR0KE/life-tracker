@@ -2,6 +2,7 @@
 // are the same everywhere. Fixed sentences; the rules are in rules/mentor.ts.
 import type { Enough, Wait } from '../rules/mentor';
 import type { IconName } from '../components/Icon';
+import type { SlipEasier, SlipReason } from '../rules/slips';
 import type { ThemeId } from '../theme/vocabulary';
 
 type PerWorld<T = string> = Record<ThemeId, T>;
@@ -69,3 +70,21 @@ export const SMALL_PARTS = ['The first line', 'One small piece', 'The easy bit']
 export const CALL_PARTS = ['Say what I need', 'Ask when', 'Ask who'];
 /** The last bit, when no steps are left. */
 export const lastBits = (who: string | null): string[] => ['Read it once', 'Fix one thing', who ? `Send it to ${who}` : 'Send it'];
+
+/* ---- Closing the day, and why something slipped (docs/FEATURE-WHY-THINGS-SLIP.md § 1). ---- */
+export const WHY_ICONS: Record<SlipReason, IconName> = { too_big: 'stack', no_start: 'ask', came_up: 'bolt', longer: 'glass', forgot: 'bell_off', no_mood: 'hand' };
+export const EASIER_ICONS: Record<SlipEasier, IconName> = { smaller: 'stairs', more_time: 'clock', ask_first: 'chat' };
+
+export interface Lesson {
+  say: string;
+  sub: string;
+}
+/** What the app makes of his answer. `t`: the task as said in a sentence; `was`, `now`: how long it counts. */
+export function lessonOf(a: { reason: SlipReason; easier: SlipEasier | null; who?: string | null }, i: { t: string; was: string; now: string }): Lesson {
+  if (a.easier === 'ask_first') return a.who ? { say: `Then start with ${a.who}.`, sub: `That is two minutes. It comes before ${i.t}.` } : { say: 'Good to know.', sub: `Next time, ask someone before you start ${i.t}.` };
+  if (a.reason === 'longer' || a.easier === 'more_time') return { say: 'Then my number was wrong, not you.', sub: `Next time I count ${i.now} for ${i.t}, not ${i.was}.` };
+  if (a.reason === 'too_big' || a.reason === 'no_start' || a.easier === 'smaller') return { say: 'Then we start smaller.', sub: `Next time I ask for the first small piece of ${i.t} before the clock starts.` };
+  if (a.reason === 'came_up') return { say: 'Did I get to hold it for you?', sub: 'Press “Something came up” next time, even for a minute. Then it has a time to come back.' };
+  if (a.reason === 'no_mood') return { say: 'Was the first step too big?', sub: `Tomorrow ${i.t} starts with ten minutes on the smallest part.` };
+  return { say: 'Then I was too quiet.', sub: 'Tomorrow I ask once more, an hour after lunch.' };
+}

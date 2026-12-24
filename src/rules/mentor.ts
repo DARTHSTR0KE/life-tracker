@@ -46,6 +46,8 @@ export interface MTask {
   carried: number;
   /** "Something came up": it comes back at its own time. */
   held?: boolean;
+  /** It took longer before: his own time counts this much more. */
+  more?: number;
   /** The place among equals. */
   order: number;
 }
@@ -89,10 +91,10 @@ export function pastOf(done: readonly { kind: string; est: number | null; took: 
   return Object.fromEntries(Object.entries(by).map(([k, r]) => [k, { x: r.reduce((a, b) => a + b, 0) / r.length, n: r.length }]));
 }
 /** How long it will really take: his own past (at least three finished ones), or a careful guess. */
-export function real(t: Pick<MTask, 'est' | 'kind'>, past: Past): number {
+export function real(t: Pick<MTask, 'est' | 'kind' | 'more'>, past: Past): number {
   const p = past[t.kind];
   if (t.est <= 5) return t.est;
-  return Math.max(5, r5(t.est * (p && p.n >= 3 ? Math.min(2, Math.max(1, p.x)) : MENTOR.careful)));
+  return Math.max(5, r5(r5(t.est * (p && p.n >= 3 ? Math.min(2, Math.max(1, p.x)) : MENTOR.careful)) * (t.more ?? 1)));
 }
 
 /** What a day can hold from a minute on: its gaps, all the free time, and how much of it gets planned. */

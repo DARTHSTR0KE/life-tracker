@@ -25,12 +25,15 @@ export function useWhen(ignoreId?: string) {
       ...[...plansOfDay(plans, day, rule), ...plansOfDay(calendar, day, rule)].filter((p) => p.time && planSpan(p, rule).first === day).map((p) => ({ time: p.time!, minutes: p.end_time ? until(mins(p.time!), mins(p.end_time)) : null })),
       ...onDate(specialDays, day).flatMap((s) => (s.time ? [{ time: s.time, minutes: s.kind === 'movie_night' ? FILM_MIN : null }] : [])),
     ];
+    const gaps = (day: string, minutes: readonly (number | null)[]) => suggestTimes(minutes, busy(day), workOf(d.settings), day === d.day ? d.clockMin : 0, { off: !!d.settings.myDay && !isWorkDay(day, d.hours) });
     return {
       today: d.day,
       tomorrow: addDays(d.day, 1),
       chips: (day: string) => timeChips(d.hours, day === d.day ? d.clockMin : undefined),
       /** The first free time that day, or null when it is full. */
-      gap: (day: string, minutes: number | null): string | null => suggestTimes([minutes], busy(day), workOf(d.settings), day === d.day ? d.clockMin : 0, { off: !!d.settings.myDay && !isWorkDay(day, d.hours) })[0],
+      gap: (day: string, minutes: number | null): string | null => gaps(day, [minutes])[0],
+      /** The same for a few in a row. */
+      gaps,
     };
   }, [d, plans, calendar, specialDays, ignoreId]);
 }

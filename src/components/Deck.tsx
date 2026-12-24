@@ -50,9 +50,11 @@ export function Deck({ cards, big, onAct, onOpen, pointsOf }: Props) {
                 <Fit least={0.75}>{c.title}</Fit>
               </span>
             </button>
-            <button type="button" className={cx(ui.btn, ui.primary, css.act)} onClick={() => press(c)} aria-label={`${ACT_LABEL[c.act]}: ${c.title}`}>
-              {ACT_LABEL[c.act]}
-            </button>
+            {c.act && (
+              <button type="button" className={cx(ui.btn, ui.primary, css.act)} onClick={() => press(c)} aria-label={`${ACT_LABEL[c.act]}: ${c.title}`}>
+                {ACT_LABEL[c.act]}
+              </button>
+            )}
           </div>
           <div className={css.line}>{c.f !== null && <TaskLine f={c.f} big={big} />}</div>
         </section>

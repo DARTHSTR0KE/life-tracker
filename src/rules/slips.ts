@@ -40,5 +40,52 @@ export function slipOf(before: SlipTask, after: SlipTask, today: string): { day:
 
 /** The how-manieth time, from the other days it slipped. */
 export const nthSlip = (others: readonly { day: string; deleted_at?: string | null }[], day: string): number => others.filter((s) => !s.deleted_at && s.day !== day).length + 1;
+/* ---- The question, and what the app does with the answer (docs/FEATURE-WHY-THINGS-SLIP.md § 1). ---- */
+
+/** The day's row `why`: 'skip' ends it for the day, 'asked' means that the evening had its one question. */
+export type WhyNote = 'asked' | 'skip' | null;
+export const mayAsk = (note: string | null, evening: boolean): boolean => note !== 'skip' && !(evening && note === 'asked');
+
+type Answered = Pick<SlipRow, 'day' | 'reason' | 'easier'>;
+interface SlipRow {
+  task_id: string;
+  day: string;
+  reason: string | null;
+  easier: string | null;
+  est_min: number | null;
+  nth: number;
+  updated_at: string;
+  deleted_at?: string | null;
+}
+
+/** The one to ask about in the evening: the biggest of those that have no reason yet. */
+export function biggest<T extends Pick<SlipRow, 'est_min' | 'nth' | 'reason' | 'deleted_at'>>(slips: readonly T[]): T | null {
+  return slips.filter((s) => !s.deleted_at && !s.reason).sort((a, b) => (b.est_min ?? 0) - (a.est_min ?? 0) || b.nth - a.nth)[0] ?? null;
+}
+
+/** What the last answer about a task changes the next time it comes up. */
+export interface NextTime {
+  /** "What is the smallest part of it?" before the clock starts. */
+  piece: boolean;
+  /** It starts with ten minutes. */
+  ten: boolean;
+  /** His own time counts this much more. */
+  more: number;
+}
+export const MORE = 1.15;
+export function nextTime(slips: readonly (Answered & Pick<SlipRow, 'deleted_at'>)[]): NextTime {
+  const last = slips.filter((s) => !s.deleted_at && (s.reason || s.easier)).sort((a, b) => b.day.localeCompare(a.day))[0];
+  return {
+    piece: last?.reason === 'too_big' || last?.reason === 'no_start' || last?.easier === 'smaller',
+    ten: last?.reason === 'no_mood',
+    more: last?.reason === 'longer' || last?.easier === 'more_time' ? MORE : 1,
+  };
+}
+/** The day after: "Something came up" is offered more visibly, and one more question comes after lunch. */
+export function dayAfter(slips: readonly (Answered & Pick<SlipRow, 'deleted_at'>)[], yesterday: string): { cameUp: boolean; askMore: boolean } {
+  const of = slips.filter((s) => !s.deleted_at && s.day === yesterday);
+  return { cameUp: of.some((s) => s.reason === 'came_up'), askMore: of.some((s) => s.reason === 'forgot') };
+}
+
 /** From the second time on there is one more question. */
 export const asksEasier = (s: { nth: number; easier: string | null }): boolean => s.nth >= 2 && !s.easier;

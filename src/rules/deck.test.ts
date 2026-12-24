@@ -61,6 +61,11 @@ describe('the card on top', () => {
     expect(top('15:00', { allDone: true }).title).toBe('Free afternoon');
     expect(top('00:52', { late: true, doneToday: 5 })).toMatchObject({ sub: 'Five things today', title: 'Good night', act: 'close' });
     expect(top('00:52', { late: true, doneToday: 1 }).sub).toBe('One thing today');
+  });
+  it('after good night nothing asks for anything any more, unless he starts something again', () => {
+    const more = { said: true, doneToday: 2, walk: 3800, task: { id: 'a', title: 'Film', at: null, min: 30 } };
+    expect(top('23:20', more)).toMatchObject({ title: 'Good night', act: null });
+    expect(top('23:20', { ...more, running: { id: 'a', title: 'Film', from: at('23:10'), planned: 20 } })).toMatchObject({ title: 'Film', act: 'done' });
     expect(top('10:00')).toMatchObject({ sub: 'Nothing planned yet', act: 'add' });
   });
 });

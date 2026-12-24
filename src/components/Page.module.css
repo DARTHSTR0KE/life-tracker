@@ -48,8 +48,8 @@
 :global(html[data-alone]) :global([data-menu]) { visibility: hidden; }
 
 /* In this kind of card the big button of Skyline is red by day and yellow by night. */
-:global([data-theme='skyline'][data-light='day']) .card { --wb: #e8412f; --wb-ink: #fff; }
-:global([data-theme='skyline'][data-light='night']) .card { --wb: #ffcf4a; --wb-ink: #15233a; --wb-line: inset 0 0 0 2.5px #15233a, 0 4px 0 #0a1226; }
+:global([data-theme='skyline'][data-light='day']) :is(.card, .foot) { --wb: #e8412f; --wb-ink: #fff; }
+:global([data-theme='skyline'][data-light='night']) :is(.card, .foot) { --wb: #ffcf4a; --wb-ink: #15233a; --wb-line: inset 0 0 0 2.5px #15233a, 0 4px 0 #0a1226; }
 
 /* The laptop: the card stands at the right, he stays in the middle of the room. */
 @media (min-width: 1000px) {

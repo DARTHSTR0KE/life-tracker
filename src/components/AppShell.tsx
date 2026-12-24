@@ -4,6 +4,7 @@ import { BoxFullAsk } from '../app/BoxFull';
 import { OneTaskSheet } from '../app/tasks/OneTask';
 import { PlayAsk } from '../app/shelf/GamePage';
 import { WhenAsk } from '../app/WhenSheet';
+import { WhyAsk } from '../app/WhySlipped';
 import { CommandBox } from '../app/CommandBox';
 import { useWide } from '../theme/useWide';
 import { BottomNav, hasBar, TopNav } from './BottomNav';
@@ -38,7 +39,7 @@ export function AppShell() {
   );
 }
 
-/** Full-screen moments without tabs: focus, goodnight, date day, movie night. */
+/** Full-screen moments without tabs: the clock, a date day, movie night. */
 export function FullShell() {
   const { pathname } = useLocation();
   const wide = useWide();
@@ -58,6 +59,7 @@ const Overlays = () => (
   <>
     <PlayAsk />
     <WhenAsk />
+    <WhyAsk />
     <BoxFullAsk />
     <Toast />
     <SecretCard />

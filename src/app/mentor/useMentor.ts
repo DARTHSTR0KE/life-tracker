@@ -1,0 +1,50 @@
+// His day as the mentor sees it: the tasks that ask for today, how much time there is, what it holds.
+import { useMemo } from 'react';
+import { useFocusSessions, useSlips } from '../../data/hooks';
+import { ruleOf } from '../../data/settings';
+import { addDays, dayStart } from '../../rules/day';
+import { clockOfDay, holdTimes, room, type HoldTime } from '../../rules/mentor';
+import { isForToday, mentorDay, mentorTask, pastOfTasks } from '../../rules/mentorDay';
+import { isWorkDay, plainTime, shift } from '../../rules/myDay';
+import { nextTime } from '../../rules/slips';
+import { useThemeStore } from '../../theme/themeStore';
+import { useDay } from '../useDay';
+
+export function useMentor() {
+  const d = useDay();
+  const world = useThemeStore((s) => s.theme);
+  const sessions = useFocusSessions();
+  const slips = useSlips();
+  return useMemo(() => {
+    const now = d.dayMin;
+    const task = (t: (typeof d.tasks)[number], order = 0) => mentorTask(t, { today: d.day, steps: d.steps, slips, order });
+    const tasks = d.tasks.filter((t) => isForToday(t, d.day)).map(task);
+    const day = mentorDay({ day: d.day, from: d.from, clockMin: d.clockMin, hours: d.hours, hasHours: !!d.settings.myDay, share: d.settings.planPart / 100, lunch: d.lunch, events: [...d.plans, ...d.calendar], rule: ruleOf(d.settings) });
+    const zero = dayStart(d.day, 0).getTime();
+    /** The next morning, on the work day after this one: when it starts and what day that is. */
+    const next = addDays(d.evening, 1);
+    const startOf = (key: string) => (!d.settings.myDay || isWorkDay(key, d.hours) ? d.hours.work.start : shift(d.hours.wake, 60));
+    const momentOf = (h: Pick<HoldTime, 'key' | 'at'>): Date => (h.key === 'tomorrow' ? new Date(dayStart(next, 0).getTime() + (Number(startOf(next).slice(0, 2)) * 60 + Number(startOf(next).slice(3))) * 60_000) : new Date(zero + h.at * 60_000));
+    const share = room(day, Math.max(now, day.start));
+    return {
+      d,
+      world,
+      now,
+      day,
+      tasks,
+      task,
+      past: pastOfTasks(d.tasks, sessions, d.now.getTime()),
+      free: share.free,
+      cap: share.plan,
+      gaps: share.gaps,
+      /** What it holds for him, the soonest first. */
+      held: d.tasks.filter((t) => t.status === 'open' && t.hold_at).sort((a, b) => a.hold_at!.localeCompare(b.hold_at!)),
+      holdTimes: holdTimes(now, day).map((h) => ({ ...h, moment: momentOf(h), clock: h.key === 'tomorrow' ? plainTime(startOf(next)) : clockOfDay(h.at) })),
+      /** What the last slip of a task changes about its next start. */
+      nextTime: (id: string) => nextTime(slips.filter((s) => s.task_id === id)),
+      slips,
+      next,
+    };
+  }, [d, world, sessions, slips]);
+}
+export type Mentor = ReturnType<typeof useMentor>;

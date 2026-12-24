@@ -7,6 +7,7 @@ import { db } from '../data/db';
 import { addTask, planTask } from '../data/tasksRepo';
 import { routeFromDeepLink } from '../platform/native';
 import { EveningScreen } from './EveningScreen';
+import { WhyAsk } from './WhySlipped';
 import { useFeedback } from './feedback';
 import { usePanelNudges } from './panel/usePanelNudges';
 import { RemindersPage } from './settings/RemindersPage';
@@ -44,15 +45,16 @@ it('each open task: do it now, tomorrow, or another day; the ones from before ar
         <Route path="/evening" element={<EveningScreen />} />
         <Route path="/focus/:id" element={<p>Focus</p>} />
       </Routes>
+      <WhyAsk />
     </MemoryRouter>,
   );
   await screen.findByRole('heading', { name: 'Still open today' });
   expect(within(await screen.findByRole('region', { name: 'From before' })).getByText('Old')).toBeTruthy();
   await click(await screen.findByRole('button', { name: 'Reel: tomorrow' }));
   await waitFor(async () => expect(await get('Reel')).toMatchObject({ plan_day: '2026-12-23', status: 'open' }));
-  // Asked under it, once; one tap and it is gone.
+  // Asked once; one tap and it is gone.
   await click(await screen.findByRole('button', { name: 'It took longer' }));
-  await waitFor(() => expect(screen.queryByText('Reel')).toBeNull());
+  await waitFor(() => expect(screen.queryByText(/Reel/)).toBeNull());
   expect(await db.slips.toArray()).toMatchObject([{ title: 'Reel', day: '2026-12-22', reason: 'longer', easier: null, nth: 1 }]);
   await click(screen.getByRole('button', { name: 'Bank: pick a day' }));
   expect(await screen.findByRole('dialog', { name: 'When will you pick it up?' })).toBeTruthy();
@@ -61,21 +63,53 @@ it('each open task: do it now, tomorrow, or another day; the ones from before ar
   expect((await db.focus_sessions.toArray())[0].task_id).toBe((await get('Gym')).id);
 });
 
-it('the second time there is one more question; Undo takes the question along', async () => {
+it('the second time there is one more question', async () => {
   const t = await add('Reel', { plan_day: '2026-12-21' });
   await planTask(t.id, '2026-12-22', null);
-  render(<MemoryRouter><EveningScreen /></MemoryRouter>);
+  render(<MemoryRouter><EveningScreen /><WhyAsk /></MemoryRouter>);
   await click(await screen.findByRole('button', { name: 'Reel: tomorrow' }));
   await click(await screen.findByRole('button', { name: 'It was too big' }));
   await click(await screen.findByRole('button', { name: 'Smaller steps' }));
-  await waitFor(() => expect(screen.queryByText('Reel')).toBeNull());
+  await waitFor(() => expect(screen.queryByText(/Reel/)).toBeNull());
   expect((await db.slips.where('day').equals('2026-12-22').toArray())[0]).toMatchObject({ nth: 2, reason: 'too_big', easier: 'smaller' });
+  // One question an evening: the next one is written down without a reason.
   const b = await add('Bank');
   await click(await screen.findByRole('button', { name: 'Bank: tomorrow' }));
-  await screen.findByText('What got in the way?');
+  await waitFor(async () => expect((await db.slips.where('task_id').equals(b.id).toArray()).filter((s) => !s.deleted_at)).toMatchObject([{ reason: null }]));
+  expect(screen.queryByText(/What got in the way/)).toBeNull();
+});
+
+it('Undo takes the question along; Back is the end of it for the day', async () => {
+  at('2026-12-22T15:00');
+  const [a, b, c] = [await add('Bank'), await add('Post'), await add('Gym')];
+  render(<MemoryRouter><EveningScreen /><WhyAsk /></MemoryRouter>);
+  await click(await screen.findByRole('button', { name: 'Bank: tomorrow' }));
+  await screen.findByText('What got in the way of “Bank”?');
   await act(async () => void (await useFeedback.getState().toast?.undo?.()));
-  await waitFor(() => expect(screen.queryByText('What got in the way?')).toBeNull());
-  expect((await db.slips.where('task_id').equals(b.id).toArray()).filter((s) => !s.deleted_at)).toEqual([]);
+  await waitFor(() => expect(screen.queryByText(/What got in the way/)).toBeNull());
+  expect((await db.slips.where('task_id').equals(a.id).toArray()).filter((s) => !s.deleted_at)).toEqual([]);
+  await click(screen.getByRole('button', { name: 'Post: tomorrow' }));
+  await screen.findByText('What got in the way of “Post”?');
+  await click(screen.getAllByRole('button', { name: 'Back' }).at(-1)!);
+  await waitFor(() => expect(screen.queryByText(/What got in the way/)).toBeNull());
+  await click(screen.getByRole('button', { name: 'Gym: tomorrow' }));
+  await waitFor(async () => expect((await get('Gym')).plan_day).toBe('2026-12-23'));
+  await act(async () => void (await new Promise((go) => setTimeout(go, 60))));
+  expect(screen.queryByText(/What got in the way/)).toBeNull();
+  expect((await db.slips.where('task_id').anyOf([b.id, c.id]).toArray()).map((s) => s.reason)).toEqual([null, null]);
+});
+
+it('someone to ask first: a name, and two minutes on the list', async () => {
+  const t = await add('Pitch deck', { plan_day: '2026-12-21' });
+  await planTask(t.id, '2026-12-22', null);
+  render(<MemoryRouter><EveningScreen /><WhyAsk /></MemoryRouter>);
+  await click(await screen.findByRole('button', { name: 'Pitch deck: tomorrow' }));
+  await click(await screen.findByRole('button', { name: 'I forgot about it' }));
+  await click(await screen.findByRole('button', { name: 'Someone to ask first' }));
+  fireEvent.change(await screen.findByLabelText('A name'), { target: { value: 'Meera' } });
+  await click(screen.getByRole('button', { name: 'Put it on the list' }));
+  await waitFor(async () => expect(await get('Ask Meera about Pitch deck')).toMatchObject({ estimate_min: 2, plan_day: '2026-12-23', list: 'work' }));
+  expect((await db.slips.where('day').equals('2026-12-22').toArray())[0]).toMatchObject({ reason: 'forgot', easier: 'ask_first' });
 });
 
 it('Settings: on at first, with its time', async () => {

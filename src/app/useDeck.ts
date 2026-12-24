@@ -15,7 +15,7 @@ import { mins, MY_DAY, plainTime, until } from '../rules/myDay';
 import { planSpan, shortName } from '../rules/planTime';
 import { minToHm, minutesLeft } from '../rules/route';
 import { titleOn } from '../rules/specialDays';
-import { dayStart, istClock, minuteOfDay } from '../rules/day';
+import { dayKey, dayStart, istClock, minuteOfDay } from '../rules/day';
 import { turnNext } from '../scenes/ScenePlayer';
 import { useFeedback } from './feedback';
 import { useHabits } from './Habits';
@@ -81,7 +81,9 @@ export function useDeck(d: Day) {
       read: d.wrapUp && book && pages < targets.pages && !d.passed.has('read') ? { title: book.title, done: pages, of: targets.pages } : null,
       late: d.wrapUp || !!d.night,
       allDone: route.done.length > 0 && route.left === 0,
-      doneToday: route.done.length,
+      said: settings.goodnightDay === d.evening,
+      // After midnight the evening before still counts.
+      doneToday: d.night ? d.tasks.filter((t) => t.status === 'done' && t.completed_at && dayKey(t.completed_at, rule) >= d.evening).length : route.done.length,
       hour: Math.floor(m / 60),
     });
     return { cards, rows: nextRows(next, cards[0].id) };
@@ -137,6 +139,7 @@ export function useDeckActions(d: Day, sheets: { openTask: (id: string) => void;
         void saveMyDay(MY_DAY);
         return true;
       case 'close':
+      case null:
         navigate('/goodnight');
         return false;
     }
