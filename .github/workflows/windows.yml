@@ -1,7 +1,7 @@
 name: Windows app
 
 # Builds the Windows installer (Tauri v2, src-tauri/) and publishes it as a GitHub Release:
-# - pull requests → pre-release "windows-preview" (test on the laptop before merging)
+# - pull requests with the label `build` → pre-release "windows-preview" (test on the laptop before merging)
 # - pushes to main → release "windows-latest"
 # Each run replaces the previous release of that name, so the download link never changes:
 #   https://github.com/<owner>/<repo>/releases/download/windows-latest/life-tracker-setup.exe
@@ -10,15 +10,39 @@ name: Windows app
 on:
   push:
     branches: [main]
+    paths:
+      # Not for changes that are only documents or drawings. The last line that fits counts: the app
+      # and its tests read these few.
+      - '**'
+      - '!docs/**'
+      - '!design/**'
+      - '!**/*.md'
+      - 'docs/messages.json'
+      - 'design/final/**'
+      - 'design/watch/**'
   pull_request:
+    # Only with the label `build` (see the job's `if`): put it on when a part is ready for his phone.
+    types: [opened, reopened, synchronize, labeled]
+    paths:
+      # Not for changes that are only documents or drawings. The last line that fits counts: the app
+      # and its tests read these few.
+      - '**'
+      - '!docs/**'
+      - '!design/**'
+      - '!**/*.md'
+      - 'docs/messages.json'
+      - 'design/final/**'
+      - 'design/watch/**'
   workflow_dispatch:
 
 concurrency:
-  group: windows-${{ github.event_name == 'pull_request' && 'preview' || github.ref }}
+  # Another label says nothing about a build that is running.
+  group: windows-${{ github.event.action == 'labeled' && github.event.label.name != 'build' && github.run_id || github.head_ref || github.ref }}
   cancel-in-progress: true
 
 jobs:
   installer:
+    if: github.event_name != 'pull_request' || (contains(github.event.pull_request.labels.*.name, 'build') && (github.event.action != 'labeled' || github.event.label.name == 'build'))
     runs-on: windows-latest
     permissions:
       contents: write # only to publish the release

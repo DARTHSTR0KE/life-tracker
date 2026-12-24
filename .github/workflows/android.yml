@@ -1,7 +1,7 @@
 name: Android app
 
 # Builds the Android APK (Capacitor 8, android/) and publishes it as a GitHub Release:
-# - pull requests → pre-release "android-preview" (install it on the phone before merging)
+# - pull requests with the label `build` → pre-release "android-preview" (install it on the phone before merging)
 # - pushes to main → release "android-latest"
 # Each run replaces the previous release of that name, so the download link never changes:
 #   https://github.com/<owner>/<repo>/releases/download/android-latest/life-tracker.apk
@@ -19,15 +19,39 @@ name: Android app
 on:
   push:
     branches: [main]
+    paths:
+      # Not for changes that are only documents or drawings. The last line that fits counts: the app
+      # and its tests read these few.
+      - '**'
+      - '!docs/**'
+      - '!design/**'
+      - '!**/*.md'
+      - 'docs/messages.json'
+      - 'design/final/**'
+      - 'design/watch/**'
   pull_request:
+    # Only with the label `build` (see the job's `if`): put it on when a part is ready for his phone.
+    types: [opened, reopened, synchronize, labeled]
+    paths:
+      # Not for changes that are only documents or drawings. The last line that fits counts: the app
+      # and its tests read these few.
+      - '**'
+      - '!docs/**'
+      - '!design/**'
+      - '!**/*.md'
+      - 'docs/messages.json'
+      - 'design/final/**'
+      - 'design/watch/**'
   workflow_dispatch:
 
 concurrency:
-  group: android-${{ github.event_name == 'pull_request' && 'preview' || github.ref }}
+  # Another label says nothing about a build that is running.
+  group: android-${{ github.event.action == 'labeled' && github.event.label.name != 'build' && github.run_id || github.head_ref || github.ref }}
   cancel-in-progress: true
 
 jobs:
   apk:
+    if: github.event_name != 'pull_request' || (contains(github.event.pull_request.labels.*.name, 'build') && (github.event.action != 'labeled' || github.event.label.name == 'build'))
     runs-on: ubuntu-latest
     permissions:
       contents: write # only to publish the release
