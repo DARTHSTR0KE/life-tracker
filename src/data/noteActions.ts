@@ -3,6 +3,7 @@
 import type { NoteButton } from '../rules/notes';
 import { addDays, dayKey } from '../rules/day';
 import { MENTOR } from '../rules/mentor';
+import type { GoesOn } from '../rules/planTime';
 import { hmToMin, minToHm } from '../rules/route';
 import { getSettings, now, passOn } from './base';
 import { db } from './db';
@@ -118,7 +119,7 @@ export async function applyNote(target: string, ts: number): Promise<Outcome> {
 /** "I'm walking": no more about the steps today. */
 export const WALK = 'walk';
 /** "30 more min": which event goes on, and until when (ms). */
-export function longerOf(value: string | null | undefined): { id: string; until: number } | null {
+export function longerOf(value: string | null | undefined): GoesOn | null {
   const at = (value ?? '').indexOf(' ');
   const until = Number((value ?? '').slice(0, at));
   return at > 0 && until ? { id: value!.slice(at + 1), until } : null;

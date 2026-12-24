@@ -110,6 +110,8 @@ export interface WidgetInput {
   /** From the phone's calendar: only their scene, while they are on. */
   events?: readonly EventPlan[];
   hideTitles?: boolean;
+  /** What he said is over (plans, events, lunch): not on the widgets any more. */
+  gone?: ReadonlySet<string>;
   light?: LightMode;
   /** What else decides the picture: his lunch, nothing chosen yet, all of it done, a game or a book last. */
   lunch?: string | null;
@@ -175,6 +177,7 @@ export function buildWidgetSnapshot(i: WidgetInput): WidgetSnapshot {
   const official = officialDay(i.specialDays);
   const now = i.now.getTime();
   const shared = { now, rolloverMin: i.rolloverMin, myDay: i.myDay, specialDays: i.specialDays, partner: i.partner, light: i.light };
+  const on = (p: object) => !('id' in p) || !i.gone?.has(p.id as string);
   const running = i.focus?.task_id ? (i.tasks.find((t) => t.id === i.focus!.task_id)?.title ?? '') : 'Reading';
   return {
     v: WIDGET_SNAPSHOT_VERSION,
@@ -188,7 +191,7 @@ export function buildWidgetSnapshot(i: WidgetInput): WidgetSnapshot {
     days: [tasksOf(i, i.day), tasksOf(i, addDays(i.day, 1))],
     scene: sceneMoments({
       ...shared,
-      plans: [...(i.plans ?? []), ...(i.events ?? [])],
+      plans: [...(i.plans ?? []), ...(i.events ?? [])].filter(on),
       hideTitles: i.hideTitles,
       quiet: i.quietHours,
       goodnightDay: i.goodnightDay,
@@ -202,7 +205,7 @@ export function buildWidgetSnapshot(i: WidgetInput): WidgetSnapshot {
       stepsMissing: !done.walk,
       lastFun: i.lastFun,
     }),
-    next: nextPlanMoments({ ...shared, plans: i.plans }),
+    next: nextPlanMoments({ ...shared, plans: (i.plans ?? []).filter(on) }),
     since: official ? `${official.since_year}-${String(official.month).padStart(2, '0')}-${String(official.day).padStart(2, '0')}` : null,
     watch: buildWatchPart({ now: i.now, day: i.day, rolloverMin: i.rolloverMin, myDay: i.myDay, theme: i.watchWorld ?? i.theme, asks: i.watchAsks, clock: i.watchClock, round: i.round, tasks: i.tasks, plans: i.plans ?? [], specialDays: i.specialDays, events: i.calendar, hideTitles: i.hideTitles, ended: i.ended, partner: i.partner }),
     evening: [...(i.evening ?? [])],

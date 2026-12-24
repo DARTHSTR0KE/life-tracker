@@ -66,6 +66,14 @@ export function planSpan(p: TimedPlan, rule?: DayRule): PlanSpan {
   return { from, leave, to, first, last: dayKey(to - 1, rule), timed: !!p.time };
 }
 
+/** "30 more min" (dayFacts `longer`): the plan or event that goes on, and until when. */
+export interface GoesOn {
+  id: string;
+  until: number;
+}
+export const goesOn = <T extends TimedPlan & { id: string }>(p: T, longer: GoesOn | null): T =>
+  longer && p.id === longer.id && p.time && longer.until > planSpan(p).to ? { ...p, end_time: new Date(longer.until + 330 * MIN).toISOString().slice(11, 16) } : p;
+
 /** Has a last day of its own (a film past midnight has not). */
 export const manyDays = (p: TimedPlan): boolean => !!p.end_date && p.end_date > p.start_date;
 

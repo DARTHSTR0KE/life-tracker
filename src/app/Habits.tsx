@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { create } from 'zustand';
 import { Btn } from '../components/kit';
 import { NumberSheet } from '../components/NumberSheet';
@@ -64,6 +65,18 @@ const lengthOf = (s: number) => (s < 60 ? `${s} seconds` : s % 60 ? `${Math.floo
 /** 2000: "2k", 3540: "3.5k" */
 export const short = (n: number) => (n >= 1000 ? `${(Math.floor(n / 100) / 10).toFixed(1).replace('.0', '')}k` : String(n));
 
+/** "Start both" on the evening's note (/?habits=1): the plank's timer is ready, if that is one of them. */
+function useFromNote(plankOpen: boolean, open: () => void) {
+  const [q, setQ] = useSearchParams();
+  const asked = q.has('habits');
+  useEffect(() => {
+    if (!asked) return;
+    if (plankOpen) open();
+    setQ((was) => (was.delete('habits'), was), { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [asked]);
+}
+
 /** The four everyday things as dials. Tap: type steps or pages, tick push-ups, plank or its timer. */
 /** quiet: "Count for yesterday" stands somewhere else. */
 export function HabitRow({ size = 44, quiet }: { size?: number; quiet?: boolean }) {
@@ -78,6 +91,7 @@ export function HabitRow({ size = 44, quiet }: { size?: number; quiet?: boolean 
     return change(patch);
   };
   const [sheet, setSheet] = useState<HabitId | null>(null);
+  useFromNote(!done.plank, () => setSheet('plank'));
   const plank = usePlank();
   const { plankS } = useSettings();
   const plankFor = useHabits(plank.day || null);

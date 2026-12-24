@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { now } from '../data/base';
-import { useActiveFocus, useAllSteps, useCalendarEvents, useCalendarSkips, useEventPlans, useHabitDay, useLastPagesAt, useNow, usePlans, useRunningSession, useSettings, useSpecialDays, useTasks, useTodayKey, useTargets } from '../data/hooks';
+import { useActiveFocus, useAllSteps, useCalendarEvents, useCalendarSkips, useHabitDay, useLastPagesAt, useNow, usePlans, useRunningSession, useSettings, useSpecialDays, useTasks, useTodayKey, useTargets } from '../data/hooks';
 import { clockOf, ruleOf } from '../data/settings';
 import { partnerName } from '../rules/partner';
 import { applyWidgetActions } from '../data/widgetActions';
@@ -16,8 +16,8 @@ import { useFeedback } from './feedback';
 
 /** What the day says about its picture. */
 function useDaySays() {
-  const { unplanned, route, settings } = useDay();
-  return { unplanned, allDone: route.done.length > 0 && route.left === 0, lunch: settings.myDay ? settings.lunch : null };
+  const { unplanned, route, settings, passed, plans, calendar } = useDay();
+  return { gone: passed, mine: plans, events: calendar, unplanned, allDone: route.done.length > 0 && route.left === 0, lunch: settings.myDay ? settings.lunch : null };
 }
 
 /**
@@ -63,14 +63,13 @@ export function useWidgets() {
   const focus = useActiveFocus();
   const running = useRunningSession();
   const lastPagesAt = useLastPagesAt(day);
-  const { unplanned, allDone, lunch } = useDaySays();
+  const { unplanned, allDone, lunch, gone, mine, events } = useDaySays();
   const lastFun = useLastFun();
   const theme = useThemeStore((s) => s.theme);
   const v = useVocab();
   const tick = useNow(15 * 60_000);
   const specialDays = useSpecialDays();
   const plans = usePlans();
-  const events = useEventPlans();
   const calendar = useCalendarEvents();
   const calendarSkip = useCalendarSkips();
   const evening = useEvening();
@@ -102,8 +101,10 @@ export function useWidgets() {
         gameRunning: !!running,
         lastPagesAt,
         specialDays,
-        plans,
+        // The one that goes on longer than it says is already in the day's own.
+        plans: plans.map((p) => mine.find((x) => x.id === p.id) ?? p),
         events,
+        gone,
         calendar,
         calendarSkip,
         evening,
@@ -117,7 +118,7 @@ export function useWidgets() {
         partner: partnerName(settings.partnerName),
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [theme, v, day, settings, targets, row, tasks, steps, unplanned, allDone, lunch, lastFun, focus, running, lastPagesAt, tick, specialDays, plans, events, calendar, calendarSkip, evening, notes, asks, clock],
+    [theme, v, day, settings, targets, row, tasks, steps, unplanned, allDone, lunch, lastFun, focus, running, lastPagesAt, tick, specialDays, plans, mine, gone, events, calendar, calendarSkip, evening, notes, asks, clock],
   );
 
   // Debounced: a burst of edits redraws the widgets once.

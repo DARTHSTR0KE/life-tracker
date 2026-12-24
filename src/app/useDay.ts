@@ -1,6 +1,9 @@
 // Everything about today that Today, the laptop, the floating panel and Focus share.
 import { usePlanned } from './mentor/offer';
 import { useMemo } from 'react';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { factOf } from '../data/factsRepo';
+import { longerOf } from '../data/noteActions';
 import { useActiveFocus, useAllSteps, useEventPlans, useLastNight, useLastStart, useNow, usePlans, useSettings, useSpecialDays, useTasks, useTodayKey } from '../data/hooks';
 import { ruleOf, hoursOf } from '../data/settings';
 import { addDays, dayFrom, dayKey, istClock, minuteOfDay, type DayRule } from '../rules/day';
@@ -8,7 +11,7 @@ import { dayPart, isWorkDay, lateUntil, wrapUpNow } from '../rules/myDay';
 import { dayRoute, minToHm, minutesLeft, todayTasks, wrapUpTime, hmToMin, type RouteEvent, type RouteStop } from '../rules/route';
 import type { Plan, SpecialDay, Task } from '../data/db';
 import { kindOf } from '../rules/planKinds';
-import { dayOff, planMoment, plansOfDay, planSpan, shortName } from '../rules/planTime';
+import { dayOff, goesOn, planMoment, plansOfDay, planSpan, shortName } from '../rules/planTime';
 import { dayLineOf } from './plans/planText';
 import { calendarNote } from '../rules/calendar';
 import { onDate, titleOn } from '../rules/specialDays';
@@ -31,8 +34,9 @@ export function useDay() {
   const steps = useAllSteps();
   const passed = usePassed(settings.passed, day);
   const [allPlans, allEvents] = [usePlans(), useEventPlans()];
-  const plans = useMemo(() => allPlans.filter((p) => !passed.has(p.id)), [allPlans, passed]);
-  const calendar = useMemo(() => allEvents.filter((e) => !passed.has(e.id)), [allEvents, passed]);
+  const longer = useLongerToday(day);
+  const plans = useMemo(() => allPlans.filter((p) => !passed.has(p.id)).map((p) => goesOn(p, longer)), [allPlans, passed, longer]);
+  const calendar = useMemo(() => allEvents.filter((e) => !passed.has(e.id)).map((e) => goesOn(e, longer)), [allEvents, passed, longer]);
   const specialDays = useSpecialDays();
   const focus = useActiveFocus();
   const { hour, minute } = istClock(now);
@@ -167,6 +171,12 @@ export function useDay() {
 }
 export type Day = ReturnType<typeof useDay>;
 export const thingsLeft = (n: number): string => `${n} ${n === 1 ? 'thing' : 'things'} left`;
+
+/** "30 more min" on a note, the watch or the laptop: what is on goes on until then. */
+function useLongerToday(day: string) {
+  const said = useLiveQuery(() => factOf(day, 'longer'), [day], null);
+  return useMemo(() => longerOf(said), [said]);
+}
 
 const NOTHING_PASSED: ReadonlySet<string> = new Set();
 /** What he pressed Done on today: lunch, plans, events. */

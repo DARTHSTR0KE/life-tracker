@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { comingPlans, dayOff, nextLine, noNudgeSpans, planMoment, planPhase, planSpan, plansOfDay, type TimedPlan } from './planTime';
+import { goesOn, comingPlans, dayOff, nextLine, noNudgeSpans, planMoment, planPhase, planSpan, plansOfDay, type TimedPlan } from './planTime';
 
 const RULE = 0;
 const at = (d: string, t: string) => Date.parse(`${d}T${t}:00+05:30`);
@@ -137,4 +137,16 @@ it('a calendar event has its scene only while it is on, and changes nothing else
   expect(planMoment([e], at('2027-02-05', '12:00'), RULE)).toBeNull();
   expect(planMoment([e], at('2027-02-05', '15:00'), RULE)).toMatchObject({ phase: 'now', scene: 'flight' });
   expect(dayOff([e], at('2027-02-05', '15:00'), RULE)).toBeNull();
+});
+
+describe('30 more min', () => {
+  const call = { id: 'cal:1', title: 'Client call', start_date: '2026-12-22', end_date: null, time: '14:00', end_time: '14:45', place: null, deleted_at: null } as unknown as TimedPlan & { id: string };
+  const until = Date.parse('2026-12-22T15:20:00+05:30');
+  it('what is on goes on until then, and only that', () => {
+    expect(goesOn(call, { id: 'cal:1', until }).end_time).toBe('15:20');
+    expect(goesOn(call, { id: 'cal:2', until })).toBe(call);
+    expect(goesOn(call, null)).toBe(call);
+    // It never makes it shorter.
+    expect(goesOn(call, { id: 'cal:1', until: until - 60 * 60_000 })).toBe(call);
+  });
 });
