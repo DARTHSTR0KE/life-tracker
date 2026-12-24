@@ -91,7 +91,7 @@ await Promise.all(
   }),
 );
 for (let i = 0; i < COVER_LOOKS.length; i++) {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="160" height="227" viewBox="0 0 100 142" preserveAspectRatio="none"><rect width="100" height="142" fill="${COVER_LOOKS[i].back}"/>${coverArt(i)}</svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="160" height="227" viewBox="0 0 92 128" preserveAspectRatio="none"><rect width="92" height="128" fill="${COVER_LOOKS[i].back}"/>${coverArt(i)}</svg>`;
   write(`wcover_${i}`, (await pages[0].evaluate(encode, { svgs: [svg], w: 160, h: 227 }))[0]);
 }
 // What the phone's widget picker shows: the approved pictures.

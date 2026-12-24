@@ -8,7 +8,7 @@ import { NOTHING } from '../data/outcome';
 import { addDays, dayKey, istClock } from '../rules/day';
 import type { TaskList } from '../rules/tasks';
 import { useFeedback } from './feedback';
-import { lastList, rememberList } from './NewTaskSheet';
+import { lastList, rememberList } from './tasks/lastList';
 import { useTaskActions } from './useTaskActions';
 import css from './sortCard.module.css';
 

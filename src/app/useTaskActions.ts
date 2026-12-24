@@ -26,9 +26,10 @@ export function useTaskActions() {
     const open = (id: string) => navigate(`/focus/${id}`);
     const full = (box: string) => say(`${fill(v.boxFull, { box })}. Finish or move one first, so it stays doable.`);
     /** Runs a move with Undo; a full box answers kindly and nothing moves. */
-    const kindly = async (move: () => Promise<() => Promise<void>>): Promise<boolean> => {
+    const kindly = async (move: () => Promise<(() => Promise<void>) | void>): Promise<boolean> => {
       try {
-        report(NOTHING, { undo: await move() });
+        const undo = await move();
+        if (undo) report(NOTHING, { undo });
         return true;
       } catch (e) {
         if (!(e instanceof BoxFullError)) throw e;
@@ -50,6 +51,7 @@ export function useTaskActions() {
     };
     return {
       plan,
+      kindly,
       /** All of "From before" at once, with one Undo. */
       allFromBefore: async (to: 'today' | 'someday') => {
         const r = to === 'today' ? await allToToday() : await allToSomeday();

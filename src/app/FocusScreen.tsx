@@ -6,7 +6,8 @@ import ui from '../components/ui.module.css';
 import { useActiveFocus, useSettings, useSteps, useTask } from '../data/hooks';
 import { extendFocus, keepForLater } from '../data/tasksRepo';
 import { Dial } from './Dial';
-import { TaskSheet } from './TaskSheet';
+import { useOneTask } from './tasks/useOneTask';
+import { OneTaskSheet } from './tasks/OneTask';
 import { useTaskActions } from './useTaskActions';
 import { useWorld } from './useWorld';
 import { WorldScene } from './WorldScene';
@@ -23,7 +24,6 @@ export function FocusScreen() {
   const steps = useSteps(taskId || null);
   const focus = useActiveFocus();
   const [menu, setMenu] = useState(false);
-  const [editing, setEditing] = useState(false);
   const running = focus && (focus.task_id ?? '') === taskId ? focus : null;
   const paused = settings.focusPaused?.taskId === taskId ? settings.focusPaused : null;
   const planned = running?.planned_min ?? paused?.leftMin ?? settings.focusMin;
@@ -124,7 +124,7 @@ export function FocusScreen() {
             icon="tasks"
             onClick={() => {
               setMenu(false);
-              setEditing(true);
+              useOneTask.getState().show(task.id, true);
             }}
           >
             Break it up
@@ -136,7 +136,7 @@ export function FocusScreen() {
           )}
         </div>
       </Sheet>
-      <TaskSheet taskId={editing ? task.id : null} focusSteps onClose={() => setEditing(false)} />
+      <OneTaskSheet />
     </div>
   );
 }

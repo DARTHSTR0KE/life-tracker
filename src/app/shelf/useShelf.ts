@@ -5,6 +5,7 @@ import type { Book, Game } from '../../data/db';
 import { useBooks, useGames, useHabitDay, useRunningSession, useSettings, useTodayKey, useTargets } from '../../data/hooks';
 import { NOTHING, type Outcome } from '../../data/outcome';
 import { byAdded } from '../../rules/order';
+import { PAGES_AN_HOUR, type Pickable } from '../../rules/tonight';
 import { useFeedback } from '../feedback';
 import { useForYesterday } from '../ForYesterday';
 import { celebratePages } from '../moments';
@@ -70,6 +71,11 @@ export function useShelf() {
       const added = await logPlay(g.id, minutes);
       if (added) report(NOTHING, { undo: () => deletePlayTime(added.id) });
     },
+    find: (id: string): Item | undefined => {
+      const book = books.find((b) => b.id === id);
+      const game = games.find((g) => g.id === id);
+      return book ? { kind: 'book', it: book } : game ? { kind: 'game', it: game } : undefined;
+    },
     finish: async (x: Item) => report(await (x.kind === 'book' ? finishBook(x.it.id) : finishGame(x.it.id))),
   };
 }
@@ -79,15 +85,27 @@ export const itemProgress = (x: Item): number | undefined => {
   const [at, of] = x.kind === 'book' ? [x.it.current_page, x.it.pages_total ?? 0] : [x.it.hours_logged, gameHours(x.it)];
   return of > 0 ? Math.min(1, at / of) : undefined;
 };
-/** "Page 148 of 320", "Game, 11 of 24 hrs". */
+const num = (n: number) => n.toLocaleString('en-IN');
+/** "Page 142 of 310", "12 of about 28 hours". */
 export function itemLine(x: Item): string {
-  if (x.kind === 'book') return x.it.pages_total ? `Page ${x.it.current_page} of ${x.it.pages_total.toLocaleString('en-IN')}` : x.it.current_page ? `Page ${x.it.current_page}` : 'Just started';
+  if (x.kind === 'book') return x.it.pages_total ? `Page ${num(x.it.current_page)} of ${num(x.it.pages_total)}` : x.it.current_page ? `Page ${num(x.it.current_page)}` : 'Just started';
   const h = gameHours(x.it);
-  return h ? `Game, ${hrs(x.it.hours_logged)} of ${hrs(h)} hrs` : `Game, ${hrs(x.it.hours_logged)} hrs`;
+  return h ? `${hrs(x.it.hours_logged)} of about ${hrs(h)} hours` : x.it.hours_logged ? `${hrs(x.it.hours_logged)} ${x.it.hours_logged === 1 ? 'hour' : 'hours'} so far` : 'Just started';
 }
-/** "Book, 290 pages", "Game, 12 hrs". */
+/** "Book, 290 pages", "Game, about 12 hours". */
 export function nextLine(x: Item): string {
-  if (x.kind === 'book') return x.it.pages_total ? `Book, ${x.it.pages_total.toLocaleString('en-IN')} pages` : 'Book';
+  if (x.kind === 'book') return x.it.pages_total ? `Book, ${num(x.it.pages_total)} pages` : 'Book';
   const h = gameHours(x.it);
-  return h ? `Game, ${hrs(h)} hrs` : 'Game';
+  return h ? `Game, about ${hrs(h)} hours` : 'Game';
+}
+export const itemPath = (x: Item): string => `/shelf/${x.kind}/${x.it.id}`;
+/** Read to its last page. */
+export const readOut = (x: Item): boolean => x.kind === 'book' && !!x.it.pages_total && x.it.current_page >= x.it.pages_total;
+
+/** What [43] looks at. */
+export function pickable(x: Item): Pickable {
+  const h = x.kind === 'game' ? gameHours(x.it) : 0;
+  return x.kind === 'book'
+    ? { id: x.it.id, kind: 'book', begun: x.it.status === 'reading' && x.it.current_page > 0, hoursLeft: x.it.pages_total ? (x.it.pages_total - x.it.current_page) / PAGES_AN_HOUR : null }
+    : { id: x.it.id, kind: 'game', begun: x.it.status === 'playing' && x.it.hours_logged > 0, hoursLeft: h ? Math.max(0, h - x.it.hours_logged) : null };
 }

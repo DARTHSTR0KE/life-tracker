@@ -5,9 +5,9 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { ensureSeeded } from '../data/base';
 import { db } from '../data/db';
 import { addNote, addTask, placeTask, planTask } from '../data/tasksRepo';
-import { NewTaskSheet } from './NewTaskSheet';
-import { QuickAddBar } from './QuickAdd';
-import { TasksScreen } from './TasksScreen';
+import { useFeedback } from './feedback';
+import { AddTask } from './tasks/AddTask';
+import { SortScreen } from './tasks/SortScreen';
 import { TodayScreen } from './TodayScreen';
 import { useWhenAsk, WhenAsk } from './WhenSheet';
 
@@ -29,73 +29,93 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-const newTask = async (title: string) => {
-  show(<NewTaskSheet onClose={() => {}} />);
-  const q = within(await screen.findByRole('dialog', { name: 'New task' }));
-  fireEvent.change(q.getByLabelText('What is it?'), { target: { value: title } });
-  await click(q.getByRole('radio', { name: 'Matters today' }));
+const addPage = async (title: string) => {
+  show(<AddTask onClose={() => {}} />);
+  const q = within(await screen.findByRole('dialog', { name: 'Add a task' }));
+  type(title);
   return q;
 };
-const save = () => click(document.querySelector<HTMLElement>('form button[type="submit"]')!);
+const type = (title: string) => fireEvent.change(screen.getByLabelText('What needs doing?'), { target: { value: title } });
+const button = (name: string | RegExp) => screen.findByRole('button', { name });
 
-it('New task asks, and has to be answered; the first free time is filled in', async () => {
+it('Add a task: today gets the first free time, and the arrows move it', async () => {
   await add('Something at two', { plan_day: '2026-12-22', plan_time: '14:00', estimate_min: 60 });
-  const q = await newTask('Edit the film');
-  await save();
-  expect(q.getByText(/Say when you will pick it up/)).toBeTruthy();
-  expect(await saved('Edit the film')).toBeUndefined();
-  await click(q.getByRole('radio', { name: 'Today' }));
-  const on = q.getAllByRole('radio').filter((r) => r.getAttribute('aria-checked') === 'true' && /\d\d:\d\d/.test(r.textContent!));
-  expect(on).toHaveLength(1);
-  const time = /\d\d:\d\d/.exec(on[0].textContent!)![0];
-  expect(time >= '13:30' && time !== '14:00').toBe(true);
-  await save();
-  await waitFor(async () => expect(await saved('Edit the film')).toMatchObject({ plan_day: '2026-12-22', plan_time: time, due_date: null }));
+  const q = await addPage('Edit the film');
+  await click(q.getByRole('radio', { name: '30 min' }));
+  await click(await button('Find me a time'));
+  expect(await screen.findByRole('heading', { name: 'It fits at 13:30' })).toBeTruthy();
+  await screen.findByText('Something at two');
+  const mine = screen.getByRole('slider');
+  fireEvent.keyDown(mine, { key: 'ArrowDown' });
+  fireEvent.keyDown(mine, { key: 'PageDown' });
+  expect(mine.getAttribute('aria-valuetext')).toBe('14:35');
+  expect(screen.getByRole('dialog').textContent).toContain('At the same time as Something at two');
+  await click(await button('Put it there'));
+  await waitFor(async () => expect(await saved('Edit the film')).toMatchObject({ plan_day: '2026-12-22', plan_time: '14:35', due_date: null, estimate_min: 30, quadrant: 1 }));
 });
 
-it('“Not sure yet” is one tap; the day it has to be done by is its own field', async () => {
-  const q = await newTask('File the tax papers');
-  await click(q.getByRole('radio', { name: 'Not sure yet' }));
+it('“Not today”: this week, someday, a day, or today without a time', async () => {
+  await addPage('File the tax papers');
+  await click(await button('Find me a time'));
+  await click(await button('Not today'));
+  await click(await button('This week'));
+  await waitFor(async () => expect(await saved('File the tax papers')).toMatchObject({ plan_day: null, plan_time: null, quadrant: 2 }));
+  cleanup();
+  await addPage('Water the plants');
+  await click(await button('Find me a time'));
+  await click(await button('Not today'));
+  await click(await button('Today, any time'));
+  await waitFor(async () => expect(await saved('Water the plants')).toMatchObject({ plan_day: '2026-12-22', plan_time: null }));
+});
+
+it('under More: the day it has to be done by is its own field, and small steps', async () => {
+  const q = await addPage('File the papers');
+  await click(q.getByRole('radio', { name: 'Someday' }));
+  await click(await button('More'));
   fireEvent.change(q.getByLabelText('Has to be done by'), { target: { value: '2026-12-31' } });
-  await save();
-  await waitFor(async () => expect(await saved('File the tax papers')).toMatchObject({ plan_day: null, plan_time: null, due_date: '2026-12-31' }));
+  fireEvent.change(q.getByLabelText(/step/i, { selector: 'input' }), { target: { value: 'Find the folder' } });
+  fireEvent.keyDown(q.getByLabelText(/step/i, { selector: 'input' }), { key: 'Enter' });
+  await click(await button('Keep it for someday'));
+  await waitFor(async () => expect(await saved('File the papers')).toMatchObject({ plan_day: null, plan_time: null, due_date: '2026-12-31', quadrant: 4 }));
+  expect((await db.task_steps.toArray()).map((s) => s.title)).toEqual(['Find the folder']);
 });
 
-it('Quick add: one line to tap or skip, and a time typed is not asked again', async () => {
-  show(<QuickAddBar tab="today" focus={false} onMore={() => {}} />);
-  const input = screen.getByLabelText('Quick add');
-  fireEvent.change(input, { target: { value: 'call the bank' } });
-  const line = within(screen.getByRole('group', { name: 'When will you pick it up?' }));
-  await click(line.getByRole('button', { name: /Evening/ }));
-  expect(screen.queryByRole('group', { name: 'When will you pick it up?' })).toBeNull();
-  await click(screen.getByRole('button', { name: 'Add' }));
-  await waitFor(async () => expect(await saved('Call the bank')).toMatchObject({ plan_day: '2026-12-22', plan_time: '19:00', due_date: null }));
-
-  fireEvent.change(input, { target: { value: 'water the plants' } });
-  await click(screen.getByRole('button', { name: 'Add' }));
-  await waitFor(async () => expect(await saved('Water the plants')).toMatchObject({ plan_day: null, plan_time: null, due_date: null }));
-
-  fireEvent.change(input, { target: { value: 'gym at 7 tomorrow' } });
-  expect(screen.queryByRole('group', { name: 'When will you pick it up?' })).toBeNull();
-  fireEvent.change(input, { target: { value: 'send the form by friday' } });
-  await click(screen.getByRole('button', { name: 'Add' }));
+it('what is typed in the line is not asked again', async () => {
+  const q = await addPage('gym at 7 tomorrow');
+  expect(q.queryByRole('radiogroup', { name: 'When?' })).toBeNull();
+  await click(await button('Add it'));
+  await waitFor(async () => expect(await saved('Gym')).toMatchObject({ plan_day: '2026-12-23', plan_time: '07:00', due_date: null }));
+  cleanup();
+  await addPage('send the form by friday');
+  await click(await button('Add it'));
   await waitFor(async () => expect(await saved('Send the form')).toMatchObject({ plan_day: null, due_date: '2026-12-25' }));
 });
 
-it('sorting a note asks too, filled in; closing it leaves the note', async () => {
+it('sorting a note for today asks for its time; going back leaves the note', async () => {
   await addNote('Fix the lamp');
-  show(<TasksScreen />);
-  const pick = async () => {
-    await click(await screen.findByRole('button', { name: 'Today' }));
-    await click(screen.getByRole('button', { name: 'It matters' }));
-    return within(await screen.findByRole('dialog', { name: 'When will you pick it up?' }));
-  };
-  await click((await pick()).getByRole('button', { name: /Close/ }));
+  show(<SortScreen />);
+  await click(await button('Today'));
+  await click(await button('Back'));
   expect(await db.tasks.count()).toBe(0);
-  const q = await pick();
-  await click(q.getByRole('button', { name: 'Save' }));
+  await click(await button('Today'));
+  await click(await button('Find me a time'));
+  await click(await button('Put it there'));
   await waitFor(async () => expect((await saved('Fix the lamp')).plan_day).toBe('2026-12-22'));
   expect((await saved('Fix the lamp')).plan_time).toBeTruthy();
+  expect((await db.brain_dump.toArray())[0].sorted_at).toBeTruthy();
+});
+
+it('a note can be about Ar, or go away; both come back with Undo', async () => {
+  await addNote('She loves the blue lamp');
+  show(<SortScreen />);
+  await click(await button('Something about Ar'));
+  await click(await button('Loves'));
+  await waitFor(async () => expect((await db.partner_notes.toArray()).map((n) => [n.category, n.text])).toEqual([['loves', 'She loves the blue lamp']]));
+  await waitFor(() => expect(useFeedback.getState().toast?.undo).toBeTruthy());
+  await act(async () => void (await useFeedback.getState().toast!.undo!()));
+  expect((await db.partner_notes.toArray())[0].deleted_at).toBeTruthy();
+  await click(await button('Throw it away'));
+  await waitFor(async () => expect((await db.brain_dump.toArray())[0].deleted_at).toBeTruthy());
 });
 
 it('tap the time on the route to change it; when it passes nothing looks late', async () => {

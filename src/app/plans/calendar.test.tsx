@@ -51,7 +51,7 @@ describe('events from the phone’s calendars', () => {
 });
 
 describe('"Make it a task"', () => {
-  it('opens New task filled in; then it is there once, and back when the task is deleted', async () => {
+  it('opens Add a task filled in; then it is there once, and back when the task is deleted', async () => {
     show(<PlansScreen />);
     fireEvent.click(await screen.findByRole('button', { name: /Client review/ }));
     const both = (await screen.findAllByRole('button', { name: /^Make it a/ })).map((b) => b.textContent);
@@ -59,12 +59,12 @@ describe('"Make it a task"', () => {
     expect(both).toEqual(['Make it a task', 'Make it a plan']);
     expect(await screen.findByText('desk@studio.example')).toBeTruthy();
     await click('Make it a task');
-    expect(((await screen.findByLabelText('What is it?')) as HTMLInputElement).value).toBe('Client review');
+    expect(((await screen.findByLabelText('What needs doing?')) as HTMLInputElement).value).toBe('Client review');
+    expect(screen.getByRole('radio', { name: '1 hour' }).getAttribute('aria-checked')).toBe('true');
+    await click('More');
     expect(screen.getByRole('radio', { name: 'Work' }).getAttribute('aria-checked')).toBe('true');
     expect(screen.getByRole('radio', { name: 'Tomorrow' }).getAttribute('aria-checked')).toBe('true');
-    expect(screen.getByRole('radio', { name: '60+ min' }).getAttribute('aria-checked')).toBe('true');
-    await click('Matters today', 'radio');
-    await act(async () => void fireEvent.click(document.querySelector('form button[type="submit"]')!));
+    await click('Add it');
     await waitFor(async () => expect(await db.tasks.count()).toBe(1));
     const [t] = await db.tasks.toArray();
     expect(t).toMatchObject({ title: 'Client review', list: 'work', plan_time: '15:00', estimate_min: 60, due_date: null });

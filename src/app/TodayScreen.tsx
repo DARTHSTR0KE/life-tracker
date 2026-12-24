@@ -12,12 +12,11 @@ import { titleOn } from '../rules/specialDays';
 import { usePicture } from '../scenes/backdrop';
 import { useRoom } from '../scenes/room';
 import { useWide } from '../theme/useWide';
-import { AddSheet } from './AddSheet';
 import { HabitRow } from './Habits';
 import { MovieSheet } from './MovieSheet';
 import { EventSheet } from './plans/EventSheet';
 import { PlanSheet } from './plans/PlanSheet';
-import { TaskSheet } from './TaskSheet';
+import { useOpenTask } from './tasks/useOneTask';
 import { useDeck, useDeckActions } from './useDeck';
 import { shortDay, useDay, type Day } from './useDay';
 import { usePictureNow } from './usePictureNow';
@@ -83,8 +82,7 @@ function PhoneToday({ d, sheets }: { d: Day; sheets: ReturnType<typeof useTodayS
 /** The sheets Today opens: a task, something new, a plan, movie night. Date days have their page. */
 export function useTodaySheets() {
   const navigate = useNavigate();
-  const [taskId, setTaskId] = useState<string | null>(null);
-  const [adding, setAdding] = useState(false);
+  const openTask = useOpenTask();
   const [movie, setMovie] = useState<SpecialDay | null>(null);
   const plans = usePlans();
   // Always the plan as it is saved: a weekly one shows up with the day it is on.
@@ -94,9 +92,9 @@ export function useTodaySheets() {
   const [eventId, setEventId] = useState<string | null>(null);
   return {
     openPlan: (p: { id: string }) => setPlanId(p.id),
-    openTask: setTaskId,
+    openTask,
     openEvent: setEventId,
-    add: () => setAdding(true),
+    add: () => navigate('/tasks/new'),
     openStop: (s: RouteStop<Task>) => {
       if (s.kind === 'movie') setMovie(specialDays.find((x) => x.id === s.id) ?? null);
       else if (s.kind === 'date') navigate(`/us/days/${s.id.split(':')[0]}/plan`);
@@ -106,8 +104,6 @@ export function useTodaySheets() {
     },
     view: (
       <>
-        <TaskSheet taskId={taskId} onClose={() => setTaskId(null)} />
-        {adding && <AddSheet onClose={() => setAdding(false)} />}
         {plan && <PlanSheet open plan={plan} onClose={() => setPlanId(null)} />}
         {eventId && <EventSheet id={eventId} onClose={() => setEventId(null)} />}
         {movie && <MovieSheet day={movie} onClose={() => setMovie(null)} />}

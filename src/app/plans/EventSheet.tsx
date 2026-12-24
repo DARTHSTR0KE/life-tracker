@@ -8,7 +8,7 @@ import { openEvent } from '../../platform/calendar';
 import { isAndroid } from '../../platform/native';
 import { calendarNote, eventAt, eventLink, fromEvent, looksWork, type EventPlan } from '../../rules/calendar';
 import { mins, until } from '../../rules/myDay';
-import { NewTaskSheet } from '../NewTaskSheet';
+import { AddTask } from '../tasks/AddTask';
 import { manyDays } from '../../rules/planTime';
 import { CalendarName } from './CalendarName';
 import { PlanSheet } from './PlanSheet';
@@ -42,12 +42,14 @@ export function EventSheet({ id, task: atOnce, onClose }: { id: string; task?: b
   if (tasking) {
     const { title, start_date, time, end_time, cal } = tasking;
     return (
-      <NewTaskSheet
-        startTitle={title}
-        startList={work ? 'work' : 'personal'}
-        startWhen={start_date >= today ? { day: start_date, time } : undefined}
-        startMinutes={time && end_time ? until(mins(time), mins(end_time)) : null}
-        event={{ link: eventLink(cal), at: eventAt(cal) }}
+      <AddTask
+        start={{
+          title,
+          list: work ? 'work' : 'personal',
+          when: start_date >= today ? { day: start_date, time } : undefined,
+          minutes: time && end_time ? until(mins(time), mins(end_time)) : null,
+          event: { link: eventLink(cal), at: eventAt(cal) },
+        }}
         onClose={onClose}
       />
     );

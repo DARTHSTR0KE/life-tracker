@@ -1,16 +1,17 @@
 .times { margin-top: 8px; }
 .clock { margin-left: 6px; font-weight: 400; font-variant-numeric: tabular-nums; }
 .field { position: relative; }
-.field input { position: absolute; inset: 0; width: 100%; padding: 0 10px; border: none; opacity: 0; background: var(--fill); color: var(--ink); font: inherit; cursor: pointer; color-scheme: dark; }
+.field input { position: absolute; inset: 0; width: 100%; padding: 0 10px; border: none; opacity: 0; background: var(--fill); color: var(--ink); font: inherit; cursor: pointer; }
 /* With a keyboard you type in the field itself. */
 @media (hover: hover) and (pointer: fine) {
   .field:focus-within { min-width: 140px; }
   .field input:focus { opacity: 1; outline: 2px solid var(--acc); outline-offset: -2px; }
 }
-.task { margin: -4px 0 14px; }
+.task { margin: -4px 0 14px; font-size: 17px; }
 .save { margin-top: 20px; }
-.line { margin-top: 12px; font-size: 13px; }
+.line { margin-top: 12px; font-size: 15.5px; }
 .scroll { margin: 4px -16px 0; padding: 0 16px; display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
 .scroll::-webkit-scrollbar { display: none; }
 .scroll > * { flex: none; }
-.due { min-height: 48px; margin-top: 6px; display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 500; }
+.due { min-height: 48px; margin-top: 6px; display: flex; align-items: center; gap: 8px; font-size: 17px; font-weight: 600; }
+.other { margin-top: 18px; }

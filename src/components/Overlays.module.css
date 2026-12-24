@@ -38,6 +38,11 @@
   pointer-events: none;
 }
 .chip { pointer-events: auto; min-height: 48px; max-width: 100%; padding: 0 18px; gap: 8px; text-decoration: none; }
+/* A card page has its buttons down there: then it comes from the top. */
+@media (max-width: 999px) {
+  :global(html[data-card]) .toast { top: calc(max(14px, var(--safe-top)) + 46px); bottom: auto; animation-name: fall; }
+}
+@keyframes fall { from { opacity: 0; transform: translate(-50%, -16px); } }
 @media (min-width: 1000px) {
   .toast { left: auto; right: var(--wide-side); bottom: 28px; transform: none; animation-name: riseWide; }
   .chips { position: absolute; left: auto; right: var(--wide-side); top: 94px; bottom: auto; width: auto; max-width: 380px; padding: 0; justify-content: flex-end; transform: none; }

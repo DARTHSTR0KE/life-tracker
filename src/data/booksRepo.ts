@@ -64,6 +64,11 @@ export async function removeBook(id: string): Promise<void> {
   await db.books.update(id, touched({ deleted_at: now().toISOString() }));
 }
 
+/** Undo of removing one. */
+export async function restoreBook(id: string): Promise<void> {
+  await db.books.update(id, touched({ deleted_at: null }));
+}
+
 async function pagesOn(day: string): Promise<number> {
   return (await getOrCreateDay(day)).pages_read;
 }

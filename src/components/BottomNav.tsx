@@ -14,7 +14,7 @@ const PLACES = [
 ] as const satisfies readonly { to: string; key: IconName }[];
 
 /** The pages with the bar: the four places, and the plans of Us. */
-export const hasBar = (pathname: string): boolean => PLACES.some((p) => p.to === pathname) || pathname === '/us/plans' || pathname === '/tasks/new';
+export const hasBar = (pathname: string): boolean => PLACES.some((p) => p.to === pathname) || pathname === '/us/plans' || (/^\/tasks\/./.test(pathname) && pathname !== '/tasks/new' && pathname !== '/tasks/sort');
 
 /** The four places and the one button that adds something. */
 export function BottomNav() {

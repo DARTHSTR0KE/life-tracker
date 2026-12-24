@@ -1,6 +1,6 @@
-.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.tile { min-height: 52px; padding: 8px 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; border: none; border-radius: var(--rs); background: var(--gl); color: var(--ink); font-size: 15px; font-weight: 500; text-align: left; cursor: pointer; }
-.on { background: var(--acc); color: var(--on); font-weight: 600; }
-.on:focus-visible { outline-color: var(--on); outline-offset: -4px; }
-.extra { display: block; font-size: 12px; font-weight: 500; color: var(--soft); }
-.on .extra { color: inherit; }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+.tile { min-height: 58px; padding: 7px 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px; border: none; border-radius: calc(var(--r) * 0.8); background: color-mix(in srgb, var(--ink) 7%, transparent); box-shadow: inset 0 0 0 1.4px var(--ln); color: var(--ink); font-size: 16.5px; font-weight: 700; line-height: 1.2; text-align: left; cursor: pointer; transition: transform 0.16s var(--spring); }
+.tile:active { transform: scale(0.97); }
+.on { background: var(--ink); color: var(--pg); box-shadow: none; }
+.extra { display: block; margin-top: 1px; font-size: 14.5px; font-weight: 600; color: var(--soft); }
+.on .extra { color: inherit; opacity: 0.8; }

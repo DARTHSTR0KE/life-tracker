@@ -1,6 +1,7 @@
 // The two kinds of page. A list page: its title at the top, cards over the picture. A card page: one
 // picture, one card at the lower edge, an arrow to go back. Both work on the laptop too.
 import { useEffect, useRef, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { create } from 'zustand';
 import { usePicture } from '../scenes/backdrop';
@@ -21,6 +22,8 @@ interface ListPageProps {
   /** His points at the top right (the four places). */
   points?: boolean;
   right?: ReactNode;
+  /** Laptop: a quiet choice below the line. */
+  under?: ReactNode;
   picture: PictureName;
   /** Lists and settings: only a soft colour behind the cards, which start right under the title. */
   blur?: boolean;
@@ -33,7 +36,7 @@ interface ListPageProps {
 /** The room the cards take as drawn: to the lower edge, phone and laptop. */
 const CARDS = { phone: 488, laptop: 372 };
 
-export function ListPage({ title, sub, back, points, right, picture, blur, cols, children }: ListPageProps) {
+export function ListPage({ title, sub, back, points, right, under, picture, blur, cols, children }: ListPageProps) {
   const wide = useWide();
   const below = useRef<HTMLDivElement>(null);
   const room = useRoom(below, wide ? CARDS.laptop : CARDS.phone);
@@ -41,7 +44,7 @@ export function ListPage({ title, sub, back, points, right, picture, blur, cols,
   if (wide)
     return (
       <div className={css.wide}>
-        <WideHead title={title} sub={sub} back={back} />
+        <WideHead title={title} sub={sub} back={back} under={under} />
         {blur ? <div className={css.wideTop} /> : <div className={css.wideRoom} />}
         <div ref={below} className={blur ? css.wideStack : css.floor} style={cols && !blur ? { gridTemplateColumns: cols } : undefined}>
           {children}
@@ -116,7 +119,7 @@ export function CardPage({ picture, blur, back, say, sub, label, top, above, chi
     return () => window.removeEventListener('keydown', onKey);
   }, []);
   const name = label ?? (typeof say === 'string' ? say : undefined);
-  return (
+  return createPortal(
     <div className={css.over} role="dialog" aria-modal="true" aria-label={name} data-card-page>
       <div className={css.top}>
         {top}
@@ -135,6 +138,7 @@ export function CardPage({ picture, blur, back, say, sub, label, top, above, chi
           {children}
         </section>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

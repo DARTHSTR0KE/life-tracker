@@ -3,7 +3,7 @@ import { xpMultiplier } from '../rules/levels';
 import { RULES } from '../rules/config';
 import { addedSessionTimes, addPlayHours, gameFinishAward, hoursToBeat, isQuickPlay, removePlayHours, sessionMinutes } from '../rules/media';
 import { checkAchievements } from './achievementsRepo';
-import { appendLedger, getInventory, newRow, now, today, touched } from './base';
+import { appendLedger, getInventory, getSettings, newRow, now, today, touched, updateSettings } from './base';
 import { db, type Game, type GameSession } from './db';
 import { NOTHING, type Outcome } from './outcome';
 import { byAdded } from '../rules/order';
@@ -121,8 +121,7 @@ export async function startSession(gameId: string): Promise<GameSession> {
   });
 }
 
-async function endSession(s: GameSession): Promise<number> {
-  const ended = now().toISOString();
+async function endSession(s: GameSession, ended = now().toISOString()): Promise<number> {
   const minutes = sessionMinutes(s.started_at, ended);
   await db.game_sessions.update(s.id, touched({ ended_at: ended, minutes }));
   const g = await db.games.get(s.game_id);
@@ -136,6 +135,35 @@ export async function stopSession(): Promise<number> {
     const open = await runningSession();
     return open ? endSession(open) : 0;
   });
+}
+
+/**
+ * Play, and a question once his time is over (`minutes`; 0: none). A game from Up next goes on the
+ * go with it. False when three are on the go already.
+ */
+export async function play(gameId: string, minutes: number): Promise<boolean> {
+  if (!(await startPlaying(gameId))) return false;
+  const s = await startSession(gameId);
+  await updateSettings({ playMin: minutes, playLimit: minutes ? { session: s.id, at: new Date(now().getTime() + minutes * 60_000).toISOString() } : null });
+  return true;
+}
+/** "20 more minutes", from now. */
+export async function playOn(minutes: number): Promise<void> {
+  const s = await runningSession();
+  if (s) await updateSettings({ playLimit: { session: s.id, at: new Date(now().getTime() + minutes * 60_000).toISOString() } });
+}
+/** He forgot the timer: it ran only until his limit. */
+export async function stoppedOnTime(): Promise<number> {
+  const { playLimit } = await getSettings();
+  return db.transaction('rw', db.game_sessions, db.games, async () => {
+    const s = await runningSession();
+    return s ? endSession(s, playLimit?.session === s.id ? playLimit.at : undefined) : 0;
+  });
+}
+
+/** Undo of removing one. */
+export async function restoreGame(id: string): Promise<void> {
+  await db.games.update(id, touched({ deleted_at: null }));
 }
 
 /**

@@ -47,8 +47,16 @@ export function Btn({ icon, ghost, line, block, size, to, className, children, .
   );
 }
 
-export function TextLink({ to, onClick, quiet, children, label }: { to?: string; onClick?: () => void; quiet?: boolean; children: ReactNode; label?: string }) {
-  const cls = cx(ui.link, quiet && ui.quiet);
+export function TextLink({ to, onClick, quiet, icon, className, children: words, label }: { to?: string; onClick?: () => void; quiet?: boolean; icon?: IconName; className?: string; children: ReactNode; label?: string }) {
+  const cls = cx(ui.link, quiet && ui.quiet, className);
+  const children = icon ? (
+    <>
+      <Icon name={icon} size={20} />
+      {words}
+    </>
+  ) : (
+    words
+  );
   return to ? (
     <Link to={to} className={cls} aria-label={label}>
       {children}

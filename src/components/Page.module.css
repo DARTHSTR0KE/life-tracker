@@ -6,6 +6,7 @@
 .block { padding: 8px 18px; }
 .blockHead { min-height: 38px; padding-top: 4px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .blockHead h2 { font-size: 19px; }
+@media (min-width: 1000px) { .blockHead h2 { font-size: 23px; } }
 .note { font-size: 15.5px; font-weight: 600; color: var(--soft); text-align: right; }
 
 /* The laptop: the cards stand next to each other on the floor, and scroll by themselves. */

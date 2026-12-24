@@ -46,7 +46,7 @@ export function PageHead({ title, sub, back, right, points }: { title: ReactNode
 }
 
 /** The same on the laptop: at the left of the menu. */
-export function WideHead({ title, sub, back }: { title: ReactNode; sub?: ReactNode; back?: string | (() => void) }) {
+export function WideHead({ title, sub, back, under }: { title: ReactNode; sub?: ReactNode; /** A quiet choice below the line. */ under?: ReactNode; back?: string | (() => void) }) {
   return (
     <header className={css.wide} data-page-head>
       {back && <IconBtn icon="back" label="Back" className={css.wideBack} {...(typeof back === 'string' ? { to: back } : { onClick: back })} />}
@@ -55,6 +55,7 @@ export function WideHead({ title, sub, back }: { title: ReactNode; sub?: ReactNo
           <Fit>{title}</Fit>
         </h1>
         {sub && <SubLine>{sub}</SubLine>}
+        {under}
       </div>
     </header>
   );

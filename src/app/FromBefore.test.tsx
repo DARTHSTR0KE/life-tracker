@@ -7,7 +7,7 @@ import { db } from '../data/db';
 import { addTask } from '../data/tasksRepo';
 import { BoxFullAsk, useBoxFull } from './BoxFull';
 import { useFeedback } from './feedback';
-import { TasksScreen } from './TasksScreen';
+import { TasksScreen } from './tasks/TasksScreen';
 import { TodayScreen } from './TodayScreen';
 
 const at = (s: string) => vi.setSystemTime(new Date(`${s}:00+05:30`));

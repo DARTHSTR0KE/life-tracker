@@ -1,0 +1,47 @@
+// [43] "What are you in the mood for?": two answers, then one book or game from his own shelf.
+// Always the same answer for the same shelf, and a reason he can follow.
+
+/** Minutes he has; null: all evening. */
+export type FreeTime = 30 | 60 | null;
+/** How much is left in him. */
+export type Mood = 'easy' | 'proper';
+
+export interface Pickable {
+  id: string;
+  kind: 'book' | 'game';
+  /** On the go already, with something read or played. */
+  begun: boolean;
+  /** About how many hours are left in it; null: not known. */
+  hoursLeft: number | null;
+}
+export type Why = 'one_chapter' | 'know_the_way' | 'nearly_done' | 'short' | 'long' | 'waited';
+
+/** About how fast he reads. Only used to put books and games next to each other. */
+export const PAGES_AN_HOUR = 30;
+const NEARLY = 3;
+const SHORT = 8;
+const LONG = 20;
+
+function score(p: Pickable, free: FreeTime, mood: Mood): number {
+  let n = 0;
+  if (free === 30) n += p.kind === 'book' ? 3 : 0;
+  if (free === null) n += p.kind === 'game' ? 1 : 0;
+  if (mood === 'easy') n += (p.begun ? 4 : 0) + (p.hoursLeft !== null && p.hoursLeft <= SHORT ? 1 : 0);
+  else n += (p.begun ? 0 : 2) + (p.hoursLeft !== null && p.hoursLeft >= LONG && free !== 30 ? 1 : 0);
+  return n;
+}
+
+/** Best first; what waits longest comes first among equals. `all` is in the order it was added. */
+export const rankTonight = <T extends Pickable>(all: readonly T[], free: FreeTime, mood: Mood): T[] =>
+  all.map((p, i) => ({ p, i, n: score(p, free, mood) })).sort((a, b) => b.n - a.n || a.i - b.i).map((x) => x.p);
+
+export function whyTonight(p: Pickable): Why {
+  if (p.begun) return p.hoursLeft !== null && p.hoursLeft <= NEARLY ? 'nearly_done' : p.kind === 'book' ? 'one_chapter' : 'know_the_way';
+  if (p.hoursLeft !== null && p.hoursLeft <= SHORT) return 'short';
+  return p.hoursLeft !== null && p.hoursLeft >= LONG ? 'long' : 'waited';
+}
+
+/** How long he plays at most, in the steps of the stepper; 0: no end. */
+export const PLAY_STEPS: readonly number[] = [15, 30, 45, 60, 90, 120, 150, 180, 240, 0];
+/** The game timer has a question now: its limit is over. */
+export const playOver = (limit: { session: string; at: string } | null, session: { id: string } | null | undefined, now: number): boolean => !!limit && !!session && limit.session === session.id && now >= Date.parse(limit.at);

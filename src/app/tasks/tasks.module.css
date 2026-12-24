@@ -1,0 +1,61 @@
+/* ---- The list [37] ---- */
+.views { height: 54px; padding: 0 5px; display: flex; align-items: center; gap: 4px; }
+.views button { flex: 1; min-width: 0; min-height: 44px; padding: 0 4px; font-size: 16.5px; }
+.views button:not([aria-checked='true']) { background: none; font-weight: 600; }
+.list { padding: 8px 18px; }
+.list ul, .day { margin: 0; padding: 0; list-style: none; }
+.row { min-height: 52px; display: flex; align-items: center; gap: 7px; }
+.open { flex: 1; min-width: 0; min-height: 48px; padding: 4px 0; display: flex; flex-direction: column; justify-content: center; border: none; background: none; color: var(--ink); font-size: 17.5px; font-weight: 700; line-height: 1.22; text-align: left; cursor: pointer; }
+.open small { margin-top: 1px; font-size: 14.5px; font-weight: 600; color: var(--soft); }
+.name { flex: none; width: 100%; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow-wrap: anywhere; }
+.done { color: var(--soft); text-decoration: line-through; }
+.star { flex: none; display: flex; color: var(--acc); }
+.noTick { width: 30px; flex: none; }
+.empty { padding: 14px 0; font-size: 16.5px; line-height: 1.4; color: var(--soft); }
+.sort { padding: 0 18px; }
+.foot { min-height: 50px; padding: 0 6px 0 8px; display: flex; align-items: center; justify-content: space-between; }
+.foot > div { display: flex; }
+.foot button { min-width: 48px; min-height: 48px; padding: 0 11px; display: grid; place-items: center; border: none; background: none; color: var(--soft); font-size: 16px; font-weight: 600; cursor: pointer; }
+.foot [aria-checked='true'] { color: var(--acc); font-weight: 700; }
+.search { padding-top: 14px; }
+.search ul { margin-top: 6px; }
+
+/* ---- One task [39] ---- */
+.one { padding: 18px 20px 14px; }
+.about { font-size: 15.5px; font-weight: 600; color: var(--soft); }
+.oneTitle { margin: 2px 0 6px; font-size: 24px; }
+.acts { margin-top: 8px; display: flex; gap: 10px; }
+.acts > * { flex: 1; min-height: 52px; font-size: 17px; }
+.acts > :first-child { flex: 1.66; font-size: 18px; }
+.more { margin-top: 12px; }
+.more:empty { display: none; }
+.lists, .more [role='radiogroup'] { margin-top: 10px; }
+.spent { padding: 12px 0; font-size: 15.5px; }
+.spent a { color: var(--soft); }
+
+/* ---- Add a task [34] [35] ---- */
+.big { width: 100%; margin-top: 2px; padding: 4px 0 9px; border: 0; border-bottom: 2px solid var(--ink); border-radius: 0; background: none; color: var(--ink); caret-color: var(--acc); font-size: 27px; font-weight: 700; letter-spacing: -0.3px; line-height: 1.2; outline: none; }
+.big::placeholder { color: var(--ink); opacity: 0.45; }
+.read { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 8px; }
+.read button { min-height: 44px; padding: 0 13px; display: inline-flex; align-items: center; gap: 7px; border: none; border-radius: var(--rb); background: color-mix(in srgb, var(--acc) 13%, transparent); color: var(--acc); font-size: 16px; font-weight: 700; cursor: pointer; }
+.save { margin-top: 18px; }
+.links { margin: 6px 0 -8px; display: flex; justify-content: center; gap: 28px; }
+.links > * { margin: 0; }
+.day { margin-top: 12px; }
+.hour { min-height: 47px; display: flex; align-items: center; gap: 8px; border-bottom: 1.3px solid var(--ln); font-size: 17px; }
+.day > :last-child, .day > :last-child > .hour { border-bottom: 0; }
+.hour > span { width: 52px; flex: none; font-variant-numeric: tabular-nums; }
+.hour > b { flex: 1; min-width: 0; font-weight: 700; }
+.hour > small { flex: none; font-size: 15px; font-weight: 600; color: var(--soft); }
+.mine { margin: 0 -10px; padding: 0 10px; border-bottom: 0; border-radius: calc(var(--r) * 0.5); background: color-mix(in srgb, var(--acc) 13%, transparent); touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; transition: transform 0.18s var(--spring), box-shadow 0.18s; }
+.mine > span { color: var(--acc); font-weight: 700; }
+.holding { cursor: grabbing; transform: scale(1.03); box-shadow: 0 8px 22px color-mix(in srgb, var(--ink) 22%, transparent); background: color-mix(in srgb, var(--acc) 20%, var(--pg)); }
+
+/* ---- Notes to sort [38] ---- */
+.note { margin-top: 14px; font-size: 21px; }
+.noted { margin-top: 2px; font-size: 15.5px; font-weight: 600; color: var(--soft); }
+.fold { margin-top: 4px; text-align: center; }
+.fold summary { min-height: 44px; display: grid; place-items: center; list-style: none; color: var(--soft); font-size: 15.5px; font-weight: 600; cursor: pointer; }
+.fold summary::-webkit-details-marker { display: none; }
+.fold > :not(summary) { text-align: left; }
+.jot { margin-top: 14px; }

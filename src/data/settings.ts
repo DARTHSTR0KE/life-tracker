@@ -104,6 +104,12 @@ export interface Settings {
   passed: { day: string; ids: string[] } | null;
   /** A focus timer you paused: which task, and the minutes that were left. */
   focusPaused: { taskId: string; leftMin: number } | null;
+  /** [42] How long he plays at most, in minutes; 0: no end. The last one he chose. */
+  playMin: number;
+  /** When the running game timer has its question. */
+  playLimit: { session: string; at: string } | null;
+  /** "Read for 20 min": the book, and when it began. */
+  reading: { book: string; started_at: string; min: number } | null;
   /** Partner's name, used for notes, special days and notifications (blank → Coony). */
   partnerName: string;
   /** The phone's calendars (docs/SPEC.md "Calendar"). */
@@ -150,6 +156,9 @@ export const DEFAULT_SETTINGS: Settings = {
   liveEnded: null,
   passed: null,
   focusPaused: null,
+  playMin: 60,
+  playLimit: null,
+  reading: null,
   partnerName: DEFAULT_PARTNER_NAME,
   calendar: { show: {}, newPlans: null, scene: true, hideTitles: false },
   appIcon: DEFAULT_APP_ICON,

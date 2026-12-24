@@ -1,6 +1,0 @@
-.actions { display: flex; gap: 10px; margin: 16px 0 10px; }
-.actions > * { flex: 1 1 auto; white-space: nowrap; }
-.block { margin-top: 10px; }
-.actions button { padding: 0 12px; }
-.when { width: 100%; min-height: 48px; margin-top: 14px; padding: 0; display: flex; align-items: center; gap: 12px; border: none; background: none; color: var(--ink); font: inherit; font-size: 15px; font-weight: 600; text-align: left; cursor: pointer; }
-.when svg { color: var(--soft); }

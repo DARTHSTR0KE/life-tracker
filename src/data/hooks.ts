@@ -170,6 +170,11 @@ export function usePartnerNotes() {
   return useKept('partnerNotes', [], []);
 }
 
+/** True once it is sure that this book or game is not there (an old link, or just taken away). */
+export function useGone(table: 'books' | 'games', id: string): boolean {
+  return useLiveQuery(async () => !(await db[table].get(id)) || !!(await db[table].get(id))!.deleted_at, [table, id], false);
+}
+
 export function useGames() {
   return useKept('games', [], []);
 }

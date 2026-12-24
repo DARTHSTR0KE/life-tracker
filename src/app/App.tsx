@@ -44,10 +44,18 @@ const PlansScreen = screen(() => import('./PlansScreen').then((m) => ({ default:
 const QuickNoteScreen = screen(() => import('./QuickNoteScreen').then((m) => ({ default: m.QuickNoteScreen })));
 const SecretsScreen = screen(() => import('./me/SecretsScreen').then((m) => ({ default: m.SecretsScreen })));
 const SettingsScreen = screen(() => import('./SettingsScreen').then((m) => ({ default: m.SettingsScreen })));
-const ShelfScreen = screen(() => import('./ShelfScreen').then((m) => ({ default: m.ShelfScreen })));
+const ShelfScreen = screen(() => import('./shelf/ShelfScreen').then((m) => ({ default: m.ShelfScreen })));
+const AllShelf = screen(() => import('./shelf/AllShelf').then((m) => ({ default: m.AllShelf })));
+const AddShelf = screen(() => import('./shelf/AddShelf').then((m) => ({ default: m.AddShelf })));
+const FindOne = screen(() => import('./shelf/FindOne').then((m) => ({ default: m.FindOne })));
+const BookPage = screen(() => import('./shelf/BookPage').then((m) => ({ default: m.BookPage })));
+const GamePage = screen(() => import('./shelf/GamePage').then((m) => ({ default: m.GamePage })));
 const TreatsScreen = screen(() => import('./me/TreatsScreen').then((m) => ({ default: m.TreatsScreen })));
 const SpecialDaysScreen = screen(() => import('./SpecialDaysScreen').then((m) => ({ default: m.SpecialDaysScreen })));
-const TasksScreen = screen(() => import('./TasksScreen').then((m) => ({ default: m.TasksScreen })));
+const AddTaskScreen = screen(() => import('./tasks/AddTaskScreen').then((m) => ({ default: m.AddTaskScreen })));
+const OneTaskPage = screen(() => import('./tasks/OneTask').then((m) => ({ default: m.OneTaskPage })));
+const SortScreen = screen(() => import('./tasks/SortScreen').then((m) => ({ default: m.SortScreen })));
+const TasksScreen = screen(() => import('./tasks/TasksScreen').then((m) => ({ default: m.TasksScreen })));
 const WeekScreen = screen(() => import('./me/WeekScreen').then((m) => ({ default: m.WeekScreen })));
 const UsScreen = screen(() => import('./UsScreen').then((m) => ({ default: m.UsScreen })));
 
@@ -63,7 +71,7 @@ export const MOVED: Record<string, string> = {
   settings: '/me/settings',
   time: '/me/time',
   more: '/me',
-  capture: '/tasks?capture=1',
+  capture: '/tasks/new',
 };
 /** An old link opens the new place, with what it asked for (?add=1, ?task=…). */
 function Moved({ to }: { to: string }) {
@@ -94,8 +102,15 @@ export function AppRoutes() {
             <Route path="plan" element={<PlanScreen />} />
             <Route path="evening" element={<EveningScreen />} />
             <Route path="tasks" element={<TasksScreen />} />
-            <Route path="tasks/new" element={<TasksScreen />} />
+            <Route path="tasks/new" element={<AddTaskScreen />} />
+            <Route path="tasks/sort" element={<SortScreen />} />
+            <Route path="tasks/:id" element={<OneTaskPage />} />
             <Route path="shelf" element={<ShelfScreen />} />
+            <Route path="shelf/all" element={<AllShelf />} />
+            <Route path="shelf/add" element={<AddShelf />} />
+            <Route path="shelf/find" element={<FindOne />} />
+            <Route path="shelf/book/:id" element={<BookPage />} />
+            <Route path="shelf/game/:id" element={<GamePage />} />
             <Route path="us" element={<UsScreen />} />
             <Route path="us/days" element={<SpecialDaysScreen />} />
             <Route path="us/days/:id/plan" element={<DatePlanScreen />} />

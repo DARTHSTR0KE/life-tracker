@@ -1,20 +1,17 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { Icon } from '../components/Icon';
-import { Btn, cx } from '../components/kit';
+import { cx } from '../components/kit';
 import ui from '../components/ui.module.css';
 import { addNote, addTask, BoxFullError } from '../data/tasksRepo';
 import { useSettings, useTodayKey } from '../data/hooks';
 import type { Quadrant } from '../rules/config';
-import { partnerName } from '../rules/partner';
-import { parsePlan, type TypedPlan } from '../rules/planKinds';
-import { PlanSheet } from './plans/PlanSheet';
 import { parseQuickAdd, quickAddBox } from '../rules/quickAdd';
 import { taskView, type TaskView } from '../rules/route';
 import type { TaskList } from '../rules/tasks';
 import { useVocab } from '../theme/themeStore';
 import { fill } from '../theme/vocabulary';
 import { useFeedback } from './feedback';
-import { lastList, rememberList } from './NewTaskSheet';
+import { lastList, rememberList } from './tasks/lastList';
 import { beforeLabel, dueLabel } from './taskLabels';
 import { WhenLine } from './WhenPicker';
 import css from './quickAdd.module.css';
@@ -147,55 +144,6 @@ export function QuickAddChips({ a, onMore, onPlan }: { a: QuickAddState; onMore?
           </button>
         )}
       </div>
-    </>
-  );
-}
-
-/** The add bar above the tabs. */
-export function QuickAddBar({ tab, focus, onMore }: { tab: TaskView; focus: boolean; onMore: (title: string) => void }) {
-  const a = useQuickAdd(tab);
-  const input = useRef<HTMLInputElement>(null);
-  const settings = useSettings();
-  const [plan, setPlan] = useState<TypedPlan | null>(null);
-  const typed = parsePlan(a.text, new Date(), partnerName(settings.partnerName), ruleOf(settings));
-  useEffect(() => {
-    if (focus) input.current?.focus();
-  }, [focus]);
-  const typing = a.text.trim().length > 0;
-  return (
-    <>
-    {plan && <PlanSheet open typed={plan} onClose={() => setPlan(null)} />}
-    <form
-      data-quickadd
-      className={cx(css.bar, typing && css.open)}
-      onSubmit={(e) => {
-        e.preventDefault();
-        void a.save();
-      }}
-    >
-      {typing && (
-        <div className={css.panel}>
-          <p className={css.title}>{a.q.title || 'Give it a name'}</p>
-          <QuickAddChips
-            a={a}
-            onPlan={typed ? () => { setPlan(typed); a.clear(); } : undefined}
-            onMore={() => {
-              onMore(a.q.title);
-              a.clear();
-            }}
-          />
-        </div>
-      )}
-      <div className={cx(ui.big, css.line)}>
-        <Icon name="plus" size={22} />
-        <input ref={input} value={a.text} onChange={(e) => a.setText(e.target.value)} placeholder="Add a task, like “gym at 7 tomorrow”" aria-label="Quick add" enterKeyHint="done" autoComplete="off" maxLength={200} />
-        {typing && (
-          <Btn type="submit" size="mid" disabled={!a.q.title}>
-            Add
-          </Btn>
-        )}
-      </div>
-    </form>
     </>
   );
 }

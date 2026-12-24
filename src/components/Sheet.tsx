@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { useCover } from '../scenes/still';
 import { Heading, IconBtn } from './kit';
 import styles from './Sheet.module.css';
@@ -24,7 +25,8 @@ export function Sheet({ open, title, onClose, children, variant = 'default', clo
   }, [open, onClose]);
   useCover(open);
   if (!open) return null;
-  return (
+  // Not inside the glass card that opened it: a blurred card would hold it in.
+  return createPortal(
     <div className={styles.backdrop} onClick={onClose} data-sheet>
       <div
         className={variant === 'tall' ? `${styles.sheet} ${styles.tall}` : styles.sheet}
@@ -48,6 +50,7 @@ export function Sheet({ open, title, onClose, children, variant = 'default', clo
         </div>
         <div className={styles.body}>{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

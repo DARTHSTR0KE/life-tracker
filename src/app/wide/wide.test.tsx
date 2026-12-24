@@ -31,9 +31,9 @@ afterEach(() => {
   useCommand.getState().hide();
 });
 
-describe('moving around the four columns', () => {
+describe('moving around the three cards', () => {
   const c = (...ids: string[]) => ids.map((id) => ({ id }));
-  const cards = { sort: c('n1'), today: c('a', 'b', 'c'), week: c(), someday: c('z') };
+  const cards = { today: c('a', 'b', 'c'), week: c(), someday: c('z', 'n1') };
   it('starts on the first thing for today', () => expect(next(cards, null, 'down')).toBe('a'));
   it('goes up and down and stops at the ends', () => {
     expect(next(cards, 'a', 'down')).toBe('b');
@@ -41,14 +41,15 @@ describe('moving around the four columns', () => {
     expect(next(cards, 'c', 'down')).toBe('c');
   });
   it('goes sideways to the same height, past empty columns', () => {
-    expect(next(cards, 'c', 'right')).toBe('z');
-    expect(next(cards, 'b', 'left')).toBe('n1');
-    expect(next(cards, 'n1', 'left')).toBe('n1');
+    expect(next(cards, 'c', 'right')).toBe('n1');
+    expect(next(cards, 'a', 'right')).toBe('z');
+    expect(next(cards, 'n1', 'left')).toBe('b');
+    expect(next(cards, 'b', 'left')).toBe('b');
   });
 });
 
 describe('Tasks on the laptop', () => {
-  it('has the four columns and moves the picked task with W, S and T', async () => {
+  it('has the three cards and moves the picked task with W, S and T', async () => {
     const { id } = await addTask({ ...base, title: 'Call the bank', quadrant: 1 });
     renderAt('/tasks');
     const today = await screen.findByRole('region', { name: 'Today' });
@@ -137,7 +138,7 @@ describe('Plan the day', () => {
 });
 
 it('every place has a laptop screen', async () => {
-  for (const [path, name] of [['/shelf', 'Shelf'], ['/us', 'Us'], ['/me', 'Your place'], ['/tasks', 'Tasks']]) {
+  for (const [path, name] of [['/shelf', 'Shelf'], ['/us', 'Us'], ['/me', 'You'], ['/tasks', 'Tasks']]) {
     const r = renderAt(path);
     expect(await screen.findByRole('heading', { level: 1, name })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Add a task' })).toBeTruthy();

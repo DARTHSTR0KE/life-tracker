@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { create } from 'zustand';
-import { Btn } from '../components/kit';
+import { Btn, cx } from '../components/kit';
 import { Sheet } from '../components/Sheet';
 import ui from '../components/ui.module.css';
 import type { Task } from '../data/db';
@@ -50,6 +50,7 @@ export function WhenSheet({ task, onClose }: { task: Task; onClose: () => void }
       unsure={!old}
       onClose={onClose}
       go={(w) => void act.plan(task, w.day, w.time)}
+      other={(place) => void act.place(task.id, place)}
     />
   );
 }
@@ -59,7 +60,7 @@ function AskSheet({ title, start, go, onClose }: Ask & { onClose: () => void }) 
   return <TheSheet title={title} first={start === 'today' ? { day: w.today, time: w.gap(w.today, null) } : { day: undefined, time: null }} minutes={null} onClose={onClose} go={go} />;
 }
 
-function TheSheet({ title, first, minutes, taskId, unsure, onClose, go }: { title: string; first: When; minutes: number | null; taskId?: string; unsure?: boolean; onClose: () => void; go: (w: PickUp) => void }) {
+function TheSheet({ title, first, minutes, taskId, unsure, onClose, go, other }: { /** Not on a day at all. */ other?: (place: 'week' | 'someday') => void; title: string; first: When; minutes: number | null; taskId?: string; unsure?: boolean; onClose: () => void; go: (w: PickUp) => void }) {
   const [when, setWhen] = useState(first);
   return (
     <Sheet open title="When will you pick it up?" onClose={onClose}>
@@ -77,6 +78,18 @@ function TheSheet({ title, first, minutes, taskId, unsure, onClose, go }: { titl
       >
         Save
       </Btn>
+      {other && (
+        <>
+          <span className={cx(ui.label, css.other)}>Or not on a day</span>
+          <div className={ui.chips}>
+            {(['week', 'someday'] as const).map((place) => (
+              <button key={place} type="button" className={ui.chip} onClick={() => (onClose(), other(place))}>
+                {place === 'week' ? 'This week' : 'Someday'}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
     </Sheet>
   );
 }

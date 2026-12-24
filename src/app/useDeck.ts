@@ -128,7 +128,7 @@ export function useDeckActions(d: Day, sheets: { openTask: (id: string) => void;
         navigate('/plan');
         return false;
       case 'ideas':
-        navigate('/shelf?pick=1');
+        navigate('/shelf/find');
         return false;
       case 'add':
         sheets.add();

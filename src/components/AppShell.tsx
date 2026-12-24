@@ -1,6 +1,8 @@
 import { Suspense } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { BoxFullAsk } from '../app/BoxFull';
+import { OneTaskSheet } from '../app/tasks/OneTask';
+import { PlayAsk } from '../app/shelf/GamePage';
 import { WhenAsk } from '../app/WhenSheet';
 import { CommandBox } from '../app/CommandBox';
 import { useWide } from '../theme/useWide';
@@ -30,6 +32,7 @@ export function AppShell() {
       <LiveChips />
       {wide ? <TopNav /> : hasBar(pathname) && <BottomNav />}
       <Overlays />
+      {wide && <OneTaskSheet />}
       {wide && <CommandBox />}
     </div>
   );
@@ -53,6 +56,7 @@ export function FullShell() {
 
 const Overlays = () => (
   <>
+    <PlayAsk />
     <WhenAsk />
     <BoxFullAsk />
     <Toast />

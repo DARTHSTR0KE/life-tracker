@@ -80,14 +80,15 @@ it('the second time there is one more question; Undo takes the question along', 
 
 it('Settings: on at first, with its time', async () => {
   render(<RemindersPage />);
+  await click(screen.getByText('More'));
   const s = await screen.findByRole('switch', { name: 'Still open today' });
   expect(s.getAttribute('aria-checked')).toBe('true');
-  const time = screen.getByLabelText('Still open today at');
+  const time = await screen.findByLabelText('Tell me at', { selector: 'input' });
   fireEvent.change(time, { target: { value: '20:45' } });
   await act(async () => void fireEvent.blur(time));
   await waitFor(async () => expect((await getSettings()).remind).toMatchObject({ evening: true, eveningAt: '20:45', bedtime: true }));
   await click(s);
-  await waitFor(() => expect(screen.queryByLabelText('Still open today at')).toBeNull());
+  await waitFor(() => expect(screen.queryByLabelText('Tell me at', { selector: 'input' })).toBeNull());
 });
 
 function Panel({ time }: { time: string }) {

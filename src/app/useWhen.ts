@@ -5,6 +5,7 @@ import { ruleOf, workOf } from '../data/settings';
 import { isWorkDay, mins, until } from '../rules/myDay';
 import { plansOfDay, planSpan } from '../rules/planTime';
 import { minutesLeft, suggestTimes } from '../rules/route';
+import { addDays } from '../rules/day';
 import { onDate } from '../rules/specialDays';
 import { timeChips } from '../rules/when';
 import { useSpecialDays } from '../data/hooks';
@@ -26,6 +27,7 @@ export function useWhen(ignoreId?: string) {
     ];
     return {
       today: d.day,
+      tomorrow: addDays(d.day, 1),
       chips: (day: string) => timeChips(d.hours, day === d.day ? d.clockMin : undefined),
       /** The first free time that day, or null when it is full. */
       gap: (day: string, minutes: number | null): string | null => suggestTimes([minutes], busy(day), workOf(d.settings), day === d.day ? d.clockMin : 0, { off: !!d.settings.myDay && !isWorkDay(day, d.hours) })[0],
