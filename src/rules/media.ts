@@ -1,5 +1,5 @@
 import { RULES } from './config';
-import { dayStart } from './day';
+import { dayKey, dayStart } from './day';
 import { asleepAt, mins as clockMinutes, until, wakingDay } from './myDay';
 import type { AwardSlot } from './types';
 
@@ -49,6 +49,10 @@ export function sessionMinutes(startedAt: string, endedAt: string): number {
   return Math.min(RULES.game.sessionCapMin, Math.max(0, min));
 }
 
+const QUICK_START = '12:00:01';
+/** Saved by "+30 min" or "+1 h": its day counts, but it says nothing about late nights. */
+export const isQuickPlay = (startedAt: string): boolean => Date.parse(startedAt) === Date.parse(`${dayKey(startedAt, 0)}T${QUICK_START}+05:30`);
+
 /** Hours logged after adding minutes, to one decimal place. */
 export function addPlayHours(hoursLogged: number, minutes: number): number {
   return Math.round((Math.max(0, hoursLogged) + Math.max(0, minutes) / 60) * 10) / 10;
@@ -76,10 +80,11 @@ export function removePlayHours(hoursLogged: number, minutes: number): number {
 /**
  * When an "Add time" entry is stored: from 12:00 India time on the day picked, for its minutes,
  * so it always lands on that day and never counts as a late night (Night owl reformed).
+ * quick: from "+30 min" or "+1 h". It starts one second later, so isQuickPlay can tell.
  */
-export function addedSessionTimes(day: string, minutes: number): { started_at: string; ended_at: string; minutes: number } {
+export function addedSessionTimes(day: string, minutes: number, quick = false): { started_at: string; ended_at: string; minutes: number } {
   const m = Math.max(1, Math.min(RULES.game.addTimeMaxMin, Math.round(minutes)));
-  const start = new Date(`${day}T12:00:00+05:30`);
+  const start = new Date(`${day}T${quick ? QUICK_START : '12:00:00'}+05:30`);
   return { started_at: start.toISOString(), ended_at: new Date(start.getTime() + m * 60_000).toISOString(), minutes: m };
 }
 

@@ -13,6 +13,8 @@ Personal, non-commercial project. Not affiliated with any game publisher.
 - `docs/FEATURE-PLANS-CALENDAR-SETTINGS.md`, `docs/FEATURE-WATCH-FACE.md` — plans, calendar and Settings; the watch face
 - `docs/FEATURE-ROUND-2.md` — round 2, after testing on real devices; it wins over the two above
 - `docs/PHASES.md` — how it was built, phase by phase; only build the phase you are asked to build
+- `.claude/skills/` holds design skills for UI work (see its README). They guide the work; the project's own docs always win. Impeccable's hooks stay off and usage sharing stays off.
+- UI changes are drawn and approved first. Build a new look only from a spec in `docs/`.
 - No AI anywhere in the app. No game names, logos, characters or music.
 
 ## Stack (decided — don't change without asking)

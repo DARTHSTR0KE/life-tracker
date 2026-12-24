@@ -8,6 +8,7 @@ import { useTodayKey } from '../data/hooks';
 import { NOTHING } from '../data/outcome';
 import { RULES } from '../rules/config';
 import { addDays, dayKey } from '../rules/day';
+import { isQuickPlay } from '../rules/media';
 import { useFeedback } from './feedback';
 import s from './special.module.css';
 
@@ -80,7 +81,7 @@ export function AddTimeSheet({
     if (!editing) return;
     const before = { minutes: editing.minutes ?? 0, day: sessionDay(editing) };
     await deletePlayTime(editing.id);
-    report(NOTHING, { undo: async () => void (await addPlayTime(gameId, before.minutes, before.day)) });
+    report(NOTHING, { undo: async () => void (await addPlayTime(gameId, before.minutes, before.day, isQuickPlay(editing.started_at))) });
     onClose();
   };
 

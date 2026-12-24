@@ -5,6 +5,7 @@ import { reconcileAwards } from '../../rules/ledger';
 import { ensureSeeded, getSettings, pointsBalance, SEED_TS, setClock, updateSettings } from '../base';
 import { db, LifeDb, ME, type HabitDay } from '../db';
 import { getOrCreateDay, updateToday } from '../habitsRepo';
+import { addGame, deletePlayTime, logPlay } from '../gamesRepo';
 import { addTask } from '../tasksRepo';
 import { SyncEngine } from './engine';
 import { FakeRemote } from './fakeRemote';
@@ -177,6 +178,25 @@ describe('sync between two devices', () => {
     expect(await laptop.task_steps.count()).toBe(1);
     expect(await balance(laptop)).toBe(30);
     expect(await lap().pendingCount()).toBe(0);
+  });
+
+  it('+1 h on one device is there once on the other, with its day, and so is its Undo', async () => {
+    const g = await addGame({ title: 'A', est_hours: 10 });
+    await phone().syncNow();
+    await lap().syncNow();
+    const s = await logPlay(g.id, 60);
+    const both = async () => {
+      for (let i = 0; i < 2; i++) {
+        await phone().syncNow();
+        await lap().syncNow();
+      }
+      return Promise.all([db, laptop].map(async (d) => [(await d.games.get(g.id))?.hours_logged, (await d.game_sessions.filter((x) => !x.deleted_at).toArray()).map((x) => [x.id, x.started_at, x.minutes])]));
+    };
+    const once = [1, [[s!.id, s!.started_at, 60]]];
+    expect(await both()).toEqual([once, once]);
+    expect(remote.rows('game_sessions')).toHaveLength(1);
+    await deletePlayTime(s!.id);
+    expect(await both()).toEqual([[0, []], [0, []]]);
   });
 
   it('the same tick on both devices offline gives points once', async () => {
