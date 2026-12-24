@@ -94,6 +94,8 @@ interface CardPageProps {
   sub?: ReactNode;
   /** For screen readers, when nothing is said. */
   label?: string;
+  /** Nothing else can be opened meanwhile: the laptop's menu goes too (the first day). */
+  alone?: boolean;
   /** Next to the time: how far a row of questions is. */
   top?: ReactNode;
   /** Above the card: the mentor's bubble. */
@@ -103,7 +105,7 @@ interface CardPageProps {
 }
 
 /** Fills the window over whatever opened it, or is a screen of its own. */
-export function CardPage({ picture, blur, back, say, sub, label, top, above, children, className }: CardPageProps) {
+export function CardPage({ picture, blur, back, say, sub, label, alone, top, above, children, className }: CardPageProps) {
   const navigate = useNavigate();
   const card = useRef<HTMLDivElement>(null);
   const room = useRoom(card, 300);
@@ -113,6 +115,11 @@ export function CardPage({ picture, blur, back, say, sub, label, top, above, chi
     useOpen.setState((s) => ({ n: s.n + 1 }));
     return () => useOpen.setState((s) => ({ n: s.n - 1 }));
   }, []);
+  useEffect(() => {
+    if (!alone) return;
+    document.documentElement.toggleAttribute('data-alone', true);
+    return () => void document.documentElement.toggleAttribute('data-alone', false);
+  }, [alone]);
   const go = typeof back === 'string' ? () => navigate(back) : back;
   const latest = useRef(go);
   latest.current = go;

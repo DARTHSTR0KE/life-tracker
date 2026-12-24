@@ -19,7 +19,7 @@
 .inside { border-top: 1.3px solid var(--ln); }
 
 /* ---- Values ---- */
-.typed { min-width: 0; max-width: 40vw; height: 44px; padding: 0; border: none; background: none; color: inherit; font: inherit; text-align: center; cursor: text; }
+.typed { min-width: 64px; max-width: 40vw; height: 44px; padding: 0; border: none; background: none; color: inherit; font: inherit; text-align: center; cursor: text; }
 .typed:focus { outline: 3px solid var(--acc); outline-offset: -4px; border-radius: 12px; }
 .turn { display: block; min-width: 92px; }
 .time { position: relative; min-height: 44px; margin: -12px -4px; padding: 0 4px; display: inline-flex; align-items: center; justify-content: center; vertical-align: middle; }

@@ -46,7 +46,7 @@ export function TopNav() {
   const v = useVocab();
   const navigate = useNavigate();
   return (
-    <div className={css.top}>
+    <div className={css.top} data-menu>
       <nav className={cx(ui.glass, css.places)} aria-label="Main">
         {PLACES.map(({ to, key }) => (
           <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => cx(ui.btn, css.place, isActive && ui.primary)}>

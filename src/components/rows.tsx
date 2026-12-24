@@ -95,7 +95,7 @@ export const SmallBtn = ({ children, onClick, label, disabled }: { children: Rea
 );
 
 /** One of a few big answers. */
-export function Option({ icon, children, small, end, on, onClick }: { icon?: IconName; children: ReactNode; small?: ReactNode; end?: ReactNode; on?: boolean; onClick: () => void }) {
+export function Option({ icon, start, children, small, end, on, onClick }: { icon?: IconName; /** A picture instead of an icon. */ start?: ReactNode; children: ReactNode; small?: ReactNode; end?: ReactNode; on?: boolean; onClick: () => void }) {
   return (
     <button type="button" className={cx(css.option, on && css.optionOn)} onClick={onClick} aria-pressed={on}>
       {icon && (
@@ -103,6 +103,7 @@ export function Option({ icon, children, small, end, on, onClick }: { icon?: Ico
           <Icon name={icon} size={23} />
         </span>
       )}
+      {start}
       <Words title={children} small={small} />
       {end}
     </button>

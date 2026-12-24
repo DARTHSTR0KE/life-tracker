@@ -1,54 +1,15 @@
-.wrap {
-  position: fixed;
-  inset: 0;
-  z-index: 100;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  padding: calc(16px + env(safe-area-inset-top, 0px)) var(--side-pad) calc(20px + env(safe-area-inset-bottom, 0px));
-  background: var(--pg);
-  overflow-y: auto;
-}
-
-.top {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.dots {
-  display: flex;
-  gap: 6px;
-}
-
-.dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--fill);
-}
-
-.dotOn {
-  background: var(--acc);
-}
-
-.body {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.title {
-  margin: 0;
-  font-family: var(--font-head);
-  font-weight: var(--head-weight);
-  font-size: calc(34px * var(--fs));
-  line-height: 1.1;
-}
-
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
+/* The first day [12] to [17], and signing in. */
+.sign { margin-top: 14px; display: flex; flex-direction: column; gap: 10px; }
+.sent { font-size: 17px; line-height: 1.4; }
+.go { margin-top: 8px; }
+.links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 14px; margin: 8px -8px -10px; }
+.links > * { margin: 0; }
+.sign .links { margin-top: -2px; }
+.face { flex: none; width: 46px; height: 48px; object-fit: cover; object-position: 50% 12%; border-radius: 50%; }
+.world { font-family: var(--font-head); font-weight: var(--head-weight); font-size: 20px; line-height: 1.2; }
+.world[data-preview='skyline'] { font-size: 16px; }
+.chosen { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--acc); color: var(--on-acc, #fff); }
+.rows { margin-top: 12px; }
+.next { margin-top: 18px; }
+.wait { position: fixed; inset: 0; z-index: 60; background: var(--ground); }
+.say { margin-top: 12px; font-size: 16px; line-height: 1.4; color: var(--soft); }

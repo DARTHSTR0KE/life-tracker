@@ -8,7 +8,7 @@ import { SleepRow } from './SleepRow';
 import { StepsCard } from './StepsCard';
 
 export const days = (n: number) => (n === 1 ? 'day' : 'days');
-const plank = (s: number) => (s % 60 === 0 ? `${s / 60} min` : `${s} s`);
+export const plank = (s: number) => (s % 60 === 0 ? `${s / 60} min` : `${s} s`);
 const REST = [{ value: null as number | null, label: 'None' }, ...['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'].map((label, i) => ({ value: ((i + 1) % 7) as number | null, label }))];
 
 /** The four habits: how much of each, a rest day, and what happens after a break. */

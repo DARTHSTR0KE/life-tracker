@@ -12,6 +12,10 @@ type Habit = 'walk' | 'pushups' | 'plank' | 'read';
 /** The app's words. Only a few differ per theme: the points, the badges. {n}/{box} are filled in by screens. */
 export interface Vocabulary {
   themeName: string;
+  /** Said under its name on the first day. */
+  themeSays: string;
+  /** Who asks the questions in this world. */
+  mentor: { name: string; about: string };
   nav: { today: string; tasks: string; shelf: string; us: string; me: string };
   titles: {
     today: string;
@@ -146,7 +150,7 @@ export interface Vocabulary {
 }
 
 /** The words each theme has its own version of. */
-type ThemeWords = 'themeName' | 'points' | 'pointsLong' | 'pointsAmount' | 'hiddenBadge' | 'hiddenBadgeHint' | 'unlocked' | 'badges';
+type ThemeWords = 'themeName' | 'themeSays' | 'mentor' | 'points' | 'pointsLong' | 'pointsAmount' | 'hiddenBadge' | 'hiddenBadgeHint' | 'unlocked' | 'badges';
 
 /** Words that are the same in every theme: navigation, titles, buttons and labels. */
 const plain = {
@@ -270,6 +274,8 @@ export const vocabulary: Record<ThemeId, Vocabulary> = {
   vice: {
     ...plain,
     themeName: 'Vice Nights',
+    themeSays: 'Warm coast, neon after dark',
+    mentor: { name: 'Dom Costa', about: 'He asks one question at a time and never raises his voice. No lists, no pep talk, no red marks.' },
     points: 'pts',
     pointsLong: 'cash',
     pointsAmount: '{n} pts',
@@ -292,6 +298,8 @@ export const vocabulary: Record<ThemeId, Vocabulary> = {
   skyline: {
     ...plain,
     themeName: 'Skyline',
+    themeSays: 'Comic-book city, high up',
+    mentor: { name: 'Doc Ila', about: 'She asks what you are testing, and what you learnt. No lists, no pep talk, no red marks.' },
     points: 'tokens',
     pointsLong: 'tokens',
     pointsAmount: '{n} tokens',
@@ -314,6 +322,8 @@ export const vocabulary: Record<ThemeId, Vocabulary> = {
   firstlight: {
     ...plain,
     themeName: 'First Light',
+    themeSays: 'A quiet coast, dressed up',
+    mentor: { name: 'Colonel Rane', about: 'He asks what has to be done, and when it is enough. No lists, no pep talk, no red marks.' },
     points: 'CR',
     pointsLong: 'credits',
     pointsAmount: '{n} CR',
