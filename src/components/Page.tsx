@@ -99,6 +99,8 @@ interface CardPageProps {
   alone?: boolean;
   /** Next to the time: how far a row of questions is. */
   top?: ReactNode;
+  /** Next to the arrow back. */
+  tools?: ReactNode;
   /** The mentor's face with what he says, at the top; the card is a list then, which scrolls by itself. */
   talk?: { mood: 'talk' | 'calm'; say: string };
   /** Under the card. */
@@ -121,7 +123,7 @@ function Talk({ mood, say }: { mood: 'talk' | 'calm'; say: string }) {
 }
 
 /** Fills the window over whatever opened it, or is a screen of its own. */
-export function CardPage({ picture, blur, back, say, sub, label, alone, top, talk, foot, children, className }: CardPageProps) {
+export function CardPage({ picture, blur, back, say, sub, label, alone, top, tools, talk, foot, children, className }: CardPageProps) {
   const navigate = useNavigate();
   const card = useRef<HTMLDivElement>(null);
   const room = useRoom(card, 300);
@@ -150,7 +152,10 @@ export function CardPage({ picture, blur, back, say, sub, label, alone, top, tal
     <div className={css.over} role="dialog" aria-modal="true" aria-label={name} data-card-page>
       <div className={css.top}>
         {top}
-        {go && <IconBtn icon="back" label="Back" onClick={go} className={css.arrow} />}
+        <span className={css.arrow}>
+          {tools}
+          {go && <IconBtn icon="back" label="Back" onClick={go} />}
+        </span>
       </div>
       {talk && <Talk {...talk} />}
       <div className={cx(css.cardRoom, talk && css.noRoom)} />

@@ -1,4 +1,5 @@
 // Everything about today that Today, the laptop, the floating panel and Focus share.
+import { usePlanned } from './mentor/offer';
 import { useMemo } from 'react';
 import { useActiveFocus, useAllSteps, useEventPlans, useLastNight, useNow, usePlans, useSettings, useSpecialDays, useTasks, useTodayKey } from '../data/hooks';
 import { ruleOf, hoursOf } from '../data/settings';
@@ -100,7 +101,8 @@ export function useDay() {
     [clockMin, day, from, special.dateDay, away, lunch, plans, calendar, rule, live, partner],
   );
   /** A work day in its hours, and nothing was chosen, started or finished yet. */
-  const unplanned = !!settings.myDay && dayPart(now, hours) === 'work' && !special.dateDay && !away && !focus && !settings.focusPaused && !settings.nowPin && !route.done.length && !tasks.some((t) => t.plan_day === day && t.plan_time) && tasks.some((t) => t.status === 'open');
+  const planned = usePlanned((s) => s.day);
+  const unplanned = planned !== day && !!settings.myDay && dayPart(now, hours) === 'work' && !special.dateDay && !away && !focus && !settings.focusPaused && !settings.nowPin && !route.done.length && !tasks.some((t) => t.plan_day === day && t.plan_time) && tasks.some((t) => t.status === 'open');
 
   const nowSteps = route.now ? orderedSteps(steps, route.now.id) : [];
   const step = nowSteps.find((s) => !s.done) ?? null;

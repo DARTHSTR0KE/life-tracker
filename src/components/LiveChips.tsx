@@ -13,14 +13,14 @@ export function LiveChips() {
   const focus = useActiveFocus();
   const { live } = useWorld();
   return (
-    <div className={css.chips}>
+    <div className={css.chips} data-under>
       {live && (
         <Link to={`/us/live/${live.id}`} className={cx(ui.btn, ui.primary, css.chip)}>
           <Icon name={live.kind === 'movie_night' ? 'film' : 'us'} size={18} />
           {live.kind === 'movie_night' ? 'Movie night is on' : 'Your day out is on'}
         </Link>
       )}
-      {focus && pathname !== '/' && pathname !== '/plan' && (
+      {focus && pathname !== '/' && (
         <Link to={`/focus/${focus.task_id ?? ''}`} className={cx(ui.btn, ui.primary, css.chip)} aria-label={`Focus on ${focus.title}`}>
           <Icon name="clock" size={18} />
           <span className={ui.cut}>{focus.title}</span>

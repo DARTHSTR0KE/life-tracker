@@ -1,4 +1,4 @@
 .one { border-bottom: 1.3px solid var(--ln); }
 .one:last-child { border-bottom: 0; }
-.acts { margin: -6px 0 4px 40px; display: flex; flex-wrap: wrap; gap: 0 18px; }
-.acts > * { margin: 0; }
+.acts { margin: -6px 0 4px 40px; display: flex; flex-wrap: wrap; gap: 0 4px; }
+.acts > * { margin: 0; padding-left: 0; padding-right: 14px; }

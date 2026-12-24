@@ -4,6 +4,9 @@ import type { Task } from '../data/db';
 import { NOTHING } from '../data/outcome';
 import { allToSomeday, allToToday, BoxFullError, completeTask, pauseFocus, placeTask, placeHasRoom, planTask, sortNote, startFocus, toggleStep, type BoxPlace, type PickUp, type Place } from '../data/tasksRepo';
 import { useSettings } from '../data/hooks';
+import { nextStart } from '../data/mentorRepo';
+import { clockOf } from '../data/settings';
+import { MENTOR } from '../rules/mentor';
 import type { Quadrant } from '../rules/config';
 import type { TaskList } from '../rules/tasks';
 import { useVocab } from '../theme/themeStore';
@@ -21,7 +24,9 @@ export function useTaskActions() {
   const navigate = useNavigate();
   const report = useFeedback((s) => s.report);
   const say = useFeedback((s) => s.say);
-  const { focusMin, focusPaused } = useSettings();
+  const settings = useSettings();
+  const { focusPaused } = settings;
+  const clock = clockOf(settings);
   return useMemo(() => {
     const open = (id: string) => navigate(`/focus/${id}`);
     const full = (box: string) => say(`${fill(v.boxFull, { box })}. Finish or move one first, so it stays doable.`);
@@ -66,12 +71,14 @@ export function useTaskActions() {
       },
       tickStep: async (id: string) => report(await toggleStep(id)),
       /** Start (or go on with) the timer and open Focus. */
-      start: async (t: Pick<Task, 'id'>) => {
-        await startFocus(t.id, focusPaused?.taskId === t.id ? focusPaused.leftMin : focusMin);
+      start: async (t: Pick<Task, 'id' | 'estimate_min'>) => {
+        const paused = focusPaused?.taskId === t.id;
+        const how = paused ? null : await nextStart(t.id);
+        // It was too big last time: the smallest part comes first.
+        if (how?.piece) return navigate(`/focus/${t.id}?v=big&piece=1`);
+        await startFocus(t.id, paused ? focusPaused.leftMin : Math.min(how?.ten ? 10 : clock, Math.max(MENTOR.quick, t.estimate_min ?? clock)));
         open(t.id);
       },
-      /** Start the timer and stay here (the laptop shows it on Today). */
-      startHere: (t: Pick<Task, 'id'>) => startFocus(t.id, focusPaused?.taskId === t.id ? focusPaused.leftMin : focusMin),
       pause: (sessionId: string) => pauseFocus(sessionId),
       open,
       /** Move by when it is for. */
@@ -92,5 +99,5 @@ export function useTaskActions() {
         useWhenAsk.getState().show({ title: note.text, start: place === 'week' ? 'open' : 'today', go });
       },
     };
-  }, [navigate, report, say, focusMin, focusPaused, v]);
+  }, [navigate, report, say, clock, focusPaused, v]);
 }

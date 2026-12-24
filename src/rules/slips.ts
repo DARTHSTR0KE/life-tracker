@@ -81,6 +81,12 @@ export function nextTime(slips: readonly (Answered & Pick<SlipRow, 'deleted_at'>
     more: last?.reason === 'longer' || last?.easier === 'more_time' ? MORE : 1,
   };
 }
+/** The answer counts for the next start only: once he has worked on it since, it starts as always. */
+export const stillNext = (slips: readonly (Answered & Pick<SlipRow, 'deleted_at' | 'updated_at'>)[], started: readonly string[]): NextTime => {
+  const n = nextTime(slips);
+  const at = slips.filter((s) => !s.deleted_at && (s.reason || s.easier)).map((s) => s.updated_at).sort().at(-1);
+  return at && started.some((x) => x > at) ? { ...n, piece: false, ten: false } : n;
+};
 /** The day after: "Something came up" is offered more visibly, and one more question comes after lunch. */
 export function dayAfter(slips: readonly (Answered & Pick<SlipRow, 'deleted_at'>)[], yesterday: string): { cameUp: boolean; askMore: boolean } {
   const of = slips.filter((s) => !s.deleted_at && s.day === yesterday);

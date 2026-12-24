@@ -40,7 +40,7 @@ export function mentorTask(t: MentorTask, i: { today: string; steps: readonly (S
     kind: t.list,
     due,
     ...(due !== null && t.due_date ? { dueOn: weekday(t.due_date) } : {}),
-    mine: t.plan_day === i.today,
+    mine: taskDay(t) === i.today,
     wait: (t.wait as MTask['wait']) ?? null,
     who: t.wait_who,
     // One from before that nobody closed the day on has moved once all the same.

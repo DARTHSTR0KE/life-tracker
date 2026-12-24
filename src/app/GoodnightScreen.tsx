@@ -18,7 +18,7 @@ import { BoxFullError, completeTask, planTask } from '../data/tasksRepo';
 import { addDays, dayKey, istClock } from '../rules/day';
 import { habitsDoneCount } from '../rules/habits';
 import { order, real } from '../rules/mentor';
-import { isWorkDay, plainTime } from '../rules/myDay';
+import { plainTime } from '../rules/myDay';
 import { minutesLeft, todayTasks } from '../rules/route';
 import { count } from '../rules/words';
 import { worldArt } from '../scenes/pictures';
@@ -28,19 +28,12 @@ import { asHeading, dayWords } from './goodnightWords';
 import { About, Next, TickRow, Ticks } from './mentor/parts';
 import { useMentor, type Mentor } from './mentor/useMentor';
 import { WhyCards, lessonFor } from './WhySlipped';
-import { dueLabel } from './taskLabels';
+import { whenBack } from './taskLabels';
 import { shortDay } from './useDay';
 import { useWhen } from './useWhen';
 import { WhenSheet } from './WhenSheet';
 import css from './mentor/mentor.module.css';
 
-/** "Tomorrow, 11:00", "Monday 28", "17:10" */
-export function whenBack(at: string | Date, today: string): string {
-  const day = dayKey(at);
-  const c = istClock(at);
-  const time = `${c.hour}:${String(c.minute).padStart(2, '0')}`;
-  return day === today ? time : `${dueLabel(day, today)}, ${time}`;
-}
 interface Moved {
   title: string;
   day: string;
@@ -77,12 +70,7 @@ function useClosing(m: Mentor) {
   };
   /** A time for what is left: the first free gaps of tomorrow; work waits for a work day. */
   const giveTimes = async (left: Task[]): Promise<Moved[]> => {
-    const next = addDays(eve, 1);
-    const dayOf = (t: Task) => {
-      let day = next;
-      if (d.settings.myDay && t.list === 'work' && d.hours.workDays.length) while (!isWorkDay(day, d.hours)) day = addDays(day, 1);
-      return day;
-    };
+    const dayOf = (t: Task) => m.nextDay(t.list);
     const rows = order(left.map((t) => m.task(t)), m.past).map((x) => left.find((t) => t.id === x.id)!);
     const moved: Moved[] = [];
     for (const day of [...new Set(rows.map(dayOf))]) {

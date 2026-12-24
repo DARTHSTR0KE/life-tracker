@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ASK, because, clockOfDay, dur, gapTask, holdTimes, lead, MENTOR, nextAsk, pastOf, pick, quicks, real, room, theEvent, toAsk, weigh, type MDay, type MTask, type Past } from './mentor';
+import { ASK, because, clockOfDay, dur, finishAs, gapTask, holdTimes, lead, MENTOR, nextAsk, pastOf, pick, quicks, real, room, settle, theEvent, toAsk, weigh, type MDay, type MTask, type Past } from './mentor';
 
 const DAY: MDay = {
   start: 660,
@@ -155,4 +155,32 @@ it('is right on four thousand made-up days', () => {
     }
     if (nextAsk({ ...i, off: true })) throw new Error('asks although it is off');
   }
+});
+
+describe('a plan for the morning', () => {
+  it('what has no room goes to tomorrow, but never what is due or has a time he chose', () => {
+    const [a, b, c, d, e] = [task(), task(), task({ due: 0 }), task(), task()];
+    const own = (id: string) => ({ today: id !== e.id, time: id === d.id });
+    const l = settle({ one: a, rest: [], not: [b, c, d, e] }, own);
+    expect(l.today).toEqual([a]);
+    expect(l.later).toEqual([b]);
+  });
+});
+describe('"It’s done"', () => {
+  const i = { enough: null, openSteps: 0, work: true };
+  it('a last look first when it goes out: due today, someone waits, or ready to send', () => {
+    expect(finishAs(task({ due: 0 }), i)).toBe('last');
+    expect(finishAs(task({ wait: 'stuck' }), i)).toBe('last');
+    expect(finishAs(task(), { ...i, enough: 'send', work: false })).toBe('last');
+    expect(finishAs(task({ due: 0, est: 2 }), i)).toBe('all');
+    // Watering the plants goes out to nobody.
+    expect(finishAs(task({ due: 0 }), { ...i, work: false })).toBe('all');
+    expect(finishAs(task({ due: 0 }), { ...i, work: false, openSteps: 2 })).toBe('last');
+    expect(finishAs(task({ due: 0 }), { ...i, openSteps: 4 })).toBe('all');
+  });
+  it('a rough version or one part: the rest is for tomorrow', () => {
+    expect(finishAs(task(), { ...i, enough: 'rough' })).toBe('part');
+    expect(finishAs(task({ due: 3 }), { ...i, enough: 'part' })).toBe('part');
+    expect(finishAs(task(), i)).toBe('all');
+  });
 });

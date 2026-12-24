@@ -1,7 +1,7 @@
 // His day as the mentor sees it: the tasks that ask for today, how much time there is, what it holds.
 import { useMemo } from 'react';
 import { useFocusSessions, useSlips } from '../../data/hooks';
-import { ruleOf } from '../../data/settings';
+import { clockOf, ruleOf } from '../../data/settings';
 import { addDays, dayStart } from '../../rules/day';
 import { clockOfDay, holdTimes, room, type HoldTime } from '../../rules/mentor';
 import { isForToday, mentorDay, mentorTask, pastOfTasks } from '../../rules/mentorDay';
@@ -25,6 +25,12 @@ export function useMentor() {
     const next = addDays(d.evening, 1);
     const startOf = (key: string) => (!d.settings.myDay || isWorkDay(key, d.hours) ? d.hours.work.start : shift(d.hours.wake, 60));
     const momentOf = (h: Pick<HoldTime, 'key' | 'at'>): Date => (h.key === 'tomorrow' ? new Date(dayStart(next, 0).getTime() + (Number(startOf(next).slice(0, 2)) * 60 + Number(startOf(next).slice(3))) * 60_000) : new Date(zero + h.at * 60_000));
+    /** The day after this one; for work, the next work day. */
+    const nextDay = (list: string) => {
+      let key = next;
+      if (d.settings.myDay && list === 'work' && d.hours.workDays.length) while (!isWorkDay(key, d.hours)) key = addDays(key, 1);
+      return key;
+    };
     const share = room(day, Math.max(now, day.start));
     return {
       d,
@@ -43,7 +49,9 @@ export function useMentor() {
       /** What the last slip of a task changes about its next start. */
       nextTime: (id: string) => nextTime(slips.filter((s) => s.task_id === id)),
       slips,
-      next,
+      nextDay,
+      /** The short clock, in minutes. */
+      clock: clockOf(d.settings),
     };
   }, [d, world, sessions, slips]);
 }

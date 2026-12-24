@@ -469,6 +469,13 @@ export class LifeDb extends Dexie {
         markRemote(tx);
         for (const name of ['plans', 'special_days'] as const) await tx.table(name).toCollection().modify((r: Row) => fillNewFields(name, r));
       });
+    // v12 (Phase 12): what the mentor knows about a task, and the words on a plan.
+    this.version(12)
+      .stores({})
+      .upgrade(async (tx) => {
+        markRemote(tx);
+        for (const name of ['tasks', 'plans'] as const) await tx.table(name).toCollection().modify((r: Row) => fillNewFields(name, r));
+      });
     installTracking(this);
   }
 }

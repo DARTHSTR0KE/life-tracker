@@ -1,6 +1,5 @@
 import { lazy, Suspense, useEffect, type ComponentType } from 'react';
 import { HashRouter, Navigate, Route, Routes, useParams, useLocation } from 'react-router-dom';
-import { PlanScreen } from './wide/WidePlan';
 import { AppShell, FullShell } from '../components/AppShell';
 import { watchStillness } from '../scenes/still';
 import { BackdropLayer } from '../scenes/BackdropLayer';
@@ -40,7 +39,10 @@ const DayPage = screen(() => import('./us/DaysPage').then((m) => ({ default: m.D
 const DaysPage = screen(() => import('./us/DaysPage').then((m) => ({ default: m.DaysPage })));
 const EditPlanScreen = screen(() => import('./plans/AddPlanScreen').then((m) => ({ default: m.EditPlanScreen })));
 const EveningScreen = screen(() => import('./EveningScreen').then((m) => ({ default: m.EveningScreen })));
-const FocusScreen = screen(() => import('./FocusScreen').then((m) => ({ default: m.FocusScreen })));
+const BookClock = screen(() => import('./mentor/BookClock').then((m) => ({ default: m.BookClock })));
+const ClockScreen = screen(() => import('./mentor/Clock').then((m) => ({ default: m.ClockScreen })));
+const FitsScreen = screen(() => import('./mentor/Fits').then((m) => ({ default: m.FitsScreen })));
+const PlanScreen = screen(() => import('./mentor/Morning').then((m) => ({ default: m.PlanScreen })));
 const GoodnightScreen = screen(() => import('./GoodnightScreen').then((m) => ({ default: m.GoodnightScreen })));
 const IdeasPage = screen(() => import('./us/NotesPage').then((m) => ({ default: m.IdeasPage })));
 const LivePage = screen(() => import('./plans/LivePage').then((m) => ({ default: m.LivePage })));
@@ -101,12 +103,15 @@ export function AppRoutes() {
           {/* Android Quick note (launcher entry, shortcut, side button, assistant): full screen. */}
           <Route path="quick-note" element={<QuickNoteScreen />} />
           <Route element={<FullShell />}>
-            <Route path="focus/:taskId" element={<FocusScreen />} />
             <Route path="us/live/:id" element={<LivePage />} />
           </Route>
           <Route element={<AppShell />}>
             <Route index element={<TodayScreen />} />
             <Route path="plan" element={<PlanScreen />} />
+            <Route path="plan/:step" element={<PlanScreen />} />
+            <Route path="focus/:taskId" element={<ClockScreen />} />
+            <Route path="focus/book/:id" element={<BookClock />} />
+            <Route path="fits" element={<FitsScreen />} />
             <Route path="evening" element={<EveningScreen />} />
             <Route path="goodnight" element={<GoodnightScreen />} />
             <Route path="tasks" element={<TasksScreen />} />

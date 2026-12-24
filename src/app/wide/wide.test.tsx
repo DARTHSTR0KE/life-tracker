@@ -57,6 +57,10 @@ describe('Tasks on the laptop', () => {
     key('ArrowDown');
     key('w');
     await waitFor(async () => expect((await db.tasks.get(id))!.quadrant).toBe(2));
+    // It was for today: one question, and Skip is really the end of it.
+    const why = await screen.findByRole('dialog');
+    fireEvent.click(within(why).getByRole('button', { name: 'Back' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     await within(screen.getByRole('region', { name: 'This week' })).findByText('Call the bank');
     key('s');
     await waitFor(async () => expect((await db.tasks.get(id))!.quadrant).toBe(4));
@@ -121,19 +125,14 @@ describe('Add or find anything', () => {
 });
 
 describe('Plan the day', () => {
-  it('sorts, picks, sets the times, and is not offered again', async () => {
-    await addNote('New shoes');
+  it('is the mentor’s morning here too, and is not offered again', async () => {
     await addTask({ ...base, title: 'Call the bank', quadrant: 1, estimate_min: 15 });
     renderAt('/plan');
-    expect(await screen.findByRole('heading', { name: 'Anything new?' })).toBeTruthy();
-    expect(screen.getByText('Step 1 of 3')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
-    fireEvent.click(await screen.findByRole('checkbox', { name: 'Call the bank' }).catch(() => screen.findByRole('button', { name: /Call the bank/ })));
-    fireEvent.click(screen.getByRole('button', { name: 'Set the times' }));
-    fireEvent.change(await screen.findByLabelText('Call the bank: time'), { target: { value: '16:00' } });
-    fireEvent.click(screen.getByRole('button', { name: 'The day is set' }));
-    await waitFor(async () => expect((await db.tasks.toArray()).find((t) => t.title === 'Call the bank')!.plan_time).toBe('16:00'));
-    expect(localStorage.getItem('lt-planned-day')).toBeTruthy();
+    fireEvent.click(await screen.findByRole('button', { name: 'Put it all down' }));
+    expect(await screen.findByText('Call the bank')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Back' }));
+    await waitFor(() => expect(localStorage.getItem('lt-planned-day')).toBeTruthy());
   });
 });
 

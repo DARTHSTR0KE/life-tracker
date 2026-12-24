@@ -2,6 +2,7 @@
 .dots i { width: 8px; height: 8px; border-radius: 9px; background: var(--ink); opacity: 0.24; transition: width 0.3s var(--out); }
 .dots .past { opacity: 0.7; }
 .dots .here { width: 24px; opacity: 1; background: var(--acc); }
+@media (min-width: 1000px) { .dots { position: static; transform: none; margin-right: 16px; } }
 
 .about { margin-top: 14px; font-size: 20px; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
 .line { margin-top: 3px; font-size: 17px; font-weight: 600; line-height: 1.4; color: var(--soft); }
@@ -11,6 +12,7 @@
 .then b { color: var(--ink); }
 .chips { margin-top: 12px; }
 .button { margin-top: 18px; }
+.link { display: flex; width: fit-content; margin: 8px auto -10px; }
 .links { margin: 8px -8px -10px; display: flex; flex-wrap: wrap; justify-content: center; gap: 0 14px; }
 .links > * { margin: 0; }
 .apartLinks { justify-content: space-between; }
@@ -27,6 +29,8 @@
 .row { min-height: 46px; display: flex; align-items: center; gap: 10px; border-bottom: 1.3px solid var(--ln); font-size: 17.5px; font-weight: 600; line-height: 1.22; }
 .row:last-child { border-bottom: 0; }
 .row > span { flex: 1; min-width: 0; padding: 7px 0; overflow-wrap: anywhere; }
+.row small { display: block; margin-top: 1px; font-size: 15px; font-weight: 500; color: var(--soft); }
+.row small button { min-height: 44px; margin: -13px 0; padding: 0 6px; border: none; background: none; color: var(--acc); font: inherit; font-weight: 600; cursor: pointer; }
 .time { flex: none; height: 46px; margin: 0 -2px 0 0; padding: 5px 2px; border: none; background: none; color: var(--acc); font-size: 15.8px; font-weight: 600; cursor: pointer; }
 .time > span { min-width: 74px; height: 36px; padding: 0 13px; display: grid; place-items: center; border-radius: var(--rb); background: color-mix(in srgb, var(--acc) 11%, transparent); white-space: nowrap; }
 .time:active > span { transform: scale(0.94); }
@@ -66,6 +70,9 @@
 .clock { display: flex; align-items: center; gap: 18px; }
 .clock > div { flex: 1; min-width: 0; }
 .clock h1, .clock h2 { margin: 0; font-size: 20px; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
+.ringBtn { flex: none; padding: 0; border: none; border-radius: 99px; background: none; color: inherit; cursor: pointer; transition: transform 0.16s var(--spring); }
+.ringBtn:active { transform: scale(0.96); }
+.second { margin-top: 10px; }
 .ring { position: relative; flex: none; display: grid; place-items: center; }
 .ring svg { position: absolute; inset: 0; }
 .ring b { font-weight: 700; font-variant-numeric: tabular-nums; }

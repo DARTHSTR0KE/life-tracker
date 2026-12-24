@@ -79,7 +79,7 @@ describe('Settings', () => {
     view.unmount();
     open('/me/settings/account');
     fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
-    expect(screen.getByRole('dialog', { name: 'Sign in to sync' })).toBeTruthy();
+    expect(screen.getByRole('dialog', { name: 'Sign in' })).toBeTruthy();
   });
 
   it('every row says what it is set to now', async () => {

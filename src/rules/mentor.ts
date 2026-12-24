@@ -280,3 +280,18 @@ export function nextAsk(i: AskInput): NextAsk | null {
   if (roundEnd === null && asked < most) all.push({ at: free(Math.max(now, (active ?? day.start) + ASK.quiet, last === null ? 0 : last + ASK.apart, day.start + ASK.quiet)), why: 'quiet' });
   return all.filter((c) => c.at < day.end).sort((a, b) => a.at - b.at)[0] ?? null;
 }
+
+/** A morning's plan: what gets a time today, and what goes to tomorrow. Nothing that is due waits, and no time of his own is taken away. */
+export function settle(l: Lead, own: (id: string) => { today: boolean; time: boolean }): { today: MTask[]; later: MTask[] } {
+  const today = [l.one, ...l.rest].filter((t): t is MTask => !!t);
+  return { today, later: l.not.filter((t) => own(t.id).today && !own(t.id).time && !(t.due !== null && t.due <= 0)) };
+}
+
+/** What "It's done" means: a last look first, today's part is finished, or all of it. */
+export type Finish = 'last' | 'part' | 'all';
+export function finishAs(t: Pick<MTask, 'est' | 'due' | 'wait'>, i: { enough: Enough | null; openSteps: number; work: boolean }): Finish {
+  const out = i.enough === 'send' || t.wait === 'stuck' || (t.due !== null && t.due <= 0);
+  // Without steps of its own the last bit is about something that goes out to somebody.
+  if (out && t.est > MENTOR.quick && (i.openSteps ? i.openSteps <= 3 : i.work || i.enough === 'send')) return 'last';
+  return !out && (i.enough === 'rough' || i.enough === 'part') ? 'part' : 'all';
+}

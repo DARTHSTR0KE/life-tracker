@@ -7,7 +7,7 @@ import { lastNight } from '../rules/myDay';
 import { eventPlan, withoutPlans, withoutTasks, type CalEvent, type EventPlan } from '../rules/calendar';
 import { now } from './base';
 import type { CalendarState } from './calendarState';
-import { db, ME, type HabitDay, type Inventory, type Plan, type SpecialDay, type Task, type Slip } from './db';
+import { db, ME, type HabitDay, type Inventory, type Plan, type SpecialDay, type Task, type Slip, type TaskStep } from './db';
 import { kept, type Read, type Reads } from './reads';
 import { DEFAULT_SETTINGS, ruleOf, type Settings } from './settings';
 import { firstDay, knownFresh } from './sync/fresh';
@@ -74,13 +74,18 @@ export function useTasks(): Task[] {
   return useKept('tasks', [], []);
 }
 
+/** False until the tasks have been read for the first time, so an empty list means empty. */
+export function useTasksRead(): boolean {
+  return useKept('tasks', [], null) !== null;
+}
+
 const gone = <T extends { deleted_at?: string | null }>(row: T | null | undefined): T | null => (row && !row.deleted_at ? row : null);
 /** undefined while it loads, null when there is no such task (an old link to a deleted one). */
 export function useTask(id: string | null) {
   return useLiveQuery(async () => gone(id ? await db.tasks.get(id) : null), [id]);
 }
 
-export function useSteps(taskId: string | null) {
+export function useSteps(taskId: string | null): TaskStep[] {
   return useLiveQuery(
     async () => (taskId ? (await db.task_steps.where('task_id').equals(taskId).sortBy('sort_order')).filter((s) => !s.deleted_at) : []),
     [taskId],

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { asksEasier, biggest, dayAfter, mayAsk, nextTime, nthSlip, SLIP_EASIER, SLIP_REASONS, slipDay, slipOf } from './slips';
+import { asksEasier, biggest, dayAfter, mayAsk, nextTime, nthSlip, SLIP_EASIER, SLIP_REASONS, slipDay, slipOf, stillNext } from './slips';
 
 const D = '2027-01-04';
 const task = (o: object = {}) => ({ quadrant: 1 as const, status: 'open' as const, due_date: null, plan_day: D, created_at: '2027-01-02T05:00:00.000Z', deleted_at: null, ...o });
@@ -66,5 +66,15 @@ describe('what comes of the answer', () => {
     expect(dayAfter([s({ reason: 'came_up' }), s({ reason: 'forgot', day: '2027-01-01' })], D)).toEqual({ cameUp: true, askMore: false });
     expect(dayAfter([s({ reason: 'forgot' })], D)).toEqual({ cameUp: false, askMore: true });
     expect(dayAfter([s({ reason: 'forgot', deleted_at: 'x' })], D).askMore).toBe(false);
+  });
+});
+
+describe('the next start', () => {
+  const slip = { day: '2026-12-22', reason: 'too_big', easier: null, updated_at: '2026-12-22T18:00:00.000Z' };
+  it('asks for the smallest part once, and not again after he worked on it', () => {
+    expect(stillNext([slip], [])).toMatchObject({ piece: true });
+    expect(stillNext([slip], ['2026-12-22T10:00:00.000Z'])).toMatchObject({ piece: true });
+    expect(stillNext([slip], ['2026-12-23T05:00:00.000Z'])).toMatchObject({ piece: false, ten: false });
+    expect(stillNext([{ ...slip, reason: 'longer' }], ['2026-12-23T05:00:00.000Z']).more).toBeGreaterThan(1);
   });
 });

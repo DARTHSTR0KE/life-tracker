@@ -353,13 +353,24 @@ export async function toggleStep(stepId: string): Promise<Outcome> {
  * Focus timer sessions: every start, +10 min and stop is recorded, and they make up the time
  * tracked per task (rules/time.ts). Starting a new one stops any that is still running.
  */
-export async function startFocus(taskId: string | null, plannedMin: number): Promise<string> {
+export async function startFocus(taskId: string | null, plannedMin: number, enough?: Task['enough']): Promise<string> {
   const open = await db.focus_sessions.filter((f) => f.actual_min === null && !f.deleted_at).toArray();
   for (const f of open) await finishFocus(f.id, false);
   const row = { ...newRow(), task_id: taskId, started_at: now().toISOString(), planned_min: plannedMin, actual_min: null, completed: false };
   await db.focus_sessions.add(row);
   if ((await getSettings()).focusPaused) await updateSettings({ focusPaused: null });
+  if (taskId) await backInIt(taskId, enough);
   return row.id;
+}
+
+/** He is in it: nothing holds it any more. The finish line counts for one day; a new day has none yet. */
+async function backInIt(id: string, enough?: Task['enough']): Promise<void> {
+  const t = await db.tasks.get(id);
+  if (!t) return;
+  const rule = ruleOf(await getSettings());
+  const day = dayKey(now(), rule);
+  const line = enough !== undefined ? enough : (await db.focus_sessions.filter((f) => f.task_id === id && !f.deleted_at && dayKey(f.started_at, rule) === day).count()) > 1 ? t.enough : null;
+  if (t.hold_at || line !== t.enough) await db.tasks.update(id, touched({ hold_at: null, enough: line }));
 }
 
 /** Pause: the minutes so far are saved, and "Go on" starts a timer with what was left. */
@@ -446,10 +457,10 @@ export async function captureTask(
  * Sort a quick note into a task by when it is for. A full box throws BoxFullError and the note
  * stays where it is. Returns a function that puts it back in the notes.
  */
-export async function sortNote(noteId: string, place: BoxPlace, list: TaskList, plan?: PickUp): Promise<() => Promise<void>> {
+export async function sortNote(noteId: string, place: BoxPlace, list: TaskList, plan?: PickUp, estimate_min: number | null = null): Promise<() => Promise<void>> {
   const note = await db.brain_dump.get(noteId);
   if (!note) return async () => {};
-  const task = await addTask({ title: note.text, list, quadrant: BOX_OF[place], estimate_min: null, due_date: null, steps: [], fromNoteId: noteId, ...asPlan(plan) });
+  const task = await addTask({ title: note.text, list, quadrant: BOX_OF[place], estimate_min, due_date: null, steps: [], fromNoteId: noteId, ...asPlan(plan) });
   return async () => {
     await deleteTask(task.id);
     await db.brain_dump.update(noteId, touched({ sorted_at: null }));

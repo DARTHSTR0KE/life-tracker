@@ -51,6 +51,16 @@ export function said(title: string): string {
   return `“${t}”`;
 }
 
+/** The same at the start of a sentence, or as a title of its own. */
+export const cap1 = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1);
+/** What today's part was, once it is finished. */
+export const partSays = (e: Enough | null): string => `${cap1(finishOf(e ?? 'part'))}. Tomorrow it gets one round to finish it.`;
+/** Where he may ask, in one line. */
+export function askWhere(a: { on: boolean; laptop: boolean; watch: boolean; phone: boolean }): string {
+  const on = !a.on ? [] : [a.laptop && 'your laptop', a.watch && 'your watch', !a.laptop && !a.watch && a.phone && 'your phone'].filter(Boolean);
+  return on.length ? `I’ll ask on ${on.join(' and ')}. Go.` : 'It waits here for you. Go.';
+}
+
 /** The small part of something too big, the ten-minute race, the bad version, the last clear line. */
 export type Stuck = 'big' | 'bore' | 'good' | 'lost';
 export const STUCK: readonly { code: Stuck; icon: IconName; words: string }[] = [

@@ -1,3 +1,0 @@
-.why { margin: 4px 0 8px; display: flex; flex-direction: column; gap: 8px; }
-.why p { margin: 0; font-size: 14px; }
-.skip { min-width: 48px; min-height: 44px; padding: 0 12px; border: none; background: none; color: var(--soft); font: inherit; font-size: 14px; cursor: pointer; }
