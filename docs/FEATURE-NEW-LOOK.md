@@ -106,7 +106,21 @@ New settings: "Plan at most" 70% (50 to 90), lunch 13:30, "Ask me to close the d
 
 **Rest day** (none at first): a day of the week on which a missed day doesn't end the streak. It doesn't add to the streak either, unless it is a done day. **Start small again** (on at first): after three missed days in a row the four targets are half as big, rounded up, until the next done day. Points stay the same. Both are new rules for `RULES.md` with their own tests; they count from the day the setting was made.
 
-**Leave out** what [68] shows as "Where I am": the app never asks for his location. The time to leave comes from "How long to get there?" in the plan (`travel_min`).
+**Where a page shows more than the app can know**, this is what counts:
+
+| Page | Instead |
+|---|---|
+| [12] a link by e-mail | e-mail and password, as today |
+| [42] "Everything in it, 45" | only if the hours lookup gives that number, otherwise the line is left out |
+| [51] "Traffic is slow on Saturdays" | "{25} minutes to get there." There is no traffic or map service |
+| [53] two times "Ready" | he taps both, on his own phone. Then ten seconds count down |
+| [54] "Tickets and IDs, kept on this phone" | "Tickets booked", a tick, as today. No documents are kept |
+| [55] "I ask for ideas three weeks before" | one more reminder for the partner's birthday, 21 days before: "Any ideas for a present?" |
+| [58] Treats | his own treats, and under them the power-ups of today (freeze, repair, double-XP hour) |
+| [59] "14 of 40" and the names | the badges and milestones of `RULES.md`, with new little drawings from the icon set |
+| [61] "4 of 12" and the names | the fifteen secrets of today with their names and hints |
+| [67] "Send notes after the client call" | "Make it a task" on an event, as today |
+| [68] "Where I am" | left out. The app never asks for his location |
 
 **Photos** [52]: "Add a photo" keeps a copy of at most 1600 px on the phone and in a private bucket `photos` (own rows only), at most ten a day. Shown on the day in "Been and done". If this turns out to be more than a small piece of work, leave the button out and say so.
 
