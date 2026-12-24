@@ -35,6 +35,8 @@ export interface Asking {
   /** What stands: due now, or asked and not answered yet. */
   stands: { why: NextAsk['why']; id: string | null } | null;
   note: AskNote;
+  /** When he last did something here (ms); null: not known, or nothing today. */
+  active: number | null;
 }
 
 export function useAsking(m: Mentor, pausedUntil: number | null = null): Asking {
@@ -51,7 +53,7 @@ export function useAsking(m: Mentor, pausedUntil: number | null = null): Asking 
   return useMemo(() => {
     const note = facts ? askNote(facts.asks) : NO_ASKS;
     // Nothing is asked before it is known what was asked already.
-    if (!facts || facts.day !== d.day) return { next: null, due: false, stands: null, note };
+    if (!facts || facts.day !== d.day) return { next: null, due: false, stands: null, note, active: null };
     const t = d.now.getTime();
     const minute = (iso: string | null) => (iso ? (Date.parse(iso) - zero) / MIN : null);
     const { asks } = d.settings;
@@ -78,6 +80,6 @@ export function useAsking(m: Mentor, pausedUntil: number | null = null): Asking 
     // The day is looked at every half minute; a clock ends to the second.
     const due = !!next && (next.at <= m.now || (next.why === 'round' && ended));
     const open = note.open && note.why === 'quiet' && roundEnd === null && asks.on && !quiet && t - Date.parse(note.at) < STANDS_MIN * MIN;
-    return { next, due, stands: due ? { why: next.why, id: next.id ?? (next.why === 'round' ? (d.focus?.task_id ?? null) : null) } : open ? { why: 'quiet', id: null } : null, note };
+    return { next, due, stands: due ? { why: next.why, id: next.id ?? (next.why === 'round' ? (d.focus?.task_id ?? null) : null) } : open ? { why: 'quiet', id: null } : null, note, active: facts.active ? Date.parse(facts.active) : null };
   }, [facts, m, d, zero, pausedUntil, ended]);
 }

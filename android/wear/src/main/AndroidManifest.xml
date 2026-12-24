@@ -11,6 +11,10 @@
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- "How's it going?" and "Leave now": a buzz, and their own screen. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <uses-permission android:name="android.permission.VIBRATE" />
 
     <application
         android:allowBackup="false"
@@ -29,6 +33,9 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity android:name=".AskActivity" android:exported="false" android:taskAffinity="" android:excludeFromRecents="true" android:launchMode="singleTop" />
+        <!-- The minute it asks, and the buttons of its notification. -->
+        <receiver android:name=".AskReceiver" android:exported="false" />
         <!-- A tap on the next plan: opens it on the phone. -->
         <receiver android:name=".OpenOnPhone" android:exported="false" />
 

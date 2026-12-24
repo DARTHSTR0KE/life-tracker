@@ -2,7 +2,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { eveningDays, eveningText, type EveningInput } from './evening';
 import { MY_DAY } from './myDay';
-import { istAt, planDay } from './notify';
+import { istAt } from './notify';
 import type { TimedPlan } from './planTime';
 
 const task = (o: object) => ({ id: 't', title: 'Edit the reel', list: 'work', quadrant: 1, status: 'open', due_date: null, plan_day: '2026-12-22', plan_time: null, sort_order: 0, created_at: '2026-12-01T00:00:00Z', completed_at: null, deleted_at: null, ...o }) as unknown as EveningInput['tasks'][number];
@@ -36,23 +36,6 @@ describe('when the evening reminder comes', () => {
     expect(first({ plans: [plan({})] })).toBe('2026-12-22');
     expect(first({ pausedUntil: istAt('2026-12-22', '22:00') })).toBe('2026-12-23');
     expect(days({ myDay: { ...MY_DAY, wake: '06:00', sleep: '21:00' } })).toEqual([]);
-  });
-});
-
-describe('no other nudge near it, and the bedtime reminder stays', () => {
-  const at = (evening: { at: number }[]) =>
-    planDay({
-      now: istAt('2026-12-22', '13:30'), day: '2026-12-22', rolloverMin: 0, style: 'persistent', workHours: { start: '10:00', end: '19:00', wake: '09:00', sleep: '02:00' }, quiet: { start: '02:00', end: '09:00' },
-      bedtime: '01:30', habitsDone: 0, topWorkTask: null, nextHabit: 'Push-ups', gameRunning: false, evening, text: { appName: 'Ro', morning: 'm', nudge: () => 'n', bedtime: 'b' },
-    });
-  it('drops nudges within 90 minutes', () => {
-    const evening = [{ at: istAt('2026-12-22', '21:30') }];
-    const nudges = (l: ReturnType<typeof at>) => l.filter((n) => n.kind === 'nudge').map((n) => n.at);
-    const all = nudges(at([]));
-    expect(all.some((t) => Math.abs(t - evening[0].at) < 90 * 60_000)).toBe(true);
-    // Only taken away, never moved or added.
-    expect(nudges(at(evening))).toEqual(all.filter((t) => Math.abs(t - evening[0].at) >= 90 * 60_000));
-    expect(at(evening).filter((n) => n.kind === 'bedtime')).toHaveLength(1);
   });
 });
 

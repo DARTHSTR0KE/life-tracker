@@ -5,6 +5,7 @@
 import { addDays, dayKey, dayStart, type DayRule } from './day';
 import type { CalEvent } from './calendar';
 import { eveningOf, lateUntil, settlesAt, type MyDay } from './myDay';
+import type { WatchAsk, WatchClock } from './notes';
 import { occurrences } from './notify';
 import { kindOf } from './planKinds';
 import { dayOff, manyDays, plansOfDay, planSpan, shortName, type TimedPlan } from './planTime';
@@ -51,6 +52,11 @@ export interface WatchPart {
   words: { done: string; free: string; night: string };
   /** {n}: how many are open. */
   say: { todo: string; left: string; done: string; free: string };
+  /** What it asks and says by itself, and the clock that runs (notes.ts). */
+  asks: WatchAsk[];
+  clock: WatchClock | null;
+  /** How long his short clock is, in minutes: "Good" on the watch starts one there. */
+  round: number;
 }
 
 /** How far ahead the changes of face are sent. */
@@ -84,6 +90,9 @@ export interface WatchInput {
   hideTitles?: boolean;
   ended?: Ended | null;
   partner: string;
+  asks?: readonly WatchAsk[];
+  clock?: WatchClock | null;
+  round?: number;
 }
 
 interface Special {
@@ -205,5 +214,8 @@ export function buildWatchPart(i: WatchInput): WatchPart {
     counts: [0, 1, 2].map((n) => countOf(i, addDays(i.day, n))),
     say: { todo: '{n} to do', left: '{n} left', done: 'All done', free: 'Free day' },
     words: { done: 'All done', free: 'Free day', night: 'Goodnight' },
+    asks: [...(i.asks ?? [])],
+    clock: i.clock ?? null,
+    round: i.round ?? 20,
   };
 }

@@ -8,7 +8,7 @@ interface PhonePlugin {
   saveFile(o: { name: string; text: string }): Promise<{ saved: boolean }>;
   version(): Promise<{ version: string; android: string; model: string }>;
 }
-export type PinWidget = 'day' | 'dateday' | 'together';
+export type PinWidget = 'now' | 'plan' | 'habits' | 'note';
 const Phone = registerPlugin<PhonePlugin>('Phone');
 
 /** Asks Android to put a widget on the home screen. False: this home screen can't be asked. */

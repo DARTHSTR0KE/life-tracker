@@ -1,17 +1,24 @@
-import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useMemo, useRef } from 'react';
 import { now } from '../data/base';
-import { db } from '../data/db';
-import { useActiveFocus, useAllSteps, useCalendarEvents, useCalendarSkips, useCurrentBook, useEventPlans, useHabitDay, useLastPagesAt, useNow, usePlans, useRunningSession, useSettings, useSpecialDays, useTasks, useTodayKey, useTargets } from '../data/hooks';
-import { ruleOf } from '../data/settings';
+import { useActiveFocus, useAllSteps, useCalendarEvents, useCalendarSkips, useEventPlans, useHabitDay, useLastPagesAt, useNow, usePlans, useRunningSession, useSettings, useSpecialDays, useTasks, useTodayKey, useTargets } from '../data/hooks';
+import { clockOf, ruleOf } from '../data/settings';
 import { partnerName } from '../rules/partner';
 import { applyWidgetActions } from '../data/widgetActions';
 import { buildWidgetSnapshot } from '../rules/widgets';
-import { clearWidgetActions, pendingWidgetActions, saveWidgetSnapshot } from '../platform/widgets';
+import { clearWidgetActions, onWidgetAction, pendingWidgetActions, saveWidgetSnapshot } from '../platform/widgets';
 import { useThemeStore, useVocab } from '../theme/themeStore';
 import { widgetPalette } from '../theme/widgetPalette';
 import { useEvening } from './useEvening';
+import { useNotes } from './useNotes';
+import { useDay } from './useDay';
+import { useLastFun } from './usePictureNow';
 import { useFeedback } from './feedback';
+
+/** What the day says about its picture. */
+function useDaySays() {
+  const { unplanned, route, settings } = useDay();
+  return { unplanned, allDone: route.done.length > 0 && route.left === 0, lunch: settings.myDay ? settings.lunch : null };
+}
 
 /**
  * Keeps the home-screen widgets in step with the app (Android only): a new snapshot whenever
@@ -39,7 +46,12 @@ export function useWidgets() {
     void apply();
     const onVisible = () => document.visibilityState === 'visible' && void apply();
     document.addEventListener('visibilitychange', onVisible);
-    return () => document.removeEventListener('visibilitychange', onVisible);
+    // An answer on a notification or the watch while the app is still in memory: done at once.
+    const off = onWidgetAction(() => void apply());
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible);
+      off();
+    };
   }, [report]);
 
   const settings = useSettings();
@@ -48,11 +60,11 @@ export function useWidgets() {
   const targets = useTargets(day);
   const tasks = useTasks();
   const steps = useAllSteps();
-  const book = useCurrentBook();
   const focus = useActiveFocus();
   const running = useRunningSession();
   const lastPagesAt = useLastPagesAt(day);
-  const game = useLiveQuery(() => db.games.where('status').equals('playing').filter((g) => !g.deleted_at).first(), []);
+  const { unplanned, allDone, lunch } = useDaySays();
+  const lastFun = useLastFun();
   const theme = useThemeStore((s) => s.theme);
   const v = useVocab();
   const tick = useNow(15 * 60_000);
@@ -62,6 +74,7 @@ export function useWidgets() {
   const calendar = useCalendarEvents();
   const calendarSkip = useCalendarSkips();
   const evening = useEvening();
+  const { notes, asks, clock } = useNotes();
 
   const snapshot = useMemo(
     () =>
@@ -80,8 +93,11 @@ export function useWidgets() {
         habits: row ?? { steps: 0, pushups_done: false, plank_done: false, pages_read: 0 },
         tasks,
         steps,
-        book: book ?? null,
-        game: game ?? null,
+        light: settings.light,
+        lunch,
+        unplanned,
+        allDone,
+        lastFun,
         focus: focus ?? null,
         gameRunning: !!running,
         lastPagesAt,
@@ -91,12 +107,17 @@ export function useWidgets() {
         calendar,
         calendarSkip,
         evening,
+        notes,
+        watchWorld: settings.watch.world,
+        watchAsks: asks,
+        watchClock: clock,
+        round: clockOf(settings),
         hideTitles: settings.calendar.hideTitles,
         ended: settings.liveEnded,
         partner: partnerName(settings.partnerName),
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [theme, v, day, settings, targets, row, tasks, steps, book, game, focus, running, lastPagesAt, tick, specialDays, plans, events, calendar, calendarSkip, evening],
+    [theme, v, day, settings, targets, row, tasks, steps, unplanned, allDone, lunch, lastFun, focus, running, lastPagesAt, tick, specialDays, plans, events, calendar, calendarSkip, evening, notes, asks, clock],
   );
 
   // Debounced: a burst of edits redraws the widgets once.

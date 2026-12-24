@@ -353,10 +353,10 @@ export async function toggleStep(stepId: string): Promise<Outcome> {
  * Focus timer sessions: every start, +10 min and stop is recorded, and they make up the time
  * tracked per task (rules/time.ts). Starting a new one stops any that is still running.
  */
-export async function startFocus(taskId: string | null, plannedMin: number, enough?: Task['enough']): Promise<string> {
+export async function startFocus(taskId: string | null, plannedMin: number, enough?: Task['enough'], at: Date = now()): Promise<string> {
   const open = await db.focus_sessions.filter((f) => f.actual_min === null && !f.deleted_at).toArray();
   for (const f of open) await finishFocus(f.id, false);
-  const row = { ...newRow(), task_id: taskId, started_at: now().toISOString(), planned_min: plannedMin, actual_min: null, completed: false };
+  const row = { ...newRow(), task_id: taskId, started_at: at.toISOString(), planned_min: plannedMin, actual_min: null, completed: false };
   await db.focus_sessions.add(row);
   if ((await getSettings()).focusPaused) await updateSettings({ focusPaused: null });
   if (taskId) await backInIt(taskId, enough);

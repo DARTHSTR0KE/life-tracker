@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { THEMES, vocabulary, type ThemeId } from '../theme/vocabulary';
 import { widgetPalette } from '../theme/widgetPalette';
-import { buildWidgetSnapshot, coverFile, shortSteps, type WidgetInput } from './widgets';
+import { buildWidgetSnapshot, shortSteps, type WidgetInput } from './widgets';
 
 const task = (id: string, over: Record<string, unknown> = {}) => ({
   id, title: `Task ${id}`, list: 'work' as const, quadrant: 1 as const, status: 'open' as const, due_date: null, completed_at: null, sort_order: 0, plan_day: null, plan_time: null, estimate_min: null, deleted_at: null, ...over,
@@ -22,8 +22,6 @@ const input = (over: Partial<WidgetInput> = {}, theme: ThemeId = 'vice'): Widget
   habits: { steps: 6260, pushups_done: true, plank_done: false, pages_read: 4 },
   tasks: [task('a'), task('b', { sort_order: 1 })],
   steps: [{ id: 's1', task_id: 'a', title: 'one', done: true, sort_order: 0, est_min: 2 }, { id: 's2', task_id: 'a', title: 'two', done: false, sort_order: 1, est_min: 2 }],
-  book: { title: 'The Book', current_page: 148, pages_total: 320 },
-  game: { title: 'The Game', hours_logged: 11, hltb_main_hours: 22, est_hours: null },
   focus: null,
   gameRunning: false,
   lastPagesAt: null,
@@ -35,31 +33,27 @@ const input = (over: Partial<WidgetInput> = {}, theme: ThemeId = 'vice'): Widget
 describe('widget snapshot', () => {
   it('fills the rings, the book and the game', () => {
     const s = buildWidgetSnapshot(input());
-    expect(s.habits.map((h) => [h.id, h.text, h.done])).toEqual([['walk', '6.2k', false], ['pushups', '', true], ['plank', '60s', false], ['read', '4p', false]]);
+    expect(s.habits.map((h) => [h.id, h.text, h.done])).toEqual([['walk', '6.2k', false], ['pushups', 'Push-ups', true], ['plank', 'Plank', false], ['read', 'Read', false]]);
     expect(s.habits[0].progress).toBeCloseTo(0.626);
-    expect(s.book).toMatchObject({ title: 'The Book', line: 'Page 148', cover: null });
-    expect(s.game).toMatchObject({ line: '11 hrs', progress: 0.5 });
     expect(shortSteps(940)).toBe('940');
-    // Past the hours to beat is not "finished": the bar stops short of the end.
-    expect(buildWidgetSnapshot(input({ game: { title: 'G', hours_logged: 32, hltb_main_hours: 30, est_hours: null } })).game!.progress).toBeLessThan(1);
-  });
-
-  it('covers get a stable local file name; none without an https address', () => {
-    const url = 'https://covers.openlibrary.org/b/id/1-M.jpg';
-    const s = buildWidgetSnapshot(input({ book: { title: 'B', current_page: 10, pages_total: 100, cover_url: url } }));
-    expect(s.book?.cover).toMatch(/^cover-[a-z0-9]{1,32}\.png$/);
-    expect(coverFile(url)).toBe(s.book?.cover);
-    expect(buildWidgetSnapshot(input({ book: { title: 'B', current_page: 1, pages_total: 2, cover_url: 'http://x/y.jpg' } })).book?.cover).toBeNull();
+    expect(shortSteps(2000)).toBe('2k');
   });
 
   it('now is first with its step, and the rest follow for ticking on', () => {
     const [today] = buildWidgetSnapshot(input()).days;
-    expect(today.tasks.map((t) => [t.id, t.line])).toEqual([['a', 'Now, step 2 of 2'], ['b', 'Now']]);
+    expect(today.tasks.map((t) => [t.id, t.line])).toEqual([['a', 'Step 2 of 2, two'], ['b', 'Next']]);
   });
 
-  it('a running timer says until when, and when that stops being true', () => {
+  it('a running clock says when it began and when it ends', () => {
     const [today] = buildWidgetSnapshot(input({ focus: { id: 'f', task_id: 'b', started_at: '2026-12-18T05:20:00Z', planned_min: 25 } })).days;
-    expect(today.tasks[0]).toEqual({ id: 'b', title: 'Task b', line: 'Now, until 11:15', until: Date.parse('2026-12-18T05:45:00Z') });
+    expect(today.tasks[0]).toEqual({ id: 'b', title: 'Task b', line: 'Now', from: Date.parse('2026-12-18T05:20:00Z'), until: Date.parse('2026-12-18T05:45:00Z') });
+  });
+
+  it('a task with a time turns into "Now" by itself', () => {
+    const [today, tomorrow] = buildWidgetSnapshot(input({ steps: [], tasks: [task('a', { plan_day: '2026-12-18', plan_time: '14:00', estimate_min: 30 }), task('b', { estimate_min: 20 })] })).days;
+    expect(today.tasks.find((t) => t.id === 'a')).toMatchObject({ line: 'Next, at 14:00', from: Date.parse('2026-12-18T08:30:00Z'), until: Date.parse('2026-12-18T09:00:00Z') });
+    expect(today.tasks.find((t) => t.id === 'b')).toMatchObject({ line: 'Next, about 20 min', from: null });
+    expect(tomorrow.day).toBe('2026-12-19');
   });
 
   it('tomorrow is already in it, without what was only for today', () => {
@@ -71,14 +65,15 @@ describe('widget snapshot', () => {
 
   it('on a date day work stays out of sight', () => {
     const s = buildWidgetSnapshot(input({ specialDays: [day({ date: '2026-12-18' })] }));
-    expect(s.days[0]).toEqual({ day: '2026-12-18', tasks: [], empty: { title: 'Date day', line: 'Everything else can wait' } });
+    expect(s.days[0]).toEqual({ day: '2026-12-18', tasks: [], empty: { title: 'Day out', line: 'Work can wait today' } });
     expect(s.days[1].tasks).toHaveLength(2);
   });
 
   it('copes with an empty day', () => {
-    const s = buildWidgetSnapshot(input({ tasks: [], steps: [], book: null, game: null, specialDays: [] }));
+    const s = buildWidgetSnapshot(input({ tasks: [], steps: [], specialDays: [] }));
     expect(s.days[0].tasks).toEqual([]);
-    expect(s.book).toBeNull();
+    expect(s.days[0].empty.line).toBe('Nothing planned yet');
+    expect(buildWidgetSnapshot(input({ tasks: [], allDone: true })).days[0].empty.title).toBe('Free morning');
     expect(s.since).toBeNull();
   });
 

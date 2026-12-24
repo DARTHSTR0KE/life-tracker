@@ -16,13 +16,6 @@ vi.mock('@capacitor/app', () => ({
     minimizeApp: vi.fn(),
   },
 }));
-let notificationOpen: ((route: string) => void) | null = null;
-vi.mock('../platform/notifications', () => ({
-  onNotificationTap: (open: (route: string) => void) => {
-    notificationOpen = open;
-    return () => {};
-  },
-}));
 
 const { useAppLinks } = await import('./useAppLinks');
 
@@ -62,9 +55,10 @@ describe('app links', () => {
     act(() => listeners.appUrlOpen({ url: 'lifetracker://books' }));
     await settle();
     expect(path).toBe('/books');
-    act(() => notificationOpen?.('/special'));
+    // "Stuck" on a notification.
+    act(() => listeners.appUrlOpen({ url: 'lifetracker://focus/abc?v=stuck' }));
     await settle();
-    expect(path).toBe('/special');
+    expect(path).toBe('/focus/abc');
     act(() => go('/tasks'));
     await settle();
     expect(path).toBe('/tasks');

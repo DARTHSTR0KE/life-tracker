@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { comingPlans, dayOff, leaveTimes, nextLine, noNudgeSpans, planMoment, planPhase, planSpan, plansOfDay, type TimedPlan } from './planTime';
+import { comingPlans, dayOff, nextLine, noNudgeSpans, planMoment, planPhase, planSpan, plansOfDay, type TimedPlan } from './planTime';
 
 const RULE = 0;
 const at = (d: string, t: string) => Date.parse(`${d}T${t}:00+05:30`);
@@ -129,17 +129,6 @@ it('the rest can wait on trips, weddings and comic con only', () => {
 it('no nudges while travelling, at a wedding or during a show', () => {
   expect(noNudgeSpans([GOA], at('2027-02-05', '09:00'), RULE)).toEqual([{ from: at('2027-02-05', '11:30'), to: at('2027-02-09', '00:00') }]);
   expect(noNudgeSpans([plan({ kind: 'dinner', going_by: null })], at('2027-02-05', '09:00'), RULE)).toEqual([]);
-});
-
-describe('leave home at', () => {
-  it('is said 30 minutes before, once', () => {
-    expect(leaveTimes([GOA], at('2027-02-04', '12:00'), 7, RULE)).toMatchObject([{ at: at('2027-02-05', '11:00'), leave: at('2027-02-05', '11:30') }]);
-    expect(leaveTimes([GOA], at('2027-02-05', '11:10'), 7, RULE)).toEqual([]);
-    expect(leaveTimes([plan({})], at('2027-02-04', '12:00'), 7, RULE)).toEqual([]);
-  });
-  it('is not said when already on the way', () => {
-    expect(leaveTimes([{ ...GOA, left_at: new Date(at('2027-02-05', '10:45')).toISOString() }], at('2027-02-05', '10:50'), 7, RULE)).toEqual([]);
-  });
 });
 
 it('a calendar event has its scene only while it is on, and changes nothing else', () => {

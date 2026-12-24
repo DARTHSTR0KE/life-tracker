@@ -16,7 +16,7 @@ import { orderedSteps } from '../rules/steps';
 import { leftovers } from '../rules/tasks';
 import { partnerName } from '../rules/partner';
 import { isLunch, liveDay } from '../rules/scene';
-import { doingNow, LUNCH } from './doing';
+import { doingNow, LUNCH } from '../rules/doing';
 
 /** He has lunch on his day already, as a task, a plan or an event. */
 const lunchToday = (tasks: readonly Task[], plans: readonly { title: string; start_date: string }[], day: string): boolean =>

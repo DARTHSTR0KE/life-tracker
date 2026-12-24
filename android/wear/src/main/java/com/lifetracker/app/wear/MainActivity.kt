@@ -1,8 +1,11 @@
 package com.lifetracker.app.wear
 
+import android.Manifest
 import android.app.Activity
+import android.content.Intent
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
+import android.provider.Settings
 import android.text.format.DateUtils
 import android.util.TypedValue
 import android.view.Gravity
@@ -19,10 +22,11 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 
-/** The only screen on the watch: whether the face is on, and the one question Android lets us ask. */
+/** Whether the face is on, and what Android wants to be asked: to show it, and to buzz. */
 class MainActivity : Activity() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private lateinit var list: LinearLayout
+    private var shown = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -39,6 +43,11 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        // A clock runs, or something waits for an answer: that first. Swiped away, this screen says how the face is.
+        if (Asks.screen(this) != null && !shown) {
+            shown = true
+            startActivity(Intent(this, AskActivity::class.java))
+        }
         look()
     }
 
@@ -62,6 +71,14 @@ class MainActivity : Activity() {
                 words(R.string.by_hand)
             }
         }
+        if (!Asks.mayBuzz(this) && problem == null) {
+            words(R.string.may_buzz)
+            button(R.string.buzz_yes, ACCENT[part?.theme] ?: ACCENT.getValue("vice")) {
+                // After two times "no" Android doesn't ask any more: then its own page for this app.
+                if (getPreferences(MODE_PRIVATE).getInt("buzz", 0) < 2) requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 2)
+                else startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
+            }
+        }
         if (!now.supported) return
         val at = Store.plansAt(this)
         if (part == null) { if (now.name != null) words(R.string.no_plans, 13f, QUIET) }
@@ -73,7 +90,8 @@ class MainActivity : Activity() {
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        getPreferences(MODE_PRIVATE).edit().putBoolean("asked", true).apply()
+        val own = getPreferences(MODE_PRIVATE)
+        if (requestCode == 2) own.edit().putInt("buzz", own.getInt("buzz", 0) + 1).apply() else own.edit().putBoolean("asked", true).apply()
         look()
     }
 

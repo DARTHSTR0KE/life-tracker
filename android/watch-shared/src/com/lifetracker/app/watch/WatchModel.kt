@@ -19,7 +19,19 @@ data class Road(val from: Int, val to: Int, val angle: Double, val sweep: Double
 data class DayCount(val from: Long, val open: Int, val done: Boolean)
 /** {n} is how many are open. */
 data class Say(val todo: String, val left: String, val done: String, val free: String)
-data class WatchPart(val theme: String, val days: List<WatchDay>, val faces: List<FaceFrom>, val road: Road, val counts: List<DayCount>, val say: Say, val night: String)
+/**
+ * What the watch asks or says by itself (src/rules/notes.ts watchAsks). kind: ask, held, leave, clock.
+ * target: the task, or the plan he leaves for. leave: `to` ("the ferry") starts at `start`.
+ */
+data class WatchAsk(val key: String, val kind: String, val at: Long, val until: Long, val line: String, val target: String, val to: String, val start: Long)
+/** A clock that runs. */
+data class WatchClock(val id: String, val line: String, val from: Long, val min: Int) {
+    val end: Long get() = from + min * 60_000L
+}
+data class WatchPart(
+    val theme: String, val days: List<WatchDay>, val faces: List<FaceFrom>, val road: Road, val counts: List<DayCount>, val say: Say, val night: String,
+    val asks: List<WatchAsk> = emptyList(), val clock: WatchClock? = null, val round: Int = 20,
+)
 
 /** How a plan looks on the road. Never red: what was not done is only small and quiet. */
 enum class DotLook { DONE, NEXT, LATER, PASSED }
@@ -35,8 +47,12 @@ object WatchModel {
     const val STATE = "/watch-state"
     const val FACE = "/face"
     const val WATCH_APP = "life_tracker_watch"
-    /** What the watch app understands. One more when it has to be put on again for something new. 2: how many are left. */
-    const val KNOWS = 2
+    /** What the watch app understands. One more when it has to be put on again for something new. 2: how many are left. 3: it asks and buzzes. */
+    const val KNOWS = 3
+    /** From here on it asks and buzzes by itself. */
+    const val ASKS = 3
+    /** An answer given on the watch: "/answer/<id>". */
+    const val ANSWER = "/answer"
     const val DAY_MS = 24 * 3_600_000L
 
     val THEMES = listOf("vice", "skyline", "firstlight")
@@ -67,6 +83,9 @@ object WatchModel {
                 counts = list(o.optJSONArray("counts")) { DayCount(it.optLong("from"), it.optJSONArray("open")?.length() ?: 0, it.optBoolean("done")) }.sortedBy { it.from },
                 say = Say(s?.optString("todo") ?: "", s?.optString("left") ?: "", (s ?: w)?.optString("done") ?: "", (s ?: w)?.optString("free") ?: ""),
                 night = w?.optString("night") ?: "",
+                asks = list(o.optJSONArray("asks")) { WatchAsk(it.optString("key"), it.optString("kind"), it.optLong("at"), it.optLong("until"), it.optString("line"), it.optString("target"), it.optString("to"), it.optLong("start")) }.sortedBy { it.at },
+                clock = o.optJSONObject("clock")?.let { WatchClock(it.optString("id"), it.optString("line"), it.optLong("from"), it.optInt("min")) }?.takeIf { it.min > 0 },
+                round = o.optInt("round", 20).coerceIn(1, 180),
             )
         } catch (e: Exception) {
             null
@@ -165,6 +184,22 @@ object WatchModel {
         return time ?: "…"
     }
 
+    // ── What it asks by itself ([91] to [93]) ─────────────────────────────────────────────────
+
+    /** Later than this a question is no use any more; leaving is said until it starts. */
+    private const val LATE = 20 * 60_000L
+
+    /** When it comes: its own time, or later when he said "again". */
+    private fun comes(a: WatchAsk, again: Map<String, Long>): Long = again[a.key] ?: a.at
+    /** The one to show now: not answered yet, the newest. */
+    fun askAt(p: WatchPart, now: Long, done: Set<String>, again: Map<String, Long>): WatchAsk? =
+        p.asks.filter { it.key !in done && comes(it, again) <= now && now < it.until && (it.kind == "leave" || now - comes(it, again) < LATE) }.maxByOrNull { comes(it, again) }
+    /** When it buzzes next. */
+    fun nextAsk(p: WatchPart, now: Long, done: Set<String>, again: Map<String, Long>): Long? =
+        p.asks.filter { it.key !in done }.map { comes(it, again) }.filter { it > now }.minOrNull()
+    /** Something it holds for him, for the rest of the day: "Holding the report". */
+    fun holding(p: WatchPart, now: Long, done: Set<String>): WatchAsk? = p.asks.firstOrNull { it.kind == "held" && it.at > now && it.key !in done && it.at - now < 12 * 3_600_000L }
+
     // ── Which face ────────────────────────────────────────────────────────────────────────────
 
     /** "vice", "vicedate", … */
@@ -204,6 +239,13 @@ object WatchModel {
             val have = o.optJSONObject("have")
             State(text("on"), text("onHash"), o.optBoolean("active"), have?.keys()?.asSequence()?.associateWith { have.optString(it) } ?: emptyMap(), o.optInt("app"), text("problem"), o.optInt("knows", 1))
         }
+    } catch (e: Exception) {
+        null
+    }
+
+    /** An answer from the watch: what it is, and when. */
+    fun parseAnswer(json: String?): Pair<String, Long>? = try {
+        JSONObject(json ?: "").let { o -> o.optString("target").takeIf { it.isNotEmpty() }?.let { it to o.optLong("ts") } }
     } catch (e: Exception) {
         null
     }

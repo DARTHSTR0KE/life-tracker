@@ -123,7 +123,10 @@
       "done": "All done",
       "free": "Free day",
       "night": "Goodnight"
-    }
+    },
+    "asks": [],
+    "clock": null,
+    "round": 20
   },
   "angles": [
     [

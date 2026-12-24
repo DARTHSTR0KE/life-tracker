@@ -94,6 +94,13 @@ export function wrapUpNow(ts: Date | number, my: Hours, closeAt: string | null =
   const start = closeAt && between(mins(closeAt), '17:00', my.sleep) ? closeAt : last;
   return between(clockMin(ts), start, lateUntil(my) ? my.sleep : '00:00');
 }
+/** When he goes to sleep after `day` (ms), also when that is before midnight. */
+export const sleepsFrom = (day: string, my: Hours): number => dayStart(lateUntil(my) ? addDays(day, 1) : day, 0).getTime() + mins(my.sleep) * 60_000;
+/** When the evening of `day` is closed (ms), by the same rule. */
+export function closesAt(day: string, my: Hours, closeAt: string | null = null): number {
+  const hm = closeAt && between(mins(closeAt), '17:00', my.sleep) ? closeAt : shift(my.sleep, -WRAP_UP_BEFORE);
+  return dayStart(mins(hm) < 12 * 60 ? addDays(day, 1) : day, 0).getTime() + mins(hm) * 60_000;
+}
 export const bedtimeOf = (my: Pick<MyDay, 'sleep'>): string => shift(my.sleep, -BEDTIME_BEFORE);
 
 /** Hours drawn on the laptop's day line, as hours after midnight: 9 and 26 for 9:00 to 2:00. */

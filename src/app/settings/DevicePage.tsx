@@ -20,9 +20,10 @@ import { usePhoneState } from './usePhoneState';
 import css from './settings.module.css';
 
 const WIDGETS: { kind: PinWidget; name: string; hint: string }[] = [
-  { kind: 'day', name: 'Today', hint: 'Habits, tasks and what Ro is doing' },
-  { kind: 'dateday', name: 'Date day', hint: 'The next day for the two of you' },
-  { kind: 'together', name: 'Days together', hint: 'Counting up' },
+  { kind: 'now', name: 'Now', hint: 'What is on, with a tick' },
+  { kind: 'plan', name: 'Next plan', hint: 'Or your days together' },
+  { kind: 'habits', name: 'Your four habits', hint: 'Tick push-ups and the plank there' },
+  { kind: 'note', name: 'Quick note', hint: 'Jot something down' },
 ];
 
 /** What Android allows: a switch asks for it; once it is on, only Android itself can take it back. */

@@ -11,7 +11,7 @@ import type { Day } from './useDay';
 export const useExercising = create<{ on: boolean }>()(() => ({ on: false }));
 
 /** What he did last at home: a game or a book. */
-function useLastFun(): 'game' | 'read' | null {
+export function useLastFun(): 'game' | 'read' | null {
   return useLiveQuery(
     async () => {
       const newest = (rows: { updated_at: string }[]) => rows.reduce((a, r) => (r.updated_at > a ? r.updated_at : a), '');

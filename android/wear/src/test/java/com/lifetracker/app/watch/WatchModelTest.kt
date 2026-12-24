@@ -175,4 +175,36 @@ class WatchModelTest {
         assertTrue(WatchModel.parseFaces("nope").isEmpty())
         assertTrue(WatchModel.parseFaces("""{"faces":[{"name":"vice","file":"../x.apk","token":"t"}]}""").isEmpty())
     }
+
+    @Test fun `it asks at its minute, once, and again when he says so`() {
+        val t = at("2026-12-22T10:00")
+        val min = 60_000L
+        val leave = WatchAsk("leave:p", "leave", t, t + 40 * min, "Ferry at 10:40", "p", "the ferry", t + 40 * min)
+        val held = WatchAsk("held:r:1", "held", t + 60 * min, t + 180 * min, "“Annual report”", "r", "", 0)
+        val p = part.copy(asks = listOf(leave, held))
+        val none = emptyMap<String, Long>()
+        assertNull(WatchModel.askAt(p, t - 1, emptySet(), none))
+        assertEquals(leave, WatchModel.askAt(p, t, emptySet(), none))
+        // Leaving is said until it starts; a question only for a while.
+        assertEquals(leave, WatchModel.askAt(p, t + 39 * min, emptySet(), none))
+        assertNull(WatchModel.askAt(p, t + 40 * min, emptySet(), none))
+        assertNull(WatchModel.askAt(p, t + 85 * min, emptySet(), none))
+        // "In 5 minutes".
+        val again = mapOf("leave:p" to t + 5 * min)
+        assertNull(WatchModel.askAt(p, t + min, emptySet(), again))
+        assertEquals(t + 5 * min, WatchModel.nextAsk(p, t + min, emptySet(), again))
+        // Answered: the next one.
+        assertNull(WatchModel.askAt(p, t, setOf("leave:p"), none))
+        assertEquals(t + 60 * min, WatchModel.nextAsk(p, t, setOf("leave:p"), none))
+        assertEquals(held, WatchModel.holding(p, t, emptySet()))
+        assertNull(WatchModel.holding(p, t, setOf("held:r:1")))
+    }
+
+    @Test fun `an older phone sends no questions, and an answer is read back`() {
+        assertTrue(part.asks.isEmpty())
+        assertNull(part.clock)
+        assertEquals("good:r" to 5L, WatchModel.parseAnswer("""{"target":"good:r","ts":5}"""))
+        assertNull(WatchModel.parseAnswer("{}"))
+        assertNull(WatchModel.parseAnswer("nonsense"))
+    }
 }

@@ -7,10 +7,12 @@
     <string name="quick_note">Quick note</string>
     <string name="quick_note_long">Quick note: add a task or a note</string>
     <!-- Home-screen widgets -->
-    <string name="widget_day_label">Today</string>
-    <string name="widget_day_desc">What is now, with a box to tick, the four habits, your game and your book</string>
-    <string name="widget_dateday_label">Date day</string>
-    <string name="widget_dateday_desc">Counts down to your next date day or movie night, or the days together</string>
-    <string name="widget_together_label">Days together</string>
-    <string name="widget_together_desc">A heart and the number of days</string>
+    <string name="widget_now_label">Now</string>
+    <string name="widget_now_desc">What is on, with a tick. Make it taller for your four habits</string>
+    <string name="widget_plan_label">Next plan</string>
+    <string name="widget_plan_desc">What you have planned next, or your days together</string>
+    <string name="widget_habits_label">Your four habits</string>
+    <string name="widget_habits_desc">Steps, push-ups, plank and pages. Tick two of them here</string>
+    <string name="widget_note_label">Quick note</string>
+    <string name="widget_note_desc">Jot something down before it is gone</string>
 </resources>

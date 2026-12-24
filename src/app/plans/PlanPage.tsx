@@ -15,6 +15,7 @@ import { daysBetween, istClock } from '../../rules/day';
 import { shift } from '../../rules/myDay';
 import { TRAVEL_STEP } from '../../rules/outing';
 import { WAY_NAME } from '../../rules/planKinds';
+import { NOTES } from '../../rules/notes';
 import { planSpan, shortName } from '../../rules/planTime';
 import { minToHm } from '../../rules/route';
 import { clearedTo, jobsDueOn } from '../../rules/specialDays';
@@ -29,7 +30,7 @@ import { useOuting } from './useOuting';
 import css from './plan.module.css';
 
 /** He is asked this long before he has to leave. */
-export const ASK_BEFORE = 20;
+const ASK_BEFORE = NOTES.leave;
 export const WHO_WORDS: Record<Who, string> = { me: 'just you', both: 'both of you', friends: 'with friends' };
 /** Back to where he came from; opened from outside: to Coming up. */
 export function useBack(to: string): () => void {

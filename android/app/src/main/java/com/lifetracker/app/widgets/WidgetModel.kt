@@ -11,20 +11,19 @@ import java.time.temporal.ChronoUnit
  * through WidgetBridgePlugin), and what to show from it at a given moment. Everything here is
  * plain Kotlin with org.json, no Android views, so it is unit-tested on the JVM (app/src/test).
  */
-data class Palette(
-    val bg: Long, val card: Long, val card2: Long, val text: Long, val muted: Long,
-    val accent: Long, val ink: Long, val points: Long, val done: Long,
-)
+/** The light card of the page [74], the words on it, the accent, and what is still open of a dial. */
+data class Palette(val card: Long, val ink: Long, val acc: Long, val rest: Long)
 
 data class Habit(val id: String, val label: String, val text: String, val done: Boolean, val progress: Float)
-data class Task(val id: String, val title: String, val line: String, val until: Long?)
+/** line: before its time. From `from` on it is "Now", and until `until` "Now, 38 min left". */
+data class Task(val id: String, val title: String, val line: String, val from: Long?, val until: Long?)
 data class Words(val title: String, val line: String)
 data class DayTasks(val day: String, val tasks: List<Task>, val empty: Words)
-/** A book or game: its status line and its cover's local file (null: the drawn cover `look`). */
-data class Media(val title: String, val line: String, val progress: Float, val look: Int, val cover: String?, val coverUrl: String?)
-/** What Ro does from a moment on; `live`: a date day or a film going on. */
-data class SceneMoment(val from: Long, val art: String, val live: Words?, val route: String)
-data class DateMoment(val from: Long, val art: String, val title: String, val line: String, val route: String, val ask: Boolean)
+/** What is on instead of a task: a plan, a call, lunch, a day away. */
+data class Live(val title: String, val line: String, val until: Long?, val route: String)
+/** What Ro does from a moment on, "work-day". */
+data class SceneMoment(val from: Long, val art: String, val live: Live?)
+data class NextMoment(val from: Long, val art: String, val title: String, val line: String, val route: String)
 
 data class Snapshot(
     val day: String,
@@ -34,10 +33,8 @@ data class Snapshot(
     val steps: Int,
     val stepsTarget: Int,
     val days: List<DayTasks>,
-    val book: Media?,
-    val game: Media?,
     val scene: List<SceneMoment>,
-    val date: List<DateMoment>,
+    val next: List<NextMoment>,
     /** The first day of "days together". */
     val since: String?,
     val words: Map<String, String>,
@@ -45,16 +42,12 @@ data class Snapshot(
     fun word(key: String, fallback: String = ""): String = words[key] ?: fallback
 }
 
-/** The task part of the Today widget. taskId: what a tap on the box ticks (null: no box). */
+/** The card on the Now widget. taskId: what a tap on the tick does (null: no tick). */
 data class NowView(val title: String, val line: String, val taskId: String?, val route: String)
-/** The Date day widget. bubble: what Ar asks, when she leans in. */
-data class DateView(val art: String, val title: String, val line: String, val route: String, val bubble: String?)
-
-/** Pictures come in three shapes (src/scenes/widgetArt.ts). */
-enum class Form(val id: String) { WIDE("wide"), BIG("big"), SMALL("small") }
+data class PlanView(val art: String, val title: String, val line: String, val route: String)
 
 object WidgetModel {
-    const val VERSION = 2
+    const val VERSION = 3
 
     /** '#AARRGGBB' → ARGB long for Compose Color. */
     fun colour(hex: String?, fallback: Long): Long {
@@ -68,18 +61,12 @@ object WidgetModel {
     }
 
     /** Vice Nights colours, used until the app has written its first snapshot. */
-    val DEFAULT_PALETTE = Palette(
-        bg = 0xFF150F2B, card = 0xFF231B45, card2 = 0xFF352A62, text = 0xFFFFF4E6, muted = 0xFFC6BCE3,
-        accent = 0xFFFF6AA2, ink = 0xFF22002B, points = 0xFFFFB14E, done = 0xFF5BE3B4,
-    )
+    val DEFAULT_PALETTE = Palette(card = 0xFFFFF6EE, ink = 0xFF2C2140, acc = 0xFFB0264C, rest = 0x332C2140)
 
     private fun palette(o: JSONObject?): Palette {
         val d = DEFAULT_PALETTE
         fun c(key: String, fallback: Long) = colour(o?.text(key), fallback)
-        return Palette(
-            bg = c("bg", d.bg), card = c("card", d.card), card2 = c("card2", d.card2), text = c("text", d.text), muted = c("muted", d.muted),
-            accent = c("accent", d.accent), ink = c("ink", d.ink), points = c("points", d.points), done = c("done", d.done),
-        )
+        return Palette(c("card", d.card), c("ink", d.ink), c("acc", d.acc), c("rest", d.rest))
     }
 
     /** A text value; null when it is missing or JSON null. */
@@ -87,17 +74,7 @@ object WidgetModel {
     private inline fun <T> list(a: JSONArray?, f: (JSONObject) -> T): List<T> =
         if (a == null) emptyList() else (0 until a.length()).mapNotNull { a.optJSONObject(it)?.let(f) }
 
-    private fun media(o: JSONObject?) = o?.let {
-        Media(
-            it.optString("title"), it.optString("line"), it.optDouble("progress", 0.0).toFloat(), it.optInt("look").coerceIn(0, 5),
-            cover = it.text("cover")?.takeIf { c -> safeCoverName(c) },
-            coverUrl = it.text("coverUrl")?.takeIf { u -> u.startsWith("https://") },
-        )
-    }
-
-    /** Cover files live in the app's own folder; only plain names like cover-1a2b3c.png are used. */
-    fun safeCoverName(name: String?): Boolean = name != null && Regex("^cover-[a-z0-9]{1,32}\\.png$").matches(name)
-
+    private fun JSONObject.ms(key: String): Long? = if (isNull(key)) null else optLong(key)
     private fun words(o: JSONObject?) = Words(o?.optString("title") ?: "", o?.optString("line") ?: "")
 
     /** Reads a snapshot; null when there is none yet, it can't be read, or an older app wrote it. */
@@ -116,14 +93,12 @@ object WidgetModel {
                 days = list(o.optJSONArray("days")) { d ->
                     DayTasks(
                         d.optString("day"),
-                        list(d.optJSONArray("tasks")) { Task(it.optString("id"), it.optString("title"), it.optString("line"), if (it.isNull("until")) null else it.optLong("until")) },
+                        list(d.optJSONArray("tasks")) { Task(it.optString("id"), it.optString("title"), it.optString("line"), it.ms("from"), it.ms("until")) },
                         words(d.optJSONObject("empty")),
                     )
                 },
-                book = media(o.optJSONObject("book")),
-                game = media(o.optJSONObject("game")),
-                scene = list(o.optJSONArray("scene")) { m -> SceneMoment(m.optLong("from"), m.optString("art"), m.optJSONObject("live")?.let { words(it) }, m.optJSONObject("live")?.optString("route") ?: "") },
-                date = list(o.optJSONArray("date")) { DateMoment(it.optLong("from"), it.optString("art"), it.optString("title"), it.optString("line"), it.optString("route"), it.optBoolean("ask")) },
+                scene = list(o.optJSONArray("scene")) { m -> SceneMoment(m.optLong("from"), m.optString("art"), m.optJSONObject("live")?.let { Live(it.optString("title"), it.optString("line"), it.ms("until"), it.optString("route")) }) },
+                next = list(o.optJSONArray("next")) { NextMoment(it.optLong("from"), it.optString("art"), it.optString("title"), it.optString("line"), it.optString("route")) },
                 since = o.text("since"),
                 words = o.optJSONObject("words")?.let { w -> w.keys().asSequence().associateWith { w.optString(it) } } ?: emptyMap(),
             )
@@ -134,38 +109,39 @@ object WidgetModel {
 
     // ── What to show now ──────────────────────────────────────────────────────────────────────
 
-    /** The task to show. Never yesterday's: the snapshot holds today and tomorrow, then says so. */
+    /** "38 min", "1 hr 10" (src/rules/deck.ts spell). */
+    fun spell(min: Int): String = if (min < 60) "$min min" else if (min % 60 > 0) "${min / 60} hr ${min % 60}" else "${min / 60} hr"
+    /** "Now, 38 min left", and only "Now" when nobody said until when. */
+    private fun left(until: Long?, now: Long): String = if (until == null || until - now < 30_000) "Now" else "Now, ${spell(((until - now + 59_999) / 60_000).toInt())} left"
+
+    /** What the Now widget says. Never yesterday's: the snapshot holds today and tomorrow, then says so. */
     fun nowView(s: Snapshot, today: String, nowMs: Long): NowView {
-        val live = s.scene.lastOrNull { it.from <= nowMs }
-        live?.live?.let { return NowView(it.title, it.line, null, live.route.ifEmpty { "today" }) }
+        s.scene.lastOrNull { it.from <= nowMs }?.live?.let { return NowView(it.title, if (it.until != null) left(it.until, nowMs) else it.line, null, it.route.ifEmpty { "today" }) }
         val day = s.days.firstOrNull { it.day == today } ?: return NowView(s.word("stale", "A new day"), s.word("staleLine"), null, "today")
         val t = day.tasks.firstOrNull() ?: return NowView(day.empty.title, day.empty.line, null, "today")
-        val line = if (t.until != null && nowMs >= t.until) s.word("now", "Now") else t.line
-        return NowView(t.title, line, t.id, "tasks?task=${t.id}")
+        return NowView(t.title, if (t.from != null && t.from <= nowMs) left(t.until, nowMs) else t.line, t.id, "tasks/${t.id}")
     }
 
-    /** What Ro is doing (street, work, read, game, sleep, booked, date, movie, apart). */
-    fun sceneArt(s: Snapshot, nowMs: Long): String = s.scene.lastOrNull { it.from <= nowMs }?.art ?: "street"
+    /** What Ro is doing: "work-day" (src/rules/scene.ts pictureNow). */
+    fun sceneArt(s: Snapshot, nowMs: Long): String = s.scene.lastOrNull { it.from <= nowMs }?.art ?: "home-day"
 
-    /** A widget is drawn again about every 15 minutes; this counts those. */
-    fun slot(nowMs: Long): Long = nowMs / (15 * 60_000L)
+    /** When a widget looks different by itself: the next moment, or every minute while something counts down. */
+    fun nextChange(s: Snapshot, today: String, nowMs: Long): Long? {
+        val times = (s.scene.map { it.from } + s.next.map { it.from } + s.days.flatMap { d -> d.tasks.take(1).mapNotNull { it.from } }).filter { it > nowMs }
+        val until = s.scene.lastOrNull { it.from <= nowMs }?.live?.until
+            ?: s.days.firstOrNull { it.day == today }?.tasks?.firstOrNull()?.takeIf { it.from != null && it.from <= nowMs }?.until
+        // On the whole minute before the end, so "38 min left" is never wrong for longer than a moment.
+        val minute = until?.takeIf { it > nowMs }?.let { nowMs + ((it - nowMs - 1) % 60_000) + 1 }
+        return (times + listOfNotNull(minute)).minOrNull()
+    }
 
-    /** Ar asks about one refresh in six, in the daytime. */
-    fun asks(nowMs: Long, hour: Int): Boolean = hour in 9..18 && slot(nowMs) % 6 == 2L
-
-    fun dateView(s: Snapshot, today: String, nowMs: Long, hour: Int): DateView {
-        val m = s.date.lastOrNull { it.from <= nowMs } ?: DateMoment(0, "street", DAYS, "together", "us", true)
-        val n = togetherDays(s.since, today)
-        val fill = m.title.contains(DAYS)
-        val title = if (!fill) m.title else if (n == null) s.word("noSince", "The two of you") else daysText(n)
-        val line = if (fill && n == null) s.word("noSinceLine") else m.line
-        if (m.ask && asks(nowMs, hour)) return DateView("visit", title, line, "us/days?add=date", s.word("ask", "Free on Sunday?"))
-        return DateView(m.art, title, line, m.route.ifEmpty { "us" }, null)
+    fun planView(s: Snapshot, today: String, nowMs: Long): PlanView {
+        val m = s.next.lastOrNull { it.from <= nowMs } ?: NextMoment(0, "date-day", DAYS, "Together", "us")
+        if (!m.title.contains(DAYS)) return PlanView(m.art, m.title, m.line, m.route.ifEmpty { "us" })
+        val n = togetherDays(s.since, today) ?: return PlanView(m.art, s.word("noSinceLine", "Add a plan"), s.word("noSince", "The two of you"), "us")
+        return PlanView(m.art, daysText(n), m.line, m.route)
     }
     private const val DAYS = "{days}"
-
-    /** The picture of what is next for the two of you, without Ar's question. */
-    fun dateArt(s: Snapshot, nowMs: Long): String = s.date.lastOrNull { it.from <= nowMs }?.art ?: "street"
 
     /** Days since the first one; null when it isn't known. */
     fun togetherDays(since: String?, today: String): Long? = try {
@@ -176,26 +152,20 @@ object WidgetModel {
     fun daysText(n: Long): String = "${grouped(n)} ${if (n == 1L) "day" else "days"}"
 
     val THEMES = setOf("vice", "skyline", "firstlight")
-    private val COUPLE = setOf("booked", "visit", "date", "movie", "apart")
-    private val ROOMS = setOf("work", "read", "game", "sleep")
+    /** The world's folder of pictures. */
+    fun world(theme: String): String = when (theme) { "skyline", "firstlight" -> if (theme == "firstlight") "first-light" else theme; else -> "vice" }
+    /** "work-day" of Vice Nights: "public/art/phone/vice/day/work.webp", as the app itself carries it. */
+    fun still(theme: String, art: String): String = "public/art/phone/${world(theme)}/${art.substringAfterLast('-')}/${art.substringBeforeLast('-')}.webp"
+    /** Its moving pictures, for the few that have some (android/app/build.gradle copies them from art/widgets). */
+    fun frame(theme: String, art: String, n: Int): String = "wf_${if (theme in THEMES) theme else "vice"}_${art.replace('-', '_')}_$n"
+    const val FRAMES = 8
 
-    /** A plan's scene: "plan_ferry", "plan_flight_pair" (src/rules/widgetMoments.ts planArt). */
-    fun isPlan(art: String): Boolean = art.startsWith("plan_")
-
-    /** The picture's name without its frame number (src/scenes/widgetArt.ts). */
-    fun artName(theme: String, art: String, form: Form, nowMs: Long, hour: Int): String {
-        val t = if (theme in THEMES) theme else "vice"
-        if (art in COUPLE) return "wscene_${t}_${art}_${if (form == Form.SMALL) "small" else "wide"}"
-        if (isPlan(art)) return "wscene_${t}_${art}_${if (form == Form.SMALL) "small" else "wide"}"
-        if (art in ROOMS) return "wscene_${t}_${art}_wide"
-        // Skyline looks the same day and night.
-        val part = if (t != "skyline" && (hour >= 19 || hour < 6)) "night" else "day"
-        val stretch = if (form == Form.SMALL) 0 else slot(nowMs) % 3
-        return "wscene_${t}_$part${stretch}_${form.id}"
-    }
-
-    /** Ro walks (four pictures a second or so); everything else breathes slowly. */
-    fun walks(art: String): Boolean = !isPlan(art) && art !in ROOMS && (art !in COUPLE || art == "visit")
+    /** Where a picture is cut, from its top, in its own pixels (780 × 1688): his head stays above the card. */
+    private val CUT = mapOf(
+        "gym" to 200, "comic" to 230, "comic_2" to 230, "call" to 240, "coffee" to 240, "ferry" to 240, "ferry_2" to 240, "plan" to 240, "steps" to 240, "walk" to 240, "date" to 240,
+        "mentor" to 250, "home" to 260, "pack" to 260, "friends" to 320, "rest" to 330, "car" to 430, "car_2" to 430, "sleep" to 430, "pushups" to 450,
+    )
+    fun cut(art: String): Int = CUT[art.substringBeforeLast('-')] ?: 290
 
     // ── Changes made here, before the app has opened ──────────────────────────────────────────
 
@@ -209,10 +179,7 @@ object WidgetModel {
         o.put("day", today).put("steps", 0)
         for (h in list(o.optJSONArray("habits")) { it }) {
             h.put("done", false).put("progress", 0.0)
-            when (h.optString("id")) {
-                "walk" -> h.put("text", "0")
-                "read" -> h.put("text", "0p")
-            }
+            if (h.optString("id") == "walk") h.put("text", "0")
         }
         return o.toString()
     }
@@ -255,7 +222,7 @@ object WidgetModel {
      */
     fun withoutGone(json: String, keys: Set<String>): String {
         val o = try { JSONObject(json) } catch (e: Exception) { return json }
-        var before = JSONObject().put("art", "street")
+        var before = JSONObject().put("art", "home-day")
         var changed = false
         for (m in list(o.optJSONArray("scene")) { it }) {
             val event = m.text("event")
@@ -335,8 +302,8 @@ object WidgetModel {
         return o.toString()
     }
 
-    /** "6.2k" (src/rules/widgets.ts shortSteps). */
-    fun shortSteps(n: Int): String = if (n >= 1000) "${n / 1000}.${n % 1000 / 100}k" else "$n"
+    /** "2k", "6.2k" (src/rules/widgets.ts shortSteps). */
+    fun shortSteps(n: Int): String = if (n >= 1000) "${n / 1000}${if (n % 1000 / 100 > 0) ".${n % 1000 / 100}" else ""}k" else "$n"
 
     /** 12,345 the Indian way for numbers this size (1,23,456 above a lakh). */
     fun grouped(n: Long): String = java.text.NumberFormat.getIntegerInstance(java.util.Locale("en", "IN")).format(n)

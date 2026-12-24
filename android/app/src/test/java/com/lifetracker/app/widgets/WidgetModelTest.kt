@@ -4,8 +4,6 @@ import com.lifetracker.app.Timed
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -29,8 +27,6 @@ class WidgetModelTest {
             assertEquals(theme, s.theme)
             assertEquals(listOf("walk", "pushups", "plank", "read"), s.habits.map { it.id })
             assertEquals("6.4k", s.habits[0].text)
-            assertEquals("Page 142", s.book!!.line)
-            assertEquals("21.3 hrs", s.game!!.line)
             assertEquals("2026-05-17", s.since)
             assertEquals(2, s.days.size)
             assertTrue(s.palette != WidgetModel.DEFAULT_PALETTE || theme == "vice")
@@ -46,12 +42,29 @@ class WidgetModelTest {
         assertNull(WidgetModel.parse(""))
         assertNull(WidgetModel.parse("{not json"))
         assertNull(WidgetModel.parse("""{"v":1,"day":"2026-12-18","theme":"frontier"}"""))
+        assertNull(WidgetModel.parse("""{"v":2,"day":"2026-12-18","theme":"vice"}"""))
     }
 
-    @Test fun nowIsTheTaskWithItsTimerUntilTheTimerEnds() {
+    @Test fun nowIsTheTaskWithItsClockUntilTheClockEnds() {
         val s = WidgetModel.parse(json())!!
-        assertEquals(NowView("Send proposal draft", "Now, until 11:15", "t1", "tasks?task=t1"), WidgetModel.nowView(s, day, now))
+        assertEquals(NowView("Send proposal draft", "Now, 15 min left", "t1", "tasks/t1"), WidgetModel.nowView(s, day, now))
+        assertEquals("Now, 1 min left", WidgetModel.nowView(s, day, ms("2026-12-18T11:14") + 20_000).line)
         assertEquals("Now", WidgetModel.nowView(s, day, ms("2026-12-18T11:15")).line)
+        // Lunch takes its place for a while, without a tick.
+        assertEquals(NowView("Lunch", "Now, until 13:45", null, "today"), WidgetModel.nowView(s, day, ms("2026-12-18T13:10")))
+    }
+
+    @Test fun aTaskWithATimeTurnsIntoNowByItself() {
+        val t = Task("t9", "Annual report", "Next, at 14:00", ms("2026-12-18T14:00"), ms("2026-12-18T15:30"))
+        val s = WidgetModel.parse(json())!!.let { it.copy(scene = emptyList(), next = emptyList(), days = listOf(it.days[0].copy(tasks = listOf(t)))) }
+        assertEquals("Next, at 14:00", WidgetModel.nowView(s, day, ms("2026-12-18T13:59")).line)
+        assertEquals("Now, 1 hr 30 left", WidgetModel.nowView(s, day, ms("2026-12-18T14:00")).line)
+        // Drawn again when it begins, and then every minute until it is over.
+        assertEquals(ms("2026-12-18T14:00"), WidgetModel.nextChange(s, day, now))
+        assertEquals(ms("2026-12-18T14:01"), WidgetModel.nextChange(s, day, ms("2026-12-18T14:00")))
+        assertEquals(ms("2026-12-18T14:01"), WidgetModel.nextChange(s, day, ms("2026-12-18T14:00") + 20_000))
+        assertEquals(ms("2026-12-18T15:30"), WidgetModel.nextChange(s, day, ms("2026-12-18T15:29")))
+        assertNull(WidgetModel.nextChange(s, day, ms("2026-12-18T15:30")))
     }
 
     @Test fun tickingATaskMovesOnToTheNextAndThenSaysSo() {
@@ -60,7 +73,7 @@ class WidgetModelTest {
         val s = WidgetModel.parse(WidgetModel.markDone(once, "task", "t2"))!!
         val v = WidgetModel.nowView(s, day, now)
         assertNull(v.taskId)
-        assertEquals("Nothing planned yet", v.title)
+        assertEquals("One small thing is enough", v.title)
         // Gone from tomorrow too.
         assertEquals(listOf("t3"), s.days[1].tasks.map { it.id })
     }
@@ -69,7 +82,7 @@ class WidgetModelTest {
         val s = WidgetModel.parse(json())!!
         val tomorrow = WidgetModel.nowView(s, "2026-12-19", ms("2026-12-19T09:00"))
         assertEquals("t1", tomorrow.taskId)
-        assertFalse(tomorrow.line.contains("11:15"))
+        assertEquals("Step 1 of 1, open last month’s proposal", tomorrow.line)
         val later = WidgetModel.nowView(s, "2026-12-21", ms("2026-12-21T09:00"))
         assertEquals("A new day", later.title)
         assertNull(later.taskId)
@@ -96,33 +109,27 @@ class WidgetModelTest {
         assertEquals(json(), WidgetModel.rollTo(json(), "2026-12-17"))
     }
 
-    @Test fun roWorksThenWalksThenSleeps() {
+    @Test fun thePictureFollowsTheDay() {
         val s = WidgetModel.parse(json())!!
-        assertEquals("work", WidgetModel.sceneArt(s, now))
-        assertEquals("street", WidgetModel.sceneArt(s, ms("2026-12-18T12:00")))
-        assertEquals("sleep", WidgetModel.sceneArt(s, ms("2026-12-18T23:00")))
-        assertEquals("booked", WidgetModel.sceneArt(s, ms("2026-12-20T10:00")))
+        fun at(t: String) = WidgetModel.sceneArt(s, ms(t))
+        assertEquals(listOf("work-day", "eat-day", "work-night", "sleep-night"), listOf("2026-12-18T11:00", "2026-12-18T13:10", "2026-12-18T18:30", "2026-12-19T04:00").map(::at))
+        assertEquals("home-day", WidgetModel.sceneArt(s.copy(scene = emptyList()), now))
     }
 
-    @Test fun theDateDayWidgetCountsDownByItself() {
+    @Test fun theNextPlanMovesOnByItself() {
         val s = WidgetModel.parse(json())!!
-        fun at(t: String) = WidgetModel.dateView(s, t.take(10), ms(t), t.substring(11, 13).toInt())
-        assertEquals(DateView("date", "Movie night\ntoday", "21:00", "us/days", null), at("2026-12-18T11:00"))
-        assertEquals("Date day\ntomorrow", at("2026-12-19T08:00").title)
-        assertEquals(DateView("date", "Date day\ntoday", "17:00", "us/days/dd/plan", null), at("2026-12-20T08:00"))
+        fun at(t: String) = WidgetModel.planView(s, t.take(10), ms(t))
+        assertEquals(PlanView("movie-night", "Movie night", "Today, 21:00", "us/plan/mn"), at("2026-12-18T11:00"))
+        assertEquals("Tomorrow", at("2026-12-19T08:00").line)
+        assertEquals(PlanView("date-day", "Day out", "Today, 17:00", "us/plan/dd"), at("2026-12-20T08:00"))
     }
 
-    @Test fun withNothingBookedItCountsTheDaysAndNowAndThenAsks() {
-        val s = WidgetModel.parse(json())!!.copy(date = listOf(DateMoment(0, "street", "{days}", "together", "us", true)))
-        val quarter = 15 * 60_000L
-        val views = (0 until 24).map { WidgetModel.dateView(s, day, now + it * quarter, 11) }
-        assertEquals(4, views.count { it.bubble != null })
-        assertTrue(views.filter { it.bubble != null }.all { it.art == "visit" && it.route == "us/days?add=date" && it.bubble == "Free on Sunday?" })
-        assertTrue(views.all { it.title == "215 days" && it.line == "together" })
-        // Never in the evening or at night.
-        assertTrue((0 until 24).all { WidgetModel.dateView(s, day, now + it * quarter, 21).bubble == null })
+    @Test fun withNothingPlannedItCountsTheDaysTogether() {
+        val s = WidgetModel.parse(json())!!.copy(next = listOf(NextMoment(0, "date-day", "{days}", "Together", "us")))
+        assertEquals(PlanView("date-day", "215 days", "Together", "us"), WidgetModel.planView(s, day, now))
+        assertEquals("216 days", WidgetModel.planView(s, "2026-12-19", ms("2026-12-19T08:00")).title)
         // Before "made it official" is added there is no number to show.
-        assertEquals("The two of you", WidgetModel.dateView(s.copy(since = null), day, now, 21).title)
+        assertEquals("Add a plan", WidgetModel.planView(s.copy(since = null), day, now).title)
     }
 
     @Test fun theDaysTogether() {
@@ -135,31 +142,20 @@ class WidgetModelTest {
         assertEquals("1,215 days", WidgetModel.daysText(1215))
     }
 
-    /** Every picture the widgets can ask for is in the app, with its eight frames (a plan: three). */
+    /** Every picture the app can send is one it carries (art/phone), and the moving ones have their eight. */
     @Test fun everyPictureExists() {
-        val dir = File("src/main/res/drawable-nodpi")
-        assertTrue(dir.isDirectory)
-        // src/scenes/plans.ts PLAN_SCENES, alone and with Ar.
-        val plans = listOf("flight", "train", "bus", "car", "ferry", "two_wheeler", "cinema", "show", "dinner", "friends", "packing", "gym", "wedding", "comic_con").flatMap { listOf("plan_$it", "plan_${it}_pair") }
-        val used = mutableSetOf<String>()
-        for (theme in WidgetModel.THEMES)
-            for (art in listOf("street", "work", "read", "game", "sleep", "booked", "visit", "date", "movie", "apart") + plans)
-                for (form in Form.values())
-                    for (hour in listOf(3, 11, 18, 19, 23))
-                        for (slot in 0L until 3L) used += WidgetModel.artName(theme, art, form, slot * 15 * 60_000L, hour)
-        for (name in used) for (k in 0..(if ("_plan_" in name) 2 else 7)) assertTrue("${name}_$k", File(dir, "${name}_$k.webp").exists())
-        // And none is there for nothing.
-        val there = dir.list()!!.filter { it.startsWith("wscene_") }.map { it.substringBeforeLast('_') }.toSet()
-        assertEquals(used, there)
-    }
-
-    @Test fun nightFallsInTheStreetButSkylineStaysTheSame() {
-        assertEquals("wscene_vice_day0_wide", WidgetModel.artName("vice", "street", Form.WIDE, 0, 11))
-        assertEquals("wscene_vice_night1_big", WidgetModel.artName("vice", "street", Form.BIG, 15 * 60_000L, 19))
-        assertEquals("wscene_skyline_day0_small", WidgetModel.artName("skyline", "street", Form.SMALL, 15 * 60_000L, 23))
-        assertEquals("wscene_firstlight_movie_small", WidgetModel.artName("firstlight", "movie", Form.SMALL, 0, 21))
-        assertTrue(WidgetModel.walks("street") && WidgetModel.walks("visit"))
-        assertFalse(WidgetModel.walks("date") || WidgetModel.walks("sleep"))
+        val art = File("../../art")
+        assertTrue(art.isDirectory)
+        for (theme in WidgetModel.THEMES) {
+            val s = WidgetModel.parse(json(theme))!!
+            val used = (s.scene.map { it.art } + s.next.map { it.art } + listOf("home-day", "date-day", "date-night")).toSet()
+            assertTrue(used.size > 6)
+            for (a in used) assertTrue("$theme $a", File(art, WidgetModel.still(theme, a).removePrefix("public/art/")).exists())
+            for (a in listOf("work-day", "work-night", "read-night", "game-night", "sleep-night"))
+                for (n in 1..WidgetModel.FRAMES) assertTrue("$theme $a $n", File(art, "widgets/${WidgetModel.world(theme)}/$a-$n.webp").exists())
+        }
+        assertEquals("public/art/phone/first-light/night/cinema_1.webp", WidgetModel.still("firstlight", "cinema_1-night"))
+        assertEquals("wf_firstlight_work_day_1", WidgetModel.frame("firstlight", "work-day", 1))
     }
 
     @Test fun actionsAreQueuedAndCleared() {
@@ -181,7 +177,7 @@ class WidgetModelTest {
     @Test fun aBackgroundStepsReadReachesTheRingForTheSameDayOnly() {
         val up = WidgetModel.parse(WidgetModel.withSteps(json(), 8_000, day))!!
         assertEquals(8000, up.steps)
-        assertEquals("8.0k", up.habits[0].text)
+        assertEquals("8k", up.habits[0].text)
         assertEquals(0.8f, up.habits[0].progress, 0.001f)
         val full = WidgetModel.parse(WidgetModel.withSteps(json(), 12_345, day))!!
         assertTrue(full.habits[0].done)
@@ -189,26 +185,6 @@ class WidgetModelTest {
         assertEquals(json(), WidgetModel.withSteps(json(), 100, day))
         assertEquals(json(), WidgetModel.withSteps(json(), 9_000, "2026-12-19"))
         assertEquals("{bad", WidgetModel.withSteps("{bad", 1, day))
-    }
-
-    @Test fun aPlanHasItsOwnPictureInBothSizes() {
-        assertEquals("wscene_skyline_plan_flight_pair_wide", WidgetModel.artName("skyline", "plan_flight_pair", Form.WIDE, 0, 10))
-        assertEquals("wscene_vice_plan_two_wheeler_small", WidgetModel.artName("vice", "plan_two_wheeler", Form.SMALL, 0, 22))
-        // The big widget uses the wide picture.
-        assertEquals("wscene_vice_plan_packing_wide", WidgetModel.artName("vice", "plan_packing", Form.BIG, 0, 22))
-        assertFalse(WidgetModel.walks("plan_packing"))
-        assertTrue(WidgetModel.walks("street"))
-    }
-
-    @Test fun coversAreOnlyOurOwnFiles() {
-        assertTrue(WidgetModel.safeCoverName("cover-1a2b3c.png"))
-        assertFalse(WidgetModel.safeCoverName("../secret.png"))
-        assertFalse(WidgetModel.safeCoverName(null))
-        val o = JSONObject(json())
-        o.getJSONObject("book").put("cover", "cover-abc.png").put("coverUrl", "http://not-secure/x.png")
-        val m = WidgetModel.parse(o.toString())!!.book!!
-        assertNotNull(m.cover)
-        assertNull(m.coverUrl)
     }
 
     @Test fun stepSourcesAreSummedPerApp() {
@@ -222,10 +198,10 @@ class WidgetModelTest {
     }
 
     @Test fun aCalendarEventThatIsGoneLeavesTheWidget() {
-        val json = """{"v":2,"day":"2026-12-22","theme":"vice","scene":[{"from":0,"art":"work"},{"from":10,"art":"plan_flight","event":"7@10","live":{"title":"Flight to Delhi","line":"Until 12:00","route":"today"}},{"from":20,"art":"sleep"}]}"""
+        val json = """{"v":3,"day":"2026-12-22","theme":"vice","scene":[{"from":0,"art":"work-day"},{"from":10,"art":"flight-day","event":"7@10","live":{"title":"Flight to Delhi","line":"Until 12:00","route":"today"}},{"from":20,"art":"sleep-night"}]}"""
         assertEquals(json, WidgetModel.withoutGone(json, setOf("7@10")))
         val s = WidgetModel.parse(WidgetModel.withoutGone(json, setOf("7@99")))!!
-        assertEquals(listOf("work", "work", "sleep"), s.scene.map { it.art })
+        assertEquals(listOf("work-day", "work-day", "sleep-night"), s.scene.map { it.art })
         assertNull(s.scene[1].live)
     }
 
@@ -237,20 +213,20 @@ class WidgetModelTest {
 
     @Test
     fun aTickOnAWidgetTurnsItsDotOnTheWatchGreen() {
-        val json = """{"v":2,"day":"2026-12-22","days":[],"watch":{"theme":"vice","days":[{"from":0,"to":900,"plans":[{"id":"t1","title":"Lunch","at":500,"doneAt":null},{"id":"t2","title":"Call","at":600,"doneAt":null}]}]}}"""
+        val json = """{"v":3,"day":"2026-12-22","days":[],"watch":{"theme":"vice","days":[{"from":0,"to":900,"plans":[{"id":"t1","title":"Lunch","at":500,"doneAt":null},{"id":"t2","title":"Call","at":600,"doneAt":null}]}]}}"""
         val watch = JSONObject(WidgetModel.markDone(json, "task", "t1", 400)).getJSONObject("watch")
         val plans = com.lifetracker.app.watch.WatchModel.parse(watch.toString())!!.days[0].plans
         assertEquals(listOf<Long?>(400, null), plans.map { it.doneAt })
     }
 
     @Test fun `a tick on the widget is one less on the watch`() {
-        val json = """{"v":2,"day":"2026-12-22","days":[],"watch":{"theme":"vice","days":[],"counts":[{"from":0,"open":["t1","t2"],"done":false},{"from":900,"open":["t3"],"done":false}]}}"""
+        val json = """{"v":3,"day":"2026-12-22","days":[],"watch":{"theme":"vice","days":[],"counts":[{"from":0,"open":["t1","t2"],"done":false},{"from":900,"open":["t3"],"done":false}]}}"""
         val counts = com.lifetracker.app.watch.WatchModel.parse(JSONObject(WidgetModel.markDone(json, "task", "t1", 400)).getJSONObject("watch").toString())!!.counts
         assertEquals(listOf(1 to true, 1 to false), counts.map { it.open to it.done })
     }
 
     @Test fun `new events reach the watch by themselves`() {
-        val json = """{"v":2,"day":"2026-12-22","days":[],"calendar":{"busy":null,"skip":["5@300","6@400"]},"watch":{"theme":"vice","days":[{"from":100,"to":500,"plans":[{"id":"t1","title":"Lunch","at":250,"doneAt":null,"until":null,"route":""},{"id":"cal:1@200","title":"Old","at":200,"doneAt":210,"until":null,"route":"today"}]},{"from":500,"to":900,"plans":[]}]}}"""
+        val json = """{"v":3,"day":"2026-12-22","days":[],"calendar":{"busy":null,"skip":["5@300","6@400"]},"watch":{"theme":"vice","days":[{"from":100,"to":500,"plans":[{"id":"t1","title":"Lunch","at":250,"doneAt":null,"until":null,"route":""},{"id":"cal:1@200","title":"Old","at":200,"doneAt":210,"until":null,"route":"today"}]},{"from":500,"to":900,"plans":[]}]}}"""
         val events = listOf(
             Timed("2", "Client review", 200, 260, false),
             Timed("2b", "Client review", 200, 260, false),

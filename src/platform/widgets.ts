@@ -1,4 +1,4 @@
-import { registerPlugin } from '@capacitor/core';
+import { registerPlugin, type PluginListenerHandle } from '@capacitor/core';
 import type { WidgetSnapshot } from '../rules/widgets';
 import { isAndroid } from './native';
 
@@ -14,6 +14,8 @@ interface WidgetBridgePlugin {
   pendingActions(): Promise<{ actions: unknown[] }>;
   /** Forget the taps that were applied (or no longer apply). */
   clearActions(options: { ids: string[] }): Promise<void>;
+  /** Something was answered on a notification or the watch while the app runs. */
+  addListener(event: 'action', f: () => void): Promise<PluginListenerHandle>;
 }
 
 const WidgetBridge = registerPlugin<WidgetBridgePlugin>('WidgetBridge');
@@ -35,4 +37,11 @@ export async function pendingWidgetActions(): Promise<unknown[]> {
 export async function clearWidgetActions(ids: string[]): Promise<void> {
   if (!isAndroid() || ids.length === 0) return;
   await WidgetBridge.clearActions({ ids }).catch(() => undefined);
+}
+
+/** Calls `f` when an answer arrives while the app is running. Returns how to stop. */
+export function onWidgetAction(f: () => void): () => void {
+  if (!isAndroid()) return () => {};
+  const handle = WidgetBridge.addListener('action', f);
+  return () => void handle.then((h) => h.remove()).catch(() => undefined);
 }

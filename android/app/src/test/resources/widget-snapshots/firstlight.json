@@ -1,18 +1,13 @@
 {
-  "v": 2,
+  "v": 3,
   "updatedAt": "2026-12-18T05:30:00.000Z",
   "day": "2026-12-18",
   "theme": "firstlight",
   "palette": {
-    "bg": "#FF141A22",
-    "card": "#FF132327",
-    "card2": "#FF344245",
-    "text": "#FFFFF8F0",
-    "muted": "#FFF3DCB4",
-    "accent": "#FFF0C878",
-    "ink": "#FF2B1A04",
-    "points": "#FFF0C878",
-    "done": "#FFF0C878"
+    "card": "#FFFBF5E6",
+    "ink": "#FF1C2B2E",
+    "acc": "#FF7A5312",
+    "rest": "#331C2B2E"
   },
   "habits": [
     {
@@ -25,21 +20,21 @@
     {
       "id": "pushups",
       "label": "Push-ups",
-      "text": "",
+      "text": "Push-ups",
       "done": false,
       "progress": 0
     },
     {
       "id": "plank",
       "label": "Plank",
-      "text": "60s",
+      "text": "Plank",
       "done": true,
       "progress": 1
     },
     {
       "id": "read",
       "label": "Read",
-      "text": "4p",
+      "text": "Read",
       "done": false,
       "progress": 0.4
     }
@@ -53,19 +48,21 @@
         {
           "id": "t1",
           "title": "Send proposal draft",
-          "line": "Now, until 11:15",
+          "line": "Now",
+          "from": 1797571200000,
           "until": 1797572700000
         },
         {
           "id": "t2",
           "title": "Book the plumber",
-          "line": "Now",
+          "line": "Next",
+          "from": null,
           "until": null
         }
       ],
       "empty": {
-        "title": "Nothing planned yet",
-        "line": "Add something, or enjoy the walk"
+        "title": "One small thing is enough",
+        "line": "Nothing planned yet"
       }
     },
     {
@@ -74,319 +71,1194 @@
         {
           "id": "t1",
           "title": "Send proposal draft",
-          "line": "Now, step 1 of 1",
+          "line": "Step 1 of 1, open last month’s proposal",
+          "from": null,
           "until": null
         },
         {
           "id": "t3",
           "title": "Buy the cake",
-          "line": "Now",
+          "line": "Next",
+          "from": null,
           "until": null
         },
         {
           "id": "t2",
           "title": "Book the plumber",
-          "line": "Now",
+          "line": "Next",
+          "from": null,
           "until": null
         }
       ],
       "empty": {
-        "title": "Nothing planned yet",
-        "line": "Add something, or enjoy the walk"
+        "title": "One small thing is enough",
+        "line": "Nothing planned yet"
       }
     }
   ],
-  "book": {
-    "title": "The Long Walk Home",
-    "line": "Page 142",
-    "progress": 0.44375,
-    "look": 2,
-    "cover": null,
-    "coverUrl": null
-  },
-  "game": {
-    "title": "Harbour Lights",
-    "line": "21.3 hrs",
-    "progress": 0.7100000000000001,
-    "look": 3,
-    "cover": null,
-    "coverUrl": null
-  },
   "scene": [
     {
       "from": 1797571800000,
-      "art": "work"
+      "art": "work-day"
     },
     {
-      "from": 1797572700000,
-      "art": "street"
+      "from": 1797579000000,
+      "art": "eat-day",
+      "live": {
+        "title": "Lunch",
+        "line": "Now, until 13:45",
+        "route": "today"
+      }
     },
     {
-      "from": 1797613200000,
-      "art": "sleep"
+      "from": 1797581700000,
+      "art": "work-day"
     },
     {
-      "from": 1797645600000,
-      "art": "street"
+      "from": 1797597300000,
+      "art": "work-night"
     },
     {
-      "from": 1797699600000,
-      "art": "sleep"
-    },
-    {
-      "from": 1797732000000,
-      "art": "booked"
-    },
-    {
-      "from": 1797786000000,
-      "art": "sleep"
-    },
-    {
-      "from": 1797818400000,
-      "art": "street"
-    },
-    {
-      "from": 1797872400000,
-      "art": "sleep"
-    },
-    {
-      "from": 1797904800000,
-      "art": "street"
-    },
-    {
-      "from": 1797958800000,
-      "art": "sleep"
-    },
-    {
-      "from": 1797991200000,
-      "art": "street"
-    },
-    {
-      "from": 1798045200000,
-      "art": "sleep"
-    },
-    {
-      "from": 1798077600000,
-      "art": "street"
-    },
-    {
-      "from": 1798131600000,
-      "art": "sleep"
-    },
-    {
-      "from": 1798164000000,
-      "art": "street"
-    },
-    {
-      "from": 1798218000000,
-      "art": "sleep"
-    },
-    {
-      "from": 1798250400000,
-      "art": "street"
-    },
-    {
-      "from": 1798304400000,
-      "art": "sleep"
-    },
-    {
-      "from": 1798336800000,
-      "art": "street"
-    },
-    {
-      "from": 1798390800000,
-      "art": "sleep"
-    },
-    {
-      "from": 1798423200000,
-      "art": "street"
-    },
-    {
-      "from": 1798477200000,
-      "art": "sleep"
-    },
-    {
-      "from": 1798509600000,
-      "art": "street"
-    },
-    {
-      "from": 1798563600000,
-      "art": "sleep"
-    },
-    {
-      "from": 1798596000000,
-      "art": "street"
-    },
-    {
-      "from": 1798650000000,
-      "art": "sleep"
-    },
-    {
-      "from": 1798682400000,
-      "art": "street"
-    },
-    {
-      "from": 1798736400000,
-      "art": "sleep"
-    },
-    {
-      "from": 1798768800000,
-      "art": "street"
-    },
-    {
-      "from": 1798822800000,
-      "art": "sleep"
-    },
-    {
-      "from": 1798855200000,
-      "art": "street"
-    },
-    {
-      "from": 1798909200000,
-      "art": "sleep"
-    },
-    {
-      "from": 1798941600000,
-      "art": "street"
-    },
-    {
-      "from": 1798995600000,
-      "art": "sleep"
-    },
-    {
-      "from": 1799028000000,
-      "art": "street"
-    },
-    {
-      "from": 1799082000000,
-      "art": "sleep"
-    },
-    {
-      "from": 1799114400000,
-      "art": "street"
-    },
-    {
-      "from": 1799168400000,
-      "art": "sleep"
-    },
-    {
-      "from": 1799200800000,
-      "art": "street"
-    },
-    {
-      "from": 1799254800000,
-      "art": "sleep"
-    },
-    {
-      "from": 1799287200000,
-      "art": "street"
-    },
-    {
-      "from": 1799341200000,
-      "art": "sleep"
-    },
-    {
-      "from": 1799373600000,
-      "art": "street"
-    },
-    {
-      "from": 1799427600000,
-      "art": "sleep"
-    },
-    {
-      "from": 1799460000000,
-      "art": "street"
-    },
-    {
-      "from": 1799514000000,
-      "art": "sleep"
-    },
-    {
-      "from": 1799546400000,
-      "art": "street"
-    },
-    {
-      "from": 1799600400000,
-      "art": "sleep"
-    },
-    {
-      "from": 1799632800000,
-      "art": "street"
-    },
-    {
-      "from": 1799686800000,
-      "art": "sleep"
-    },
-    {
-      "from": 1799719200000,
-      "art": "street"
-    },
-    {
-      "from": 1799773200000,
-      "art": "sleep"
-    },
-    {
-      "from": 1799805600000,
-      "art": "street"
-    },
-    {
-      "from": 1799859600000,
-      "art": "sleep"
-    },
-    {
-      "from": 1799892000000,
-      "art": "street"
-    },
-    {
-      "from": 1799946000000,
-      "art": "sleep"
-    },
-    {
-      "from": 1799978400000,
-      "art": "street"
-    },
-    {
-      "from": 1800032400000,
-      "art": "sleep"
-    },
-    {
-      "from": 1800064800000,
-      "art": "street"
-    },
-    {
-      "from": 1800118800000,
-      "art": "sleep"
-    }
-  ],
-  "date": [
-    {
-      "from": 1797571800000,
-      "art": "date",
-      "title": "Movie night\ntoday",
-      "line": "21:00",
-      "route": "us/days"
+      "from": 1797615000000,
+      "art": "steps-night"
     },
     {
       "from": 1797618600000,
-      "art": "date",
-      "title": "Date day\ntomorrow",
-      "line": "Sunday, 17:00",
-      "route": "us/days/dd/plan"
+      "art": "game-night"
+    },
+    {
+      "from": 1797625800000,
+      "art": "sleep-night"
+    },
+    {
+      "from": 1797644160000,
+      "art": "sleep-day"
+    },
+    {
+      "from": 1797651000000,
+      "art": "walk-day"
+    },
+    {
+      "from": 1797661800000,
+      "art": "game-day"
+    },
+    {
+      "from": 1797665400000,
+      "art": "eat-day",
+      "live": {
+        "title": "Lunch",
+        "line": "Now, until 13:45",
+        "route": "today"
+      }
+    },
+    {
+      "from": 1797668100000,
+      "art": "game-day"
+    },
+    {
+      "from": 1797683700000,
+      "art": "game-night"
+    },
+    {
+      "from": 1797712200000,
+      "art": "sleep-night"
+    },
+    {
+      "from": 1797730620000,
+      "art": "sleep-day"
+    },
+    {
+      "from": 1797737400000,
+      "art": "walk-day"
+    },
+    {
+      "from": 1797748200000,
+      "art": "game-day"
+    },
+    {
+      "from": 1797770160000,
+      "art": "game-night"
+    },
+    {
+      "from": 1797798600000,
+      "art": "sleep-night"
+    },
+    {
+      "from": 1797817020000,
+      "art": "sleep-day"
+    },
+    {
+      "from": 1797823800000,
+      "art": "coffee-day"
+    },
+    {
+      "from": 1797831000000,
+      "art": "work-day"
+    },
+    {
+      "from": 1797838200000,
+      "art": "eat-day",
+      "live": {
+        "title": "Lunch",
+        "line": "Now, until 13:45",
+        "route": "today"
+      }
+    },
+    {
+      "from": 1797840900000,
+      "art": "work-day"
+    },
+    {
+      "from": 1797856560000,
+      "art": "work-night"
+    },
+    {
+      "from": 1797874200000,
+      "art": "steps-night"
+    },
+    {
+      "from": 1797877800000,
+      "art": "game-night"
+    },
+    {
+      "from": 1797885000000,
+      "art": "sleep-night"
+    },
+    {
+      "from": 1797903480000,
+      "art": "sleep-day"
+    },
+    {
+      "from": 1797910200000,
+      "art": "coffee-day"
+    },
+    {
+      "from": 1797917400000,
+      "art": "work-day"
+    },
+    {
+      "from": 1797924600000,
+      "art": "eat-day",
+      "live": {
+        "title": "Lunch",
+        "line": "Now, until 13:45",
+        "route": "today"
+      }
+    },
+    {
+      "from": 1797927300000,
+      "art": "work-day"
+    },
+    {
+      "from": 1797942960000,
+      "art": "work-night"
+    },
+    {
+      "from": 1797960600000,
+      "art": "steps-night"
+    },
+    {
+      "from": 1797964200000,
+      "art": "game-night"
+    },
+    {
+      "from": 1797971400000,
+      "art": "sleep-night"
+    },
+    {
+      "from": 1797989880000,
+      "art": "sleep-day"
+    },
+    {
+      "from": 1797996600000,
+      "art": "coffee-day"
+    },
+    {
+      "from": 1798003800000,
+      "art": "work-day"
+    },
+    {
+      "from": 1798011000000,
+      "art": "eat-day",
+      "live": {
+        "title": "Lunch",
+        "line": "Now, until 13:45",
+        "route": "today"
+      }
+    },
+    {
+      "from": 1798013700000,
+      "art": "work-day"
+    },
+    {
+      "from": 1798029420000,
+      "art": "work-night"
+    },
+    {
+      "from": 1798047000000,
+      "art": "steps-night"
+    },
+    {
+      "from": 1798050600000,
+      "art": "game-night"
+    },
+    {
+      "from": 1798057800000,
+      "art": "sleep-night"
+    },
+    {
+      "from": 1798076340000,
+      "art": "sleep-day"
+    },
+    {
+      "from": 1798083000000,
+      "art": "coffee-day"
+    },
+    {
+      "from": 1798090200000,
+      "art": "work-day"
+    },
+    {
+      "from": 1798097400000,
+      "art": "eat-day",
+      "live": {
+        "title": "Lunch",
+        "line": "Now, until 13:45",
+        "route": "today"
+      }
+    },
+    {
+      "from": 1798100100000,
+      "art": "work-day"
+    },
+    {
+      "from": 1798115820000,
+      "art": "work-night"
+    },
+    {
+      "from": 1798133400000,
+      "art": "steps-night"
+    },
+    {
+      "from": 1798137000000,
+      "art": "game-night"
+    },
+    {
+      "from": 1798144200000,
+      "art": "sleep-night"
+    },
+    {
+      "from": 1798162740000,
+      "art": "sleep-day"
+    },
+    {
+      "from": 1798169400000,
+      "art": "coffee-day"
+    },
+    {
+      "from": 1798176600000,
+      "art": "work-day"
+    },
+    {
+      "from": 1798183800000,
+      "art": "eat-day",
+      "live": {
+        "title": "Lunch",
+        "line": "Now, until 13:45",
+        "route": "today"
+      }
+    },
+    {
+      "from": 1798186500000,
+      "art": "work-day"
+    },
+    {
+      "from": 1798202280000,
+      "art": "work-night"
+    },
+    {
+      "from": 1798219800000,
+      "art": "steps-night"
+    },
+    {
+      "from": 1798223400000,
+      "art": "game-night"
+    },
+    {
+      "from": 1798230600000,
+      "art": "sleep-night"
+    },
+    {
+      "from": 1798249140000,
+      "art": "sleep-day"
+    },
+    {
+      "from": 1798255800000,
+      "art": "walk-day"
+    },
+    {
+      "from": 1798266600000,
+      "art": "game-day"
+    },
+    {
+      "from": 1798270200000,
+      "art": "eat-day",
+      "live": {
+        "title": "Lunch",
+        "line": "Now, until 13:45",
+        "route": "today"
+      }
+    },
+    {
+      "from": 1798272900000,
+      "art": "game-day"
+    },
+    {
+      "from": 1798288680000,
+      "art": "game-night"
+    },
+    {
+      "from": 1798317000000,
+      "art": "sleep-night"
+    },
+    {
+      "from": 1798335600000,
+      "art": "sleep-day"
+    },
+    {
+      "from": 1798342200000,
+      "art": "walk-day"
+    },
+    {
+      "from": 1798353000000,
+      "art": "game-day"
+    },
+    {
+      "from": 1798356600000,
+      "art": "eat-day",
+      "live": {
+        "title": "Lunch",
+        "line": "Now, until 13:45",
+        "route": "today"
+      }
+    },
+    {
+      "from": 1798359300000,
+      "art": "game-day"
+    },
+    {
+      "from": 1798375140000,
+      "art": "game-night"
+    },
+    {
+      "from": 1798403400000,
+      "art": "sleep-night"
+    },
+    {
+      "from": 1798422000000,
+      "art": "sleep-day"
+    },
+    {
+      "from": 1798428600000,
+      "art": "coffee-day"
+    },
+    {
+      "from": 1798435800000,
+      "art": "work-day"
+    },
+    {
+      "from": 1798443000000,
+      "art": "eat-day",
+      "live": {
+        "title": "Lunch",
+        "line": "Now, until 13:45",
+        "route": "today"
+      }
+    },
+    {
+      "from": 1798445700000,
+      "art": "work-day"
+    },
+    {
+      "from": 1798461540000,
+      "art": "work-night"
+    },
+    {
+      "from": 1798479000000,
+      "art": "steps-night"
+    },
+    {
+      "from": 1798482600000,
+      "art": "game-night"
+    },
+    {
+      "from": 1798489800000,
+      "art": "sleep-night"
+    },
+    {
+      "from": 1798508460000,
+      "art": "sleep-day"
+    },
+    {
+      "from": 1798515000000,
+      "art": "coffee-day"
+    },
+    {
+      "from": 1798522200000,
+      "art": "work-day"
+    },
+    {
+      "from": 1798529400000,
+      "art": "eat-day",
+      "live": {
+        "title": "Lunch",
+        "line": "Now, until 13:45",
+        "route": "today"
+      }
+    },
+    {
+      "from": 1798532100000,
+      "art": "work-day"
+    },
+    {
+      "from": 1798548000000,
+      "art": "work-night"
+    },
+    {
+      "from": 1798565400000,
+      "art": "steps-night"
+    },
+    {
+      "from": 1798569000000,
+      "art": "game-night"
+    },
+    {
+      "from": 1798576200000,
+      "art": "sleep-night"
+    },
+    {
+      "from": 1798594860000,
+      "art": "sleep-day"
+    },
+    {
+      "from": 1798601400000,
+      "art": "coffee-day"
+    },
+    {
+      "from": 1798608600000,
+      "art": "work-day"
+    },
+    {
+      "from": 1798615800000,
+      "art": "eat-day",
+      "live": {
+        "title": "Lunch",
+        "line": "Now, until 13:45",
+        "route": "today"
+      }
+    },
+    {
+      "from": 1798618500000,
+      "art": "work-day"
+    },
+    {
+      "from": 1798634460000,
+      "art": "work-night"
+    },
+    {
+      "from": 1798651800000,
+      "art": "steps-night"
+    },
+    {
+      "from": 1798655400000,
+      "art": "game-night"
+    },
+    {
+      "from": 1798662600000,
+      "art": "sleep-night"
+    },
+    {
+      "from": 1798681260000,
+      "art": "sleep-day"
+    },
+    {
+      "from": 1798687800000,
+      "art": "coffee-day"
+    },
+    {
+      "from": 1798695000000,
+      "art": "work-day"
+    },
+    {
+      "from": 1798702200000,
+      "art": "eat-day",
+      "live": {
+        "title": "Lunch",
+        "line": "Now, until 13:45",
+        "route": "today"
+      }
+    },
+    {
+      "from": 1798704900000,
+      "art": "work-day"
+    },
+    {
+      "from": 1798720860000,
+      "art": "work-night"
+    },
+    {
+      "from": 1798738200000,
+      "art": "steps-night"
+    },
+    {
+      "from": 1798741800000,
+      "art": "game-night"
+    },
+    {
+      "from": 1798749000000,
+      "art": "sleep-night"
+    },
+    {
+      "from": 1798767720000,
+      "art": "sleep-day"
+    },
+    {
+      "from": 1798774200000,
+      "art": "coffee-day"
+    },
+    {
+      "from": 1798781400000,
+      "art": "work-day"
+    },
+    {
+      "from": 1798788600000,
+      "art": "eat-day",
+      "live": {
+        "title": "Lunch",
+        "line": "Now, until 13:45",
+        "route": "today"
+      }
+    },
+    {
+      "from": 1798791300000,
+      "art": "work-day"
+    },
+    {
+      "from": 1798807320000,
+      "art": "work-night"
+    },
+    {
+      "from": 1798824600000,
+      "art": "steps-night"
+    },
+    {
+      "from": 1798828200000,
+      "art": "game-night"
+    },
+    {
+      "from": 1798835400000,
+      "art": "sleep-night"
+    },
+    {
+      "from": 1798854120000,
+      "art": "sleep-day"
+    },
+    {
+      "from": 1798860600000,
+      "art": "walk-day"
+    },
+    {
+      "from": 1798871400000,
+      "art": "game-day"
+    },
+    {
+      "from": 1798875000000,
+      "art": "eat-day",
+      "live": {
+        "title": "Lunch",
+        "line": "Now, until 13:45",
+        "route": "today"
+      }
+    },
+    {
+      "from": 1798877700000,
+      "art": "game-day"
+    },
+    {
+      "from": 1798893720000,
+      "art": "game-night"
+    },
+    {
+      "from": 1798921800000,
+      "art": "sleep-night"
+    },
+    {
+      "from": 1798940520000,
+      "art": "sleep-day"
+    },
+    {
+      "from": 1798947000000,
+      "art": "walk-day"
+    },
+    {
+      "from": 1798957800000,
+      "art": "game-day"
+    },
+    {
+      "from": 1798961400000,
+      "art": "eat-day",
+      "live": {
+        "title": "Lunch",
+        "line": "Now, until 13:45",
+        "route": "today"
+      }
+    },
+    {
+      "from": 1798964100000,
+      "art": "game-day"
+    },
+    {
+      "from": 1798980180000,
+      "art": "game-night"
+    },
+    {
+      "from": 1799008200000,
+      "art": "sleep-night"
+    },
+    {
+      "from": 1799026920000,
+      "art": "sleep-day"
+    },
+    {
+      "from": 1799033400000,
+      "art": "coffee-day"
+    },
+    {
+      "from": 1799040600000,
+      "art": "work-day"
+    },
+    {
+      "from": 1799047800000,
+      "art": "eat-day",
+      "live": {
+        "title": "Lunch",
+        "line": "Now, until 13:45",
+        "route": "today"
+      }
+    },
+    {
+      "from": 1799050500000,
+      "art": "work-day"
+    },
+    {
+      "from": 1799066580000,
+      "art": "work-night"
+    },
+    {
+      "from": 1799083800000,
+      "art": "steps-night"
+    },
+    {
+      "from": 1799087400000,
+      "art": "game-night"
+    },
+    {
+      "from": 1799094600000,
+      "art": "sleep-night"
+    },
+    {
+      "from": 1799113380000,
+      "art": "sleep-day"
+    },
+    {
+      "from": 1799119800000,
+      "art": "coffee-day"
+    },
+    {
+      "from": 1799127000000,
+      "art": "work-day"
+    },
+    {
+      "from": 1799134200000,
+      "art": "eat-day",
+      "live": {
+        "title": "Lunch",
+        "line": "Now, until 13:45",
+        "route": "today"
+      }
+    },
+    {
+      "from": 1799136900000,
+      "art": "work-day"
+    },
+    {
+      "from": 1799153040000,
+      "art": "work-night"
+    },
+    {
+      "from": 1799170200000,
+      "art": "steps-night"
+    },
+    {
+      "from": 1799173800000,
+      "art": "game-night"
+    },
+    {
+      "from": 1799181000000,
+      "art": "sleep-night"
+    },
+    {
+      "from": 1799199780000,
+      "art": "sleep-day"
+    },
+    {
+      "from": 1799206200000,
+      "art": "coffee-day"
+    },
+    {
+      "from": 1799213400000,
+      "art": "work-day"
+    },
+    {
+      "from": 1799220600000,
+      "art": "eat-day",
+      "live": {
+        "title": "Lunch",
+        "line": "Now, until 13:45",
+        "route": "today"
+      }
+    },
+    {
+      "from": 1799223300000,
+      "art": "work-day"
+    },
+    {
+      "from": 1799239500000,
+      "art": "work-night"
+    },
+    {
+      "from": 1799256600000,
+      "art": "steps-night"
+    },
+    {
+      "from": 1799260200000,
+      "art": "game-night"
+    },
+    {
+      "from": 1799267400000,
+      "art": "sleep-night"
+    },
+    {
+      "from": 1799286180000,
+      "art": "sleep-day"
+    },
+    {
+      "from": 1799292600000,
+      "art": "coffee-day"
+    },
+    {
+      "from": 1799299800000,
+      "art": "work-day"
+    },
+    {
+      "from": 1799307000000,
+      "art": "eat-day",
+      "live": {
+        "title": "Lunch",
+        "line": "Now, until 13:45",
+        "route": "today"
+      }
+    },
+    {
+      "from": 1799309700000,
+      "art": "work-day"
+    },
+    {
+      "from": 1799325900000,
+      "art": "work-night"
+    },
+    {
+      "from": 1799343000000,
+      "art": "steps-night"
+    },
+    {
+      "from": 1799346600000,
+      "art": "game-night"
+    },
+    {
+      "from": 1799353800000,
+      "art": "sleep-night"
+    },
+    {
+      "from": 1799372580000,
+      "art": "sleep-day"
+    },
+    {
+      "from": 1799379000000,
+      "art": "coffee-day"
+    },
+    {
+      "from": 1799386200000,
+      "art": "work-day"
+    },
+    {
+      "from": 1799393400000,
+      "art": "eat-day",
+      "live": {
+        "title": "Lunch",
+        "line": "Now, until 13:45",
+        "route": "today"
+      }
+    },
+    {
+      "from": 1799396100000,
+      "art": "work-day"
+    },
+    {
+      "from": 1799412360000,
+      "art": "work-night"
+    },
+    {
+      "from": 1799429400000,
+      "art": "steps-night"
+    },
+    {
+      "from": 1799433000000,
+      "art": "game-night"
+    },
+    {
+      "from": 1799440200000,
+      "art": "sleep-night"
+    },
+    {
+      "from": 1799459040000,
+      "art": "sleep-day"
+    },
+    {
+      "from": 1799465400000,
+      "art": "walk-day"
+    },
+    {
+      "from": 1799476200000,
+      "art": "game-day"
+    },
+    {
+      "from": 1799479800000,
+      "art": "eat-day",
+      "live": {
+        "title": "Lunch",
+        "line": "Now, until 13:45",
+        "route": "today"
+      }
+    },
+    {
+      "from": 1799482500000,
+      "art": "game-day"
+    },
+    {
+      "from": 1799498820000,
+      "art": "game-night"
+    },
+    {
+      "from": 1799526600000,
+      "art": "sleep-night"
+    },
+    {
+      "from": 1799545440000,
+      "art": "sleep-day"
+    },
+    {
+      "from": 1799551800000,
+      "art": "walk-day"
+    },
+    {
+      "from": 1799562600000,
+      "art": "game-day"
+    },
+    {
+      "from": 1799566200000,
+      "art": "eat-day",
+      "live": {
+        "title": "Lunch",
+        "line": "Now, until 13:45",
+        "route": "today"
+      }
+    },
+    {
+      "from": 1799568900000,
+      "art": "game-day"
+    },
+    {
+      "from": 1799585220000,
+      "art": "game-night"
+    },
+    {
+      "from": 1799613000000,
+      "art": "sleep-night"
+    },
+    {
+      "from": 1799631840000,
+      "art": "sleep-day"
+    },
+    {
+      "from": 1799638200000,
+      "art": "coffee-day"
+    },
+    {
+      "from": 1799645400000,
+      "art": "work-day"
+    },
+    {
+      "from": 1799652600000,
+      "art": "eat-day",
+      "live": {
+        "title": "Lunch",
+        "line": "Now, until 13:45",
+        "route": "today"
+      }
+    },
+    {
+      "from": 1799655300000,
+      "art": "work-day"
+    },
+    {
+      "from": 1799671680000,
+      "art": "work-night"
+    },
+    {
+      "from": 1799688600000,
+      "art": "steps-night"
+    },
+    {
+      "from": 1799692200000,
+      "art": "game-night"
+    },
+    {
+      "from": 1799699400000,
+      "art": "sleep-night"
+    },
+    {
+      "from": 1799718240000,
+      "art": "sleep-day"
+    },
+    {
+      "from": 1799724600000,
+      "art": "coffee-day"
+    },
+    {
+      "from": 1799731800000,
+      "art": "work-day"
+    },
+    {
+      "from": 1799739000000,
+      "art": "eat-day",
+      "live": {
+        "title": "Lunch",
+        "line": "Now, until 13:45",
+        "route": "today"
+      }
+    },
+    {
+      "from": 1799741700000,
+      "art": "work-day"
+    },
+    {
+      "from": 1799758080000,
+      "art": "work-night"
+    },
+    {
+      "from": 1799775000000,
+      "art": "steps-night"
+    },
+    {
+      "from": 1799778600000,
+      "art": "game-night"
+    },
+    {
+      "from": 1799785800000,
+      "art": "sleep-night"
+    },
+    {
+      "from": 1799804640000,
+      "art": "sleep-day"
+    },
+    {
+      "from": 1799811000000,
+      "art": "coffee-day"
+    },
+    {
+      "from": 1799818200000,
+      "art": "work-day"
+    },
+    {
+      "from": 1799825400000,
+      "art": "eat-day",
+      "live": {
+        "title": "Lunch",
+        "line": "Now, until 13:45",
+        "route": "today"
+      }
+    },
+    {
+      "from": 1799828100000,
+      "art": "work-day"
+    },
+    {
+      "from": 1799844540000,
+      "art": "work-night"
+    },
+    {
+      "from": 1799861400000,
+      "art": "steps-night"
+    },
+    {
+      "from": 1799865000000,
+      "art": "game-night"
+    },
+    {
+      "from": 1799872200000,
+      "art": "sleep-night"
+    },
+    {
+      "from": 1799891040000,
+      "art": "sleep-day"
+    },
+    {
+      "from": 1799897400000,
+      "art": "coffee-day"
+    },
+    {
+      "from": 1799904600000,
+      "art": "work-day"
+    },
+    {
+      "from": 1799911800000,
+      "art": "eat-day",
+      "live": {
+        "title": "Lunch",
+        "line": "Now, until 13:45",
+        "route": "today"
+      }
+    },
+    {
+      "from": 1799914500000,
+      "art": "work-day"
+    },
+    {
+      "from": 1799931000000,
+      "art": "work-night"
+    },
+    {
+      "from": 1799947800000,
+      "art": "steps-night"
+    },
+    {
+      "from": 1799951400000,
+      "art": "game-night"
+    },
+    {
+      "from": 1799958600000,
+      "art": "sleep-night"
+    },
+    {
+      "from": 1799977440000,
+      "art": "sleep-day"
+    },
+    {
+      "from": 1799983800000,
+      "art": "coffee-day"
+    },
+    {
+      "from": 1799991000000,
+      "art": "work-day"
+    },
+    {
+      "from": 1799998200000,
+      "art": "eat-day",
+      "live": {
+        "title": "Lunch",
+        "line": "Now, until 13:45",
+        "route": "today"
+      }
+    },
+    {
+      "from": 1800000900000,
+      "art": "work-day"
+    },
+    {
+      "from": 1800017400000,
+      "art": "work-night"
+    },
+    {
+      "from": 1800034200000,
+      "art": "steps-night"
+    },
+    {
+      "from": 1800037800000,
+      "art": "game-night"
+    },
+    {
+      "from": 1800045000000,
+      "art": "sleep-night"
+    },
+    {
+      "from": 1800063840000,
+      "art": "sleep-day"
+    },
+    {
+      "from": 1800070200000,
+      "art": "walk-day"
+    },
+    {
+      "from": 1800081000000,
+      "art": "game-day"
+    },
+    {
+      "from": 1800084600000,
+      "art": "eat-day",
+      "live": {
+        "title": "Lunch",
+        "line": "Now, until 13:45",
+        "route": "today"
+      }
+    },
+    {
+      "from": 1800087300000,
+      "art": "game-day"
+    },
+    {
+      "from": 1800103860000,
+      "art": "game-night"
+    }
+  ],
+  "next": [
+    {
+      "from": 1797571800000,
+      "art": "movie-night",
+      "title": "Movie night",
+      "line": "Today, 21:00",
+      "route": "us/plan/mn"
+    },
+    {
+      "from": 1797618600000,
+      "art": "date-day",
+      "title": "Day out",
+      "line": "Tomorrow",
+      "route": "us/plan/dd"
     },
     {
       "from": 1797705000000,
-      "art": "date",
-      "title": "Date day\ntoday",
-      "line": "17:00",
-      "route": "us/days/dd/plan"
+      "art": "date-day",
+      "title": "Day out",
+      "line": "Today, 17:00",
+      "route": "us/plan/dd"
     },
     {
       "from": 1797791400000,
-      "art": "street",
+      "art": "date-night",
       "title": "{days}",
-      "line": "together",
-      "route": "us",
-      "ask": true
+      "line": "Together",
+      "route": "us"
     }
   ],
   "since": "2026-05-17",
@@ -394,8 +1266,8 @@
     "theme": "firstlight",
     "days": [
       {
-        "from": 1797532200000,
-        "to": 1797618600000,
+        "from": 1797539400000,
+        "to": 1797625800000,
         "plans": [
           {
             "id": "mn",
@@ -408,8 +1280,8 @@
         ]
       },
       {
-        "from": 1797618600000,
-        "to": 1797705000000,
+        "from": 1797625800000,
+        "to": 1797712200000,
         "plans": []
       }
     ],
@@ -431,7 +1303,7 @@
         "kind": "date"
       },
       {
-        "from": 1797791400000,
+        "from": 1797798600000,
         "kind": ""
       }
     ],
@@ -477,21 +1349,25 @@
       "done": "All done",
       "free": "Free day",
       "night": "Goodnight"
-    }
+    },
+    "asks": [],
+    "clock": null,
+    "round": 20
   },
   "evening": [],
+  "notes": {
+    "max": 0,
+    "asked": 0,
+    "list": []
+  },
   "calendar": {
     "busy": null,
     "skip": []
   },
   "words": {
-    "now": "Now",
     "stale": "A new day",
     "staleLine": "Open the app to plan it",
-    "noBook": "No book yet",
-    "noGame": "No game yet",
-    "ask": "Free on Sunday?",
     "noSince": "The two of you",
-    "noSinceLine": "Pick a date day"
+    "noSinceLine": "Add a plan"
   }
 }

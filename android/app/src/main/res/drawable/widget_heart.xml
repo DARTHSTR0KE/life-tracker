@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- The heart on Days together (HEART in src/scenes/props.ts). -->
-<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="30dp" android:height="30dp" android:viewportWidth="28" android:viewportHeight="28">
-    <group android:translateX="14" android:translateY="14">
-        <path android:fillColor="#FF5C8A" android:pathData="M0,10 C-16,-2 -9,-14 0,-6 C9,-14 16,-2 0,10Z" />
-    </group>
-</vector>

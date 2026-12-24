@@ -16,7 +16,7 @@ export function routeFromDeepLink(url: string): string | null {
   const m = /^lifetracker:\/\/([^?#]*)(\?[^#]*)?/i.exec(url.trim());
   if (!m) return null;
   const path = m[1].replace(/^\/+|\/+$/g, '');
-  const known = ['', 'today', 'capture', 'quick-note', 'partner', 'time', 'tasks', 'books', 'games', 'shop', 'achievements', 'settings', 'us', 'live', 'shelf', 'me', 'plan', 'evening', 'focus', 'special'];
+  const known = ['', 'today', 'capture', 'quick-note', 'partner', 'time', 'tasks', 'books', 'games', 'shop', 'achievements', 'settings', 'us', 'live', 'shelf', 'me', 'plan', 'evening', 'focus', 'fits', 'goodnight', 'special'];
   if (!known.includes(path.split('/')[0])) return '/';
   return `/${path === 'today' ? '' : path}${m[2] ?? ''}`;
 }

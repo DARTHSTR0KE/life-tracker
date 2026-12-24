@@ -65,19 +65,12 @@ export const RULES = {
   earlyBirdBeforeMin: 12 * 60,
 
   /** Nudges (phone notifications, desktop toasts): a daily cap per nudge style, and a gap between them. */
-  nudges: {
-    maxPerDay: { gentle: 3, normal: 6, persistent: 10 },
-    minGapMin: 90,
-  },
 
   /** Phone local notifications (Phase 4). Clock times are India time. */
   notifications: {
-    morning: '08:30',
     bedtime: '23:30',
     /** "Still open today", until he picks another time. */
     evening: '21:30',
-    /** First nudge of a window comes this long after the window opens. */
-    nudgeFirstOffsetMin: 60,
     /** Special-day reminders are scheduled this many days ahead (rebuilt on every open). */
     planAheadDays: 14,
     /** "N days before" reminders without their own time. */

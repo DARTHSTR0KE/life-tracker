@@ -1,0 +1,125 @@
+// Answers from a notification or the watch. They are recorded there and wait like a tick on a widget
+// (widgetActions.ts); here they go through the same repositories as a tap in the app.
+import type { NoteButton } from '../rules/notes';
+import { addDays, dayKey } from '../rules/day';
+import { MENTOR } from '../rules/mentor';
+import { hmToMin, minToHm } from '../rules/route';
+import { getSettings, now, passOn } from './base';
+import { db } from './db';
+import { setFact } from './factsRepo';
+import { closeAsk, holdTask, noteAsk, partDone } from './mentorRepo';
+import { NOTHING, type Outcome } from './outcome';
+import { onMyWay } from './plansRepo';
+import { clockOf, ruleOf } from './settings';
+import { BoxFullError, completeTask, planTask, startFocus } from './tasksRepo';
+
+const MIN = 60_000;
+/**
+ * What an answer does. `asked` is no answer: the phone or the watch showed a question by itself, and it
+ * counts. `two` and `again` are the watch's: two minutes to get back in, and once more in five minutes.
+ */
+export type NoteAct = NoteButton['act'] | 'two' | 'again' | 'asked';
+const ACTS: readonly NoteAct[] = ['ok', 'hour', 'good', 'done', 'later', 'over', 'longer', 'tomorrow', 'walk', 'left', 'morning', 'open', 'two', 'again', 'asked'];
+
+/** "good:<task>" */
+export function noteTarget(target: string): { act: NoteAct; id: string } | null {
+  const at = target.indexOf(':');
+  const act = (at < 0 ? target : target.slice(0, at)) as NoteAct;
+  return ACTS.includes(act) ? { act, id: at < 0 ? '' : target.slice(at + 1) } : null;
+}
+
+/** A full box is no reason to lose the answer: the task stays where it was. */
+const plan = async (id: string, day: string, time: string | null) => {
+  try {
+    await planTask(id, day, time);
+  } catch (e) {
+    if (!(e instanceof BoxFullError)) throw e;
+  }
+};
+/** The clock began when he said so, however late the app hears of it; one that is over by now is only an answer. */
+async function round(id: string, min: number, ts: number): Promise<void> {
+  const t = await db.tasks.get(id);
+  if (t?.status === 'open' && !t.deleted_at && ts + min * MIN > now().getTime()) await startFocus(id, min, undefined, new Date(Math.min(ts, now().getTime())));
+  await closeAsk();
+}
+
+export async function applyNote(target: string, ts: number): Promise<Outcome> {
+  const a = noteTarget(target);
+  if (!a) return NOTHING;
+  const { act, id } = a;
+  const settings = await getSettings();
+  const rule = ruleOf(settings);
+  const day = dayKey(ts, rule);
+  const task = async () => {
+    const t = id ? await db.tasks.get(id) : undefined;
+    return t && t.status === 'open' && !t.deleted_at ? t : null;
+  };
+  switch (act) {
+    case 'asked': {
+      const [why, about] = id.split(':');
+      if (why === 'round' || why === 'held' || why === 'quiet') await noteAsk(why, about || null, new Date(ts));
+      return NOTHING;
+    }
+    case 'good':
+      if (id) await round(id, clockOf(settings), ts);
+      else await closeAsk();
+      return NOTHING;
+    case 'two':
+      await round(id, MENTOR.quick, ts);
+      return NOTHING;
+    case 'done': {
+      const t = await task();
+      await closeAsk();
+      if (!t) return NOTHING;
+      // "What is enough?" said a part: then that part is done, and the rest is tomorrow's.
+      const out = t.enough === 'send' || t.wait === 'stuck' || (!!t.due_date && t.due_date <= day);
+      if (t.enough && !out) {
+        await partDone(id, addDays(day, 1));
+        return NOTHING;
+      }
+      return completeTask(id);
+    }
+    case 'later': {
+      const t = await task();
+      await closeAsk();
+      if (t) await holdTask(id, new Date(ts + 60 * MIN), t.hold_line ?? '');
+      return NOTHING;
+    }
+    case 'hour': {
+      const t = await task();
+      if (!t?.plan_day || !t.plan_time || t.plan_day < day) return NOTHING;
+      const m = hmToMin(t.plan_time) + 60;
+      await plan(id, m >= 1440 ? addDays(t.plan_day, 1) : t.plan_day, minToHm(m % 1440));
+      return NOTHING;
+    }
+    case 'tomorrow':
+      if (await task()) await plan(id, addDays(day, 1), null);
+      return NOTHING;
+    case 'longer': {
+      await setFact(day, 'longer', `${ts + 30 * MIN} ${id}`);
+      return NOTHING;
+    }
+    case 'over':
+    case 'walk':
+      // Said yesterday: it is over anyway.
+      if (day === dayKey(now(), rule)) await passOn(act === 'walk' ? WALK : id);
+      return NOTHING;
+    case 'left':
+      if (await db.plans.get(id)) await onMyWay(id);
+      return NOTHING;
+    case 'morning':
+      await setFact(day, 'pack', id);
+      return NOTHING;
+    default:
+      return NOTHING;
+  }
+}
+
+/** "I'm walking": no more about the steps today. */
+export const WALK = 'walk';
+/** "30 more min": which event goes on, and until when (ms). */
+export function longerOf(value: string | null | undefined): { id: string; until: number } | null {
+  const at = (value ?? '').indexOf(' ');
+  const until = Number((value ?? '').slice(0, at));
+  return at > 0 && until ? { id: value!.slice(at + 1), until } : null;
+}

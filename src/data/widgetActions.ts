@@ -1,5 +1,6 @@
 import { db } from './db';
 import { updateHabits } from './habitsRepo';
+import { applyNote } from './noteActions';
 import { merge, NOTHING, type Outcome } from './outcome';
 import { knownFresh } from './sync/fresh';
 import { completeTask, finishFocus } from './tasksRepo';
@@ -13,8 +14,8 @@ import { WIDGET_TICKABLE } from '../rules/widgets';
 export interface WidgetAction {
   /** Unique per tap, so a tap is applied once even if the queue is read twice. */
   id: string;
-  type: 'habit_done' | 'task_done' | 'timer_stop';
-  /** Habit id (pushups, plank), task id, or focus session id. */
+  type: 'habit_done' | 'task_done' | 'timer_stop' | 'note';
+  /** Habit id (pushups, plank), task id, focus session id, or an answer and what it is about (noteActions.ts). */
   target: string;
   /** The app day shown on the widget when it was tapped. */
   day: string;
@@ -24,7 +25,7 @@ export interface WidgetAction {
 
 export function isWidgetAction(x: unknown): x is WidgetAction {
   const a = x as Partial<WidgetAction> | null;
-  return !!a && typeof a.id === 'string' && typeof a.target === 'string' && typeof a.day === 'string' && (a.type === 'habit_done' || a.type === 'task_done' || a.type === 'timer_stop');
+  return !!a && typeof a.id === 'string' && typeof a.target === 'string' && typeof a.day === 'string' && (a.type === 'habit_done' || a.type === 'task_done' || a.type === 'timer_stop' || a.type === 'note');
 }
 
 /**
@@ -54,6 +55,8 @@ export async function applyWidgetActions(actions: readonly unknown[]): Promise<{
       outcome = merge(outcome, await updateHabits({ [field]: true }, { day: a.day, madeAt: a.ts }));
     } else if (a.type === 'task_done') {
       outcome = merge(outcome, await completeTask(a.target));
+    } else if (a.type === 'note') {
+      outcome = merge(outcome, await applyNote(a.target, a.ts));
     } else {
       await finishFocus(a.target, false);
     }

@@ -1,49 +1,28 @@
 import { RULES } from './config';
-import { addDays, dayKey, dayStart, timeInDay, type DayRule } from './day';
-import { isWorkDay, settlesAt, until } from './myDay';
-import { LEAVE_BEFORE, leaveTimes, type TimedPlan } from './planTime';
-import { isQuietHours, parseHM, type NudgeStyleId, type WorkHours } from './panel';
+import { addDays, dayKey, dayStart } from './day';
+import { until } from './myDay';
+import { isQuietHours, parseHM } from './panel';
 
 /**
- * Pure planner for the phone's local notifications (Phase 4): the morning line, nudges, the
- * bedtime nudge and timed reminders (date days, movie nights, birthdays — used by Phase 7).
- *
- * Local notifications can't check anything when they fire, so the app rebuilds the whole
- * schedule from these functions on open, on resume and whenever data changes. Everything here is
- * deterministic: the same inputs always give the same times and ids, so rebuilding never moves a
- * nudge or goes over the daily cap.
+ * Reminders with a time of their own: bedtime, birthdays, date days, movie nights. The rest of the
+ * phone's notes is in notes.ts, which also puts the buttons on these. Pure: the same inputs always give
+ * the same times and keys, so planning them again never says anything twice.
  */
 
 const MIN = 60_000;
 
-export type NotificationKind = 'morning' | 'nudge' | 'bedtime' | 'reminder';
-
-export interface PlannedNotification {
-  /** Stable key, e.g. "nudge:2026-12-19:2" or "reminder:bday_x:2027-01-09:23:30". */
+export interface PlannedReminder {
+  /** Stable key, e.g. "bedtime:2026-12-19" or "reminder:bday_x:2027-01-09:23:30". */
   key: string;
-  /** Integer id for the Android notification (derived from the key). */
-  id: number;
-  kind: NotificationKind;
+  kind: 'bedtime' | 'reminder';
   /** When it fires (ms since epoch). */
   at: number;
   title: string;
   body: string;
-  /** Hash route opened when it is tapped, e.g. "/tasks". */
+  /** Where a tap on it goes. */
   route: string;
-}
-
-/** Stable 31-bit positive id for a key (Android notification ids are ints). */
-export function notificationId(key: string): number {
-  let h = 2166136261;
-  for (let i = 0; i < key.length; i++) {
-    h ^= key.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  return (h >>> 1) || 1;
-}
-
-function make(key: string, kind: NotificationKind, at: number, title: string, body: string, route: string): PlannedNotification {
-  return { key, id: notificationId(key), kind, at, title, body, route };
+  /** The special day it is about. */
+  target?: string;
 }
 
 /** A clock time ("HH:MM", India time) on a calendar date ('YYYY-MM-DD') as ms. */
@@ -51,9 +30,6 @@ export function istAt(date: string, hm: string): number {
   // dayStart with rollover 0 is midnight India time on that date.
   return dayStart(date, 0).getTime() + parseHM(hm) * MIN;
 }
-
-/** The clock time of a moment, in minutes. */
-const istMin = (ts: number) => Math.floor((ts - dayStart(istDate(ts), 0).getTime()) / MIN);
 
 /** The calendar date (India time, midnight boundary) of a moment. */
 export function istDate(ts: number): string {
@@ -64,14 +40,14 @@ export function istDate(ts: number): string {
 // Quiet hours
 
 export interface QuietCheck {
-  kind: NotificationKind;
+  kind: PlannedReminder['kind'];
   /** For reminders: a birthday reminder at 23:30 the evening before (wish at midnight). */
   birthdayEve?: boolean;
 }
 
 /**
  * May this notification ring at `at`? Quiet hours (default 22:30–07:30) block everything except:
- * - the bedtime nudge (its own rule in docs/RULES.md), and
+ * - the bedtime reminder (its own rule in docs/RULES.md), and
  * - birthday reminders at 23:30 the evening before (docs/RULES.md "Special days").
  */
 export function allowedInQuietHours(at: number, quiet: { start: string; end: string }, c: QuietCheck): boolean {
@@ -81,170 +57,45 @@ export function allowedInQuietHours(at: number, quiet: { start: string; end: str
 }
 
 // ---------------------------------------------------------------------------------------------
-// Nudges
+// Bedtime
 
-export type NudgeWindow = 'work' | 'evening';
-
-export interface NudgeSlot {
-  at: number;
-  window: NudgeWindow;
-  /** Index among the day's allowed slots (0 = first nudge of the day). */
-  index: number;
-}
-
-/**
- * The fixed nudge times of one app day, before any condition: in work hours (for work tasks) and
- * in the evening from the end of work until quiet hours (for habits). The first slot of each
- * window is 60 min after it opens, then one every 90 min. Slots in quiet hours are dropped, and
- * only the first `maxPerDay[style]` slots of the day are kept. A day without work is all evening,
- * from waking up. `asleep` (sleep to wake) is where the evening ends, quiet hours or not.
- */
-export function nudgeSlots(input: {
-  day: string;
-  style: NudgeStyleId;
-  workHours: WorkHours;
-  quiet: { start: string; end: string };
-  rolloverMin?: DayRule;
-}): NudgeSlot[] {
-  const rollover = input.rolloverMin ?? RULES.defaultRolloverMin;
-  const dayFrom = dayStart(input.day, rollover).getTime();
-  const { workHours: work, quiet } = input;
-  // His evening runs past midnight, until he sleeps.
-  const dayTo = settlesAt(input.day, rollover, work.wake && work.sleep ? { wake: work.wake, sleep: work.sleep } : null);
-  const asleep = work.wake && work.sleep ? { start: work.sleep, end: work.wake } : quiet;
-  /** The next time a clock time comes round after a moment. */
-  const after = (from: number, hm: string) => from + (until(istMin(from), parseHM(hm)) || 24 * 60) * MIN;
-  const workStart = timeInDay(input.day, work.start, rollover);
-  const workEnd = after(workStart, work.end);
-  const off = !!work.days && !isWorkDay(input.day, { workDays: work.days });
-
-  const gap = RULES.nudges.minGapMin * MIN;
-  const first = RULES.notifications.nudgeFirstOffsetMin * MIN;
-  const slots: Omit<NudgeSlot, 'index'>[] = [];
-  const fill = (from: number, to: number, window: NudgeWindow) => {
-    for (let t = from + first; t < to; t += gap) slots.push({ at: t, window });
-  };
-  if (off) {
-    const wake = timeInDay(input.day, asleep.end, rollover);
-    fill(wake, after(wake, asleep.start), 'evening');
-  } else {
-    fill(workStart, workEnd, 'work');
-    fill(workEnd, after(workEnd, asleep.start), 'evening');
-  }
-
-  const kept: Omit<NudgeSlot, 'index'>[] = [];
-  for (const s of slots.sort((a, b) => a.at - b.at)) {
-    if (s.at < dayFrom || s.at >= dayTo) continue;
-    if (isQuietHours(s.at, quiet) || isQuietHours(s.at, asleep)) continue;
-    // Windows can meet (work end = evening start): keep the 90-minute gap across them.
-    const last = kept[kept.length - 1];
-    if (last && s.at - last.at < gap) continue;
-    kept.push(s);
-  }
-  return kept.slice(0, RULES.nudges.maxPerDay[input.style]).map((s, index) => ({ ...s, index }));
-}
-
-// ---------------------------------------------------------------------------------------------
-// The day's plan
-
-export interface DayPlanInput {
+export interface BedtimeInput {
   now: number;
-  /** Today's app day. */
+  /** Today. */
   day: string;
-  rolloverMin: DayRule;
-  style: NudgeStyleId;
-  workHours: WorkHours;
-  quiet: { start: string; end: string };
-  /** When the bedtime reminder comes; null: not at all. */
-  bedtime?: string | null;
-  /** "Pause nudges" (or a started movie night) until this moment (ms), if any. */
+  /** When it comes; null: not at all. */
+  bedtime: string | null;
+  /** Awake again: the evening belongs to the day he woke up in. */
+  wake: string;
+  /** A film that was started, "Pause nudges": nothing until then (ms). */
   pausedUntil?: number | null;
-  /** A date day: no nudges and no bedtime nudge all day (Phase 7). */
+  /** A date day: none that evening. */
   quietDay?: boolean;
-  /** Travelling, at a wedding or during a show: no nudges and no bedtime reminder in here. */
-  noNudge?: readonly { from: number; to: number }[];
-  /** The evening reminders ahead: no nudge within 90 minutes of one. They don't count as nudges. */
-  evening?: readonly { at: number }[];
-  /** Last night, while he is still up: its reminders go on, about its own habits. */
-  night?: { day: string; habitsDone: number; nextHabit: string | null; quietDay?: boolean } | null;
+  /** Travelling, at a wedding or during a show: none in here. */
+  busy?: readonly { from: number; to: number }[];
+  /** Last night, while he is still up: about its own habits. */
+  night?: { day: string; habitsDone: number; quietDay?: boolean } | null;
   /** Habits done today (0–4). */
   habitsDone: number;
-  /** Title of the top open work task, if any (work-hour nudges are about it). */
-  topWorkTask: string | null;
-  /** First open habit's label ("Push-ups"), if any (evening nudges are about it). */
-  nextHabit: string | null;
   /** A game session timer is running. */
   gameRunning: boolean;
-  /** Theme words for titles. */
-  text: {
-    appName: string;
-    morning: string;
-    /** Nudge line; {task} is replaced. */
-    nudge: (index: number) => string;
-    bedtime: string;
-  };
+  title: string;
+  body: string;
 }
-
-const inWindow = (hm: string, w: { start: string; end: string }) => isQuietHours(istAt('2026-01-01', hm), w);
-
-/** Clock time `hm` on the calendar date of app day `day`, or the next one if passed. */
-function nextAt(now: number, hm: string): number {
-  const today = istAt(istDate(now), hm);
-  return today > now ? today : istAt(addDays(istDate(now), 1), hm);
-}
-
-/**
- * Morning line, nudges and bedtime from now until the end of the app day (and tomorrow's morning).
- * - Morning: 08:30 (next one), or when he wakes if that is later.
- * - Nudges: the day's fixed slots still ahead; a work slot only while a work task is open, an
- *   evening slot only while a habit is open; none while paused.
- * - Bedtime (30 minutes before sleep): only if habits are under 3 of 4 or a game session is running.
- */
-export function planDay(i: DayPlanInput): PlannedNotification[] {
-  const out: PlannedNotification[] = [];
-  const asleep = i.workHours.wake && i.workHours.sleep ? { start: i.workHours.sleep, end: i.workHours.wake } : i.quiet;
-  const busy = (at: number) => !!i.noNudge?.some((s) => at >= s.from && at < s.to);
-  const usual = RULES.notifications.morning;
-  const morningAt = nextAt(i.now, inWindow(usual, asleep) ? asleep.end : usual);
-  if (allowedInQuietHours(morningAt, i.quiet, { kind: 'morning' })) {
-    out.push(make(`morning:${istDate(morningAt)}`, 'morning', morningAt, i.text.appName, i.text.morning, '/'));
-  }
-
-  for (const d of [...(i.night ? [i.night] : []), i]) {
-    if (d.quietDay) continue;
-    for (const s of nudgeSlots({ day: d.day, style: i.style, workHours: i.workHours, quiet: i.quiet, rolloverMin: i.rolloverMin })) {
-      if (s.at <= i.now || busy(s.at) || (i.pausedUntil && s.at < i.pausedUntil)) continue;
-      if (i.evening?.some((e) => Math.abs(e.at - s.at) < RULES.nudges.minGapMin * MIN)) continue;
-      const subject = s.window === 'work' ? i.topWorkTask : d.nextHabit;
-      if (!subject) continue;
-      const body = i.text.nudge(s.index).replace(/\{task\}/g, subject);
-      out.push(make(`nudge:${d.day}:${s.index}`, 'nudge', s.at, i.text.appName, body, s.window === 'work' ? '/tasks' : '/'));
-    }
-  }
-
-  // The evening belongs to the day he woke up in, also when bedtime is after midnight.
-  const bedtime = i.bedtime === undefined ? RULES.notifications.bedtime : i.bedtime;
-  const evenings = bedtime === null ? [] : [addDays(i.day, -1), i.day].map((d) => ({ d, at: istAt(d, asleep.end) + until(parseHM(asleep.end), parseHM(bedtime)) * MIN }));
-  const evening = evenings.find((e) => e.at > i.now) ?? { d: i.day, at: 0 };
-  const bedtimeAt = evening.at;
+/** 30 minutes before he sleeps, only with habits under 3 of 4 or a game running. After midnight it is still that evening's. */
+export function planBedtime(i: BedtimeInput): PlannedReminder | null {
+  if (i.bedtime === null) return null;
+  const evenings = [addDays(i.day, -1), i.day].map((d) => ({ d, at: istAt(d, i.wake) + until(parseHM(i.wake), parseHM(i.bedtime!)) * MIN }));
+  const evening = evenings.find((e) => e.at > i.now);
+  if (!evening) return null;
   const its = i.night?.day === evening.d ? i.night : i;
-  const needsBedtime = its.habitsDone < RULES.streak.doneThreshold || i.gameRunning;
-  const bedtimePaused = its.quietDay || busy(bedtimeAt) || (i.pausedUntil != null && bedtimeAt < i.pausedUntil);
-  if (needsBedtime && !bedtimePaused && bedtimeAt > i.now) {
-    out.push(make(`bedtime:${evening.d}`, 'bedtime', bedtimeAt, i.text.appName, i.text.bedtime, '/'));
-  }
-  return out.sort((a, b) => a.at - b.at);
-}
-
-/** "Leave home at 11:30", 30 minutes before. He set the time himself, so it also rings while he sleeps. */
-export function planLeaving(plans: readonly TimedPlan[], now: number, rule?: DayRule): PlannedNotification[] {
-  return leaveTimes(plans, now, RULES.notifications.planAheadDays, rule).map(({ plan, at }) =>
-    make(`plan:${plan.id}:${plan.start_date}`, 'reminder', at, plan.title.trim(), `Leave home at ${plan.leave_at}. That is in ${LEAVE_BEFORE} minutes.`, '/'),
-  );
+  if (its.habitsDone >= RULES.streak.doneThreshold && !i.gameRunning) return null;
+  if (its.quietDay || i.busy?.some((s) => evening.at >= s.from && evening.at < s.to) || (i.pausedUntil && evening.at < i.pausedUntil)) return null;
+  return { key: `bedtime:${evening.d}`, kind: 'bedtime', at: evening.at, title: i.title, body: i.body, route: '/goodnight' };
 }
 
 // ---------------------------------------------------------------------------------------------
-// Timed reminders (special days, Phase 7 plumbing)
+// Special days
 
 export type SpecialKind = 'date_day' | 'movie_night' | 'birthday' | 'anniversary' | 'other';
 
@@ -270,6 +121,8 @@ export interface SpecialDayLike {
   /** Title; "{partner}" is replaced by the partner's name. */
   title: string;
   reminders?: ReminderSpec[] | null;
+  /** 'partner': one more reminder for that birthday. */
+  group?: 'partner' | 'family' | 'friend' | 'anniversary' | null;
   plan_final?: boolean;
   deleted_at?: string | null;
 }
@@ -336,6 +189,16 @@ export function occurrences(d: SpecialDayLike, from: string, to: string): string
   return out;
 }
 
+/** Three weeks before the partner's birthday there is still time for a present. */
+const PRESENT: ReminderSpec = { daysBefore: 21, time: RULES.notifications.defaultReminderTime, note: 'Any ideas for a present?' };
+/** What a day reminds him of: his own choice, or the usual for its kind. */
+export function remindersOf(d: SpecialDayLike): ReminderSpec[] {
+  const own = d.reminders ?? DEFAULT_REMINDERS[d.kind];
+  return d.kind === 'birthday' && d.group === 'partner' && own.length && !own.some((r) => r.daysBefore === PRESENT.daysBefore) ? [PRESENT, ...own] : own;
+}
+
+const inWindow = (hm: string, w: { start: string; end: string }) => isQuietHours(istAt('2026-01-01', hm), w);
+
 export interface ReminderText {
   partnerName: string;
   /** "Tomorrow", "In 7 days", "Today" lines. */
@@ -355,22 +218,25 @@ export function planReminders(input: {
   quiet: { start: string; end: string };
   text: ReminderText;
   aheadDays?: number;
+  /** Days with a time to leave: what he has to know the evening before is said with that time (notes.ts). */
+  leaves?: ReadonlySet<string>;
   /** A started movie night pauses reminders until then (ms); the birthday-eve one still rings. */
   pausedUntil?: number | null;
-}): PlannedNotification[] {
+}): PlannedReminder[] {
   const ahead = input.aheadDays ?? RULES.notifications.planAheadDays;
   const today = istDate(input.now);
   // Reminders can be up to a few days before the day itself: look a little further for the days.
-  const maxBefore = Math.max(0, ...input.days.flatMap((d) => (d.reminders ?? DEFAULT_REMINDERS[d.kind]).map((r) => r.daysBefore)));
+  const maxBefore = Math.max(0, ...input.days.flatMap((d) => remindersOf(d).map((r) => r.daysBefore)));
   const until = addDays(today, ahead + maxBefore);
   const horizon = istAt(addDays(today, ahead), '23:59');
-  const out: PlannedNotification[] = [];
+  const out: PlannedReminder[] = [];
   for (const d of input.days) {
     if (d.deleted_at) continue;
     for (const date of occurrences(d, today, until)) {
       const title = input.text.title ? input.text.title(d, date) : d.title.replace(/\{partner\}/g, input.text.partnerName);
-      for (const r of d.reminders ?? DEFAULT_REMINDERS[d.kind]) {
+      for (const r of remindersOf(d)) {
         if (r.onlyIfPlanNotFinal && d.plan_final) continue;
+        if (r.daysBefore === 1 && !r.onlyIfPlanNotFinal && d.kind === 'date_day' && input.leaves?.has(d.id)) continue;
         const on = addDays(date, -r.daysBefore);
         // Before he is up: when quiet hours end that morning, not never.
         const early = inWindow(r.time, input.quiet) && parseHM(r.time) < parseHM(input.quiet.end);
@@ -380,9 +246,9 @@ export function planReminders(input: {
         if (!allowedInQuietHours(at, input.quiet, { kind: 'reminder', birthdayEve })) continue;
         if (input.pausedUntil && at < input.pausedUntil && !birthdayEve) continue;
         const body = [input.text.when(r.daysBefore), r.note].filter(Boolean).join(' ');
-        // A date day's day-before reminders open its plan screen.
-        const route = d.kind === 'date_day' && r.daysBefore >= 1 ? `/special/${d.id}/plan` : d.kind === 'date_day' || d.kind === 'movie_night' ? '/' : '/special';
-        out.push(make(`reminder:${d.id}:${date}:${r.daysBefore}:${r.time}`, 'reminder', at, title, body, route));
+        const plan = d.kind === 'date_day' || d.kind === 'movie_night';
+        const route = r.daysBefore === PRESENT.daysBefore ? '/us/notes' : !plan ? `/us/days/${d.id}` : r.daysBefore >= 1 ? `/us/plan/${d.id}` : '/';
+        out.push({ key: `reminder:${d.id}:${date}:${r.daysBefore}:${r.time}`, kind: 'reminder', at, title, body, route, target: d.id });
       }
     }
   }

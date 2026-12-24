@@ -24,8 +24,6 @@ const at = (date: string, hm: string) => Date.parse(`${date}T${hm}:00+05:30`);
 export const LINE_DAYS = 7;
 /** A night train or a wedding does not end at midnight: it lasts at least this long. */
 const LATE_MIN = 6 * 60;
-/** The reminder comes this long before "leave home at". */
-export const LEAVE_BEFORE = 30;
 
 export interface PlanSpan {
   /** When it starts (ms). Without a time: when its day starts. */
@@ -191,19 +189,6 @@ export function noNudgeSpans(plans: readonly TimedPlan[], now: number, rule?: Da
     .map((p) => planSpan(p, rule))
     .filter((s) => s.to > now)
     .map((s) => ({ from: s.leave, to: s.to }));
-}
-
-/** When to say "leave home at 11:30": 30 minutes before, for the days ahead. */
-export function leaveTimes<T extends TimedPlan>(plans: readonly T[], now: number, days: number, rule?: DayRule): { plan: T; at: number; leave: number }[] {
-  const day = dayKey(now, rule);
-  return spellOut(plans, day, addDays(day, days))
-    .filter((p) => p.leave_at && !p.event)
-    .map((p) => ({ plan: p, s: planSpan({ ...p, left_at: null }, rule) }))
-    // Already on the way: nothing to say.
-    .filter(({ plan, s }) => !(plan.left_at && Date.parse(plan.left_at) > s.leave - DAY / 2))
-    .map(({ plan, s }) => ({ plan, at: s.leave - LEAVE_BEFORE * MIN, leave: s.leave }))
-    .filter((x) => x.at > now && dayKey(x.at, rule) <= addDays(day, days))
-    .sort((a, b) => a.at - b.at);
 }
 
 /** Can this kind have a last day? */

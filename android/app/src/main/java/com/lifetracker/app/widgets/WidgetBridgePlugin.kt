@@ -19,7 +19,16 @@ import kotlinx.coroutines.launch
 class WidgetBridgePlugin : Plugin() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
+    companion object {
+        private var running = java.lang.ref.WeakReference<WidgetBridgePlugin>(null)
+        /** Something waits in the queue: the app, if it is still in memory, does it now. */
+        fun tell() {
+            running.get()?.notifyListeners("action", JSObject())
+        }
+    }
+
     override fun load() {
+        running = java.lang.ref.WeakReference(this)
         WidgetRefreshWorker.schedule(context)
     }
 
@@ -32,12 +41,11 @@ class WidgetBridgePlugin : Plugin() {
         }
         WidgetStore.saveSnapshot(context, json)
         com.lifetracker.app.Evening.check(context)
+        com.lifetracker.app.Notes.check(context)
         scope.launch {
             Widgets.updateAll(context)
             call.resolve()
             com.lifetracker.app.watch.WatchLink.soon(context)
-            // Then fetch any new covers and draw again with them.
-            if (CoverStore.ensure(context, WidgetModel.parse(json))) Widgets.updateAll(context)
         }
     }
 

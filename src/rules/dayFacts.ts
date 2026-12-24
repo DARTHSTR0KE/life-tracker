@@ -2,7 +2,7 @@
 import { addDays, dayStart } from './day';
 import { lateUntil, mins, wakingDay, type MyDay } from './myDay';
 
-export type FactKind = 'world' | 'pushups' | 'plank_s' | 'asleep' | 'asleep_from' | 'heart' | 'asks' | 'why' | 'rest' | 'alone';
+export type FactKind = 'world' | 'pushups' | 'plank_s' | 'asleep' | 'asleep_from' | 'heart' | 'asks' | 'why' | 'rest' | 'alone' | 'pack' | 'longer';
 /** A plain tick on the plank. */
 export const PLANK_S = 60;
 

@@ -22,9 +22,10 @@ class PhonePlugin : Plugin() {
     @PluginMethod
     fun addWidget(call: PluginCall) {
         val receiver = when (call.getString("kind")) {
-            "day" -> "DayWidgetReceiver"
-            "dateday" -> "DateDayWidgetReceiver"
-            "together" -> "TogetherWidgetReceiver"
+            "now" -> "DayWidgetReceiver"
+            "plan" -> "DateDayWidgetReceiver"
+            "habits" -> "HabitsWidgetReceiver"
+            "note" -> "NoteWidgetReceiver"
             else -> return call.reject("Unknown widget")
         }
         val manager = AppWidgetManager.getInstance(context)

@@ -1,6 +1,5 @@
 import { RULES, type Quadrant } from './config';
 import { istClock } from './day';
-import type { HabitId } from './habits';
 import { isWorkDay, until, wakingDay } from './myDay';
 import { nowStepTask, orderedSteps, type StepLike } from './steps';
 import { isLeftover, leftovers, sortBoxTasks, type TaskLike, type TaskList } from './tasks';
@@ -128,11 +127,6 @@ export function breakStatus(continuousMin: number, breakMin: number): { due: boo
   if (breakMin <= 0) return { due: false, inMin: 0 };
   return { due: continuousMin >= breakMin, inMin: Math.max(0, breakMin - continuousMin) };
 }
-
-export type NudgeStyleId = keyof typeof RULES.nudges.maxPerDay;
-
-/** Order the habits are suggested in (manual ones first, walk last). */
-export const PANEL_HABIT_ORDER: readonly HabitId[] = ['pushups', 'plank', 'read', 'walk'];
 
 /** Box order for picking what to do next: Do first, Plan it, Quick hit, Park it. */
 const NEXT_ORDER: readonly Quadrant[] = [1, 2, 3, 4];

@@ -1,0 +1,379 @@
+// The phone's notifications (docs/FEATURE-NEW-LOOK.md § 6): each names the thing, says why now and can
+// be answered there. This says which ones are ahead; the phone rings at their time by itself
+// (android/…/Notes.kt), with what the widgets know by then: a tick there counts, and so do the steps.
+// Everything here is pure, and the same inputs always give the same keys, so nothing comes twice.
+import { cap1, said } from '../content/mentor';
+import { addDays, dayKey, dayStart, type DayRule } from './day';
+import { theEvent, type MDay, type NextAsk } from './mentor';
+import type { PlannedReminder } from './notify';
+import { kindOf } from './planKinds';
+import { planSpan, shortName, spellOut, type TimedPlan } from './planTime';
+import { count, inWords } from './words';
+
+const MIN = 60_000;
+export const NOTES = {
+  /** A task with a time, and an event that is over. */
+  task: 10,
+  ended: 10,
+  /** Before he has to leave. */
+  leave: 15,
+  /** The day before a plan, and before a trip (for the bag). */
+  eve: '18:00',
+  pack: '18:40',
+  packAgain: 30,
+  /** Before the day is closed. */
+  habits: 45,
+  gap: { min: 20, waited: 3, small: 15, after: 5 },
+  steps: { from: 18 * 60, to: 21 * 60, min: 500, max: 4000, aMinute: 100 },
+  /** A day off, a gym: an "event" that long is no call that ran over. */
+  longest: 4 * 60,
+  /** The phone asks only when nobody answered on the laptop or the watch for this long. */
+  away: 10,
+  /** Days ahead for what has its own time. */
+  ahead: 14,
+} as const;
+
+export type NoteKind = 'task' | 'ask' | 'held' | 'event' | 'gap' | 'steps' | 'leave' | 'pack' | 'eve' | 'habits' | 'day' | 'bedtime';
+/**
+ * What a button does. With `route` the app opens there; else the answer waits for the app like a tick on
+ * a widget (data/noteActions.ts), and the note is gone. `ok`: nothing more than that.
+ */
+export interface NoteButton {
+  act: 'ok' | 'hour' | 'good' | 'done' | 'later' | 'over' | 'longer' | 'tomorrow' | 'walk' | 'left' | 'morning' | 'open';
+  label: string;
+  route?: string;
+}
+export interface Note {
+  key: string;
+  kind: NoteKind;
+  day: string;
+  at: number;
+  /** From then on it says nothing useful any more: it goes, or doesn't come. */
+  until: number;
+  title: string;
+  body: string;
+  /** Where a tap on it goes. */
+  route: string;
+  buttons: NoteButton[];
+  /** The task or plan it is about. */
+  target: string | null;
+  /** One of his six a day. */
+  counts: boolean;
+  /** Said only with so many steps missing; {n} and {m} are filled in on the phone. */
+  goal?: number;
+  /** What {left} counts down to: "10 minutes" when it comes on time, less when the phone was late. */
+  clock?: number;
+  /** The habits that are open now; the phone leaves out what was ticked since. */
+  habits?: HabitLeft[];
+  streak?: number;
+  /** Where it is he leaves for, and when it starts: the watch says "39 min to the ferry". */
+  to?: { name: string; at: number };
+}
+export interface HabitLeft {
+  id: string;
+  label: string;
+  /** How long it takes, in minutes. */
+  min: number;
+}
+
+export interface NoteTask {
+  id: string;
+  title: string;
+  status: string;
+  plan_day: string | null;
+  plan_time: string | null;
+  estimate_min: number | null;
+  deleted_at?: string | null;
+  /** The next open step, and whether it is the first one. */
+  step?: { title: string; first: boolean } | null;
+}
+export interface NotesInput {
+  now: number;
+  day: string;
+  rule: DayRule;
+  /** The mentor's day (rules/mentorDay.ts), in minutes after the day's midnight. */
+  m: MDay & { off: boolean };
+  gaps: readonly { from: number; to: number }[];
+  /** He sleeps, a film is on, a date day: nothing comes in here, apart from what he has to leave for. */
+  quiet: readonly { from: number; to: number }[];
+  /** Never before this clock time. */
+  from: string;
+  inMeetings: boolean;
+  tasks: readonly NoteTask[];
+  /** The task whose clock runs now. */
+  running: string | null;
+  plans: readonly (TimedPlan & { id: string; travel_min?: number | null; bag?: readonly { done: boolean }[] | null })[];
+  /** Special days with a way to get there: "Leave the house". */
+  outings: readonly { id: string; title: string; day: string; at: number; leave: number; travel: number | null }[];
+  events: readonly (TimedPlan & { id: string })[];
+  /** When he last did anything here (ms). */
+  active: number | null;
+  /** The mentor's next question, when this phone may ask it, and what it says. */
+  ask: { why: NextAsk['why']; at: number; id: string | null; body: string } | null;
+  /** Something small that has waited three days, and how long it takes. */
+  small: { id: string; title: string; min: number } | null;
+  steps: { have: number; goal: number };
+  /** Already for a walk today, or "Skip". */
+  walked: boolean;
+  /** When the day is closed (ms), and the habits still open. */
+  closeAt: number | null;
+  habits: readonly HabitLeft[];
+  /** The streak with today in it. */
+  streak: number;
+  /** A plan whose bag he left for the morning. */
+  packMorning: string | null;
+  /** When he wakes, on a day. */
+  wake: (day: string) => number;
+  remindPlans: boolean;
+}
+
+const at = (day: string, hm: string) => dayStart(day, 0).getTime() + (Number(hm.slice(0, 2)) * 60 + Number(hm.slice(3, 5))) * MIN;
+const IST = 330;
+const clock = (ms: number): string => {
+  const m = ((Math.floor(ms / MIN) + IST) % 1440 + 1440) % 1440;
+  return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+};
+const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+export const weekdayOf = (day: string): string => DAYS[new Date(`${day}T12:00:00Z`).getUTCDay()];
+const minutes = (n: number) => count(n, 'minute');
+/** "Open last week’s draft" in the middle of a line. */
+const inside = (t: string) => (/^[A-Z][a-z]/.test(t) ? t[0].toLowerCase() + t.slice(1) : t).replace(/[.!]+$/, '');
+const dot = (t: string) => (/[.!?…]$/.test(t.trim()) ? t.trim() : `${t.trim()}.`);
+/** "dinner" for Dinner, "the client call" for Client call. */
+const before = (title: string) => (/^(lunch|dinner|breakfast)$/i.test(title.trim()) ? title.trim().toLowerCase() : theEvent(title));
+
+/** "1,400 steps to go". 100 steps a minute, in fives. */
+export function stepsWords(left: number, next: string | null): { title: string; body: string } {
+  const m = Math.ceil(left / NOTES.steps.aMinute / 5) * 5;
+  return { title: `${left.toLocaleString('en-IN')} steps to go`, body: `A ${m} minute walk does it${next ? `, with time to spare before ${before(next)}` : ''}.` };
+}
+export const stepsLeft = (have: number, goal: number): number | null => (goal - have >= NOTES.steps.min && goal - have <= NOTES.steps.max ? goal - have : null);
+
+/** "Two habits left": only for one or two. The phone says the same (Notes.kt); both are tested with notes.json. */
+export function habitWords(open: readonly HabitLeft[], streak: number): { title: string; body: string } | null {
+  if (!open.length || open.length > 2) return null;
+  const min = open.reduce((s, h) => s + h.min, 0);
+  const names = cap1(open.map((h, i) => (i ? h.label.toLowerCase() : h.label)).join(' and '));
+  const long = `${inWords(min)} minute${min === 1 ? '' : 's'}`;
+  return {
+    title: open.length === 1 ? 'One habit left' : 'Two habits left',
+    body: `${names}. ${long}${open.length === 2 ? ' for both' : ''}.${streak > 3 ? ` Day ${streak} of your streak is safe.` : ''}`,
+  };
+}
+
+type Draft = Omit<Note, 'counts' | 'day' | 'route'> & { counts?: boolean; route?: string; /** He has to know it whatever is on. */ always?: boolean };
+
+/** Birthdays, date days, films and bedtime (notify.ts), with their buttons. None of his six a day. */
+export function reminderNote(r: PlannedReminder): Note {
+  const open: NoteButton[] =
+    r.kind === 'bedtime' ? [{ act: 'open', label: 'Goodnight', route: '/goodnight' }, { act: 'ok', label: 'Not yet' }]
+    : r.route.startsWith('/us/plan/') ? [{ act: 'open', label: 'Open the plan', route: r.route }, { act: 'ok', label: 'Got it' }]
+    : r.route.startsWith('/us/notes') ? [{ act: 'open', label: 'Open the notes', route: r.route }, { act: 'ok', label: 'Got it' }]
+    : [{ act: 'ok', label: 'Got it' }];
+  return { key: r.key, kind: r.kind === 'bedtime' ? 'bedtime' : 'day', day: dayKey(r.at, 0), at: r.at, until: r.at + (r.kind === 'bedtime' ? 90 : 12 * 60) * MIN, title: r.title, body: r.body, route: r.route, buttons: open, target: null, counts: false };
+}
+
+/** Every note ahead, the first one first. */
+export function notesAhead(i: NotesInput): Note[] {
+  const zero = dayStart(i.day, 0).getTime();
+  const ms = (m: number) => zero + m * MIN;
+  const meetings = i.inMeetings ? [] : i.m.events.map((e) => ({ from: ms(e.leave ?? e.from), to: ms(e.to) }));
+  const never = [...i.quiet, ...meetings];
+  /** The first moment from `t` on when it may ring. */
+  const free = (t: number): number => {
+    const day = dayKey(t, 0);
+    let x = Math.max(t, clock(t) >= '05:00' ? at(day, i.from) : t);
+    for (let k = 0; k <= never.length; k++) {
+      const s = never.find((n) => x >= n.from && x < n.to);
+      if (!s) break;
+      x = s.to;
+    }
+    return x;
+  };
+  const out: Note[] = [];
+  const add = (n: Draft | null) => {
+    if (!n) return;
+    const { always, ...rest } = n;
+    const when = always ? n.at : free(n.at);
+    if (when >= n.until || n.until <= i.now) return;
+    out.push({ route: '/', counts: true, ...rest, day: dayKey(when, 0), at: when });
+  };
+
+  for (const t of i.tasks) add(taskNote(t, i));
+  if (i.ask) add(askNoteOf(i.ask, i));
+  for (const e of i.events) add(endedNote(e, i, ms));
+  add(gapNote(i, ms));
+  add(stepsNote(i, ms, free));
+  add(habitsNote(i));
+  if (i.remindPlans) out.push(...planNotes(i, free));
+  return out.sort((a, b) => a.at - b.at || a.key.localeCompare(b.key));
+}
+
+function taskNote(t: NoteTask, i: NotesInput): Draft | null {
+  if (t.status !== 'open' || t.deleted_at || !t.plan_day || !t.plan_time || t.id === i.running || t.plan_day < i.day || t.plan_day > addDays(i.day, 3)) return null;
+  const start = at(t.plan_day, t.plan_time);
+  const lines = [t.step ? `${t.step.first ? 'First' : 'Next'} step: ${dot(inside(t.step.title))}` : '', t.estimate_min ? `You kept ${minutes(t.estimate_min)} for it.` : ''].filter(Boolean);
+  return {
+    key: `task:${t.id}:${t.plan_day}:${t.plan_time}`, kind: 'task', at: start - NOTES.task * MIN, until: start + 20 * MIN, target: t.id, route: `/tasks/${t.id}`,
+    clock: start, title: `${t.title.trim()} in {left}`, body: lines.join(' ') || `It starts at ${t.plan_time}.`,
+    buttons: [{ act: 'open', label: 'Start now', route: `/focus/${t.id}?go=1` }, { act: 'hour', label: 'Move 1 hour' }],
+  };
+}
+
+function askNoteOf(a: NonNullable<NotesInput['ask']>, i: NotesInput): Draft {
+  const t = i.tasks.find((x) => x.id === a.id);
+  const name = t ? said(t.title) : null;
+  const key = `${a.why}:${a.id ?? ''}:${Math.round(a.at / MIN)}`;
+  const until = a.at + 30 * MIN;
+  if (a.why === 'held' && t)
+    return { key, kind: 'held', at: a.at, until: a.at + 120 * MIN, target: t.id, route: `/focus/${t.id}?v=held`, counts: true, title: `I’m holding ${name}`, body: a.body, buttons: [{ act: 'open', label: 'Get back in', route: `/focus/${t.id}?v=held` }, { act: 'later', label: 'Later' }] };
+  if (!t) return { key, kind: 'ask', at: a.at, until, target: null, route: '/', title: 'How’s it going?', body: a.body, buttons: [{ act: 'good', label: 'Good' }, { act: 'open', label: 'What fits now?', route: '/fits' }] };
+  return { key, kind: 'ask', at: a.at, until, target: t.id, route: `/focus/${t.id}`, title: 'How’s it going?', body: a.body, buttons: [{ act: 'good', label: 'Good' }, { act: 'open', label: 'Stuck', route: `/focus/${t.id}?v=stuck` }, { act: 'done', label: 'Done' }] };
+}
+
+/** A call that may have run over: nothing was done here since it should have ended. */
+function endedNote(e: NotesInput['events'][number], i: NotesInput, ms: (m: number) => number): Draft | null {
+  const s = planSpan(e, i.rule);
+  if (!s.timed || s.to - s.from > NOTES.longest * MIN || dayKey(s.to, 0) !== i.day || i.m.off || s.to < ms(i.m.start) || s.to > ms(i.m.end)) return null;
+  if (i.active !== null && i.active >= s.to) return null;
+  const ring = s.to + NOTES.ended * MIN;
+  // The next one has begun: he has moved on.
+  if (i.events.some((x) => x.id !== e.id && planSpan(x, i.rule).from <= ring && planSpan(x, i.rule).to > s.to)) return null;
+  return {
+    key: `event:${e.id}:${s.to}`, kind: 'event', at: ring, until: ring + 30 * MIN, target: e.id,
+    title: `Still on ${theEvent(e.title.trim())}?`, body: `It was meant to end at ${clock(s.to)}.`,
+    buttons: [{ act: 'over', label: 'Done' }, { act: 'longer', label: '30 more min' }],
+  };
+}
+
+function gapNote(i: NotesInput, ms: (m: number) => number): Draft | null {
+  if (!i.small || i.m.off) return null;
+  const now = (i.now - ms(0)) / MIN;
+  const need = Math.max(NOTES.gap.min, i.small.min);
+  // One that follows something: his free morning is no gap.
+  const g = i.gaps.find((x) => x.to - x.from >= need && x.to > now + need && x.to < i.m.end && i.m.events.some((e) => Math.abs(e.to - x.from) < 1));
+  if (!g) return null;
+  return {
+    key: `gap:${i.day}`, kind: 'gap', at: ms(g.from + NOTES.gap.after), until: ms(g.to - i.small.min), target: i.small.id, route: `/tasks/${i.small.id}`,
+    title: `Free until ${clock(ms(g.to))}`, body: `${cap1(i.small.title.trim())} takes ${minutes(i.small.min)}. It has waited longest.`,
+    buttons: [{ act: 'open', label: 'Do it now', route: `/focus/${i.small.id}?go=1` }, { act: 'tomorrow', label: 'Tomorrow' }],
+  };
+}
+
+function stepsNote(i: NotesInput, ms: (m: number) => number, free: (t: number) => number): Draft | null {
+  const left = stepsLeft(i.steps.have, i.steps.goal);
+  if (left === null || i.walked) return null;
+  const { from, to } = NOTES.steps;
+  const need = Math.ceil(left / NOTES.steps.aMinute / 5) * 5 + 10;
+  const all = i.m.events.map((e) => ({ title: e.title, from: ms(e.leave ?? e.from), to: ms(e.to) })).sort((a, b) => a.from - b.from);
+  // After six the first hour is for coming home; then the first room for it.
+  for (const m of [from + 60, from + 90, from + 30, from + 120, from + 150, from]) {
+    const t = ms(m);
+    if (t + 20 * MIN <= i.now || free(t) !== t || t + need * MIN > ms(to) + 30 * MIN) continue;
+    const next = all.find((e) => e.to > t);
+    if (next && next.from < t + need * MIN) continue;
+    const soon = next && next.from - t < 3 * 60 * MIN ? next.title : null;
+    return { key: `steps:${i.day}`, kind: 'steps', at: t, until: ms(to), target: null, goal: i.steps.goal, title: '{n} steps to go', body: stepsWords(left, soon).body.replace(/^A \d+/, 'A {m}'), buttons: [{ act: 'walk', label: 'I’m walking' }] };
+  }
+  return null;
+}
+
+function habitsNote(i: NotesInput): Draft | null {
+  if (i.closeAt === null || !i.habits.length) return null;
+  const words = habitWords(i.habits, i.streak);
+  const both = i.habits.length === 2;
+  return {
+    key: `habits:${i.day}`, kind: 'habits', at: i.closeAt - NOTES.habits * MIN, until: i.closeAt + 60 * MIN, target: null, habits: [...i.habits], streak: i.streak,
+    // With more than two open now it stays quiet, unless some are ticked on a widget until then.
+    title: words?.title ?? '', body: words?.body ?? '', buttons: [{ act: 'open', label: both ? 'Start both' : 'Start', route: '/?habits=1' }, { act: 'ok', label: 'Skip today' }],
+  };
+}
+
+/** He is there for these, not for the place: "Ferry at 11:00". */
+const RIDES = ['ferry', 'flight', 'train', 'bus'];
+
+/** Leaving, the bag, and the day before. They are not among his six a day. */
+function planNotes(i: NotesInput, free: (t: number) => number): Note[] {
+  const out: Note[] = [];
+  const push = (n: Omit<Note, 'counts' | 'day'>, always = false) => {
+    const when = always ? n.at : free(n.at);
+    if (when < n.until && n.until > i.now && when - i.now < NOTES.ahead * 24 * 60 * MIN) out.push({ ...n, counts: false, day: dayKey(when, 0), at: when });
+  };
+  const last = addDays(i.day, NOTES.ahead);
+  const away = (title: string, travel: number | null, start: number) => (travel ? `${title} is ${minutes(travel)} away${clock(start) >= '17:00' ? ' tonight' : ''}.` : `${title} starts at ${clock(start)}.`);
+  for (const p of spellOut(i.plans, i.day, last) as NotesInput['plans'][number][]) {
+    if (p.deleted_at || p.event) continue;
+    const s = planSpan({ ...p, left_at: null }, i.rule);
+    const gone = !!p.left_at && Date.parse(p.left_at) > s.leave - 12 * 60 * MIN;
+    const trip = kindOf(p) === 'trip';
+    const name = cap1(shortName(p));
+    const has = !!p.leave_at;
+    if (s.to <= i.now || gone) continue;
+    if (has)
+      push({
+        key: `leave:${p.id}:${p.start_date}:${p.leave_at}`, kind: 'leave', at: s.leave - NOTES.leave * MIN, until: Math.max(s.leave, s.from), target: p.id, route: '/',
+        clock: s.leave, title: 'Leave in {left}', body: away(name, p.travel_min ?? null, s.from), to: { name: RIDES.includes(p.going_by as string) ? cap1(p.going_by!) : name, at: s.from }, buttons: [{ act: 'left', label: 'On my way' }],
+      }, true);
+    const eve = addDays(s.first, -1);
+    const day = weekdayOf(s.first);
+    const open = (p.bag ?? []).filter((b) => !b.done).length;
+    if (trip && (open > 0 || !p.bag?.length)) {
+      const list = open ? `${inWords(open)} thing${open === 1 ? '' : 's'} on the list. ` : '';
+      const when = has ? `You leave at ${p.leave_at} on ${day}.` : `You go on ${day}.`;
+      const bag = `/us/plan/${p.id}/bag`;
+      push({ key: `pack:${p.id}:${p.start_date}`, kind: 'pack', at: at(eve, NOTES.pack), until: at(eve, '23:00'), target: p.id, route: bag, title: `Pack for ${name} tonight?`, body: `${list}${when}`, buttons: [{ act: 'open', label: 'Tonight', route: bag }, { act: 'morning', label: 'Tomorrow' }] });
+      if (i.packMorning === p.id) push({ key: `pack2:${p.id}:${p.start_date}`, kind: 'pack', at: Math.min(i.wake(s.first) + NOTES.packAgain * MIN, s.leave - 90 * MIN), until: s.leave, target: p.id, route: bag, title: `Pack for ${name}`, body: `${list}${has ? `You leave at ${p.leave_at}.` : ''}`.trim(), buttons: [{ act: 'open', label: 'Open the list', route: bag }] }, true);
+    } else if (has && !p.repeat_weekly)
+      push({ key: `eve:${p.id}:${p.start_date}`, kind: 'eve', at: at(eve, NOTES.eve), until: at(eve, '22:30'), target: p.id, route: `/us/plan/${p.id}`, title: `${name} on ${day}`, body: `Leave the house at ${p.leave_at}.`, buttons: [{ act: 'ok', label: 'Got it' }] });
+  }
+  for (const o of i.outings) {
+    if (o.leave >= o.at || o.at <= i.now) continue;
+    const eve = addDays(o.day, -1);
+    push({ key: `eve:${o.id}:${o.day}`, kind: 'eve', at: at(eve, NOTES.eve), until: at(eve, '22:30'), target: null, route: `/us/plan/${o.id}`, title: `${cap1(o.title)} on ${weekdayOf(o.day)}`, body: `Leave the house at ${clock(o.leave)}.`, buttons: [{ act: 'ok', label: 'Got it' }] });
+    push({ key: `leave:${o.id}:${o.day}:${clock(o.leave)}`, kind: 'leave', at: o.leave - NOTES.leave * MIN, until: o.at, target: null, route: `/us/live/${o.id}`, clock: o.leave, title: 'Leave in {left}', body: away(cap1(o.title), o.travel, o.at), to: { name: cap1(o.title), at: o.at }, buttons: [{ act: 'open', label: 'On my way', route: `/us/live/${o.id}?start=1` }] }, true);
+  }
+  return out;
+}
+
+// ── The watch ([91] to [93]): it buzzes by itself, with two round buttons ────────────────────────
+/** ask, held: what the mentor asks. leave: at the minute he leaves. clock: another clock that ends. */
+export interface WatchAsk {
+  key: string;
+  kind: 'ask' | 'held' | 'leave' | 'clock';
+  at: number;
+  until: number;
+  /** "the report", "Ferry at 11:00", "20 min of reading" */
+  line: string;
+  /** The task, or the plan he leaves for. */
+  target: string;
+  /** leave: "the ferry", and when it starts. */
+  to?: string;
+  start?: number;
+}
+/** The clock that runs, for the ring on the watch. */
+export interface WatchClock {
+  id: string;
+  line: string;
+  from: number;
+  min: number;
+}
+export interface WatchAsksInput {
+  /** The mentor's next question, at its own time: the watch doesn't wait. */
+  ask: { why: NextAsk['why']; at: number; id: string | null; title: string | null } | null;
+  /** The notes ahead: the watch takes the ones about leaving. */
+  notes: readonly Note[];
+  /** A clock without a task: reading. */
+  other: { id: string; line: string; end: number } | null;
+  /** The switches under "Buzz on the watch". */
+  on: { ask: boolean; leave: boolean; clock: boolean };
+  now: number;
+}
+export function watchAsks(i: WatchAsksInput): WatchAsk[] {
+  const out: WatchAsk[] = [];
+  const { ask, other } = i;
+  if (i.on.ask && ask) out.push({ key: `${ask.why}:${ask.id ?? ''}:${Math.round(ask.at / MIN)}`, kind: ask.why === 'held' && ask.title ? 'held' : 'ask', at: ask.at, until: ask.at + (ask.why === 'held' ? 120 : 30) * MIN, line: ask.title ? said(ask.title) : '', target: ask.id ?? '' });
+  if (i.on.leave)
+    for (const n of i.notes) if (n.kind === 'leave' && n.clock && n.to) out.push({ key: n.key, kind: 'leave', at: n.clock, until: Math.max(n.to.at, n.clock + 10 * MIN), line: `${n.to.name} at ${clock(n.to.at)}`, target: n.target ?? '', to: before(n.to.name) === n.to.name && RIDES.includes(n.to.name.toLowerCase()) ? `the ${n.to.name.toLowerCase()}` : before(n.to.name), start: n.to.at });
+  if (i.on.clock && other) out.push({ key: `clock:${other.id}`, kind: 'clock', at: other.end, until: other.end + 10 * MIN, line: other.line, target: '' });
+  return out.filter((a) => a.until > i.now).sort((a, b) => a.at - b.at).slice(0, 12);
+}

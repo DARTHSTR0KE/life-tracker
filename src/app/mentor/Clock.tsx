@@ -1,7 +1,7 @@
 // One task and its short clock, [25] to [31], at /focus/:taskId: the ring, "How's it going?" when it
 // ends, stuck, something came up, coming back, the last bit, done, ten minutes off. What is open is in
 // the address (?v=), so the phone's back button, a notification and the pop-up all lead to it.
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Btn, cx, IconBtn, TextLink } from '../../components/kit';
 import { CardPage } from '../../components/Page';
@@ -11,7 +11,7 @@ import ui from '../../components/ui.module.css';
 import { cap1, finishOf, lastBits, partSays, said, SAY, SMALL_PARTS, STUCK, WAY_OUT, type Stuck } from '../../content/mentor';
 import type { FocusSession, Task, TaskStep } from '../../data/db';
 import { useActiveFocus, useFocusSessions, useSteps, useTask } from '../../data/hooks';
-import { closeAsk, noteAsk, partDone, takeBreak } from '../../data/mentorRepo';
+import { closeAsk, noteAsk, partDone, startOn, takeBreak } from '../../data/mentorRepo';
 import { NOTHING } from '../../data/outcome';
 import { breakOf } from '../../data/settings';
 import { extendFocus, keepForLater } from '../../data/tasksRepo';
@@ -54,6 +54,15 @@ export function ClockScreen() {
   const focus = useActiveFocus();
   const running = focus && focus.task_id === taskId ? focus : null;
   const ended = useEnded(running);
+  // "Start now" and "Do it now" on a note: the clock begins as the page opens.
+  const go = sp.get('go') === '1';
+  const begun = useRef(false);
+  useEffect(() => {
+    if (!go || !task || begun.current) return;
+    begun.current = true;
+    if (task.status !== 'open' || running) return void setSp({}, { replace: true });
+    void startOn(task, m.clock).then((ok) => setSp(ok ? {} : { v: 'big', piece: '1' }, { replace: true }));
+  }, [go, task, running, m.clock, setSp]);
   if (task === undefined) return null;
   // An old link to a task that was deleted.
   if (!task) return <Navigate to="/" replace />;
