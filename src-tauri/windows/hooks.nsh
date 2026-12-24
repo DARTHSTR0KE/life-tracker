@@ -5,7 +5,7 @@
 ; shortcuts get their icon from a copy of icons/icon.ico whose name changes with the picture.
 ; The name is written by "npm run icons:art" here and in tauri.conf.json (bundle > resources).
 
-!define LT_ICON "ro-face-e8e06616.ico"
+!define LT_ICON "ro-face-8dc50595.ico"
 
 ; Point one shortcut at our icon file, if it exists and opens this app. Everything else in the
 ; shortcut stays as it is.

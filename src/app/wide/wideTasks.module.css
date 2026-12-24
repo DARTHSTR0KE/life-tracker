@@ -1,4 +1,4 @@
-.col { scrollbar-gutter: stable; }
+.col { scrollbar-width: thin; }
 .over { box-shadow: inset 0 0 0 2.5px var(--acc); }
 .head { min-height: 32px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .head span { font-size: 16px; font-weight: 700; color: var(--acc); }

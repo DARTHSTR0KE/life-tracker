@@ -1,5 +1,6 @@
 // The small pieces of the mentor's pages: how far he is, the ring of the clock, what comes next, a tick.
 import type { ReactNode } from 'react';
+import { Fit } from '../../components/Fit';
 import { Icon } from '../../components/Icon';
 import { cx } from '../../components/kit';
 import { useNow } from '../../data/hooks';
@@ -70,7 +71,9 @@ export function Ring({ size, width, startedAt, planned }: { size: number; width:
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="currentColor" strokeOpacity={0.16} strokeWidth={width} />
         <circle className={css.arc} cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={width} strokeLinecap="round" strokeDasharray={round} strokeDashoffset={round * (1 - (total ? left / total : 0))} transform={`rotate(-90 ${size / 2} ${size / 2})`} />
       </svg>
-      <b aria-hidden>{mmss(left)}</b>
+      <b aria-hidden style={{ width: size - 2 * width - 6 }}>
+        <Fit least={0.5}>{mmss(left)}</Fit>
+      </b>
     </span>
   );
 }

@@ -3,14 +3,15 @@
 //          res/mipmap-anydpi-v26/appicon_*.xml, plus the monochrome layer for themed icons
 //   the <activity-alias> list in AndroidManifest.xml (between app-icons:start and :end)
 //   laptop: src-tauri/icons (icon.ico with every size, PNGs, icon.icns, tray-*.png)
-//   web: public/favicon.svg and public/apple-touch-icon.png
+//   web: public/favicon.png and public/apple-touch-icon.png
 //   src/rules/appIconArt.json: a hash of each SVG, checked by a test
 // Run after changing the SVGs:   npm run icons:art
 import { createHash } from 'node:crypto';
-import { copyFileSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { chromium } from '@playwright/test';
 
 const SRC = 'design/final/icons';
+const FACE = 'art/icons/ro-face-vice.png';
 const RES = 'android/app/src/main/res';
 const TAURI = 'src-tauri/icons';
 const THEMES = ['vice', 'firstlight', 'skyline'];
@@ -98,9 +99,15 @@ writeFileSync(
   readFileSync(manifestPath, 'utf8').replace(/( *<!-- app-icons:start -->)[\s\S]*?( *<!-- app-icons:end -->)/, (_, a, b) => `${a}\n${aliases.join('\n')}\n${b}`),
 );
 
-// Laptop and web: always Ro's face. The small drawing has fewer details, for 16 to 24 px.
-const big = read('laptop/icon.svg');
-const small = read('laptop/icon-small.svg');
+// Laptop and web: always the new Ro, on the sunset of Vice Nights. Closer for 16 to 24 px.
+const uri = (type, b) => `data:${type};base64,${Buffer.from(b).toString('base64')}`;
+const ro = uri('image/png', readFileSync(FACE));
+const ground = uri('image/svg+xml', read('phone/background-vice.svg').replace('viewBox="-27 -27 162 162"', 'viewBox="0 0 108 108"'));
+/** x, y and size of him on a tile of 1024. */
+const tile = (x, y, s) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024"><defs><clipPath id="t"><rect x="28" y="28" width="968" height="968" rx="226"/></clipPath></defs><g clip-path="url(#t)"><image href="${ground}" x="28" y="28" width="968" height="968" preserveAspectRatio="none"/><image href="${ro}" x="${x}" y="${y}" width="${s}" height="${s}"/></g></svg>`;
+const big = tile(40, 34, 990);
+const small = tile(-120, -120, 1300);
 const face = (size) => draw(size <= 24 ? small : big, size);
 // The first picture in the file is the one Tauri uses at runtime, so 32 px leads.
 const ICO = [32, 16, 20, 24, 40, 48, 64, 128, 256];
@@ -137,7 +144,7 @@ const icns = Buffer.alloc(8);
 icns.write('icns', 0, 'latin1');
 icns.writeUInt32BE(body.length + 8, 4);
 writeFileSync(`${TAURI}/icon.icns`, Buffer.concat([icns, body]));
-copyFileSync(`${SRC}/laptop/icon-small.svg`, 'public/favicon.svg');
+writeFileSync('public/favicon.png', await draw(small, 64));
 writeFileSync('public/apple-touch-icon.png', await face(180));
 await browser.close();
 

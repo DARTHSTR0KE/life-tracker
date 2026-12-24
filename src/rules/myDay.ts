@@ -85,9 +85,13 @@ export function lastNight(ts: Date | number, rule: DayRule, my: Hours | null): s
 /** The day his evening belongs to: 01:00 is still yesterday's evening. For what follows his hours and not the date. */
 export const eveningOf = (ts: Date | number, rule: DayRule, my: Hours | null): string => lastNight(ts, rule, my) ?? dayKey(ts, rule);
 
-/** From two hours before sleep until he sleeps, or until midnight when that is later. */
-export function wrapUpNow(ts: Date | number, my: Hours): boolean {
-  const start = shift(my.sleep, -WRAP_UP_BEFORE);
+/**
+ * When the day is closed: from the time he chose ("Ask me to close the day") until he sleeps, or until
+ * midnight when that is later. A time outside his evening counts as two hours before sleep.
+ */
+export function wrapUpNow(ts: Date | number, my: Hours, closeAt: string | null = null): boolean {
+  const last = shift(my.sleep, -WRAP_UP_BEFORE);
+  const start = closeAt && between(mins(closeAt), '17:00', my.sleep) ? closeAt : last;
   return between(clockMin(ts), start, lateUntil(my) ? my.sleep : '00:00');
 }
 export const bedtimeOf = (my: Pick<MyDay, 'sleep'>): string => shift(my.sleep, -BEDTIME_BEFORE);

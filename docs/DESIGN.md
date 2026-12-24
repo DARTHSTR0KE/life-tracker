@@ -70,7 +70,7 @@ A secret in a scene is a layer with `secret`; only what is drawn can be tapped, 
 - `src/rules/appIcon.ts` picks; the phone switches only while the app is closed and at most once a day (`AppIconSwitcher.kt`).
 - `npm run icons:art` draws the icons and writes the list of launcher names in `AndroidManifest.xml`. Names only older versions used stay there, off: never delete one while a phone might still be on it.
 
-**Laptop and web: Ro's face, always** (`icons/laptop/icon.svg`, `icon-small.svg` for 16, 20 and 24 px). Windows remembers icons by file name, so the installer (`src-tauri/windows/hooks.nsh`) points the shortcuts at `ro-face-<hash>.ico`, a new name for every new picture, and the app sets the taskbar icon itself. `scripts/check-windows-icons.ps1` checks both on the build machine.
+**Laptop and web: Ro's face, always**: `art/icons/ro-face-vice.png` on the sunset of the phone's Vice Nights icon, closer for 16, 20 and 24 px (`npm run icons:art`). Windows remembers icons by file name, so the installer (`src-tauri/windows/hooks.nsh`) points the shortcuts at `ro-face-<hash>.ico`, a new name for every new picture, and the app sets the taskbar icon itself. `scripts/check-windows-icons.ps1` checks both on the build machine.
 
 ## Widgets
 Three, built with Jetpack Glance (`android/app/src/main/java/com/lifetracker/app/widgets/`). `src/rules/widgets.ts` writes everything they need for today and tomorrow; `WidgetModel.kt` works out what to show at this moment, so they are right while the app is closed.

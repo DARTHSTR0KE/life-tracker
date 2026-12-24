@@ -2,3 +2,5 @@
 .one:last-child { border-bottom: 0; }
 .acts { margin: -6px 0 4px 40px; display: flex; flex-wrap: wrap; gap: 0 4px; }
 .acts > * { margin: 0; padding-left: 0; padding-right: 14px; }
+
+@media (max-width: 379px) { .acts { gap: 0; } .acts > * { padding-right: 11px; font-size: 16px; } }

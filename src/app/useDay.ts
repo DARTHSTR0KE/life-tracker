@@ -139,7 +139,7 @@ export function useDay() {
     passed,
     /** No work today (weekends). */
     off: !!settings.myDay && !isWorkDay(day, hours),
-    wrapUp: settings.myDay ? wrapUpNow(now, hours) : wrapUpTime(clockMin, from),
+    wrapUp: settings.myDay ? wrapUpNow(now, hours, settings.closeAt) : wrapUpTime(clockMin, from),
     settings,
     partner,
     tasks,

@@ -6,7 +6,7 @@ import { Sheet } from '../components/Sheet';
 import ui from '../components/ui.module.css';
 import { readPages, restorePages } from '../data/booksRepo';
 import { updateHabits, type HabitPatch } from '../data/habitsRepo';
-import { useCurrentBook, useHabitDay, useStreakInfo, useTargets, useTodayKey } from '../data/hooks';
+import { useCurrentBook, useHabitDay, useSettings, useStreakInfo, useTargets, useTodayKey } from '../data/hooks';
 import { RULES } from '../rules/config';
 import { habitCompletion, type HabitId } from '../rules/habits';
 import { HabitDial } from '../components/HabitDial';
@@ -20,13 +20,13 @@ import { NoStepsNotice } from './NoStepsNotice';
 import { useExercising } from './usePictureNow';
 import css from './habits.module.css';
 
-const PLANK_S = 60;
 /** The plank timer keeps going when you look at another screen. */
-const usePlank = create<{ endsAt: number | null; day: string; start: (day: string) => void; stop: () => void }>()((set) => ({
+const usePlank = create<{ endsAt: number | null; /** How long, in seconds (his number in Settings). */ s: number; day: string; start: (day: string, s: number) => void; stop: () => void }>()((set) => ({
   endsAt: null,
+  s: 60,
   /** The day it was started for: one begun at 23:59 is not tomorrow's. */
   day: '',
-  start: (day) => set({ endsAt: Date.now() + PLANK_S * 1000, day }),
+  start: (day, s) => set({ endsAt: Date.now() + s * 1000, s, day }),
   stop: () => set({ endsAt: null }),
 }));
 
@@ -40,9 +40,10 @@ export function useHabits(on?: string | null) {
   const { streak } = useStreakInfo(today);
   const report = useFeedback((s) => s.report);
   const state = row ?? { steps: 0, pushups_done: false, plank_done: false, pages_read: 0 };
-  const change = async (patch: HabitPatch) => {
+  /** `plankS`: how long the plank was, when the timer knows. */
+  const change = async (patch: HabitPatch, plankS?: number) => {
     const prev = Object.fromEntries(Object.keys(patch).map((k) => [k, state[k as keyof HabitPatch]])) as HabitPatch;
-    const out = await updateHabits(patch, { day });
+    const out = await updateHabits(patch, { day, plankS });
     const undo = () => updateHabits(prev, { day }).then(() => undefined);
     report(out, { undo, vars: { streak } });
     void celebrateHabits(state, { ...state, ...patch }, out, undo);
@@ -56,6 +57,9 @@ export function useHabits(on?: string | null) {
   };
   return { day, state, targets, done: habitCompletion(state, targets), change, addPages };
 }
+
+/** 45: "45 seconds", 90: "1:30 min", 120: "2 minutes" */
+const lengthOf = (s: number) => (s < 60 ? `${s} seconds` : s % 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} min` : `${s / 60} minutes`);
 
 /** 2000: "2k", 3540: "3.5k" */
 export const short = (n: number) => (n >= 1000 ? `${(Math.floor(n / 100) / 10).toFixed(1).replace('.0', '')}k` : String(n));
@@ -75,6 +79,7 @@ export function HabitRow({ size = 44, quiet }: { size?: number; quiet?: boolean 
   };
   const [sheet, setSheet] = useState<HabitId | null>(null);
   const plank = usePlank();
+  const { plankS } = useSettings();
   const plankFor = useHabits(plank.day || null);
   const left = useSecondsTo(plank.endsAt);
 
@@ -87,14 +92,14 @@ export function HabitRow({ size = 44, quiet }: { size?: number; quiet?: boolean 
   useEffect(() => {
     if (plank.endsAt === null || left > 0) return;
     plank.stop();
-    if (!plankFor.done.plank) void plankFor.change({ plank_done: true });
+    if (!plankFor.done.plank) void plankFor.change({ plank_done: true }, plank.s);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [left, plank.endsAt]);
 
   const dials: { id: HabitId; icon: IconName; f: number; label: string; text?: string; say: string; onTap: () => void }[] = [
     { id: 'walk', icon: 'steps', f: today.state.steps / targets.steps, label: short(today.state.steps), say: `${today.state.steps.toLocaleString('en-IN')} of ${targets.steps.toLocaleString('en-IN')} steps`, onTap: () => setSheet('walk') },
     { id: 'pushups', icon: 'gym', f: done.pushups ? 1 : 0, label: v.habitShort.pushups, say: done.pushups ? 'done, tap to undo' : 'tap when done', onTap: () => void tick({ pushups_done: !done.pushups }) },
-    { id: 'plank', icon: 'timer', f: done.plank ? 1 : plank.endsAt ? Math.min(0.99, 1 - left / PLANK_S) : 0, label: v.habitShort.plank, text: plank.endsAt ? String(left) : undefined, say: done.plank ? 'done, tap to undo' : plank.endsAt ? `${left} seconds left` : 'tap when done', onTap: () => (done.plank ? void tick({ plank_done: false }) : setSheet('plank')) },
+    { id: 'plank', icon: 'timer', f: done.plank ? 1 : plank.endsAt ? Math.min(0.99, 1 - left / plank.s) : 0, label: v.habitShort.plank, text: plank.endsAt ? String(left) : undefined, say: done.plank ? 'done, tap to undo' : plank.endsAt ? `${left} seconds left` : 'tap when done', onTap: () => (done.plank ? void tick({ plank_done: false }) : setSheet('plank')) },
     { id: 'read', icon: 'book', f: state.pages_read / targets.pages, label: v.habitShort.read, say: `${state.pages_read} of ${targets.pages} pages`, onTap: () => setSheet('read') },
   ];
   return (
@@ -108,7 +113,7 @@ export function HabitRow({ size = 44, quiet }: { size?: number; quiet?: boolean 
         ))}
       </div>
       {!quiet && <ForYesterday className={css.forYesterday} />}
-      <Sheet open={sheet === 'plank'} title="Plank, one minute" onClose={() => setSheet(null)}>
+      <Sheet open={sheet === 'plank'} title={`Plank, ${plankS === 60 ? 'one minute' : lengthOf(plankS)}`} onClose={() => setSheet(null)}>
         <div className={ui.stack}>
           {plank.endsAt ? (
             <Btn ghost block onClick={plank.stop}>
@@ -120,12 +125,12 @@ export function HabitRow({ size = 44, quiet }: { size?: number; quiet?: boolean 
               block
               icon="clock"
               onClick={() => {
-                plank.start(day);
+                plank.start(day, plankS);
                 yesterday.used();
                 setSheet(null);
               }}
             >
-              Start 60 seconds
+              {`Start ${plankS === 60 ? '60 seconds' : lengthOf(plankS)}`}
             </Btn>
           )}
           <Btn

@@ -70,6 +70,13 @@ describe('the wrap up', () => {
     expect(up('2026-12-23T01:59')).toBe(true);
     expect(up('2026-12-23T02:00')).toBe(false);
   });
+  it('starts at the time he chose, also after midnight; one outside his evening does not count', () => {
+    const from = (t: string, closeAt: string, my = MY_DAY) => wrapUpNow(at(t), my, closeAt);
+    expect([from('2026-12-22T23:14', '23:15'), from('2026-12-22T23:15', '23:15'), from('2026-12-23T01:59', '23:15'), from('2026-12-23T02:00', '23:15')]).toEqual([false, true, true, false]);
+    expect([from('2026-12-23T00:10', '00:30'), from('2026-12-23T00:30', '00:30')]).toEqual([false, true]);
+    const early = { ...MY_DAY, sleep: '22:30', wake: '07:30' };
+    expect([from('2026-12-22T20:29', '23:15', early), from('2026-12-22T20:30', '23:15', early)]).toEqual([false, true]);
+  });
   it('ends at midnight for someone who sleeps before it', () => {
     const early = { ...MY_DAY, sleep: '22:30', wake: '07:30' };
     expect(up('2026-12-22T20:30', early)).toBe(true);
