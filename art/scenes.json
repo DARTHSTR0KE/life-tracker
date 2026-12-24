@@ -1,0 +1,487 @@
+{
+ "note": "phone 780 x 1688 for 390 x 844, laptop 1440 x 900, 15 frames a second. stillAt is the middle of the frame that the still picture shows.",
+ "scenes": {
+  "walk": {
+   "what": "A walk, music on",
+   "seconds": 5.333,
+   "stillAt": 4.1,
+   "light": [
+    "day",
+    "night"
+   ],
+   "laptop": "still"
+  },
+  "coffee": {
+   "what": "A walk with coffee",
+   "seconds": 5.333,
+   "stillAt": 1.633,
+   "light": [
+    "day",
+    "night"
+   ],
+   "laptop": "still"
+  },
+  "steps": {
+   "what": "A walk with the dog",
+   "seconds": 5.333,
+   "stillAt": 0.567,
+   "light": [
+    "day",
+    "night"
+   ],
+   "laptop": "still"
+  },
+  "plan": {
+   "what": "At the board",
+   "seconds": 5.0,
+   "stillAt": 2.3,
+   "light": [
+    "day",
+    "night"
+   ],
+   "laptop": "moves"
+  },
+  "work": {
+   "what": "Working",
+   "seconds": 6.0,
+   "stillAt": 0.9,
+   "light": [
+    "day",
+    "night"
+   ],
+   "laptop": "moves"
+  },
+  "call": {
+   "what": "On a call",
+   "seconds": 6.0,
+   "stillAt": 1.833,
+   "light": [
+    "day",
+    "night"
+   ],
+   "laptop": "moves"
+  },
+  "eat": {
+   "what": "Eating",
+   "seconds": 5.0,
+   "stillAt": 1.633,
+   "light": [
+    "day",
+    "night"
+   ],
+   "laptop": "moves"
+  },
+  "pushups": {
+   "what": "Push-ups and plank",
+   "seconds": 4.0,
+   "stillAt": 0.433,
+   "light": [
+    "day",
+    "night"
+   ],
+   "laptop": "moves"
+  },
+  "gym": {
+   "what": "Gym",
+   "seconds": 4.0,
+   "stillAt": 1.7,
+   "light": [
+    "day",
+    "night"
+   ],
+   "laptop": "still"
+  },
+  "read": {
+   "what": "Reading",
+   "seconds": 6.0,
+   "stillAt": 2.7,
+   "light": [
+    "day",
+    "night"
+   ],
+   "laptop": "moves"
+  },
+  "game": {
+   "what": "Gaming",
+   "seconds": 6.0,
+   "stillAt": 1.233,
+   "light": [
+    "day",
+    "night"
+   ],
+   "laptop": "moves"
+  },
+  "home": {
+   "what": "Around the house",
+   "seconds": 5.0,
+   "stillAt": 1.433,
+   "light": [
+    "day",
+    "night"
+   ],
+   "laptop": "moves"
+  },
+  "rest": {
+   "what": "All done",
+   "seconds": 6.0,
+   "stillAt": 1.833,
+   "light": [
+    "day",
+    "night"
+   ],
+   "laptop": "moves"
+  },
+  "sleep": {
+   "what": "Asleep",
+   "seconds": 4.0,
+   "stillAt": 0.5,
+   "light": [
+    "day",
+    "night"
+   ],
+   "laptop": "moves"
+  },
+  "mentor": {
+   "what": "The mentor plans with him",
+   "seconds": 6.0,
+   "stillAt": 1.5,
+   "light": [
+    "day",
+    "night"
+   ],
+   "laptop": "moves"
+  },
+  "chai": {
+   "what": "The mentor asks",
+   "seconds": 5.0,
+   "stillAt": 1.5,
+   "light": [
+    "day",
+    "night"
+   ],
+   "laptop": "moves"
+  },
+  "date": {
+   "what": "Day out, both",
+   "seconds": 5.333,
+   "stillAt": 3.367,
+   "light": [
+    "day",
+    "night"
+   ],
+   "laptop": "still"
+  },
+  "dinner": {
+   "what": "Dinner, both",
+   "seconds": 5.0,
+   "stillAt": 1.767,
+   "light": [
+    "day",
+    "night"
+   ],
+   "laptop": "still"
+  },
+  "movie": {
+   "what": "Movie night, both on one sofa",
+   "seconds": 6.0,
+   "stillAt": 0.167,
+   "light": [
+    "day",
+    "night"
+   ],
+   "laptop": "moves"
+  },
+  "apart": {
+   "what": "Movie night, each at home",
+   "seconds": 4.0,
+   "stillAt": 0.5,
+   "light": [
+    "day",
+    "night"
+   ],
+   "laptop": "moves"
+  },
+  "friends": {
+   "what": "Friends",
+   "seconds": 4.0,
+   "stillAt": 0.5,
+   "light": [
+    "day",
+    "night"
+   ],
+   "laptop": "still"
+  },
+  "show": {
+   "what": "Concert, just him",
+   "seconds": 2.4,
+   "stillAt": 0.3,
+   "light": [
+    "night"
+   ],
+   "laptop": "still"
+  },
+  "comic": {
+   "what": "Comic con, just him",
+   "seconds": 4.0,
+   "stillAt": 0.5,
+   "light": [
+    "day",
+    "night"
+   ],
+   "laptop": "still"
+  },
+  "pack": {
+   "what": "Packing",
+   "seconds": 6.0,
+   "stillAt": 1.233,
+   "light": [
+    "day",
+    "night"
+   ],
+   "laptop": "moves"
+  },
+  "flight": {
+   "what": "Flight, just him",
+   "seconds": 4.0,
+   "stillAt": 0.5,
+   "light": [
+    "day",
+    "night"
+   ],
+   "laptop": "still"
+  },
+  "train": {
+   "what": "Train, just him",
+   "seconds": 4.0,
+   "stillAt": 0.5,
+   "light": [
+    "day",
+    "night"
+   ],
+   "laptop": "still"
+  },
+  "bus": {
+   "what": "Bus, just him",
+   "seconds": 2.0,
+   "stillAt": 0.3,
+   "light": [
+    "day",
+    "night"
+   ],
+   "laptop": "still"
+  },
+  "car": {
+   "what": "Car, just him",
+   "seconds": 4.0,
+   "stillAt": 0.433,
+   "light": [
+    "day",
+    "night"
+   ],
+   "laptop": "still"
+  },
+  "bike": {
+   "what": "Two-wheeler, just him",
+   "seconds": 4.0,
+   "stillAt": 0.433,
+   "light": [
+    "day",
+    "night"
+   ],
+   "laptop": "still"
+  },
+  "ferry": {
+   "what": "Ferry, just him",
+   "seconds": 4.0,
+   "stillAt": 0.5,
+   "light": [
+    "day",
+    "night"
+   ],
+   "laptop": "still"
+  },
+  "wedding_1": {
+   "what": "Wedding, just him",
+   "seconds": 4.0,
+   "stillAt": 0.5,
+   "light": [
+    "day",
+    "night"
+   ],
+   "laptop": "still"
+  },
+  "wedding_2": {
+   "what": "Wedding, both",
+   "seconds": 4.0,
+   "stillAt": 0.233,
+   "light": [
+    "day",
+    "night"
+   ],
+   "laptop": "still"
+  },
+  "cinema_1": {
+   "what": "Cinema, just him",
+   "seconds": 6.0,
+   "stillAt": 1.1,
+   "light": [
+    "night"
+   ],
+   "laptop": "still"
+  },
+  "cinema_2": {
+   "what": "Cinema, both",
+   "seconds": 6.0,
+   "stillAt": 1.1,
+   "light": [
+    "night"
+   ],
+   "laptop": "still"
+  },
+  "movie_1": {
+   "what": "Movie night, just him",
+   "seconds": 6.0,
+   "stillAt": 1.1,
+   "light": [
+    "day",
+    "night"
+   ],
+   "laptop": "moves"
+  },
+  "show_2": {
+   "what": "Concert, both",
+   "seconds": 2.4,
+   "stillAt": 0.3,
+   "light": [
+    "night"
+   ],
+   "laptop": "still"
+  },
+  "comic_2": {
+   "what": "Comic con, both",
+   "seconds": 4.0,
+   "stillAt": 0.5,
+   "light": [
+    "day",
+    "night"
+   ],
+   "laptop": "still"
+  },
+  "flight_2": {
+   "what": "Flight, both",
+   "seconds": 4.0,
+   "stillAt": 0.5,
+   "light": [
+    "day",
+    "night"
+   ],
+   "laptop": "still"
+  },
+  "train_2": {
+   "what": "Train, both",
+   "seconds": 4.0,
+   "stillAt": 0.5,
+   "light": [
+    "day",
+    "night"
+   ],
+   "laptop": "still"
+  },
+  "bus_2": {
+   "what": "Bus, both",
+   "seconds": 2.0,
+   "stillAt": 0.3,
+   "light": [
+    "day",
+    "night"
+   ],
+   "laptop": "still"
+  },
+  "car_2": {
+   "what": "Car, both",
+   "seconds": 4.0,
+   "stillAt": 0.433,
+   "light": [
+    "day",
+    "night"
+   ],
+   "laptop": "still"
+  },
+  "bike_2": {
+   "what": "Two-wheeler, both",
+   "seconds": 4.0,
+   "stillAt": 0.433,
+   "light": [
+    "day",
+    "night"
+   ],
+   "laptop": "still"
+  },
+  "ferry_2": {
+   "what": "Ferry, both",
+   "seconds": 4.0,
+   "stillAt": 0.5,
+   "light": [
+    "day",
+    "night"
+   ],
+   "laptop": "still"
+  },
+  "wedding_3": {
+   "what": "Wedding, with friends",
+   "seconds": 4.0,
+   "stillAt": 0.233,
+   "light": [
+    "day",
+    "night"
+   ],
+   "laptop": "still"
+  },
+  "wr_open": {
+   "what": "Wrap: he walks past the year",
+   "seconds": 5.333,
+   "stillAt": 4.1,
+   "light": [
+    "day"
+   ],
+   "laptop": null
+  },
+  "wr_slabs": {
+   "what": "Wrap: over the stones",
+   "seconds": 5.333,
+   "stillAt": 0.567,
+   "light": [
+    "day"
+   ],
+   "laptop": null
+  },
+  "wr_map": {
+   "what": "Wrap: along the coast",
+   "seconds": 6.0,
+   "stillAt": 4.833,
+   "light": [
+    "day"
+   ],
+   "laptop": null,
+   "once": true
+  },
+  "wr_hero": {
+   "what": "Wrap: the hero picture and the poster",
+   "seconds": 6.0,
+   "stillAt": 2.433,
+   "light": [
+    "day"
+   ],
+   "laptop": null
+  },
+  "wk_rocks": {
+   "what": "Sunday: the stones of the week",
+   "seconds": 6.0,
+   "stillAt": 3.767,
+   "light": [
+    "night"
+   ],
+   "laptop": null
+  }
+ }
+}
