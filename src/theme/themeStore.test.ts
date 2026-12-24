@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { applyTheme, money, nextTheme, useThemeStore } from './themeStore';
-import { vocabulary } from './vocabulary';
+import { applyTheme, money, nextTheme, THEME_BG, useThemeStore } from './themeStore';
+import { THEMES, vocabulary } from './vocabulary';
+import { themeTokens } from './widgetPalette';
 
 describe('theme store', () => {
   beforeEach(() => useThemeStore.setState({ theme: 'vice' }));
@@ -31,8 +32,21 @@ describe('theme store', () => {
   });
 
   it('writes the theme onto <html>', () => {
-    applyTheme('firstlight');
-    expect(document.documentElement.dataset.theme).toBe('firstlight');
+    applyTheme('firstlight', 'night');
+    expect(document.documentElement.dataset).toMatchObject({ theme: 'firstlight', light: 'night' });
+  });
+
+  it('keeps day and night, and whether pictures move', async () => {
+    localStorage.setItem('lt-theme', JSON.stringify({ state: { theme: 'skyline', light: 'night', moves: false }, version: 0 }));
+    await useThemeStore.persist.rehydrate();
+    expect(useThemeStore.getState()).toMatchObject({ theme: 'skyline', light: 'night', moves: false });
+    localStorage.setItem('lt-theme', JSON.stringify({ state: { theme: 'skyline' }, version: 0 }));
+    await useThemeStore.persist.rehydrate();
+    expect(useThemeStore.getState()).toMatchObject({ light: 'sun', moves: true });
+  });
+
+  it('gives the browser the page colour of the tokens', () => {
+    for (const t of THEMES) for (const l of ['day', 'night'] as const) expect(themeTokens(t, l).get('--pg')).toBe(THEME_BG[t][l]);
   });
 
   it('formats money the theme’s way', () => {

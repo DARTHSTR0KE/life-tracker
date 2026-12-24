@@ -1,12 +1,10 @@
 import { useEffect, useMemo } from 'react';
 import { useFeedback } from '../app/feedback';
-import { Face } from '../characters/Person';
 import { momentLines, pickLine } from '../content/messages';
 import { TOAST_MS } from '../rules/moments';
+import { worldArt } from '../scenes/pictures';
 import { money, useThemeStore, useVocab } from '../theme/themeStore';
 import { fill } from '../theme/vocabulary';
-import { Heading } from './kit';
-import ui from './ui.module.css';
 import css from './Overlays.module.css';
 
 const signed = (n: number, words: string) => `${n > 0 ? '+' : '−'}${words}`;
@@ -50,12 +48,10 @@ export function Toast() {
   const undo = scene?.undo ?? toast?.undo;
   return (
     <section className={css.toast} role="status" key={id} onClick={close}>
-      <Face mood={xp > 0 || pts > 0 ? (scene ? 'star' : 'happy') : 'open'} size={48} />
+      <img src={worldArt('head', theme, '-ro')} alt="" />
       <span className={css.toastText}>
-        <Heading as="p" className={css.toastTitle}>
-          {title}
-        </Heading>
-        {sub.length > 0 && <span className={ui.faint}>{sub.join('. ')}</span>}
+        <span className={css.toastTitle}>{title}</span>
+        {sub.length > 0 && <span>{sub.join('. ')}</span>}
       </span>
       {undo && (
         <button

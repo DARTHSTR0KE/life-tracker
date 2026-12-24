@@ -1,0 +1,30 @@
+// Which picture is behind the screen now. Each screen says it; one player at the bottom of the app
+// shows it, so going to another screen fades from one picture to the next.
+import { useLayoutEffect, useRef } from 'react';
+import { create } from 'zustand';
+import type { Light } from '../rules/sun';
+import type { PictureName } from './pictures';
+
+export interface Backdrop {
+  name: PictureName;
+  /** Lists and settings: only a soft colour behind the cards. */
+  blur?: boolean;
+  /** How much room the cards need, in px: on a short screen the picture moves up a little. */
+  cards?: number;
+  light?: Light;
+  still?: boolean;
+}
+const useBackdrops = create<{ all: (Backdrop & { key: object })[]; last: Backdrop | null }>()(() => ({ all: [], last: null }));
+
+/** The picture of this screen, as long as it is open. What opened last wins; null: say nothing. */
+export function usePicture(name: PictureName | null, { blur, cards, light, still }: Omit<Backdrop, 'name'> = {}): void {
+  const key = useRef({}).current;
+  useLayoutEffect(() => {
+    if (!name) return;
+    const mine = { key, name, blur, cards, light, still };
+    useBackdrops.setState((s) => ({ all: s.all.some((b) => b.key === key) ? s.all.map((b) => (b.key === key ? mine : b)) : [...s.all, mine], last: mine }));
+  }, [key, name, blur, cards, light, still]);
+  useLayoutEffect(() => () => useBackdrops.setState((s) => ({ all: s.all.filter((b) => b.key !== key) })), [key, name === null]);
+}
+/** Between two screens the last one stays. */
+export const useBackdrop = (): Backdrop | null => useBackdrops((s) => s.all.at(-1) ?? s.last);

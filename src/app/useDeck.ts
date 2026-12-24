@@ -1,0 +1,159 @@
+// The cards on Today, from everything the day knows (rules/deck.ts decides), and what their
+// buttons do. The phone, the laptop and the pop-up use the same.
+import { useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { passOn } from '../data/base';
+import type { Plan } from '../data/db';
+import { useCurrentBook, useHabitDay, useSettings } from '../data/hooks';
+import { NOTHING } from '../data/outcome';
+import { onMyWay } from '../data/plansRepo';
+import { saveMyDay } from '../data/myDayRepo';
+import { DEFAULT_SETTINGS, ruleOf } from '../data/settings';
+import { RULES } from '../rules/config';
+import { deckOf, nextRows, type DeckCard, type NextThing } from '../rules/deck';
+import { mins, MY_DAY, plainTime, until } from '../rules/myDay';
+import { planSpan, shortName } from '../rules/planTime';
+import { minToHm, minutesLeft } from '../rules/route';
+import { titleOn } from '../rules/specialDays';
+import { dayStart, istClock, minuteOfDay } from '../rules/day';
+import { turnNext } from '../scenes/ScenePlayer';
+import { useFeedback } from './feedback';
+import { useHabits } from './Habits';
+import { useTaskActions } from './useTaskActions';
+import type { Day } from './useDay';
+
+const MIN = 60_000;
+/** A walk is offered when it closes the gap: 100 steps a minute, 5 to 40 minutes. */
+export const WALK = { min: 500, max: 4000 };
+const clock = (ms: number) => {
+  const c = istClock(ms);
+  return minToHm(c.hour * 60 + c.minute);
+};
+
+export function useDeck(d: Day) {
+  const settings = useSettings();
+  const habits = useHabitDay(d.day);
+  const book = useCurrentBook();
+  return useMemo(() => {
+    const now = d.now.getTime();
+    const rule = ruleOf(settings);
+    const { route, hours } = d;
+    const at = (hm: string) => dayStart(d.day, rule).getTime() + (minuteOfDay(hm, d.from) - d.from) * MIN;
+    const m = d.clockMin;
+    const task = route.now;
+    const atHome = d.off || until(mins(hours.work.end), m) < until(mins(hours.work.end), mins(hours.sleep));
+    const missing = settings.targets.steps - (habits?.steps ?? 0);
+    const pages = habits?.pages_read ?? 0;
+    const card = d.card?.phase === 'today' ? d.card.plan : null;
+    const leaveAt = card && card.leave_at && !card.left_at ? planSpan(card, rule).leave : null;
+    const next: NextThing[] = [
+      ...(card ? [{ id: card.id, kind: 'plan' as const, title: card.title, time: card.time }] : []),
+      ...route.later.filter((s) => s.late || (s.time && minuteOfDay(s.time, d.from) > d.dayMin)),
+      ...d.afterMidnight,
+      ...route.whenever,
+      ...(d.card?.phase === 'eve' ? [{ id: d.card.plan.id, kind: 'plan' as const, title: `Pack for ${shortName(d.card.plan)}`, time: null }] : []),
+    ];
+    next.sort((a, b) => Number(!a.time) - Number(!b.time));
+    const cards = deckOf({
+      now,
+      clock,
+      running: d.running && task ? { id: task.id, title: task.title, from: Date.parse(d.running.started_at), planned: d.running.planned_min } : null,
+      on: d.doing,
+      leave: card && leaveAt ? { id: card.id, title: card.title, at: leaveAt } : null,
+      dateDay: d.dateDay && !d.dateDay.started_at ? { id: d.dateDay.id, title: titleOn(d.dateDay, d.day, d.partner) } : null,
+      task: task
+        ? {
+            id: task.id,
+            title: task.title,
+            at: task.plan_day === d.day && task.plan_time ? at(task.plan_time) : null,
+            min: task.estimate_min ?? minutesLeft(task, d.steps),
+            steps: d.nowSteps.length ? { done: d.nowSteps.filter((s) => s.done).length, of: d.nowSteps.length, next: d.step?.title ?? null } : null,
+            paused: settings.focusPaused?.taskId === task.id,
+          }
+        : null,
+      next,
+      pack: d.card?.phase === 'eve' && atHome ? { id: d.card.plan.id, title: `Pack for ${shortName(d.card.plan)}`, done: d.card.plan.bag?.filter((b) => b.done).length ?? 0, of: d.card.plan.bag?.length ?? 0 } : null,
+      // DEFAULT_SETTINGS itself: his settings are still being read.
+      askHours: settings.myDay === null && settings !== DEFAULT_SETTINGS ? `${plainTime(MY_DAY.wake)} to ${plainTime(MY_DAY.sleep)}` : null,
+      unplanned: d.unplanned,
+      walk: atHome && m >= 17 * 60 && !d.wrapUp && !d.passed.has('walk') && missing >= WALK.min && missing <= WALK.max ? missing : null,
+      read: d.wrapUp && book && pages < settings.targets.pages && !d.passed.has('read') ? { title: book.title, done: pages, of: settings.targets.pages } : null,
+      late: d.wrapUp || !!d.night,
+      allDone: route.done.length > 0 && route.left === 0,
+      doneToday: route.done.length,
+      hour: Math.floor(m / 60),
+    });
+    return { cards, rows: nextRows(next, cards[0].id) };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [d, settings, habits, book]);
+}
+
+/** What the button of a card does; `open` is a tap on the card itself. */
+export function useDeckActions(d: Day, sheets: { openTask: (id: string) => void; openPlan: (p: { id: string }) => void; openEvent: (id: string) => void; add: () => void }) {
+  const act = useTaskActions();
+  const navigate = useNavigate();
+  const report = useFeedback((s) => s.report);
+  const { addPages } = useHabits(d.night);
+  const pass = async (id: string) => {
+    const undo = await passOn(id);
+    report(NOTHING, { undo });
+  };
+  /** True when the card is finished and flies off. */
+  const run = (c: DeckCard): boolean => {
+    const task = c.kind === 'task' ? d.tasks.find((t) => t.id === c.id) : null;
+    switch (c.act) {
+      case 'done':
+        if (c.kind === 'date' || c.kind === 'movie') {
+          navigate(`/live/${c.id}`);
+          return false;
+        }
+        turnNext();
+        void (task ? act.done(task) : pass(c.id));
+        return true;
+      case 'start':
+        if (task) void act.start(task);
+        return false;
+      case 'leave':
+        turnNext();
+        void onMyWay(c.id);
+        return true;
+      case 'live':
+        navigate(`/live/${c.id}?start=1`);
+        return false;
+      case 'pages':
+        void addPages(5);
+        return false;
+      case 'plan':
+        navigate('/plan');
+        return false;
+      case 'ideas':
+        navigate('/shelf?pick=1');
+        return false;
+      case 'add':
+        sheets.add();
+        return false;
+      case 'yes':
+        void saveMyDay(MY_DAY);
+        return true;
+      case 'close':
+        navigate('/goodnight');
+        return false;
+    }
+  };
+  const open = (c: DeckCard): void => {
+    if (c.kind === 'task') {
+      if (d.running?.task_id === c.id || d.settings.focusPaused?.taskId === c.id) act.open(c.id);
+      else sheets.openTask(c.id);
+    } else if (c.kind === 'plan') sheets.openPlan(c as unknown as Plan);
+    else if (c.kind === 'event') sheets.openEvent(c.id);
+    else if (c.kind === 'lunch' || c.kind === 'hours') navigate('/me/settings/day');
+    else if (c.kind === 'walk') navigate('/me/time');
+    else if (c.kind === 'read') navigate('/shelf?tab=books');
+    else run(c);
+  };
+  const pointsOf = (c: DeckCard): number | undefined => {
+    const t = c.kind === 'task' ? d.tasks.find((x) => x.id === c.id) : null;
+    return t ? RULES.tasks.byQuadrant[t.quadrant].pts : undefined;
+  };
+  return { run, open, pointsOf };
+}

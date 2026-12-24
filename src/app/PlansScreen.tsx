@@ -91,7 +91,7 @@ export function PlansScreen() {
           <div className={css.asideBtns}>
             <IconBtn icon={month ? 'tasks' : 'cal'} label={month ? 'Show the list' : 'Show the month'} onClick={() => setMonth(month ? null : today.slice(0, 7))} />
             <button type="button" className={css.plus} aria-label="Add a plan" onClick={() => setEditing('new')}>
-              <Icon name="plus" size={24} weight={2.6} />
+              <Icon name="plus" size={24} />
             </button>
           </div>
         }

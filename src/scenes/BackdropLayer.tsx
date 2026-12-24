@@ -1,0 +1,33 @@
+import { useEffect, useState, type CSSProperties } from 'react';
+import { useWide } from '../theme/useWide';
+import { useBackdrop } from './backdrop';
+import { ScenePlayer } from './ScenePlayer';
+import css from './scene.module.css';
+
+/** On the laptop: how much bigger the picture gets, from its lower edge up, so that his feet stand
+ *  above the cards. In every wide picture they stand 41.3% above the edge. */
+export const liftFor = (cards: number, w: number, h: number): number => Math.min(1.14, Math.max(1, cards / (0.4133 * Math.max(h, w / 1.6))));
+
+function useWindowSize(): [number, number] {
+  const [size, setSize] = useState<[number, number]>(() => [window.innerWidth, window.innerHeight]);
+  useEffect(() => {
+    const on = () => setSize([window.innerWidth, window.innerHeight]);
+    window.addEventListener('resize', on);
+    return () => window.removeEventListener('resize', on);
+  }, []);
+  return size;
+}
+
+/** The one picture behind every screen of the app. */
+export function BackdropLayer() {
+  const b = useBackdrop();
+  const wide = useWide();
+  const [w, h] = useWindowSize();
+  if (!b) return null;
+  return (
+    <div style={{ '--cards': `${b.cards ?? 0}px`, '--lift': wide && b.cards ? liftFor(b.cards, w, h) : 1 } as CSSProperties}>
+      <ScenePlayer key={wide ? 'laptop' : 'phone'} device={wide ? 'laptop' : 'phone'} name={b.name} blur={b.blur} light={b.light} still={b.still} />
+      {!b.blur && <div className={wide ? `${css.veil} ${css.high}` : css.veil} />}
+    </div>
+  );
+}

@@ -102,6 +102,7 @@ it('tap the time on the route to change it; when it passes nothing looks late', 
   await add('First', { plan_day: '2026-12-22', plan_time: '09:00' });
   await add('Call Asha', { plan_day: '2026-12-22', plan_time: '16:00' });
   show(<TodayScreen />);
+  await click(await screen.findByRole('button', { name: /^See the whole day/ }));
   await click(await screen.findByRole('button', { name: 'Call Asha: 16:00, change the time' }));
   const q = within(await screen.findByRole('dialog', { name: 'When will you pick it up?' }));
   await click(q.getByRole('radio', { name: /Evening/ }));

@@ -4,7 +4,7 @@ import type { Activity } from '../rules/scene';
 import { planScene } from '../scenes/plans';
 import * as rooms from '../scenes/rooms';
 import { SCENE_H } from '../scenes/layers';
-import { ScenePlayer } from '../scenes/ScenePlayer';
+import { ScenePlayer } from '../scenes/OldPlayer';
 import { useThemeStore } from '../theme/themeStore';
 import { useFeedback } from './feedback';
 import type { World } from './useWorld';

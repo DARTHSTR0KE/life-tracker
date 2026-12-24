@@ -400,7 +400,7 @@ export function PanelScreen() {
             void saveNote();
           }}
         >
-          <Icon name="plus" size={20} weight={2.6} />
+          <Icon name="plus" size={20} />
           <input ref={inputRef} className={s.captureInput} value={note} onChange={(e) => setNote(e.target.value)} placeholder={captured ?? v.panel.capture} aria-label={v.brainDump} enterKeyHint="done" />
         </form>
 

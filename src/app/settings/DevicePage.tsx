@@ -21,7 +21,7 @@ import css from './settings.module.css';
 export function MayUse({ label, hint, ok, icon, action, onAction }: { label: string; hint: ReactNode; ok: boolean | null; icon: IconName; action: string; onAction: () => void }) {
   return (
     <div className={css.row}>
-      <span className={cx(css.may, ok ? css.mayYes : ok === false && css.mayNo)}>{ok ? <Icon name="tick" size={16} weight={3} /> : <Icon name={icon} size={16} />}</span>
+      <span className={cx(css.may, ok ? css.mayYes : ok === false && css.mayNo)}>{ok ? <Icon name="tick" size={16} /> : <Icon name={icon} size={16} />}</span>
       <div className={ui.grow}>
         <div className={css.name}>{label}</div>
         <div className={ui.faint}>{hint}</div>

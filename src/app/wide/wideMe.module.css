@@ -1,6 +1,6 @@
 .page { padding-bottom: 32px; }
 .hero { position: relative; height: 330px; overflow: hidden; }
-.fade { position: absolute; inset: 0; background: linear-gradient(to right, var(--bg) 0%, transparent 72%); }
+.fade { position: absolute; inset: 0; background: linear-gradient(to right, var(--pg) 0%, transparent 72%); }
 .title { position: absolute; left: 36px; top: 28px; font-size: calc(38px * var(--fs)); }
 .stats { position: absolute; left: 36px; bottom: 44px; width: 560px; max-width: 50%; }
 .stats > :first-child { margin: 0; }
@@ -10,9 +10,9 @@
 .cols { padding: 28px 36px 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 48px; align-items: start; }
 .cols h2 { font-size: calc(24px * var(--fs)); }
 .cols ul { margin: 18px 0 0; }
-.freeze { margin: 18px 0; font-size: 14px; color: var(--text-muted); }
+.freeze { margin: 18px 0; font-size: 14px; color: var(--soft); }
 .treats { margin-top: 14px; }
 .treats > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .secret { margin-top: 14px; }
-.hint { margin-top: 12px; padding: 14px; display: flex; flex-direction: column; gap: 4px; background: var(--surface); color: var(--text); font-size: 15px; text-decoration: none; }
+.hint { margin-top: 12px; padding: 14px; display: flex; flex-direction: column; gap: 4px; background: var(--gl); color: var(--ink); font-size: 15px; text-decoration: none; }
 @media (max-width: 1240px) { .cols { gap: 28px; } .treats > div { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

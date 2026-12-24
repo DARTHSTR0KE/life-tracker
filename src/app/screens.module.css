@@ -24,7 +24,7 @@
 .note {
   margin: 0;
   font-size: 13px;
-  color: var(--text-muted);
+  color: var(--soft);
 }
 
 .hint {
@@ -43,7 +43,7 @@
   padding: 0;
   background: none;
   border: none;
-  color: var(--accent);
+  color: var(--acc);
   font-size: 14px;
   font-weight: 700;
   cursor: pointer;
@@ -53,25 +53,25 @@
 .footer {
   margin: 20px var(--side-pad) 0;
   font-size: 12px;
-  color: var(--text-muted);
+  color: var(--soft);
 }
 
 /* Achievements */
 .milestones { list-style: none; margin: 0 calc(var(--side-pad) * -1); padding: 0 var(--side-pad) 4px; display: flex; gap: 12px; overflow-x: auto; }
 .milestone { flex: none; display: flex; flex-direction: column; align-items: center; gap: 6px; }
-.milestoneDays { width: 60px; height: 60px; display: grid; place-items: center; border-radius: var(--r-small); clip-path: var(--cut-small); background: var(--surface); color: var(--text-muted); font-family: var(--font-head); font-weight: var(--head-weight); font-size: calc(20px * var(--fs)); }
-.milestonePts { font-size: 13px; color: var(--text-muted); }
-.badge { width: 44px; height: 44px; display: grid; place-items: center; border-radius: var(--check-radius); background: var(--surface); color: var(--text-muted); }
-.milestoneDays.got, .badge.got { background: var(--done); color: var(--ink); }
+.milestoneDays { width: 60px; height: 60px; display: grid; place-items: center; border-radius: var(--rs); background: var(--gl); color: var(--soft); font-family: var(--font-head); font-weight: var(--head-weight); font-size: calc(20px * var(--fs)); }
+.milestonePts { font-size: 13px; color: var(--soft); }
+.badge { width: 44px; height: 44px; display: grid; place-items: center; border-radius: var(--check-radius); background: var(--gl); color: var(--soft); }
+.milestoneDays.got, .badge.got { background: var(--done); color: var(--on); }
 
 .badgePts {
   font-size: 13px;
   font-weight: 700;
-  color: var(--text-muted);
+  color: var(--soft);
 }
 
 .badgePtsOn {
   font-size: 13px;
   font-weight: 700;
-  color: var(--points);
+  color: var(--acc);
 }

@@ -22,7 +22,7 @@
 }
 
 .hit:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--acc);
   outline-offset: 2px;
 }
 
@@ -31,7 +31,7 @@
   width: 40px;
   height: 56px;
   border-radius: var(--r-small, 6px);
-  background: var(--surface-2);
+  background: var(--fill);
   object-fit: cover;
 }
 
@@ -49,13 +49,13 @@
 }
 
 .hitSub {
-  color: var(--text-muted);
+  color: var(--soft);
   font-size: 0.85rem;
 }
 
 .note {
   margin: 0;
-  color: var(--text-muted);
+  color: var(--soft);
   font-size: 0.9rem;
 }
 

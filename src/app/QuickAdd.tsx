@@ -112,7 +112,7 @@ export function QuickAddChips({ a, onMore, onPlan }: { a: QuickAddState; onMore?
           {parts.map((p) => (
             <button key={p.k} type="button" className={cx(ui.small, css.read)} onClick={() => a.drop(p.k)} aria-label={`${p.label}. Tap to remove`}>
               {p.label}
-              <Icon name="close" size={14} weight={2.6} />
+              <Icon name="close" size={14} />
             </button>
           ))}
         </div>
@@ -187,7 +187,7 @@ export function QuickAddBar({ tab, focus, onMore }: { tab: TaskView; focus: bool
         </div>
       )}
       <div className={cx(ui.big, css.line)}>
-        <Icon name="plus" size={22} weight={2.6} />
+        <Icon name="plus" size={22} />
         <input ref={input} value={a.text} onChange={(e) => a.setText(e.target.value)} placeholder="Add a task, like “gym at 7 tomorrow”" aria-label="Quick add" enterKeyHint="done" autoComplete="off" maxLength={200} />
         {typing && (
           <Btn type="submit" size="mid" disabled={!a.q.title}>

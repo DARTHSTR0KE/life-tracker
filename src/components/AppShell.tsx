@@ -4,7 +4,7 @@ import { BoxFullAsk } from '../app/BoxFull';
 import { WhenAsk } from '../app/WhenSheet';
 import { CommandBox } from '../app/CommandBox';
 import { useWide } from '../theme/useWide';
-import { BottomNav } from './BottomNav';
+import { BottomNav, TopNav } from './BottomNav';
 import { ErrorBoundary } from './ErrorBoundary';
 import { cx } from './kit';
 import { LiveChips } from './LiveChips';
@@ -13,7 +13,7 @@ import { Toast } from './Toast';
 import { UnlockMoment } from './UnlockMoment';
 import css from './AppShell.module.css';
 
-/** The five places with their tabs (phone) or rail (laptop). */
+/** The four places with their bar (phone) or their menu at the top (laptop). */
 export function AppShell() {
   const { pathname } = useLocation();
   const wide = useWide();
@@ -28,7 +28,7 @@ export function AppShell() {
         </ErrorBoundary>
       </main>
       <LiveChips />
-      <BottomNav side={wide} />
+      {wide ? <TopNav /> : <BottomNav />}
       <Overlays />
       {wide && <CommandBox />}
     </div>
@@ -38,8 +38,9 @@ export function AppShell() {
 /** Full-screen moments without tabs: focus, goodnight, date day, movie night. */
 export function FullShell() {
   const { pathname } = useLocation();
+  const wide = useWide();
   return (
-    <main className={css.full}>
+    <main className={cx(css.full, wide && css.fullWide)}>
       <ErrorBoundary key={pathname}>
         <Suspense fallback={null}>
           <Outlet />

@@ -11,12 +11,12 @@ describe('widget palette', () => {
     expect(androidColour('linear-gradient(red, blue)')).toBeNull();
   });
 
-  it.each([...THEMES])('%s: every role is a solid colour taken from the theme tokens', (theme) => {
-    const p = widgetPalette(theme);
-    const tokens = themeTokens(theme);
+  it.each(THEMES.flatMap((t) => (['day', 'night'] as const).map((l) => [t, l] as const)))('%s by %s: every role is a solid colour taken from the theme tokens', (theme, light) => {
+    const p = widgetPalette(theme, light);
+    const tokens = themeTokens(theme, light);
     for (const role of PALETTE_ROLES) expect(p[role], role).toMatch(/^#FF[0-9A-F]{6}$/);
-    expect(p.bg).toBe(androidColour(tokens.get('--bg')!));
-    expect(p.accent).toBe(androidColour(tokens.get('--accent')!));
+    expect(p.bg).toBe(androidColour(tokens.get('--pg')!));
+    expect(p.accent).toBe(androidColour(tokens.get('--acc')!));
   });
 
   it('is different in each world', () => {

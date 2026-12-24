@@ -1,4 +1,5 @@
 import css from './tokens.css?raw';
+import type { Light } from '../rules/sun';
 import type { ThemeId } from './vocabulary';
 
 /**
@@ -12,20 +13,20 @@ export type WidgetPalette = Record<PaletteRole, string>;
 
 /** Which token each role reads. */
 const ROLE_TOKENS: Record<PaletteRole, string> = {
-  bg: '--bg',
-  card: '--surface',
-  card2: '--surface-2',
-  text: '--text',
-  muted: '--text-muted',
-  accent: '--accent',
-  ink: '--ink',
-  points: '--points',
+  bg: '--pg',
+  card: '--gs',
+  card2: '--ln',
+  text: '--ink',
+  muted: '--soft',
+  accent: '--acc',
+  ink: '--on',
+  points: '--acc',
   done: '--done',
 };
 
-/** The tokens of a theme's block in tokens.css, as name → value. */
-export function themeTokens(theme: ThemeId): Map<string, string> {
-  const start = css.indexOf('{', css.indexOf(`:root[data-theme='${theme}']`));
+/** The colours of a world by day or by night in tokens.css, as name → value. */
+export function themeTokens(theme: ThemeId, light: Light = 'night'): Map<string, string> {
+  const start = css.indexOf('{', css.indexOf(`:root[data-theme='${theme}'][data-light='${light}']`));
   const out = new Map<string, string>();
   for (const m of css.slice(start + 1, css.indexOf('}', start)).matchAll(/(--[a-z0-9-]+)\s*:\s*([^;]+);/gi)) out.set(m[1].toLowerCase(), m[2].trim());
   return out;
@@ -50,7 +51,17 @@ export function androidColour(value: string): string | null {
   return null;
 }
 
-export function widgetPalette(theme: ThemeId): WidgetPalette {
-  const tokens = themeTokens(theme);
-  return Object.fromEntries(PALETTE_ROLES.map((r) => [r, androidColour(tokens.get(ROLE_TOKENS[r]) ?? '') ?? '#FF000000'])) as WidgetPalette;
+/** A see-through colour laid on another one: a widget has nothing behind it that could shine through. */
+function over(top: string, under: string): string {
+  const a = parseInt(top.slice(1, 3), 16) / 255;
+  const at = (c: string, i: number) => parseInt(c.slice(3 + i * 2, 5 + i * 2), 16);
+  return `#FF${[0, 1, 2].map((i) => Math.round(at(top, i) * a + at(under, i) * (1 - a)).toString(16).padStart(2, '0')).join('')}`.toUpperCase();
+}
+
+export function widgetPalette(theme: ThemeId, light: Light = 'night'): WidgetPalette {
+  const tokens = themeTokens(theme, light);
+  const read = (r: PaletteRole) => androidColour(tokens.get(ROLE_TOKENS[r]) ?? '') ?? '#FF000000';
+  const bg = read('bg');
+  const card = over(read('card'), bg);
+  return { ...(Object.fromEntries(PALETTE_ROLES.map((r) => [r, read(r)])) as WidgetPalette), card, card2: over(read('card2'), card) };
 }

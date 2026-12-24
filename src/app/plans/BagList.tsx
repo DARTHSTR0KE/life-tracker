@@ -22,7 +22,7 @@ export function BagList({ plan, edit }: { plan: Pick<Plan, 'id' | 'bag'>; edit?:
         {(plan.bag ?? []).map((b) => (
           <li key={b.id}>
             <button type="button" role="checkbox" aria-checked={b.done} className={cx(css.item, b.done && css.packed)} onClick={() => void tickBag(plan.id, b.id)}>
-              <span className={css.round}>{b.done && <Icon name="tick" size={14} weight={3.6} />}</span>
+              <span className={css.round}>{b.done && <Icon name="tick" size={14} />}</span>
               {b.title}
             </button>
             {edit && <IconBtn icon="close" size={18} label={`Take ${b.title} off the list`} onClick={() => void dropFromBag(plan.id, b.id)} />}
@@ -36,7 +36,7 @@ export function BagList({ plan, edit }: { plan: Pick<Plan, 'id' | 'bag'>; edit?:
           add();
         }}
       >
-        <Icon name="plus" size={22} weight={2.6} />
+        <Icon name="plus" size={22} />
         <input value={text} onChange={(e) => setText(e.target.value)} onBlur={add} placeholder="Add to the list" aria-label="Add to the bag list" enterKeyHint="done" maxLength={80} autoComplete="off" />
       </form>
     </>

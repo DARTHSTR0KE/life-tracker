@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from 'react';
+import { useCover } from '../scenes/still';
 import { Heading, IconBtn } from './kit';
 import styles from './Sheet.module.css';
 
@@ -21,6 +22,7 @@ export function Sheet({ open, title, onClose, children, variant = 'default', clo
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);
+  useCover(open);
   if (!open) return null;
   return (
     <div className={styles.backdrop} onClick={onClose}>
@@ -33,7 +35,7 @@ export function Sheet({ open, title, onClose, children, variant = 'default', clo
       >
         <span className={styles.handle} aria-hidden />
         <div className={styles.head}>
-          <Heading size={variant === 'tall' ? 'screen' : 'title'} className={styles.title}>
+          <Heading size="say" className={styles.title}>
             {title}
           </Heading>
           {closeLabel ? (

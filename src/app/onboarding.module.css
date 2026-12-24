@@ -6,7 +6,7 @@
   flex-direction: column;
   gap: 16px;
   padding: calc(16px + env(safe-area-inset-top, 0px)) var(--side-pad) calc(20px + env(safe-area-inset-bottom, 0px));
-  background: var(--bg);
+  background: var(--pg);
   overflow-y: auto;
 }
 
@@ -25,11 +25,11 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--surface-2);
+  background: var(--fill);
 }
 
 .dotOn {
-  background: var(--accent);
+  background: var(--acc);
 }
 
 .body {

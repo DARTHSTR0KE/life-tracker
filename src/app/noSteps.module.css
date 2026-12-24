@@ -5,9 +5,9 @@
   gap: 6px;
   margin: 10px 0;
   padding: 12px 14px;
-  border: 1px solid var(--surface-2);
+  border: 1px solid var(--fill);
   border-radius: var(--r-small, 12px);
-  color: var(--text);
+  color: var(--ink);
 }
 .card p {
   margin: 0;
@@ -21,6 +21,6 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
-  color: var(--text);
+  color: var(--ink);
   line-height: 1.45;
 }

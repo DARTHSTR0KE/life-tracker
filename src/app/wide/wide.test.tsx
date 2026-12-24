@@ -140,7 +140,7 @@ it('every place has a laptop screen', async () => {
   for (const [path, name] of [['/shelf', 'Shelf'], ['/us', 'Us'], ['/me', 'Your place'], ['/tasks', 'Tasks']]) {
     const r = renderAt(path);
     expect(await screen.findByRole('heading', { level: 1, name })).toBeTruthy();
-    expect(screen.getByRole('button', { name: /Add or find anything/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Add a task' })).toBeTruthy();
     r.unmount();
   }
 });

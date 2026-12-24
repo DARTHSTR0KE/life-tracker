@@ -73,12 +73,16 @@ describe('Add a plan', () => {
   });
 });
 
+const whole = () => act(async () => void fireEvent.click(await screen.findByRole('button', { name: /^See the whole day/ })));
+
 describe('Today', () => {
   it('the day before a trip: packing, with a list that ticks', async () => {
     const p = await addPlan({ title: 'Ferry to Alibaug', start_date: addDays(await today(), 1), time: '08:15', kind: 'trip', going_by: 'ferry', bag: [] });
     await addToBag(p.id, 'Tickets');
     show(<TodayScreen />);
     await screen.findByText('Alibaug is tomorrow. Time to pack.');
+    expect(screen.getAllByText('Pack for Alibaug').length).toBeGreaterThan(0);
+    await whole();
     const card = screen.getByRole('region', { name: 'Packing' });
     await act(async () => void fireEvent.click(within(card).getByRole('checkbox', { name: 'Tickets' })));
     await waitFor(async () => expect((await db.plans.get(p.id))!.bag![0].done).toBe(true));
@@ -90,39 +94,26 @@ describe('Today', () => {
     const p = await addPlan({ title: 'Flight to Goa', start_date: await today(), time: '23:59', leave_at: '23:58', end_date: addDays(await today(), 3), kind: 'trip', going_by: 'flight', with_name: PARTNER, bag: [] });
     show(<TodayScreen />);
     await screen.findByText('Travel day. The rest can wait.');
+    await whole();
     const card = screen.getByRole('region', { name: 'Today’s plan' });
     expect(within(card).getByText('Coony')).toBeTruthy();
     expect(within(card).getByText('23:58')).toBeTruthy();
     const waits = screen.getByText('The rest can wait');
     expect(waits.compareDocumentPosition(screen.getByText('Call the bank')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(screen.queryByRole('region', { name: 'Now' })).toBeNull();
     await act(async () => void fireEvent.click(within(card).getByRole('button', { name: 'On my way' })));
     await waitFor(async () => expect((await db.plans.get(p.id))!.left_at).toBeTruthy());
     await waitFor(() => expect(screen.queryByRole('button', { name: 'On my way' })).toBeNull());
+    expect(screen.queryByRole('button', { name: 'Start: Call the bank' })).toBeNull();
   });
-  it('a cute moment plays when nothing else is on, and waits while a trip or a plan has the scene', async () => {
-    const cute = /High five|Selfie time|A little dance|A flower for you|Peek-a-boo|twirl/;
-    show(<TodayScreen />);
-    expect(await screen.findByText(cute)).toBeTruthy();
-    cleanup();
-    localStorage.clear();
-    // On a trip he only walks in the street: it is still the trip's.
-    const p = await addPlan({ title: 'Goa', start_date: addDays(DAY, -1), end_date: addDays(DAY, 2), kind: 'trip', bag: [] });
-    show(<TodayScreen />);
-    await screen.findByText(/In Goa/);
-    expect(screen.queryByText(cute)).toBeNull();
-    // Home again: it was not used up.
-    await act(async () => void (await db.plans.update(p.id, { deleted_at: new Date().toISOString() })));
-    expect(await screen.findByText(cute)).toBeTruthy();
-  });
-  it('a date day keeps the scene as well', async () => {
+  it('on a date day work can wait', async () => {
     await addSpecialDay({ kind: 'date_day', title: 'Date day', date: DAY });
     show(<TodayScreen />);
-    await screen.findByText('Work can wait today');
+    expect((await screen.findAllByText('Work can wait today')).length).toBeGreaterThan(0);
   });
-  it('up to 7 days before: one quiet line', async () => {
+  it('up to 7 days before: one quiet line in the whole day', async () => {
     await addPlan({ title: 'Trip to Goa', start_date: addDays(await today(), 4), kind: 'trip' });
     show(<TodayScreen />);
+    await whole();
     expect((await screen.findByRole('button', { name: /^Goa/ })).textContent).toBe('Goain 4 days');
   });
 });

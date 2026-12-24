@@ -3,8 +3,8 @@
   min-height: 100dvh;
   box-sizing: border-box;
   padding: calc(16px + env(safe-area-inset-top)) var(--side-pad) 24px;
-  background: var(--bg), var(--bg);
-  color: var(--text);
+  background: var(--pg), var(--pg);
+  color: var(--ink);
   display: flex;
   flex-direction: column;
   gap: 14px;

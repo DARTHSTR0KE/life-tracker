@@ -4,15 +4,15 @@
   "day": "2026-12-18",
   "theme": "skyline",
   "palette": {
-    "bg": "#FF071A23",
-    "card": "#FF0F2F3C",
-    "card2": "#FF1B4A5B",
-    "text": "#FFEAFBFF",
-    "muted": "#FFA9D2DD",
-    "accent": "#FF32D2EE",
-    "ink": "#FF04161C",
-    "points": "#FFFF8C99",
-    "done": "#FF7BE8B0"
+    "bg": "#FF111C2F",
+    "card": "#FF0F1F3D",
+    "card2": "#FF313F58",
+    "text": "#FFFFF8F0",
+    "muted": "#FFCFDCF2",
+    "accent": "#FFFFCF4A",
+    "ink": "#FF15233A",
+    "points": "#FFFFCF4A",
+    "done": "#FF7FDCA6"
   },
   "habits": [
     {

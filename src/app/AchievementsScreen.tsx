@@ -70,7 +70,7 @@ export function AchievementsScreen() {
             return (
               <ListRow
                 key={b.code}
-                leading={<span className={cx(s.badge, got && s.got)}><Icon name={got ? 'tick' : 'star'} size={20} weight={got ? 3 : 2} /></span>}
+                leading={<span className={cx(s.badge, got && s.got)}><Icon name={got ? 'tick' : 'star'} size={20} /></span>}
                 progress={counted ? value / b.target : undefined}
                 title={v.badges[b.code].name}
                 value={<span className={got ? s.badgePtsOn : s.badgePts}>+{moneyShort(v, b.pts)}</span>}

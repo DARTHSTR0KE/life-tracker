@@ -1,6 +1,6 @@
 .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.tile { min-height: 52px; padding: 8px 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; border: none; border-radius: var(--r-small); clip-path: var(--cut-small); background: var(--surface); color: var(--text); font-size: 15px; font-weight: 500; text-align: left; cursor: pointer; }
-.on { background: var(--accent); color: var(--ink); font-weight: 600; }
-.on:focus-visible { outline-color: var(--ink); outline-offset: -4px; }
-.extra { display: block; font-size: 12px; font-weight: 500; color: var(--text-muted); }
+.tile { min-height: 52px; padding: 8px 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; border: none; border-radius: var(--rs); background: var(--gl); color: var(--ink); font-size: 15px; font-weight: 500; text-align: left; cursor: pointer; }
+.on { background: var(--acc); color: var(--on); font-weight: 600; }
+.on:focus-visible { outline-color: var(--on); outline-offset: -4px; }
+.extra { display: block; font-size: 12px; font-weight: 500; color: var(--soft); }
 .on .extra { color: inherit; }

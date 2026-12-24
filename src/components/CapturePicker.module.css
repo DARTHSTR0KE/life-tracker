@@ -13,13 +13,13 @@
 .label {
   font-size: 13px;
   font-weight: 600;
-  color: var(--text-muted);
+  color: var(--soft);
 }
 
 .message {
   margin: 0;
   font-size: 13px;
-  color: var(--text-muted);
+  color: var(--soft);
 }
 
 .actions {

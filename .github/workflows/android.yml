@@ -84,6 +84,7 @@ jobs:
       - name: Build the web app
         run: npm run build
         env:
+          ART: phone
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
 

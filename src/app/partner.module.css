@@ -22,7 +22,7 @@
   font-weight: var(--head-weight);
   font-size: calc(19px * var(--fs));
   line-height: 1.1;
-  color: var(--text);
+  color: var(--ink);
 }
 
 .list {
@@ -48,7 +48,7 @@
   place-items: center;
   background: none;
   border: none;
-  color: var(--text-muted);
+  color: var(--soft);
   cursor: pointer;
 }
 .name { min-height: 52px; margin-bottom: 14px; display: flex; align-items: center; gap: 12px; font-weight: 600; }

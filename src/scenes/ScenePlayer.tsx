@@ -1,70 +1,194 @@
-import { memo, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+// The picture behind everything, still or moving, and the turn to the next one
+// (docs/DESIGN.md "Playing the pictures").
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { create } from 'zustand';
 import { cx } from '../components/kit';
-import { isLoop, SCENE_H, street, streetWidth, WALK_VIEW, type Layer, type Scene } from './layers';
+import type { Light } from '../rules/sun';
+import { useSettings } from '../data/hooks';
+import { useLight } from '../theme/light';
+import { useThemeStore } from '../theme/themeStore';
+import type { ThemeId } from '../theme/vocabulary';
+import { floorOf } from './floor';
+import { aboutPicture, filmOf, stillOf, type Device, type PictureName } from './pictures';
+import { useStillness } from './still';
+import { Turn } from './Turn';
 import css from './scene.module.css';
 
 interface Props {
-  /** Draws the scene for a width in units. Keep it stable (useCallback): it is redrawn when it changes. */
-  draw: (w: number) => Scene;
-  /** How many units high the picture is, and where its top edge is. The street is at 360. */
-  viewH?: number;
-  top?: number;
-  onSecret?: (code: string) => void;
-  /** Nothing moves (small pictures on the laptop). */
+  name: PictureName;
+  device?: Device;
+  /** Lists and settings: the picture is only a colour behind them, blurred and still. */
+  blur?: boolean;
+  /** This picture stands still whatever happens (small pictures). */
   still?: boolean;
+  /** Not the light of now. */
+  light?: Light;
+  theme?: ThemeId;
+  /** The film runs once and stays on its last frame (the wrap's map). */
+  once?: boolean;
+  className?: string;
 }
 
-const html = (svg: string) => ({ __html: svg });
+/** Done was pressed: if the picture changes now, it turns in the way of this world. */
+const useTurning = create<{ until: number }>()(() => ({ until: 0 }));
+export const turnNext = (): void => useTurning.setState({ until: Date.now() + 1500 });
 
-function LayerView({ l, w, top, viewH, onSecret }: { l: Layer; w: number; top: number; viewH: number; onSecret?: (code: string) => void }) {
-  const tap = l.secret && onSecret ? () => onSecret(l.secret!) : undefined;
-  const cls = cx(css.layer, l.move && css.moving, l.move && l.move !== 'walk' && css[l.move], tap && css.secret, !!l.rest && css.rest);
-  const time = { ...(l.rest ? { '--rest': l.rest } : {}), ...(l.laps ? { '--laps': l.laps } : {}), ...(l.seconds ? { animationDuration: `${l.seconds}s` } : {}), ...(l.delay ? { animationDelay: `-${l.delay}s` } : {}), ...(l.opacity !== undefined ? { opacity: l.opacity } : {}) } as CSSProperties;
-  const [x, y, bw, bh] = isLoop(l) ? [0, top, streetWidth(l, w), viewH] : (l.box ?? [0, top, w, viewH]);
-  const place: CSSProperties = { left: `calc(var(--u) * ${x})`, top: `calc(var(--u) * ${y - top})`, width: `calc(var(--u) * ${bw})`, height: `calc(var(--u) * ${bh})` };
-  if (l.frames)
-    return (
-      <div className={cx(css.walk, tap && css.secret)} style={place} onClick={tap} data-secret={tap && l.secret}>
-        <div className={css.strip}>
-          {l.frames.map((f, i) => (
-            <svg key={i} viewBox={WALK_VIEW} dangerouslySetInnerHTML={html(f)} />
-          ))}
-        </div>
-      </div>
-    );
-  return <svg className={cls} style={{ ...place, ...time }} viewBox={`${x} ${y} ${bw} ${bh}`} onClick={tap} data-secret={tap && l.secret} dangerouslySetInnerHTML={html(isLoop(l) ? street(l, w) : l.svg)} />;
+interface Layer {
+  key: string;
+  name: PictureName;
+  theme: ThemeId;
+  light: Light;
+  how: 'cut' | 'fade' | 'turn';
 }
 
-/**
- * Plays a scene in the box around it. Every layer is its own flat picture, so the browser only
- * slides, turns or fades finished images. All drawings are our own code: no outside HTML.
- */
-export const ScenePlayer = memo(function ScenePlayer({ draw, viewH = SCENE_H, top = SCENE_H - viewH, onSecret, still }: Props) {
-  const box = useRef<HTMLDivElement>(null);
-  const [size, setSize] = useState<{ u: number; w: number } | null>(null);
-  useLayoutEffect(() => {
-    const el = box.current;
-    if (!el) return;
-    const measure = () => {
-      const { clientWidth: w, clientHeight: h } = el;
-      const u = h / viewH || 0;
-      // Whole tens of units, so a scrollbar or a pixel of resizing doesn't redraw everything.
-      setSize((s) => {
-        const next = { u, w: u ? Math.ceil(w / u / 10) * 10 : Math.round((390 / 250) * viewH) };
-        return s && s.u === next.u && s.w === next.w ? s : next;
-      });
-    };
-    measure();
-    if (typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [viewH]);
-  const w = size?.w;
-  const scene = useMemo(() => (w ? draw(w) : null), [draw, w]);
+export function useReduceMotion(): boolean {
+  const own = useSettings().reduceMotion;
+  const [system, setSystem] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  useEffect(() => {
+    const m = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const on = () => setSystem(m.matches);
+    m.addEventListener('change', on);
+    return () => m.removeEventListener('change', on);
+  }, []);
+  return own || system;
+}
+
+export function ScenePlayer({ name, device = 'phone', blur, still, light, theme, once, className }: Props) {
+  const lightNow = useLight();
+  const own = useThemeStore((s) => s.theme);
+  const less = useReduceMotion();
+  const want = { name, theme: theme ?? own, light: light ?? lightNow };
+  const key = `${want.theme}/${want.light}/${want.name}`;
+  const [layers, setLayers] = useState<Layer[]>([{ ...want, key, how: 'cut' }]);
+  const top = layers[layers.length - 1];
+  if (top.key !== key) {
+    const turn = !less && top.theme === want.theme && top.light === want.light && Date.now() < useTurning.getState().until;
+    setLayers([top, { ...want, key, how: turn ? 'turn' : 'fade' }]);
+  }
+  const settled = (k: string) => setLayers((ls) => (ls[ls.length - 1].key === k ? ls.slice(-1) : ls));
   return (
-    <div ref={box} className={cx(css.scene, still && css.still)} style={{ '--u': `${size?.u ?? 0}px`, '--w': w ?? 0 } as CSSProperties} aria-hidden>
-      {scene?.layers.map((l, i) => <LayerView key={i} l={l} w={scene.w} top={top} viewH={viewH} onSecret={onSecret} />)}
+    <div className={cx(css.stage, css[device], blur && css.blur, className)} aria-hidden data-picture={name}>
+      {layers.map((l, i) => {
+        const pic = <Moving key={l.key} layer={l} device={device} still={!!still || !!blur || less || i < layers.length - 1} once={once} />;
+        return i === 0 || l.how === 'cut' ? pic : l.how === 'turn' ? (
+          <Turn key={l.key} theme={l.theme} wide={device === 'laptop'} onEnd={() => settled(l.key)}>{pic}</Turn>
+        ) : (
+          <div key={l.key} className={css.fade} onAnimationEnd={() => settled(l.key)}>{pic}</div>
+        );
+      })}
     </div>
   );
-});
+}
+
+/** Only one film plays at a time: the one that was asked for last. */
+let playing: { stop: () => void } | null = null;
+
+function Moving({ layer, device, still, once }: { layer: Layer; device: Device; still: boolean; once?: boolean }) {
+  const { name, theme, light } = layer;
+  const src = stillOf(device, theme, light, name);
+  const film = filmOf(device, theme, light, name);
+  const video = useRef<HTMLVideoElement>(null);
+  const [shown, setShown] = useState(false);
+  const moves = useThemeStore((s) => s.moves);
+  const { idle, hidden, saving, covers } = useStillness();
+  const floor = useFloor(src, device);
+
+  const off = still || !moves || !film;
+  const freeze = hidden || covers > 0;
+  const rest = idle || saving;
+
+  // The film is fetched as a whole, so it can start at any frame wherever the app runs.
+  const [url, setUrl] = useState<string | null>(null);
+  const wanted = !off && !rest;
+  useEffect(() => {
+    if (!wanted || url || !film) return;
+    const stop = new AbortController();
+    let made = '';
+    fetch(film, { signal: stop.signal })
+      .then((r) => (r.ok ? r.blob() : Promise.reject(new Error(String(r.status)))))
+      .then((b) => setUrl((made = URL.createObjectURL(new Blob([b], { type: 'video/webm' })))))
+      .catch(() => {}); // The still picture is enough.
+    return () => {
+      if (!made) stop.abort();
+    };
+  }, [wanted, film, url]);
+  useEffect(() => () => void (url && URL.revokeObjectURL(url)), [url]);
+
+  const { stillAt } = aboutPicture(name);
+  useEffect(() => {
+    const v = video.current;
+    if (!v || !url) return;
+    let gone = false;
+    let frame = 0;
+    const show = () => !gone && setShown(true);
+    if (off) {
+      v.pause();
+      setShown(false);
+    } else if (freeze) v.pause();
+    else if (!rest) {
+      playing?.stop();
+      const me = { stop: () => { v.pause(); setShown(false); } };
+      playing = me;
+      const go = () => void v.play().then(() => (v.requestVideoFrameCallback ? v.requestVideoFrameCallback(show) : show()), () => {});
+      if (shown) go();
+      else {
+        v.addEventListener('seeked', go, { once: true });
+        v.currentTime = once ? 0 : stillAt;
+      }
+      return () => {
+        gone = true;
+        v.removeEventListener('seeked', go);
+        if (playing === me) playing = null;
+      };
+    } else if (shown && !v.paused) {
+      // On to the frame of the still picture, and stop there.
+      let before = v.currentTime;
+      const look = () => {
+        const t = v.currentTime;
+        if ((before <= stillAt && t >= stillAt) || (t < before && t >= stillAt) || v.ended) {
+          v.pause();
+          setShown(false);
+        } else {
+          before = t;
+          frame = requestAnimationFrame(look);
+        }
+      };
+      frame = requestAnimationFrame(look);
+    } else if (shown) setShown(false);
+    return () => {
+      gone = true;
+      cancelAnimationFrame(frame);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [url, off, freeze, rest]);
+
+  // While it moves, the cards are nearly solid instead of blurred glass.
+  useEffect(() => {
+    if (!shown) return;
+    document.documentElement.dataset.moving = device;
+    return () => void delete document.documentElement.dataset.moving;
+  }, [shown, device]);
+
+  return (
+    <div className={css.pic} style={{ backgroundColor: floor } as CSSProperties}>
+      <img className={css.img} src={src} alt="" decoding="async" draggable={false} />
+      {url && <video ref={video} className={cx(css.img, css.film, shown && css.on)} src={url} muted playsInline loop={!once} preload="auto" disablePictureInPicture tabIndex={-1} />}
+      <div className={css.grain} />
+    </div>
+  );
+}
+
+/** The colour of the floor, for screens that are longer than the picture. */
+function useFloor(src: string, device: Device): string | undefined {
+  const [colour, setColour] = useState<string>();
+  useLayoutEffect(() => {
+    if (device !== 'phone') return;
+    let gone = false;
+    void floorOf(src).then((c) => !gone && setColour(c));
+    return () => {
+      gone = true;
+    };
+  }, [src, device]);
+  return colour;
+}
+

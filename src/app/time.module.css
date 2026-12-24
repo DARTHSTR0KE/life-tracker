@@ -12,12 +12,12 @@
   align-items: center;
   text-align: center;
   gap: 2px;
-  color: var(--text-muted);
+  color: var(--soft);
   font-size: 13px;
 }
 
 .heading strong {
-  color: var(--text);
+  color: var(--ink);
   font-size: 22px;
 }
 
@@ -44,22 +44,22 @@
   display: flex;
   align-items: flex-end;
   border-radius: 6px;
-  background: var(--surface);
+  background: var(--gl);
   overflow: hidden;
 }
 
 .barFill {
   width: 100%;
-  background: var(--accent);
+  background: var(--acc);
 }
 
 .barDay {
   font-size: 12px;
-  color: var(--text-muted);
+  color: var(--soft);
 }
 
 .barToday {
-  color: var(--text);
+  color: var(--ink);
   font-weight: 700;
 }
 
@@ -97,7 +97,7 @@
   font-weight: var(--head-weight);
   font-size: calc(19px * var(--fs));
   line-height: 1.1;
-  color: var(--text);
+  color: var(--ink);
 }
 
 .accLine {

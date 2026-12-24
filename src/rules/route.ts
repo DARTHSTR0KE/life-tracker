@@ -43,7 +43,7 @@ export function minutesLeft(t: { id: string; estimate_min?: number | null }, ste
   return t.estimate_min ?? null;
 }
 
-export type StopKind = 'task' | 'plan' | 'event' | 'date' | 'movie';
+export type StopKind = 'task' | 'plan' | 'event' | 'date' | 'movie' | 'lunch';
 export interface RouteEvent {
   id: string;
   kind: Exclude<StopKind, 'task'>;

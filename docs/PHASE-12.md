@@ -38,4 +38,19 @@ GitHub's free allowance ran out on 23 December 2026: a round for a pull request 
 
 ## Progress
 - **Part A: built.** Facts of a day, slips, who goes along, the two switches of Start fresh, sleep from the watch, and the build minutes. `tries` and `travel_min` have a table and a column, and get their screens in parts C and D.
-- **Next: part B, step 8** (the base and Today), on one new branch from `main`.
+- **Step 8: built.** Fonts, colours, cards, buttons, icons (`scripts/base-art.mjs`), the picture player and the turn, the rules for which picture when (`src/rules/scene.ts`, `sun.ts`), the card stack (`src/rules/deck.ts`), Today on the phone and the laptop, "See the whole day", the bar and the laptop's menu.
+- **Next: step 9**, all other screens of the phone, then the laptop, then the pop-up. Screens that are not rebuilt yet have the new letters and colours but their old layout.
+
+### Where the old things are now (§ 10)
+| Before | Now |
+|---|---|
+| Today: the route of the day | "See the whole day" on the second card (laptop: also a tap on the date) |
+| Today: change a time by tapping it | the same, in the whole day |
+| Today: From before, After midnight, The rest can wait, Coming up | the whole day |
+| Today: packing card, travel card with Leave home, With, Back, Place, On my way, Bag list | on the card stack ("Pack for Alibaug", "On my way"), all of it in the whole day |
+| Today: "Is this your day?" | the first card of the stack, until answered |
+| Today: "Steps can't be read" | in the sheet behind Steps, and at the end of the whole day |
+| Today: Count for yesterday | under the four habits, as before |
+| Tab Me | the points at the top right |
+| Laptop: rail | menu at the top; Ctrl K as before, its button is gone |
+| Laptop: To sort, On the go, the date picture | Tasks, Shelf and Us, one key away (T, S and Ctrl K) |

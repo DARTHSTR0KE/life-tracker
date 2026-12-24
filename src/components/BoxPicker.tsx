@@ -20,7 +20,7 @@ export function BoxPicker({ value, onChange, label, detail }: { value: Quadrant 
               {v.boxes[q - 1]}
               {extra && <span className={css.extra}>{extra}</span>}
             </span>
-            {value === q && <Icon name="tick" size={18} weight={2.8} />}
+            {value === q && <Icon name="tick" size={18} />}
           </button>
         );
       })}

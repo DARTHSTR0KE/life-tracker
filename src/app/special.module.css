@@ -4,7 +4,7 @@
 
 .next {
   margin: 0 0 12px;
-  color: var(--text-muted);
+  color: var(--soft);
 }
 
 .addBtn {
@@ -30,7 +30,7 @@
   font-weight: var(--head-weight);
   font-size: calc(19px * var(--fs));
   line-height: 1.1;
-  color: var(--text);
+  color: var(--ink);
 }
 
 .list {
@@ -67,7 +67,7 @@
 
 .when small {
   font-size: 13px;
-  color: var(--text-muted);
+  color: var(--soft);
 }
 
 .body {
@@ -82,15 +82,15 @@
 
 .body > div + div {
   font-size: 13px;
-  color: var(--text-muted);
+  color: var(--soft);
 }
 
 .tag {
   flex: none;
   font-size: 13px;
-  color: var(--text-muted);
+  color: var(--soft);
 }
-.tagDate, .tagMovie { color: var(--accent); }
+.tagDate, .tagMovie { color: var(--acc); }
 .under { margin: 0 0 8px 58px; }
 
 .field {
@@ -132,13 +132,13 @@
   place-items: center;
   border: none;
   background: none;
-  color: var(--text-muted);
+  color: var(--soft);
   cursor: pointer;
 }
 
 .note {
   font-size: 12px;
-  color: var(--text-muted);
+  color: var(--soft);
 }
 
 .status {
@@ -146,11 +146,11 @@
   align-items: center;
   gap: 6px;
   margin: 4px 0 14px;
-  color: var(--text-muted);
+  color: var(--soft);
 }
 
 .final {
-  color: var(--accent);
+  color: var(--acc);
   font-weight: 600;
 }
 
@@ -164,8 +164,8 @@
 
 .stopNow {
   box-shadow: none;
-  background: var(--surface);
-  border-radius: var(--r-small);
+  background: var(--gl);
+  border-radius: var(--rs);
   padding: 10px 8px;
 }
 
@@ -187,7 +187,7 @@
 .tick input {
   width: 22px;
   height: 22px;
-  accent-color: var(--accent);
+  accent-color: var(--acc);
 }
 
 .section {
@@ -206,7 +206,7 @@
 
 .empty {
   padding: 18px 0;
-  color: var(--text-muted);
+  color: var(--soft);
 }
 
 .check {
@@ -214,12 +214,12 @@
   align-items: center;
   gap: 10px;
   min-height: 44px;
-  color: var(--text);
+  color: var(--ink);
 }
 .check input {
   width: 22px;
   height: 22px;
-  accent-color: var(--accent);
+  accent-color: var(--acc);
 }
 
 /* Plans: month view */
@@ -237,7 +237,7 @@
 .dow {
   text-align: center;
   font-size: 12px;
-  color: var(--text-muted);
+  color: var(--soft);
 }
 .cell {
   min-height: 44px;
@@ -247,17 +247,17 @@
   justify-content: center;
   gap: 3px;
   border: 1px solid transparent;
-  border-radius: var(--r-small);
+  border-radius: var(--rs);
   background: none;
-  color: var(--text);
+  color: var(--ink);
   font: inherit;
   cursor: pointer;
 }
 .cellToday {
-  border-color: var(--surface-2);
+  border-color: var(--fill);
 }
 .cellPicked {
-  border-color: var(--accent);
+  border-color: var(--acc);
 }
 .dots {
   display: flex;
@@ -269,8 +269,8 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--acc);
 }
 .dotSpecial {
-  background: var(--text-muted);
+  background: var(--soft);
 }

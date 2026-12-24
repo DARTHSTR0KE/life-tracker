@@ -38,6 +38,8 @@ export interface Settings {
   rolloverPast: RolloverPast[];
   /** His hours; null until "Is this your day?" was answered. */
   myDay: MyDay | null;
+  /** Lunch, 'HH:MM', or null: not on his day. */
+  lunch: string | null;
   /** "Quiet while I sleep". */
   quietAsleep: boolean;
   /** Which reminders the phone sends. */
@@ -54,6 +56,8 @@ export interface Settings {
   goodnightDay: string | null;
   /** A date day or film you ended yourself: the watch goes back to its everyday face and stays there. */
   liveEnded: { id: string; day: string } | null;
+  /** Lunch, a plan or an event he pressed Done on: the day goes on without it. */
+  passed: { day: string; ids: string[] } | null;
   /** A focus timer you paused: which task, and the minutes that were left. */
   focusPaused: { taskId: string; leftMin: number } | null;
   /** Partner's name, used for notes, special days and notifications (blank → Coony). */
@@ -77,6 +81,7 @@ export const DEFAULT_SETTINGS: Settings = {
   rolloverMin: RULES.defaultRolloverMin,
   rolloverPast: [],
   myDay: null,
+  lunch: '13:30',
   quietAsleep: true,
   remind: { bedtime: true, plans: true, special: true, evening: true, eveningAt: RULES.notifications.evening },
   reduceMotion: false,
@@ -87,6 +92,7 @@ export const DEFAULT_SETTINGS: Settings = {
   nowPin: null,
   goodnightDay: null,
   liveEnded: null,
+  passed: null,
   focusPaused: null,
   partnerName: DEFAULT_PARTNER_NAME,
   calendar: { show: {}, newPlans: null, scene: true, hideTitles: false },

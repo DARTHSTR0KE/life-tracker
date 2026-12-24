@@ -13,7 +13,7 @@ export const lineMark = (t: ThemeId): string =>
       : watch(22, 13, 20, 0.72);
 
 /** The theme colours these drawings need as real values (CSS variables work inside inline SVG). */
-const C = { s2: 'var(--surface-2)', bg: 'var(--bg)', text: 'var(--text)', muted: 'var(--text-muted)', accent: 'var(--accent)', ink: 'var(--ink)', done: 'var(--done)', points: 'var(--points)' };
+const C = { s2: 'var(--fill)', bg: 'var(--pg)', text: 'var(--ink)', muted: 'var(--soft)', accent: 'var(--acc)', ink: 'var(--on)', done: 'var(--done)', points: 'var(--acc)' };
 const butt = 'stroke-linecap="butt"';
 /** x of the route line. */
 export const RAIL_X = 31;

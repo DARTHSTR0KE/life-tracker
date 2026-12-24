@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import * as rooms from '../scenes/rooms';
-import { ScenePlayer } from '../scenes/ScenePlayer';
+import { ScenePlayer } from '../scenes/OldPlayer';
 import { useThemeStore } from '../theme/themeStore';
 import { tapSecret } from './WorldScene';
 import a from './add.module.css';

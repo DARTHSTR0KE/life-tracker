@@ -13,7 +13,7 @@
 .label {
   font-size: 13px;
   font-weight: 600;
-  color: var(--text-muted);
+  color: var(--soft);
 }
 
 .addBtn {
@@ -24,7 +24,7 @@
   gap: 6px;
   border: none;
   background: transparent;
-  color: var(--accent);
+  color: var(--acc);
   font-family: var(--font-body);
   font-size: 13px;
   font-weight: 700;
@@ -36,8 +36,8 @@
   flex-direction: column;
   gap: 8px;
   padding: 10px 12px;
-  background: var(--surface);
-  border-radius: var(--r-big);
+  background: var(--gl);
+  border-radius: var(--r);
 }
 
 .prompt {
@@ -66,15 +66,15 @@
   align-items: center;
   gap: 4px;
   padding-left: 10px;
-  border-radius: var(--r-small);
-  background: var(--surface-2);
+  border-radius: var(--rs);
+  background: var(--fill);
   touch-action: pan-y;
   user-select: none;
   transition: transform 150ms ease, opacity 150ms ease;
 }
 
 .on {
-  box-shadow: inset 3px 0 0 var(--accent);
+  box-shadow: inset 3px 0 0 var(--acc);
 }
 
 .done .title {
@@ -83,7 +83,7 @@
 }
 
 .dragging {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--acc);
   outline-offset: 1px;
   transition: none;
 }
@@ -93,7 +93,7 @@
   flex: none;
   font-family: var(--font-head);
   font-size: 16px;
-  color: var(--text-muted);
+  color: var(--soft);
 }
 
 .tick {
@@ -124,7 +124,7 @@
 .done .tickBox {
   background: var(--done);
   border-color: var(--done);
-  color: var(--ink);
+  color: var(--on);
 }
 
 .text {
@@ -159,7 +159,7 @@
   flex: none;
   font-size: 12px;
   font-weight: 700;
-  color: var(--text-muted);
+  color: var(--soft);
 }
 
 .grip {
@@ -180,8 +180,8 @@
   align-items: center;
   gap: 10px;
   padding: 0 10px;
-  border: 1.5px dashed var(--surface-2);
-  border-radius: var(--r-small);
+  border: 1.5px dashed var(--fill);
+  border-radius: var(--rs);
 }
 
 .newInput {
@@ -190,7 +190,7 @@
   height: 42px;
   border: 0;
   background: transparent;
-  color: var(--text);
+  color: var(--ink);
   font-size: 16px;
   outline: none;
 }
@@ -198,7 +198,7 @@
 .help {
   margin: 0;
   font-size: 12px;
-  color: var(--text-muted);
+  color: var(--soft);
 }
 
 .edit {
@@ -212,10 +212,10 @@
   width: 100%;
   min-height: 44px;
   padding: 0 12px;
-  border: 1.5px solid var(--accent);
-  border-radius: var(--r-small);
-  background: var(--surface-2);
-  color: var(--text);
+  border: 1.5px solid var(--acc);
+  border-radius: var(--rs);
+  background: var(--fill);
+  color: var(--ink);
   font-size: 16px;
 }
 
@@ -229,19 +229,19 @@
   min-height: 44px;
   min-width: 44px;
   padding: 0 10px;
-  border: 1px solid var(--surface-2);
-  border-radius: var(--btn-radius);
-  background: var(--surface-2);
-  color: var(--text-muted);
+  border: 1px solid var(--fill);
+  border-radius: var(--rb);
+  background: var(--fill);
+  color: var(--soft);
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
 }
 
 .chipOn {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--ink);
+  background: var(--acc);
+  border-color: var(--acc);
+  color: var(--on);
   font-weight: 700;
 }
 
@@ -260,10 +260,10 @@
   height: 44px;
   display: grid;
   place-items: center;
-  border: 1px solid var(--surface-2);
+  border: 1px solid var(--fill);
   border-radius: 50%;
-  background: var(--surface-2);
-  color: var(--text-muted);
+  background: var(--fill);
+  color: var(--soft);
   cursor: pointer;
 }
 

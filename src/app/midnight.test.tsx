@@ -15,6 +15,7 @@ import { TodayScreen } from './TodayScreen';
 const at = (s: string) => vi.setSystemTime(new Date(`${s}:00+05:30`));
 const show = (el: React.ReactNode) => render(<MemoryRouter>{el}</MemoryRouter>);
 const click = (name: string | RegExp) => act(async () => void fireEvent.click(screen.getByRole('button', { name })));
+const whole = () => act(async () => void fireEvent.click(await screen.findByRole('button', { name: /^See the whole day/ })));
 const row = (day: string) => db.habit_days.where('day').equals(day).first();
 const task = { list: 'personal' as const, quadrant: 1 as const, estimate_min: null, due_date: null, steps: [] };
 
@@ -38,11 +39,11 @@ describe('Today around midnight', () => {
     await addTask({ ...task, title: 'Upload', plan_day: '2026-12-24', plan_time: '00:50' });
     await addTask({ ...task, title: 'Gym', plan_day: '2026-12-24', plan_time: '10:00' });
     show(<TodayScreen />);
-    expect(await screen.findByText('After midnight')).toBeTruthy();
-    expect(screen.getByText('Thu 24 Dec')).toBeTruthy();
-    expect(screen.getByText('Upload')).toBeTruthy();
+    expect(await screen.findByText('Nothing planned yet', { selector: 'p' })).toBeTruthy();
+    await whole();
+    expect(await screen.findByText('After midnight, Thu 24 Dec')).toBeTruthy();
+    expect(screen.getAllByText('Upload').length).toBeGreaterThan(0);
     expect(screen.queryByText('Gym')).toBeNull();
-    expect(screen.getByText('Nothing planned yet', { selector: 'p' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Count for yesterday' })).toBeNull();
   });
 

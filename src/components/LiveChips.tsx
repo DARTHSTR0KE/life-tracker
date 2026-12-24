@@ -15,13 +15,13 @@ export function LiveChips() {
   return (
     <div className={css.chips}>
       {live && (
-        <Link to={`/live/${live.id}`} className={cx(ui.small, css.chip)}>
+        <Link to={`/live/${live.id}`} className={cx(ui.btn, ui.primary, css.chip)}>
           <Icon name={live.kind === 'movie_night' ? 'film' : 'us'} size={18} />
           {live.kind === 'movie_night' ? 'Movie night is on' : 'Date day is on'}
         </Link>
       )}
       {focus && pathname !== '/' && pathname !== '/plan' && (
-        <Link to={`/focus/${focus.task_id ?? ''}`} className={cx(ui.small, css.chip)} aria-label={`Focus on ${focus.title}`}>
+        <Link to={`/focus/${focus.task_id ?? ''}`} className={cx(ui.btn, ui.primary, css.chip)} aria-label={`Focus on ${focus.title}`}>
           <Icon name="clock" size={18} />
           <span className={ui.cut}>{focus.title}</span>
           <TimeLeft startedAt={focus.started_at} plannedMin={focus.planned_min} />

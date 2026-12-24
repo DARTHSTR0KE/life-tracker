@@ -31,7 +31,7 @@ export function ForYesterday({ className, plain }: { className?: string; plain?:
   if (plain)
     return (
       <button type="button" className={cx(ui.link, !y.on && ui.quiet, className)} aria-pressed={y.on} onClick={y.toggle}>
-        {y.on && <Icon name="tick" size={16} weight={2.8} />}
+        {y.on && <Icon name="tick" size={16} />}
         Count for yesterday
       </button>
     );

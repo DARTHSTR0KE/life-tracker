@@ -24,6 +24,7 @@ afterEach(cleanup);
 describe('events from the phone’s calendars', () => {
   it('are on Today without a box, and in Coming up', async () => {
     show(<TodayScreen />);
+    await act(async () => void fireEvent.click(await screen.findByRole('button', { name: /^See the whole day/ })));
     expect((await screen.findAllByText('Game night with Vicky')).length).toBeGreaterThan(0);
     expect(screen.queryByRole('checkbox', { name: /Game night/ })).toBeNull();
     cleanup();

@@ -8,20 +8,20 @@
 :global(html[data-window='panel']) .pill { width: 100%; }
 :global(html[data-window='panel']) .panel { max-height: 100%; }
 /* In a normal browser tab (#/panel). */
-:global(html:not([data-window='panel'])) .stage { min-height: 100vh; padding-top: 24px; background: var(--surface-2); }
+:global(html:not([data-window='panel'])) .stage { min-height: 100vh; padding-top: 24px; background: var(--fill); }
 
-.panel { width: 360px; display: flex; flex-direction: column; overflow: hidden; background: var(--bg); color: var(--text); border: 1px solid var(--surface-2); border-radius: var(--panel-r); }
+.panel { width: 360px; display: flex; flex-direction: column; overflow: hidden; background: var(--pg); color: var(--ink); border: 1px solid var(--fill); border-radius: var(--panel-r); }
 .panel, .pill { --panel-r: 20px; }
 :global([data-theme='skyline']) :is(.panel, .pill) { --panel-r: 4px; }
 :global([data-theme='firstlight']) :is(.panel, .pill) { --panel-r: 3px; }
 
 .scene { position: relative; flex: none; height: 150px; display: flex; justify-content: flex-end; overflow: hidden; cursor: grab; }
 .left { position: absolute; left: 14px; top: 12px; font-size: 14px; font-weight: 600; }
-.winBtn { position: relative; width: 36px; color: var(--text); }
+.winBtn { position: relative; width: 36px; color: var(--ink); }
 
 .scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 8px 16px 4px; scrollbar-width: thin; }
 .message { display: flex; gap: 12px; padding: 4px 0 12px; font-size: 14px; }
-.nowLabel { min-height: 28px; display: flex; align-items: center; font-size: 13px; font-weight: 600; color: var(--accent); }
+.nowLabel { min-height: 28px; display: flex; align-items: center; font-size: 13px; font-weight: 600; color: var(--acc); }
 .title { margin: 0 0 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .buttons { display: flex; gap: 8px; margin-top: 14px; }
 .more { min-height: 44px; display: flex; align-items: center; gap: 20px; }
@@ -30,22 +30,22 @@
 .list { list-style: none; margin: 0; padding: 0 0 8px; }
 .step { height: 36px; display: flex; align-items: center; gap: 12px; font-size: 14px; }
 .step button { height: 36px; }
-.stepDone { color: var(--text-muted); }
+.stepDone { color: var(--soft); }
 .current { font-weight: 600; }
 .next { height: 52px; display: flex; align-items: center; gap: 10px; }
-.choice { flex: 1; min-width: 0; width: 100%; min-height: 52px; padding: 0; display: flex; flex-direction: column; justify-content: center; background: none; border: none; color: var(--text); text-align: left; font-size: 15px; font-weight: 500; cursor: pointer; }
-.choice[aria-current] { color: var(--accent); }
+.choice { flex: 1; min-width: 0; width: 100%; min-height: 52px; padding: 0; display: flex; flex-direction: column; justify-content: center; background: none; border: none; color: var(--ink); text-align: left; font-size: 15px; font-weight: 500; cursor: pointer; }
+.choice[aria-current] { color: var(--acc); }
 
-.capture { flex: none; height: 48px; margin: 0 12px 8px; padding: 0 14px; display: flex; align-items: center; gap: 10px; background: var(--surface); color: var(--accent); border-radius: var(--r-small); clip-path: var(--cut-small); }
-.captureInput { flex: 1; min-width: 0; height: 100%; border: 0; outline: none; background: none; color: var(--text); font-size: 15px; }
-.capture:focus-within { background: var(--surface-2); }
+.capture { flex: none; height: 48px; margin: 0 12px 8px; padding: 0 14px; display: flex; align-items: center; gap: 10px; background: var(--gl); color: var(--acc); border-radius: var(--rs); }
+.captureInput { flex: 1; min-width: 0; height: 100%; border: 0; outline: none; background: none; color: var(--ink); font-size: 15px; }
+.capture:focus-within { background: var(--fill); }
 
-.work { position: relative; flex: none; height: 30px; padding: 0 16px; display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: var(--text-muted); background: var(--surface); }
-.workFill { position: absolute; left: 0; top: 0; width: 100%; height: 2px; background: var(--accent); transform-origin: left; }
+.work { position: relative; flex: none; height: 30px; padding: 0 16px; display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: var(--soft); background: var(--gl); }
+.workFill { position: absolute; left: 0; top: 0; width: 100%; height: 2px; background: var(--acc); transform-origin: left; }
 
-.pill { width: 360px; height: 56px; padding: 0 8px 0 8px; display: flex; align-items: center; gap: 12px; background: var(--surface); color: var(--text); border: 1px solid var(--surface-2); border-radius: var(--panel-r); cursor: grab; }
+.pill { width: 360px; height: 56px; padding: 0 8px 0 8px; display: flex; align-items: center; gap: 12px; background: var(--gl); color: var(--ink); border: 1px solid var(--fill); border-radius: var(--panel-r); cursor: grab; }
 :global([data-theme='vice']) .pill { border-radius: 99px; }
 .pillTitle { display: block; margin-bottom: 6px; font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pillTime { font-size: calc(20px * var(--fs)); font-variant-numeric: tabular-nums; }
 .pillBtn { width: 32px; }
-.noTick { width: 28px; flex: none; display: grid; place-items: center; color: var(--text-muted); }
+.noTick { width: 28px; flex: none; display: grid; place-items: center; color: var(--soft); }

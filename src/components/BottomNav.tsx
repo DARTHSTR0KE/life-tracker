@@ -1,43 +1,63 @@
-import { NavLink } from 'react-router-dom';
-import { Face } from '../characters/Person';
+import { NavLink, useNavigate } from 'react-router-dom';
 import { useVocab } from '../theme/themeStore';
 import { Icon, type IconName } from './Icon';
+import { PointsPill } from './PageHead';
 import { cx } from './kit';
+import ui from './ui.module.css';
 import css from './BottomNav.module.css';
 
-const TABS = [
+const PLACES = [
   { to: '/', key: 'today' },
   { to: '/tasks', key: 'tasks' },
-  { to: '/shelf', key: 'shelf' },
   { to: '/us', key: 'us' },
-  { to: '/me', key: 'me' },
+  { to: '/shelf', key: 'shelf' },
 ] as const satisfies readonly { to: string; key: IconName }[];
 
-/** The five places: along the bottom on the phone, down the left side on the laptop. */
-export function BottomNav({ side = false }: { side?: boolean }) {
+/** The four places and the one button that adds something. */
+export function BottomNav() {
   const v = useVocab();
+  const navigate = useNavigate();
+  const tab = ({ to, key }: (typeof PLACES)[number]) => (
+    <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => cx(css.tab, isActive && css.on)}>
+      {({ isActive }) => (
+        <>
+          <Icon name={key} size={25} filled={isActive} />
+          <span>{v.nav[key]}</span>
+        </>
+      )}
+    </NavLink>
+  );
   return (
-    <nav className={side ? css.side : css.nav} aria-label="Main">
-      {side && (
-        <span className={css.face}>
-          <Face size={44} />
-        </span>
-      )}
-      {TABS.map(({ to, key }) => (
-        <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => cx(css.tab, isActive && css.on)}>
-          {({ isActive }) => (
-            <>
-              <Icon name={key} weight={isActive ? 2.3 : 2} />
-              <span className={css.label}>{v.nav[key]}</span>
-            </>
-          )}
-        </NavLink>
-      ))}
-      {side && (
-        <NavLink to="/me/settings" className={css.gear} aria-label="Settings">
-          <Icon name="gear" />
-        </NavLink>
-      )}
+    <nav className={cx(ui.glass, css.bar)} aria-label="Main" data-bar>
+      {PLACES.slice(0, 2).map(tab)}
+      <button type="button" className={cx(ui.btn, ui.primary, css.plus)} onClick={() => navigate('/tasks/new')} aria-label={v.newTask}>
+        <Icon name="plus" size={24} />
+      </button>
+      {PLACES.slice(2).map(tab)}
     </nav>
+  );
+}
+
+/** On the laptop: the same four at the top in the middle, his points and "Add a task" at the right. */
+export function TopNav() {
+  const v = useVocab();
+  const navigate = useNavigate();
+  return (
+    <div className={css.top}>
+      <nav className={cx(ui.glass, css.places)} aria-label="Main">
+        {PLACES.map(({ to, key }) => (
+          <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => cx(ui.btn, css.place, isActive && ui.primary)}>
+            {v.nav[key]}
+          </NavLink>
+        ))}
+      </nav>
+      <div className={css.right}>
+        <PointsPill className={css.points} />
+        <button type="button" className={cx(ui.btn, ui.primary, css.add)} onClick={() => navigate('/tasks/new')}>
+          <Icon name="plus" size={20} />
+          <span>Add a task</span>
+        </button>
+      </div>
+    </div>
   );
 }

@@ -6,7 +6,7 @@ import { updateSettings } from '../../data/base';
 import { useSettings } from '../../data/hooks';
 import { chooseTheme } from '../../data/theme';
 import { home } from '../../scenes/rooms';
-import { ScenePlayer } from '../../scenes/ScenePlayer';
+import { ScenePlayer } from '../../scenes/OldPlayer';
 import { useThemeStore } from '../../theme/themeStore';
 import { THEMES, vocabulary, type ThemeId } from '../../theme/vocabulary';
 import { SwitchRow } from './parts';
@@ -33,7 +33,7 @@ export function LookPage() {
             <span className={cx(ui.h, ui.shade, css.worldName)}>{vocabulary[t].themeName}</span>
             {theme === t && (
               <span className={css.worldOn}>
-                <Icon name="tick" size={20} weight={3} />
+                <Icon name="tick" size={20} />
               </span>
             )}
           </button>

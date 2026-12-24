@@ -8,7 +8,7 @@ import { istClock, minuteOfDay } from '../rules/day';
 import { lateUntil } from '../rules/myDay';
 import { minToHm } from '../rules/route';
 import * as rooms from '../scenes/rooms';
-import { ScenePlayer } from '../scenes/ScenePlayer';
+import { ScenePlayer } from '../scenes/OldPlayer';
 import { useThemeStore } from '../theme/themeStore';
 import css from './live.module.css';
 

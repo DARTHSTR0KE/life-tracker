@@ -33,7 +33,7 @@ export function Week({ me }: { me: Me }) {
     <ul className={css.week} aria-label="This week">
       {me.week.map((d) => (
         <li key={d.day} aria-label={`${d.label}: ${MARK_WORDS[d.mark]}`}>
-          <span className={cx(css.mark, css[d.mark])}>{(d.mark === 'done' || d.mark === 'freeze') && <Icon name={d.mark === 'done' ? 'tick' : 'star'} size={18} weight={d.mark === 'done' ? 3.2 : 2.2} />}</span>
+          <span className={cx(css.mark, css[d.mark])}>{(d.mark === 'done' || d.mark === 'freeze') && <Icon name={d.mark === 'done' ? 'tick' : 'star'} size={18} />}</span>
           {d.label}
         </li>
       ))}

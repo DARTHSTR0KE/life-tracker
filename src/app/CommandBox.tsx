@@ -3,7 +3,6 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { create } from 'zustand';
 import { Icon, type IconName } from '../components/Icon';
 import { cx } from '../components/kit';
-import ui from '../components/ui.module.css';
 import { useBooks, useGames, useNotes, usePlans, useSettings, useSpecialDays, useTasks, useTodayKey } from '../data/hooks';
 import { findIn, findScore } from '../rules/find';
 import { parsePlan, type TypedPlan } from '../rules/planKinds';
@@ -82,11 +81,6 @@ export function CommandBox() {
   useEffect(() => hide(), [pathname, hide]);
   return (
     <>
-      {pathname !== '/plan' && <button type="button" className={cx(ui.small, css.box)} onClick={show} aria-label="Add or find anything, Ctrl K">
-        <Icon name="plus" size={20} weight={2.6} />
-        <span className={ui.grow}>Add or find anything</span>
-        <kbd>Ctrl K</kbd>
-      </button>}
       {open && <Finder onClose={hide} onPlan={setPlan} />}
       {plan && <PlanSheet open typed={plan} onClose={() => setPlan(null)} />}
     </>
@@ -176,7 +170,7 @@ function Finder({ onClose, onPlan }: { onClose: () => void; onPlan: (p: TypedPla
         }}
       >
         <div className={css.line}>
-          <Icon name="plus" size={20} weight={2.6} />
+          <Icon name="plus" size={20} />
           <input
             autoFocus
             value={a.text}
@@ -196,7 +190,7 @@ function Finder({ onClose, onPlan }: { onClose: () => void; onPlan: (p: TypedPla
           {news.map((n, i) => (
             <Fragment key={n}>
               <li id={`lt-found-${i}`} role="option" aria-selected={on === i} className={cx(css.row, on === i && css.on)} onMouseMove={() => setAt(i)} onClick={() => pick(n)}>
-                <Icon name={n === 'plan' ? 'cal' : 'plus'} size={20} weight={2.4} />
+                <Icon name={n === 'plan' ? 'cal' : 'plus'} size={20} />
                 <span className={css.name}>{n === 'plan' ? [plan!.title, plan!.day && shortDate(plan!.day), plan!.time].filter(Boolean).join(', ') : a.q.title ? fill('Add “{x}”', { x: a.q.title }) : 'Give it a name'}</span>
                 <span className={css.note}>{n === 'plan' ? 'New plan' : 'New task'}</span>
               </li>

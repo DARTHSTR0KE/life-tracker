@@ -1,51 +1,51 @@
 /* Plans: the sheet, the cards on Today, the bag list and Coming up (design/plans/screens). */
 .form { flex: 1; display: flex; flex-direction: column; }
-.box { position: relative; min-width: 0; min-height: 56px; padding: 8px 14px 9px; display: flex; flex-direction: column; justify-content: center; background: var(--surface); }
-.boxLabel { font-size: 12px; line-height: 1.35; color: var(--text-muted); }
-.box:focus-within { outline: 2px solid var(--accent); outline-offset: -2px; }
-.what { width: 100%; padding: 0; border: none; outline: none; background: none; color: var(--text); font: inherit; font-size: 16px; font-weight: 600; }
-.what::placeholder { color: var(--text-muted); font-weight: 500; opacity: 1; }
-.label { margin: 14px 0 7px; font-size: 13px; font-weight: 500; color: var(--text-muted); }
+.box { position: relative; min-width: 0; min-height: 56px; padding: 8px 14px 9px; display: flex; flex-direction: column; justify-content: center; background: var(--gl); }
+.boxLabel { font-size: 12px; line-height: 1.35; color: var(--soft); }
+.box:focus-within { outline: 2px solid var(--acc); outline-offset: -2px; }
+.what { width: 100%; padding: 0; border: none; outline: none; background: none; color: var(--ink); font: inherit; font-size: 16px; font-weight: 600; }
+.what::placeholder { color: var(--soft); font-weight: 500; opacity: 1; }
+.label { margin: 14px 0 7px; font-size: 13px; font-weight: 500; color: var(--soft); }
 .kinds { display: flex; flex-wrap: wrap; gap: 8px; }
-.kind { min-height: 44px; padding: 0 13px; display: flex; align-items: center; gap: 8px; border: none; background: var(--surface-2); color: var(--text); font: inherit; font-size: 14px; font-weight: 600; white-space: nowrap; cursor: pointer; }
-.kind svg { color: var(--accent); }
-.kindOn, .kindOn svg { background: var(--accent); color: var(--ink); }
+.kind { min-height: 44px; padding: 0 13px; display: flex; align-items: center; gap: 8px; border: none; background: var(--fill); color: var(--ink); font: inherit; font-size: 14px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.kind svg { color: var(--acc); }
+.kindOn, .kindOn svg { background: var(--acc); color: var(--on); }
 .ways { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 6px; }
-.way { padding: 0; overflow: hidden; border: 3px solid transparent; border-radius: 14px; background: var(--surface-2); background-clip: padding-box; color: var(--text); font: inherit; font-size: 13px; font-weight: 600; text-align: center; cursor: pointer; }
+.way { padding: 0; overflow: hidden; border: 3px solid transparent; border-radius: 14px; background: var(--fill); background-clip: padding-box; color: var(--ink); font: inherit; font-size: 13px; font-weight: 600; text-align: center; cursor: pointer; }
 .way > span { display: block; padding: 4px 0 5px; }
 .way svg { width: 100%; height: auto; aspect-ratio: 106 / 58; }
-.wayOn { border-color: var(--accent); background: var(--accent); color: var(--ink); }
+.wayOn { border-color: var(--acc); background: var(--acc); color: var(--on); }
 :global([data-theme='skyline']) .way { border-radius: 4px; }
 :global([data-theme='firstlight']) .way { border-radius: 6px; }
 .two { margin-top: 14px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .when { display: flex; align-items: center; gap: 0; font-size: 16px; font-weight: 600; white-space: nowrap; }
 .when b { font-weight: 600; }
-.soft { font-weight: 500; font-size: 14px; color: var(--text-muted); }
+.soft { font-weight: 500; font-size: 14px; color: var(--soft); }
 /* The phone's own date and time pickers, under the words. */
 .pick { position: relative; min-height: 30px; margin: -4px 0; padding: 4px 0; display: inline-flex; align-items: center; }
 .pick::after { content: ''; position: absolute; inset: -8px 0 -9px; }
-.pick input { position: absolute; z-index: 1; inset: -8px 0 -9px; width: 100%; padding: 0; border: none; opacity: 0; background: var(--surface); color: var(--text); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; color-scheme: dark; }
-.clear { position: absolute; right: 2px; top: 50%; width: 44px; height: 44px; transform: translateY(-50%); display: grid; place-items: center; border: none; background: none; color: var(--text-muted); cursor: pointer; }
+.pick input { position: absolute; z-index: 1; inset: -8px 0 -9px; width: 100%; padding: 0; border: none; opacity: 0; background: var(--gl); color: var(--ink); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; color-scheme: dark; }
+.clear { position: absolute; right: 2px; top: 50%; width: 44px; height: 44px; transform: translateY(-50%); display: grid; place-items: center; border: none; background: none; color: var(--soft); cursor: pointer; }
 @media (hover: hover) and (pointer: fine) {
   .pick:focus-within { min-width: 126px; }
   .pick:focus-within > span { visibility: hidden; }
   .pick input:focus { opacity: 1; outline: none; }
 }
 .switches { margin: 6px 2px 0; }
-.foot { position: sticky; bottom: calc(-24px - env(safe-area-inset-bottom)); margin: auto calc(var(--side-pad) * -1) calc(-24px - env(safe-area-inset-bottom)); padding: 14px var(--side-pad) calc(20px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 4px; background: linear-gradient(to top, var(--bg) 78%, transparent); }
+.foot { position: sticky; bottom: calc(-24px - env(safe-area-inset-bottom)); margin: auto calc(var(--side-pad) * -1) calc(-24px - env(safe-area-inset-bottom)); padding: 14px var(--side-pad) calc(20px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 4px; background: linear-gradient(to top, var(--pg) 78%, transparent); }
 @media (min-width: 1000px) { .foot { bottom: -24px; margin-bottom: -24px; } }
 .more { margin-top: 12px; align-self: flex-start; }
 .name { margin-top: 8px; }
 
 /* ---- The card on Today ---- */
 .card { margin: 0 0 8px; padding: 14px 16px 16px; }
-.cardTop { width: 100%; padding: 0; display: flex; align-items: flex-start; gap: 10px; border: none; background: none; color: var(--text); text-align: left; cursor: pointer; }
-.cardTop > svg { color: var(--accent); }
-.cardWhen { display: block; font-size: 13px; font-weight: 600; color: var(--accent); }
+.cardTop { width: 100%; padding: 0; display: flex; align-items: flex-start; gap: 10px; border: none; background: none; color: var(--ink); text-align: left; cursor: pointer; }
+.cardTop > svg { color: var(--acc); }
+.cardWhen { display: block; font-size: 13px; font-weight: 600; color: var(--acc); }
 .cardTitle { display: block; margin-top: 4px; overflow-wrap: anywhere; }
 .facts { margin: 12px 0 0; display: flex; gap: 10px; }
 .facts > div { flex: 1; min-width: 0; }
-.facts dt { font-size: 13px; color: var(--text-muted); }
+.facts dt { font-size: 13px; color: var(--soft); }
 .facts dd { margin: 0; font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
 .cardBtns { margin-top: 14px; display: flex; gap: 8px; }
 .cardBtns > * { flex: 1; padding: 0 10px; }
@@ -54,14 +54,14 @@
 /* ---- The bag list ---- */
 .bag { margin: 2px 0 0; padding: 0; list-style: none; }
 .bag li { display: flex; align-items: center; gap: 4px; }
-.item { flex: 1; min-width: 0; min-height: 44px; padding: 0; display: flex; align-items: center; gap: 12px; border: none; background: none; color: var(--text); font: inherit; font-size: 15px; font-weight: 500; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
-.round { width: 24px; height: 24px; flex: none; display: grid; place-items: center; border: 2.5px solid var(--text-muted); border-radius: 50%; color: var(--ink); }
-.packed { color: var(--text-muted); }
+.item { flex: 1; min-width: 0; min-height: 44px; padding: 0; display: flex; align-items: center; gap: 12px; border: none; background: none; color: var(--ink); font: inherit; font-size: 15px; font-weight: 500; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+.round { width: 24px; height: 24px; flex: none; display: grid; place-items: center; border: 2.5px solid var(--soft); border-radius: 50%; color: var(--on); }
+.packed { color: var(--soft); }
 .packed .round { border: none; background: var(--done); }
-.addItem { min-height: 44px; display: flex; align-items: center; gap: 14px; color: var(--accent); }
-.addItem input { flex: 1; min-width: 0; min-height: 44px; padding: 0; border: none; outline: none; background: none; color: var(--text); font: inherit; font-size: 16px; font-weight: 500; }
-.addItem input::placeholder { color: var(--accent); font-size: 15px; font-weight: 600; opacity: 1; }
-.addItem:focus-within { box-shadow: 0 2px 0 var(--accent); }
+.addItem { min-height: 44px; display: flex; align-items: center; gap: 14px; color: var(--acc); }
+.addItem input { flex: 1; min-width: 0; min-height: 44px; padding: 0; border: none; outline: none; background: none; color: var(--ink); font: inherit; font-size: 16px; font-weight: 500; }
+.addItem input::placeholder { color: var(--acc); font-size: 15px; font-weight: 600; opacity: 1; }
+.addItem:focus-within { box-shadow: 0 2px 0 var(--acc); }
 
 /* ---- The rest can wait ---- */
 .rest { margin-top: 10px; }
@@ -69,8 +69,8 @@
 /* ---- Coming up ---- */
 .page { padding: 0 20px 28px; }
 .asideBtns { display: flex; align-items: center; gap: 4px; }
-.plus { width: 44px; height: 44px; display: grid; place-items: center; border: none; border-radius: var(--fab-radius); clip-path: var(--fab-clip); background: var(--accent); color: var(--ink); cursor: pointer; }
-.hero { position: relative; width: 100%; height: 196px; padding: 0; overflow: hidden; display: block; border: none; background: var(--surface); color: #fff; text-align: left; cursor: pointer; }
+.plus { width: 44px; height: 44px; display: grid; place-items: center; border: none; border-radius: var(--rb); background: var(--acc); color: var(--on); cursor: pointer; }
+.hero { position: relative; width: 100%; height: 196px; padding: 0; overflow: hidden; display: block; border: none; background: var(--gl); color: #fff; text-align: left; cursor: pointer; }
 .hero > svg { width: 100%; height: 100%; }
 .heroFade { position: absolute; inset: 0; background: linear-gradient(to top, rgba(8, 6, 10, 0.9), rgba(8, 6, 10, 0) 62%); }
 .heroWords { position: absolute; left: 16px; right: 16px; bottom: 18px; }
@@ -78,24 +78,24 @@
 .heroWords > :last-child { display: block; margin-top: 4px; font-size: 14px; font-weight: 500; }
 .group { margin: 20px 2px 0; }
 .rows { margin: 2px 0 0; padding: 0; list-style: none; }
-.row { width: 100%; min-height: 66px; padding: 6px 0; display: flex; align-items: center; gap: 14px; border: none; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
-.row > svg:last-child { color: var(--text-muted); }
-.pic { width: 66px; height: 50px; flex: none; display: grid; place-items: center; overflow: hidden; border-radius: 4px; color: var(--text-muted); }
-.pic[data-plain] { border: 1.5px solid var(--surface-2); }
+.row { width: 100%; min-height: 66px; padding: 6px 0; display: flex; align-items: center; gap: 14px; border: none; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.row > svg:last-child { color: var(--soft); }
+.pic { width: 66px; height: 50px; flex: none; display: grid; place-items: center; overflow: hidden; border-radius: 4px; color: var(--soft); }
+.pic[data-plain] { border: 1.5px solid var(--fill); }
 .rowTitle { display: block; font-size: 15px; font-weight: 600; }
-.rowNote { display: block; font-size: 13px; color: var(--text-muted); }
+.rowNote { display: block; font-size: 13px; color: var(--soft); }
 @media (min-width: 1000px) {
   .page { max-width: 760px; padding: 0 36px 36px; }
   .hero { height: 260px; }
 }
 
 /* ---- The calendar ---- */
-.askCal { margin: 2px 0 8px; padding: 12px 14px; background: var(--surface); font-size: 14px; line-height: 1.4; }
+.askCal { margin: 2px 0 8px; padding: 12px 14px; background: var(--gl); font-size: 14px; line-height: 1.4; }
 .askCal p { margin: 0 0 10px; }
 .askBtns { display: flex; align-items: center; gap: 14px; }
 .about { margin: 0 0 6px; padding: 0; list-style: none; }
 .about li { min-height: 40px; display: flex; align-items: center; gap: 12px; font-size: 16px; font-weight: 500; overflow-wrap: anywhere; }
-.about svg { flex: none; color: var(--text-muted); }
+.about svg { flex: none; color: var(--soft); }
 .calName { min-width: 0; display: flex; flex-direction: column; line-height: 1.3; text-align: left; }
 .calName > :nth-child(2) { font-size: 12px; font-weight: 500; opacity: 0.8; }
 .openCal { margin-top: 4px; display: flex; justify-content: center; }

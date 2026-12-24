@@ -17,10 +17,11 @@ function renderAt(path: string) {
 describe('app shell', () => {
   beforeEach(() => useThemeStore.setState({ theme: 'vice' }));
 
-  it('shows the five tabs and switches screens', async () => {
+  it('shows the four places and the plus, and switches screens', async () => {
     renderAt('/');
     const nav = screen.getByRole('navigation', { name: 'Main' });
-    expect([...nav.querySelectorAll('a')].map((a) => a.textContent)).toEqual(['Today', 'Tasks', 'Shelf', 'Us', 'Me']);
+    expect([...nav.querySelectorAll('a')].map((a) => a.textContent)).toEqual(['Today', 'Tasks', 'Us', 'Shelf']);
+    expect(screen.getByRole('link', { name: /Open your page$/ }).getAttribute('href')).toBe('/me');
     fireEvent.click(screen.getByRole('link', { name: 'Tasks' }));
     // Screens other than Today load on first open (lazy routes).
     expect(await screen.findByRole('heading', { level: 1, name: 'Tasks' })).toBeTruthy();
@@ -55,11 +56,11 @@ describe('old links', () => {
   });
   it.each(['/live/gone', '/focus/gone'])('%s, for something deleted, opens Today', async (path) => {
     renderAt(path);
-    expect(await screen.findByRole('button', { name: 'Ro: what now?' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: /^See the whole day/ })).toBeTruthy();
   });
   it('an unknown link opens Today', () => {
     renderAt('/nowhere');
-    expect(screen.getByRole('button', { name: 'Ro: what now?' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^See the whole day/ })).toBeTruthy();
   });
 });
 

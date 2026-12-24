@@ -1,0 +1,54 @@
+// The picture of this moment (rules/scene.ts decides), for Today, the laptop and the pop-up.
+import { useLiveQuery } from 'dexie-react-hooks';
+import { create } from 'zustand';
+import { db } from '../data/db';
+import { useHabitDay, useLastPagesAt, useRunningSession, useSpecialDays } from '../data/hooks';
+import { ruleOf } from '../data/settings';
+import { pictureNow, type Picture } from '../rules/scene';
+import type { Day } from './useDay';
+
+/** Push-ups or the plank are open just now. */
+export const useExercising = create<{ on: boolean }>()(() => ({ on: false }));
+
+/** What he did last at home: a game or a book. */
+function useLastFun(): 'game' | 'read' | null {
+  return useLiveQuery(
+    async () => {
+      const newest = (rows: { updated_at: string }[]) => rows.reduce((a, r) => (r.updated_at > a ? r.updated_at : a), '');
+      const [g, r] = await Promise.all([db.game_sessions.filter((s) => !s.deleted_at).toArray(), db.reading_logs.filter((l) => !l.deleted_at && l.pages > 0).toArray()]);
+      const [game, read] = [newest(g), newest(r)];
+      return !game && !read ? null : game > read ? 'game' : 'read';
+    },
+    [],
+    null,
+  );
+}
+
+export function usePictureNow(d: Day): Picture {
+  const { settings: s } = d;
+  const specialDays = useSpecialDays();
+  const lastPagesAt = useLastPagesAt(d.day);
+  const game = useRunningSession();
+  const habits = useHabitDay(d.day);
+  const lastFun = useLastFun();
+  const exercising = useExercising((x) => x.on);
+  return pictureNow({
+    now: d.now,
+    rolloverMin: ruleOf(s),
+    specialDays,
+    goodnightDay: s.goodnightDay,
+    quiet: s.quietHours,
+    myDay: s.myDay,
+    plans: [...d.plans, ...d.calendar],
+    partner: d.partner,
+    focusOn: d.focus ? d.focus.title : null,
+    gameRunning: !!game,
+    lastPagesAt,
+    exercising,
+    unplanned: d.unplanned,
+    lunch: d.lunch,
+    allDone: d.route.done.length > 0 && d.route.left === 0,
+    stepsMissing: (habits?.steps ?? 0) < s.targets.steps,
+    lastFun,
+  });
+}

@@ -3,6 +3,8 @@ import { HashRouter, Navigate, Route, Routes, useParams, useLocation } from 'rea
 import { PlanScreen } from './wide/WidePlan';
 import { AppShell, FullShell } from '../components/AppShell';
 import { watchStillness } from '../scenes/still';
+import { BackdropLayer } from '../scenes/BackdropLayer';
+import { useLight } from '../theme/light';
 import { applyTheme, followThemeAcrossWindows, useThemeStore } from '../theme/themeStore';
 import { TodayScreen } from './TodayScreen';
 import { useBoot } from './useBoot';
@@ -126,7 +128,8 @@ function Boot() {
 
 export function App() {
   const theme = useThemeStore((s) => s.theme);
-  useEffect(() => applyTheme(theme), [theme]);
+  const light = useLight();
+  useEffect(() => applyTheme(theme, light), [theme, light]);
   useEffect(() => followThemeAcrossWindows(), []);
   useEffect(() => watchStillness(), []);
   return (
@@ -136,6 +139,7 @@ export function App() {
       <AppIconBridge />
       <SoundBridge />
       <NativeBridge />
+      {!isPanelWindow() && <BackdropLayer />}
       <AppRoutes />
       {!isPanelWindow() && !window.location.hash.startsWith('#/quick-note') && <Onboarding />}
     </HashRouter>
