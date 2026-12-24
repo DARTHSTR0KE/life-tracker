@@ -21,3 +21,7 @@
 .high { max-width: none; height: 230px; }
 :global([data-light='day']) .veil { background: linear-gradient(180deg, #ffffff66, #ffffff2e 60%, transparent); }
 :global([data-light='night']) .veil { background: linear-gradient(180deg, color-mix(in srgb, var(--pg) 69%, transparent), color-mix(in srgb, var(--pg) 40%, transparent) 55%, transparent); }
+
+/* By day in Vice Nights: a wash of sky behind the title, over the palms. */
+.wash { position: absolute; inset: 0 0 auto; height: 170px; display: none; background: linear-gradient(#ffdcc8f5, #ffdcc8d0 60%, #ffdcc800); pointer-events: none; }
+:global(html[data-theme='vice'][data-light='day']:not([data-card]):has([data-page-head])) .wash { display: block; }

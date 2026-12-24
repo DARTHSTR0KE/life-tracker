@@ -17,6 +17,7 @@ import { requestNotificationPermission } from '../platform/notifications';
 import { isShown } from '../rules/calendar';
 import { plainTime } from '../rules/myDay';
 import { HABITS } from '../rules/habits';
+import { inWords } from '../rules/words';
 import { usePicture } from '../scenes/backdrop';
 import { useThemeStore, useVocab } from '../theme/themeStore';
 import { useWide } from '../theme/useWide';
@@ -43,9 +44,6 @@ const behind = (id: PageId) => BEHIND.some((b) => b.id === id);
 const deviceName = () => (isAndroid() ? 'This phone' : isDesktop() ? 'This laptop' : 'This browser');
 const menuName = (id: PageId) => (id === 'device' ? deviceName() : MENU.find((m) => m.id === id)!.title);
 const titleOf = (id: PageId) => (id === 'reminders' ? 'Reminders' : id === 'fresh' ? 'Start fresh' : (BEHIND.find((p) => p.id === id)?.title ?? menuName(id)));
-
-const NUMBERS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'];
-const inWords = (n: number) => NUMBERS[n] ?? String(n);
 
 /** What each page is set to now, in a few words. */
 function useValues(): Partial<Record<PageId, string>> {

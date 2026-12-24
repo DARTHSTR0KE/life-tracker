@@ -31,24 +31,24 @@ function usePreload() {
     return () => clearTimeout(id);
   }, []);
 }
-const AchievementsScreen = screen(() => import('./AchievementsScreen').then((m) => ({ default: m.AchievementsScreen })));
+const BadgesScreen = screen(() => import('./me/BadgesScreen').then((m) => ({ default: m.BadgesScreen })));
 const DatePlanScreen = screen(() => import('./DatePlanScreen').then((m) => ({ default: m.DatePlanScreen })));
 const EveningScreen = screen(() => import('./EveningScreen').then((m) => ({ default: m.EveningScreen })));
 const FocusScreen = screen(() => import('./FocusScreen').then((m) => ({ default: m.FocusScreen })));
 const GoodnightScreen = screen(() => import('./GoodnightScreen').then((m) => ({ default: m.GoodnightScreen })));
 const LiveScreen = screen(() => import('./LiveScreen').then((m) => ({ default: m.LiveScreen })));
-const MeScreen = screen(() => import('./MeScreen').then((m) => ({ default: m.MeScreen })));
+const MeScreen = screen(() => import('./me/MeScreen').then((m) => ({ default: m.MeScreen })));
 const PanelScreen = screen(() => import('./panel/PanelScreen').then((m) => ({ default: m.PanelScreen })));
 const PartnerScreen = screen(() => import('./PartnerScreen').then((m) => ({ default: m.PartnerScreen })));
 const PlansScreen = screen(() => import('./PlansScreen').then((m) => ({ default: m.PlansScreen })));
 const QuickNoteScreen = screen(() => import('./QuickNoteScreen').then((m) => ({ default: m.QuickNoteScreen })));
-const SecretsScreen = screen(() => import('./SecretsScreen').then((m) => ({ default: m.SecretsScreen })));
+const SecretsScreen = screen(() => import('./me/SecretsScreen').then((m) => ({ default: m.SecretsScreen })));
 const SettingsScreen = screen(() => import('./SettingsScreen').then((m) => ({ default: m.SettingsScreen })));
 const ShelfScreen = screen(() => import('./ShelfScreen').then((m) => ({ default: m.ShelfScreen })));
-const ShopScreen = screen(() => import('./ShopScreen').then((m) => ({ default: m.ShopScreen })));
+const TreatsScreen = screen(() => import('./me/TreatsScreen').then((m) => ({ default: m.TreatsScreen })));
 const SpecialDaysScreen = screen(() => import('./SpecialDaysScreen').then((m) => ({ default: m.SpecialDaysScreen })));
 const TasksScreen = screen(() => import('./TasksScreen').then((m) => ({ default: m.TasksScreen })));
-const TimeScreen = screen(() => import('./TimeScreen').then((m) => ({ default: m.TimeScreen })));
+const WeekScreen = screen(() => import('./me/WeekScreen').then((m) => ({ default: m.WeekScreen })));
 const UsScreen = screen(() => import('./UsScreen').then((m) => ({ default: m.UsScreen })));
 
 /** Addresses from before Phase 8: widgets, notifications and shortcuts may still use them. */
@@ -102,11 +102,11 @@ export function AppRoutes() {
             <Route path="us/plans" element={<PlansScreen />} />
             <Route path="us/notes" element={<PartnerScreen />} />
             <Route path="me" element={<MeScreen />} />
-            <Route path="me/treats" element={<ShopScreen />} />
-            <Route path="me/badges" element={<AchievementsScreen />} />
+            <Route path="me/treats" element={<TreatsScreen />} />
+            <Route path="me/badges" element={<BadgesScreen />} />
             <Route path="me/settings" element={<SettingsScreen />} />
             <Route path="me/settings/:page" element={<SettingsScreen />} />
-            <Route path="me/time" element={<TimeScreen />} />
+            <Route path="me/time" element={<WeekScreen />} />
             <Route path="me/secrets" element={<SecretsScreen />} />
             {Object.entries(MOVED).map(([from, to]) => (
               <Route key={from} path={from} element={<Moved to={to} />} />

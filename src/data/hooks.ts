@@ -176,8 +176,12 @@ export function useGames() {
 
 /** Codes of the little secrets found so far. */
 export function useSecrets(): Set<string> {
+  return new Set(useSecretDays().keys());
+}
+/** The same, with when each was found. */
+export function useSecretDays(): Map<string, string> {
   const rows = useKept('secrets', [], []);
-  return new Set(rows.map((r) => r.code));
+  return useMemo(() => new Map(rows.map((r) => [r.code, r.found_at])), [rows]);
 }
 
 /** The game session timer that is running, if any. */

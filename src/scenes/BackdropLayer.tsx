@@ -1,6 +1,7 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { useWide } from '../theme/useWide';
 import { useBackdrop } from './backdrop';
+import type { PictureName } from './pictures';
 import { ScenePlayer } from './ScenePlayer';
 import css from './scene.module.css';
 
@@ -18,6 +19,9 @@ function useWindowSize(): [number, number] {
   return size;
 }
 
+/** In these pictures the palms of Vice Nights stand behind the title. */
+const PALMS: PictureName[] = ['date', 'coffee', 'walk', 'rest', 'steps'];
+
 /** The one picture behind every screen of the app. */
 export function BackdropLayer() {
   const b = useBackdrop();
@@ -27,6 +31,7 @@ export function BackdropLayer() {
   return (
     <div style={{ '--cards': `${b.cards ?? 0}px`, '--lift': wide && b.cards ? liftFor(b.cards, w, h) : 1 } as CSSProperties}>
       <ScenePlayer key={wide ? 'laptop' : 'phone'} device={wide ? 'laptop' : 'phone'} name={b.name} blur={b.blur} light={b.light} still={b.still} />
+      {!b.blur && PALMS.includes(b.name) && <div className={css.wash} />}
       {!b.blur && <div className={wide ? `${css.veil} ${css.high}` : css.veil} />}
     </div>
   );
