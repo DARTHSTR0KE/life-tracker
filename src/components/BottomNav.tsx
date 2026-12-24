@@ -13,6 +13,9 @@ const PLACES = [
   { to: '/shelf', key: 'shelf' },
 ] as const satisfies readonly { to: string; key: IconName }[];
 
+/** The pages with the bar: the four places, and the plans of Us. */
+export const hasBar = (pathname: string): boolean => PLACES.some((p) => p.to === pathname) || pathname === '/us/plans' || pathname === '/tasks/new';
+
 /** The four places and the one button that adds something. */
 export function BottomNav() {
   const v = useVocab();
@@ -28,7 +31,7 @@ export function BottomNav() {
     </NavLink>
   );
   return (
-    <nav className={cx(ui.glass, css.bar)} aria-label="Main" data-bar>
+    <nav className={cx(ui.glass, css.bar)} aria-label="Main" data-bar data-under>
       {PLACES.slice(0, 2).map(tab)}
       <button type="button" className={cx(ui.btn, ui.primary, css.plus)} onClick={() => navigate('/tasks/new')} aria-label={v.newTask}>
         <Icon name="plus" size={24} />

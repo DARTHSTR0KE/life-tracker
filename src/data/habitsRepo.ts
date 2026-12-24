@@ -11,6 +11,8 @@ import { appendLedger, getInventory, getSettings, newRow, now, today, touched } 
 import { db, ME, type HabitDay } from './db';
 import { noteHabits } from './factsRepo';
 import { ruleOf } from './settings';
+import { targetsOn } from './targets';
+import { isRestDay } from '../rules/again';
 import { firstDay, knownFresh } from './sync/fresh';
 import { ids } from './sync/ids';
 import { NOTHING, type Moment, type Outcome } from './outcome';
@@ -47,7 +49,7 @@ export async function getOrCreateDay(day: string): Promise<HabitDay> {
  */
 async function resettleDay(row: HabitDay, count: number): Promise<void> {
   const inv = await getInventory();
-  const { status, freeze } = resettle(row.status, count, inv.freezes_held);
+  const { status, freeze } = resettle(row.status, count, inv.freezes_held, isRestDay(row.day, (await getSettings()).restDay));
   if (status === row.status) return;
   await db.habit_days.update(row.id, touched({ status }));
   if (freeze) await db.inventory.update(ME, touched({ freezes_held: Math.max(0, Math.min(inv.freeze_slots, inv.freezes_held + freeze)) }));
@@ -98,7 +100,8 @@ export async function updateHabits(patch: HabitPatch, { day: wanted, from = { so
       }
       patch = { ...patch, steps: next };
     }
-    const before = habitsDoneCount(row, settings.targets);
+    const targets = await targetsOn(day, settings);
+    const before = habitsDoneCount(row, targets);
     const clean: HabitPatch = { ...patch };
     if (clean.steps !== undefined) clean.steps = Math.max(0, Math.round(clean.steps));
     if (clean.pages_read !== undefined) clean.pages_read = Math.max(0, Math.round(clean.pages_read));
@@ -116,7 +119,7 @@ export async function updateHabits(patch: HabitPatch, { day: wanted, from = { so
     const existing = await db.ledger.where('day').equals(day).toArray();
     const inv = await getInventory();
     const drafts = reconcileAwards({
-      desired: desiredHabitAwards(next, settings.targets, day),
+      desired: desiredHabitAwards(next, targets, day),
       existing,
       managedKinds: HABIT_KINDS,
       day,
@@ -124,7 +127,7 @@ export async function updateHabits(patch: HabitPatch, { day: wanted, from = { so
       xpMultiplier: day === current ? xpMultiplier(now(), inv.double_xp_until) : await multiplierAt(dayStart(addDays(day, 1), ruleOf(settings)).getTime() - 1),
     });
     const delta = await appendLedger(drafts);
-    const after = habitsDoneCount(next, settings.targets);
+    const after = habitsDoneCount(next, targets);
     await resettleDay(row, after);
     const ach = await checkAchievements();
 
@@ -155,7 +158,7 @@ const LATE_DAYS = 31;
  * no signal. The ledger says so, whatever the targets are now.
  */
 async function settleLateTicks(before: string): Promise<void> {
-  const rows = await db.habit_days.where('day').between(addDays(before, -LATE_DAYS), before).filter((d) => d.status === 'missed' || d.status === 'frozen' || d.status === 'done').toArray();
+  const rows = await db.habit_days.where('day').between(addDays(before, -LATE_DAYS), before).filter((d) => d.status === 'missed' || d.status === 'frozen' || d.status === 'rest' || d.status === 'done').toArray();
   for (const row of rows) {
     const earned = await db.ledger.where('day').equals(row.day).toArray();
     const count = HABITS.filter((h) => isSlotActive(earned, { kind: 'habit', refType: 'habit', refId: h, day: row.day })).length;
@@ -164,7 +167,7 @@ async function settleLateTicks(before: string): Promise<void> {
 }
 
 /**
- * Settle every day that is over: done / full / frozen (freeze used automatically) / missed. A day is
+ * Settle every day that is over: done / full / frozen (freeze used automatically) / rest / missed. A day is
  * over when he sleeps, or at midnight without My day. Days the app was never opened count as 0 of 4.
  * Safe to call often.
  */
@@ -196,7 +199,7 @@ export async function settleDays(): Promise<Outcome> {
     let softDay = false;
     for (const d of [...toClose.keys()].sort()) {
       const row = toClose.get(d)!;
-      const { status, freezeUsed } = settleStatus(habitsDoneCount(row, settings.targets), freezes);
+      const { status, freezeUsed } = settleStatus(habitsDoneCount(row, await targetsOn(d, settings)), freezes, isRestDay(d, settings.restDay));
       if (freezeUsed) freezes -= 1;
       if (status === 'missed' || status === 'frozen') softDay = true;
       const exists = await db.habit_days.get(row.id);

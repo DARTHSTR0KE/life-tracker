@@ -6,7 +6,7 @@ import { Sheet } from '../components/Sheet';
 import ui from '../components/ui.module.css';
 import { readPages, restorePages } from '../data/booksRepo';
 import { updateHabits, type HabitPatch } from '../data/habitsRepo';
-import { useCurrentBook, useHabitDay, useSettings, useStreakInfo, useTodayKey } from '../data/hooks';
+import { useCurrentBook, useHabitDay, useStreakInfo, useTargets, useTodayKey } from '../data/hooks';
 import { RULES } from '../rules/config';
 import { habitCompletion, type HabitId } from '../rules/habits';
 import { HabitDial } from '../components/HabitDial';
@@ -34,7 +34,7 @@ const usePlank = create<{ endsAt: number | null; day: string; start: (day: strin
 export function useHabits(on?: string | null) {
   const today = useTodayKey();
   const day = on ?? today;
-  const settings = useSettings();
+  const targets = useTargets(day);
   const row = useHabitDay(day);
   const book = useCurrentBook();
   const { streak } = useStreakInfo(today);
@@ -54,7 +54,7 @@ export function useHabits(on?: string | null) {
     report(out, { undo, vars: { streak } });
     void celebratePages(n, state, { ...state, pages_read: state.pages_read + n }, out, undo);
   };
-  return { day, state, targets: settings.targets, done: habitCompletion(state, settings.targets), change, addPages };
+  return { day, state, targets, done: habitCompletion(state, targets), change, addPages };
 }
 
 /** 2000: "2k", 3540: "3.5k" */

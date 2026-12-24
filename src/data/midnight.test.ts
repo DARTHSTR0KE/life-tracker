@@ -25,7 +25,7 @@ const T = '2026-12-24';
 const row = async (day: string) => (await db.habit_days.where('day').equals(day).first()) as HabitDay;
 const pointsOf = async (day: string) => (await db.ledger.where('day').equals(day).toArray()).reduce((n, r) => n + r.pts_delta, 0);
 const xpOf = async (day: string) => (await db.ledger.where('day').equals(day).toArray()).reduce((n, r) => n + r.xp_delta, 0);
-const streak = async (day: string) => kept('streak', [day, 8000, 10, lastNight(current, 0, (await getSettings()).myDay) ?? '']).run();
+const streak = async (day: string) => kept('streak', [day, 8000, 10, '', lastNight(current, 0, (await getSettings()).myDay) ?? '']).run();
 const three = { steps: 9000, pushups_done: true, plank_done: true };
 
 beforeEach(async () => {

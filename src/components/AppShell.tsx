@@ -4,7 +4,7 @@ import { BoxFullAsk } from '../app/BoxFull';
 import { WhenAsk } from '../app/WhenSheet';
 import { CommandBox } from '../app/CommandBox';
 import { useWide } from '../theme/useWide';
-import { BottomNav, TopNav } from './BottomNav';
+import { BottomNav, hasBar, TopNav } from './BottomNav';
 import { ErrorBoundary } from './ErrorBoundary';
 import { cx } from './kit';
 import { LiveChips } from './LiveChips';
@@ -19,7 +19,7 @@ export function AppShell() {
   const wide = useWide();
   return (
     <div className={cx(css.shell, wide && css.wide)}>
-      <main className={css.main}>
+      <main className={css.main} data-under>
         {/* Keyed by route so a broken screen recovers when you go elsewhere. */}
         <ErrorBoundary key={pathname}>
           <Suspense fallback={null}>
@@ -28,7 +28,7 @@ export function AppShell() {
         </ErrorBoundary>
       </main>
       <LiveChips />
-      {wide ? <TopNav /> : <BottomNav />}
+      {wide ? <TopNav /> : hasBar(pathname) && <BottomNav />}
       <Overlays />
       {wide && <CommandBox />}
     </div>

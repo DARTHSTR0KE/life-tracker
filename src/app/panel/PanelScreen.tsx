@@ -8,7 +8,7 @@ import { breakLines, linesFor, pickLine } from '../../content/messages';
 import { ensureSeeded } from '../../data/base';
 import { readPages } from '../../data/booksRepo';
 import { updateHabits } from '../../data/habitsRepo';
-import { useActiveFocus, useAllSteps, useCurrentBook, useHabitDay, useNow, useSettings, useTasks, useTodayKey } from '../../data/hooks';
+import { useActiveFocus, useAllSteps, useCurrentBook, useHabitDay, useNow, useSettings, useTasks, useTodayKey, useTargets } from '../../data/hooks';
 import { db } from '../../data/db';
 import { completeTask, extendFocus, finishFocus, pauseFocus, pinNow, startFocus, toggleStep } from '../../data/tasksRepo';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -62,6 +62,7 @@ export function PanelScreen() {
   const yesterday = useForYesterday();
   const night = useHabitDay(yesterday.night ?? '');
   const todayRow = useHabitDay(day);
+  const targets = useTargets(yesterday.on && yesterday.night ? yesterday.night : day);
   /** The day the habit buttons are for. */
   const habitDay = yesterday.on ? yesterday.night! : day;
   const row = yesterday.on ? night : todayRow;
@@ -127,7 +128,7 @@ export function PanelScreen() {
 
   const habits = row ?? { steps: 0, pushups_done: false, plank_done: false, pages_read: 0 };
   // Steps have no choice, so yesterday's are never asked for.
-  const done = { ...habitCompletion(habits, settings.targets), ...(yesterday.on ? { walk: true } : {}) };
+  const done = { ...habitCompletion(habits, targets), ...(yesterday.on ? { walk: true } : {}) };
   const world = useWorld();
   const leftToday = todayTasks(tasks, day).length;
   const plan = panelPlan({ tasks, steps, habitsDone: done, now, workHours: workOf(settings), pin: settings.nowPin, focusTaskId: focus?.task_id, today: day });
@@ -140,7 +141,7 @@ export function PanelScreen() {
   const showBreak = brk.due && (breakDismissedAt === null || runStart === null || breakDismissedAt < runStart);
 
   const habitTitle = (h: HabitId) =>
-    fill(v.habitNames[h], { n: h === 'walk' ? settings.targets.steps.toLocaleString('en-IN') : settings.targets.pages });
+    fill(v.habitNames[h], { n: h === 'walk' ? targets.steps.toLocaleString('en-IN') : targets.pages });
   const nowTitle = item ? (item.kind === 'task' ? item.task.title : habitTitle(item.habit)) : '';
   const nowTask = item?.kind === 'task' ? item.task : null;
   const focusOnNow = focus && (!nowTask || focus.task_id === nowTask.id) ? focus : null;

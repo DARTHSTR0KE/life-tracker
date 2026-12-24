@@ -22,7 +22,8 @@ it('asks once: nothing is saved before Yes, and the other settings stay', async 
 
 it('Change: the page saves only once he says yes, with what he changed', async () => {
   show(<MyDayPage />);
-  fireEvent.change(await screen.findByRole('combobox', { name: 'Weekends' }), { target: { value: 'read' } });
+  fireEvent.click(await screen.findByRole('button', { name: 'More' }));
+  fireEvent.change(await screen.findByRole('combobox', { name: 'On days off' }), { target: { value: 'read' } });
   fireEvent.keyDown(screen.getByRole('slider', { name: 'I sleep' }), { key: 'ArrowRight' });
   expect((await getSettings()).myDay).toBeNull();
   await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Yes, this is my day' })));
@@ -32,9 +33,11 @@ it('Change: the page saves only once he says yes, with what he changed', async (
 it('from then on every change is saved, work days too', async () => {
   await updateSettings({ myDay: MY_DAY });
   show(<MyDayPage />);
-  fireEvent.click(await screen.findByRole('button', { name: 'Work days: Mon to Fri' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'More' }));
   await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Sat' })));
   await waitFor(async () => expect((await getSettings()).myDay?.workDays).toEqual([1, 2, 3, 4, 5, 6]));
+  await act(async () => void fireEvent.click(screen.getByRole('switch', { name: 'Weekends' })));
+  await waitFor(async () => expect((await getSettings()).myDay?.workDays).toEqual([1, 2, 3, 4, 5]));
   fireEvent.change(screen.getByLabelText('Work starts at'), { target: { value: '12:30' } });
   fireEvent.blur(screen.getByLabelText('Work starts at'));
   await waitFor(async () => expect((await getSettings()).workHours).toEqual({ start: '12:30', end: '23:00' }));

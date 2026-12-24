@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { asleepAt, barPlaces, bedtimeOf, between, fitDay, moveBar, dayPart, lineHours, MY_DAY, plainTime, shift, usualActivity, wakingDay, workDaysText, wrapUpNow, type MyDay } from './myDay';
+import { asleepAt, bedtimeOf, between, fitDay, dayPart, lineHours, MY_DAY, plainTime, shift, usualActivity, wakingDay, workDaysText, wrapUpNow, type MyDay } from './myDay';
 
 const at = (s: string) => Date.parse(`${s}:00+05:30`);
 // 21 Dec 2026 is a Monday; 26 and 27 are the weekend.
@@ -92,14 +92,6 @@ it('says the working days plainly', () => {
 
 describe('changing the hours', () => {
   const hours = (m: MyDay) => [m.wake, m.work.start, m.work.end, m.sleep];
-  it('the bar moves in quarter hours and its lines never pass each other', () => {
-    expect(barPlaces(MY_DAY)).toEqual({ start: 120, end: 840, sleep: 1020 });
-    expect(hours(moveBar(MY_DAY, 'end', 1000))).toEqual(['09:00', '11:00', '01:45', '02:00']);
-    expect(hours(moveBar(MY_DAY, 'end', 5000))).toEqual(['09:00', '11:00', '02:00', '02:00']);
-    expect(hours(moveBar(MY_DAY, 'start', -50))).toEqual(['09:00', '09:00', '23:00', '02:00']);
-    expect(hours(moveBar(MY_DAY, 'sleep', 100))).toEqual(['09:00', '11:00', '23:00', '23:00']);
-    expect(hours(moveBar(MY_DAY, 'sleep', 5000))).toEqual(['09:00', '11:00', '23:00', '08:45']);
-  });
   it('typed times keep the order: the others give way', () => {
     expect(hours(fitDay({ ...MY_DAY, wake: '12:00' }, 'wake'))).toEqual(['12:00', '12:00', '23:00', '02:00']);
     expect(hours(fitDay({ ...MY_DAY, sleep: '22:00' }, 'sleep'))).toEqual(['09:00', '11:00', '22:00', '22:00']);

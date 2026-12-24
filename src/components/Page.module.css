@@ -1,0 +1,46 @@
+/* ---- A list page ---- */
+.page { min-height: 100dvh; padding: 0 var(--side) var(--bar-room); display: flex; flex-direction: column; }
+.room { flex: 1; min-height: 190px; }
+.stack { display: grid; gap: 10px; }
+.under { margin-top: 26px; }
+.block { padding: 8px 18px; }
+.blockHead { min-height: 38px; padding-top: 4px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.blockHead h2 { font-size: 19px; }
+.note { font-size: 15.5px; font-weight: 600; color: var(--soft); text-align: right; }
+
+/* The laptop: the cards stand next to each other on the floor, and scroll by themselves. */
+.wide { min-height: 100dvh; padding: 0 var(--wide-side) 48px; display: flex; flex-direction: column; }
+.wideRoom { flex: 1; min-height: 200px; }
+.floor { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 24px; }
+.floor > * { height: 324px; padding: 18px 24px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--rest) transparent; }
+.wideTop { height: 58px; }
+.wideStack { display: grid; gap: 24px; max-width: 900px; }
+.wideStack > * { padding: 14px 28px; }
+@media (max-height: 860px) { .wide { padding-bottom: 28px; } }
+
+/* ---- A card page ---- */
+.over { position: fixed; inset: 0; z-index: 20; left: 50%; width: 100%; max-width: 560px; transform: translateX(-50%); overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; color: var(--ink); }
+.top { position: relative; z-index: 3; flex: none; height: calc(max(14px, var(--safe-top)) + 44px); padding: max(14px, var(--safe-top)) 16px 0 26px; display: flex; align-items: center; justify-content: space-between; }
+.arrow { margin-left: auto; }
+.cardRoom { flex: 1; min-height: 150px; }
+.low { flex: none; padding: 0 var(--side) max(18px, calc(env(safe-area-inset-bottom, 0px) + 8px)); }
+.card { padding: 24px 22px 22px; animation: in 0.34s var(--out); }
+.sub { margin-top: 10px; font-size: 17.5px; line-height: 1.42; }
+@keyframes in { from { transform: translateY(16px); opacity: 0; } }
+
+/* What is under a card page is not there: only the picture is. */
+:global(html[data-card]) :global([data-under]) { visibility: hidden; }
+:global(html[data-card]) .over, :global(html[data-card]) :global([data-sheet]) { visibility: visible; }
+
+/* In this kind of card the big button of Skyline is red by day and yellow by night. */
+:global([data-theme='skyline'][data-light='day']) .card { --wb: #e8412f; --wb-ink: #fff; }
+:global([data-theme='skyline'][data-light='night']) .card { --wb: #ffcf4a; --wb-ink: #15233a; --wb-line: inset 0 0 0 2.5px #15233a, 0 4px 0 #0a1226; }
+
+/* The laptop: the card stands at the right, he stays in the middle of the room. */
+@media (min-width: 1000px) {
+  .over { left: 0; max-width: none; transform: none; pointer-events: none; }
+  .over > * { pointer-events: auto; }
+  .cardRoom { min-height: 110px; pointer-events: none; }
+  .top { position: absolute; right: 48px; top: 110px; height: auto; padding: 0; }
+  .low { width: 480px; margin-left: auto; padding: 0 var(--wide-side) 48px 0; box-sizing: content-box; }
+}

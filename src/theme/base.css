@@ -11,6 +11,9 @@ body,
   min-height: 100%;
 }
 
+/* "Bigger words" on the phone; the Windows app makes its whole window bigger (App.tsx). */
+html[data-big] { -webkit-text-size-adjust: 116%; text-size-adjust: 116%; }
+
 body {
   background: var(--pg);
   color: var(--ink);

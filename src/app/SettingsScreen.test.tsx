@@ -28,8 +28,10 @@ vi.mock('./settings/LookPage', () => ({
   },
 }));
 
+import { updateSettings } from '../data/base';
 import { useSync } from '../data/sync/syncStore';
 import { findIn } from '../rules/find';
+import { MY_DAY } from '../rules/myDay';
 import { problems } from '../platform/problems';
 import { SettingsScreen } from './SettingsScreen';
 import { FIND, OLD_GROUPS } from './settings/pages';
@@ -58,6 +60,7 @@ describe('Settings', () => {
 
   it('opens on a phone that saved an empty range after a timeout, the details included', async () => {
     open('/me/settings/habits');
+    fireEvent.click(await screen.findByRole('button', { name: 'More' }));
     fireEvent.click(await screen.findByRole('button', { name: 'What is wrong?' }));
     expect(screen.getByLabelText('Steps check details').textContent).toContain('Range read—');
     expect(screen.queryByRole('alert')).toBeNull();
@@ -67,9 +70,9 @@ describe('Settings', () => {
     broken.look = true;
     const view = open('/me/settings/look');
     const card = await screen.findByRole('alert');
-    expect(card.textContent).toContain('Look hit a snag');
+    expect(card.textContent).toContain('How it looks hit a snag');
     expect(card.textContent).toContain('RangeError: Invalid time value');
-    expect(problems()[0]).toMatchObject({ where: 'Look', text: 'RangeError: Invalid time value' });
+    expect(problems()[0]).toMatchObject({ where: 'How it looks', text: 'RangeError: Invalid time value' });
     broken.look = false;
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(screen.getByText('Themes')).toBeTruthy();
@@ -81,11 +84,11 @@ describe('Settings', () => {
 
   it('every row says what it is set to now', async () => {
     open();
-    for (const [title, value] of [['Look', 'Vice Nights'], ['My day', 'Wake, work and sleep'], ['Habits and steps', '10,000 steps, 10 pages'], ['Reminders and focus', 'Gentle, quiet after 22:30'], ['This phone', 'Widgets, app icon, permissions']])
+    for (const [title, value] of [['How it looks', 'Vice Nights'], ['My day', 'Not said yet'], ['Every day', '4 habits'], ['Reminders and focus', 'Six a day'], ['This phone', ''], ['Watch', '']])
       expect((await screen.findByRole('link', { name: new RegExp(`^${title}`) })).textContent).toContain(value);
   });
 
-  it('one yellow line, the most important one only', async () => {
+  it('one line that needs him, the most important one only', async () => {
     Object.assign(phone, { health: 'denied', notify: 'prompt' });
     open();
     expect(await screen.findByText('Sign in to sync your things')).toBeTruthy();
@@ -100,8 +103,9 @@ describe('Settings', () => {
   it('nothing to say when all is well', async () => {
     act(() => useSync.setState({ status: 'synced' }));
     open();
-    await waitFor(() => expect(screen.getByText(/^Synced/)).toBeTruthy());
-    expect(screen.queryByText('Allow')).toBeNull();
+    await screen.findByRole('link', { name: /^Every day/ });
+    await act(async () => updateSettings({ myDay: MY_DAY }));
+    await waitFor(() => expect(screen.queryByRole('region', { name: 'This needs you' })).toBeNull());
   });
 
   it('the watch: none, without its app, and all there', async () => {
@@ -110,9 +114,12 @@ describe('Settings', () => {
       const view = open('/me/settings/watch');
       await waitFor(() => expect(view.container.textContent).not.toContain('Looking'));
       const text = view.container.textContent!;
+      const more = screen.queryByRole('button', { name: 'More' });
+      if (more) fireEvent.click(more);
       const button = screen.queryByRole('button', { name: 'Send to my watch' });
+      const all = view.container.textContent!;
       view.unmount();
-      return { text, button: !!button };
+      return { text: more ? all : text, button: !!button };
     };
     expect(await see({})).toMatchObject({ text: expect.stringContaining('No watch with this phone'), button: false });
     expect(await see({ watch: 'Galaxy Watch6', app: false })).toMatchObject({ text: expect.stringContaining('goes on once from the laptop'), button: false });
@@ -142,7 +149,7 @@ describe('Settings', () => {
       ['steps target', habits], ['reading', habits], ['health connect settings', habits], ['steps check', habits], ['streak', habits],
       ['nudge style', remind], ['persistent', remind], ['quiet while i sleep', remind], ['bedtime', remind], ['special days', remind], ['focus timer', remind], ['break reminder', remind],
       ['phone notifications', device], ['app icon', device], ['widgets', device], ['quick note', device], ['start with windows', device], ['floating panel', device],
-      ['sync', '/me/settings/account'], ['sign out', '/me/settings/account'], ['export', '/me/settings/backup'], ['import', '/me/settings/backup'],
+      ['sync', '/me/settings/account'], ['sign out', device], ['pictures move', look], ['bigger words', look], ['day and night', look], ['rest day', habits], ['how’s it going', remind], ['never before', remind], ['export', '/me/settings/backup'], ['import', '/me/settings/backup'],
       ['report a problem', '/me/settings/problem'], ['sample days', '/me/settings/about'], ['reset local data', '/me/settings/fresh'], ['start fresh', '/me/settings/fresh'], ['partner', '/us/notes'],
     ])
       expect(go(typed), typed).toContain(to);

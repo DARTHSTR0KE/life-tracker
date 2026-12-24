@@ -25,7 +25,7 @@ export function Sheet({ open, title, onClose, children, variant = 'default', clo
   useCover(open);
   if (!open) return null;
   return (
-    <div className={styles.backdrop} onClick={onClose}>
+    <div className={styles.backdrop} onClick={onClose} data-sheet>
       <div
         className={variant === 'tall' ? `${styles.sheet} ${styles.tall}` : styles.sheet}
         role="dialog"

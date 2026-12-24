@@ -110,22 +110,6 @@ export function workDaysText(days: readonly number[]): string {
   return run && list.length > 2 ? `${list[0]} to ${list.at(-1)}` : list.join(', ');
 }
 
-
-/** Quarter hours: what the bar on My day can be dragged to. */
-export const BAR_STEP = 15;
-export type BarHandle = 'start' | 'end' | 'sleep';
-/** Where work starts, ends and sleep begins, in minutes after waking up. */
-export const barPlaces = (my: MyDay): Record<BarHandle, number> => {
-  const at = (t: string) => until(mins(my.wake), mins(t));
-  return { start: at(my.work.start), end: at(my.work.end), sleep: at(my.sleep) };
-};
-/** One line of the bar moved to `at` minutes after waking; it stops at its neighbours. */
-export function moveBar(my: MyDay, handle: BarHandle, at: number): MyDay {
-  const p = barPlaces(my);
-  const [lo, hi] = { start: [0, p.end], end: [p.start, p.sleep], sleep: [p.end, DAY - BAR_STEP] }[handle];
-  const time = shift(my.wake, Math.max(lo, Math.min(hi, Math.round(at / BAR_STEP) * BAR_STEP)));
-  return handle === 'sleep' ? { ...my, sleep: time } : { ...my, work: { ...my.work, [handle]: time } };
-}
 /**
  * A typed time: the others give way so that waking, work and sleep stay in this order. Work outside
  * the waking hours moves waking or sleep; a new waking or sleep time cuts work short.

@@ -1,5 +1,6 @@
 import { invoke, isTauri } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
+import { getCurrentWebview } from '@tauri-apps/api/webview';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 
 /**
@@ -19,6 +20,11 @@ export type DesktopEvent =
 
 export function isDesktop(): boolean {
   return isTauri();
+}
+
+/** "Bigger words": everything in this window a little bigger. */
+export async function zoomWindow(by: number): Promise<void> {
+  if (isTauri() && !isPanelWindow()) await getCurrentWebview().setZoom(by).catch(() => undefined);
 }
 
 /** True inside the floating panel window (served from panel.html). */

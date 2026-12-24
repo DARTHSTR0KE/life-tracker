@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Btn, cx } from '../../components/kit';
+import { CardPage } from '../../components/Page';
 import ui from '../../components/ui.module.css';
 import { exportData, saveBackup, type FileSaved } from '../../data/backup';
 import { startFresh } from '../../data/freshRepo';
@@ -9,13 +10,35 @@ import type { FreshAlso } from '../../data/sync/fresh';
 import { signedIn, syncNow, useSync } from '../../data/sync/syncStore';
 import { partnerName } from '../../rules/partner';
 import { useFeedback } from '../feedback';
-import { Part, SwitchRow } from './parts';
+import { ButtonRow, Row, SwitchRow } from './parts';
 import css from './settings.module.css';
 
 const WORD = 'FRESH';
 
-/** Settings, About: clears everything he did, after a backup file and a typed word. One page says what goes. */
+/** Start fresh asks twice: first what goes and what stays, then what else, a copy, and a typed word. */
 export function FreshPage() {
+  const navigate = useNavigate();
+  const [sure, setSure] = useState(false);
+  const back = () => navigate('/me/settings');
+  if (sure) return <Second onBack={() => setSure(false)} />;
+  return (
+    <CardPage picture="chai" back={back} say="Start fresh?" sub="Nothing here is a punishment. A clean board can be nice.">
+      <div className={css.fresh}>
+        <Row label="Goes" hint="Tasks, plans, points, badges, old days" />
+        <Row label="Stays" hint="Books, games, special days, things about Ar" />
+        <Row label="A copy first" hint="A file you keep, to go back with" />
+      </div>
+      <Btn block size="lg" className={css.yes} onClick={() => setSure(true)}>
+        Yes, start fresh
+      </Btn>
+      <Btn ghost block className={css.link} onClick={back}>
+        Keep everything
+      </Btn>
+    </CardPage>
+  );
+}
+
+function Second({ onBack }: { onBack: () => void }) {
   const navigate = useNavigate();
   const say = useFeedback((s) => s.say);
   const st = useSettings();
@@ -66,45 +89,37 @@ export function FreshPage() {
 
   // Under the button it is about.
   const note = problem && (
-    <p className={cx(ui.muted, css.freshText)} role="status">
+    <p className={css.quiet} role="status">
       {problem}
     </p>
   );
 
   return (
-    <>
-      <p className={css.lead}>
-        {email ? 'Clears everything you did, on all your devices and online.' : 'Clears everything you did on this device. You are not signed in, so nothing online changes.'} You begin again from today.
-      </p>
-      <Part title="This goes">
-        <p className={css.freshText}>Tasks, steps, notes and plans. What got in the way, and what each day was like. Points, XP, streaks, badges and secrets. Treats you bought, focus and game time, habits and reading.</p>
-        <p className={css.freshText}>Your step count starts again from today’s number.</p>
-      </Part>
-      <Part title="This stays">
-        <p className={ui.faint}>Switch one on to clear it too.</p>
+    <CardPage picture="chai" back={onBack} say="One more look" sub={`${email ? 'It clears everything you did, on all your devices and online.' : 'It clears everything you did on this device. You are not signed in, so nothing online changes.'} You begin again from today.`}>
+      <p className={css.smallHead}>This goes</p>
+      <p className={css.freshText}>Tasks, steps, notes and plans. What got in the way, and what each day was like. Points, XP, streaks, badges and secrets. Treats you bought, focus and game time, habits and reading. Your step count starts again from today’s number.</p>
+      <p className={css.smallHead}>Clear these too?</p>
+      <div>
         <SwitchRow label="Settings and my hours" {...clear('settings')} />
         <SwitchRow label="Special days" {...clear('special')} />
         <SwitchRow label={`Notes about ${partnerName(st.partnerName)}`} {...clear('notes')} />
         <SwitchRow label="Books and games" hint={also.includes('shelf') ? undefined : 'They stay on the shelf'} {...clear('shelf')} />
         {!also.includes('shelf') && <SwitchRow label="Keep my hours and pages" hint={also.includes('progress') ? 'The play log and the reading log still go' : 'Off: they start from the beginning'} {...clear('progress')} />}
         <SwitchRow label="My own treats" {...clear('treats')} />
-        <p className={css.freshText}>Google Calendar is never touched. Plans that are already there stay there.</p>
-      </Part>
-      <Part title="First, a backup file">
-        <p className={ui.faint}>The only way back: “Import” in Back up reads it.</p>
-        <Btn className={css.freshBtn} ghost={saved} icon={saved ? 'tick' : undefined} disabled={busy} onClick={() => void save()}>
-          {saved ? 'Saved' : 'Save the file'}
-        </Btn>
+      </div>
+      <p className={css.freshText}>Google Calendar is never touched. Plans that are already there stay there.</p>
+      <p className={css.smallHead}>First, a copy</p>
+      <div>
+        <ButtonRow label="A file with everything" hint="The only way back: “Import” in Back up reads it" action={saved ? 'Saved' : 'Save the file'} disabled={busy} onClick={() => void save()} />
         {file === 'asked' && <SwitchRow label="I see the file in my downloads" on={seen} onChange={setSeen} />}
-        {!saved && note}
-      </Part>
-      <Part title="Then type FRESH">
-        <input className={cx(ui.input, css.freshWord)} aria-label="Type FRESH" value={word} disabled={!saved || busy} autoCapitalize="characters" autoComplete="off" spellCheck={false} onChange={(e) => setWord(e.target.value)} />
-        <Btn className={css.freshBtn} block disabled={!ready} onClick={() => void go()}>
-          Start fresh
-        </Btn>
-        {saved && note}
-      </Part>
-    </>
+      </div>
+      {!saved && note}
+      <p className={css.smallHead}>Then type FRESH</p>
+      <input className={cx(ui.input, css.freshWord)} aria-label="Type FRESH" value={word} disabled={!saved || busy} autoCapitalize="characters" autoComplete="off" spellCheck={false} onChange={(e) => setWord(e.target.value)} />
+      <Btn block size="lg" className={css.yes} disabled={!ready} onClick={() => void go()}>
+        Start fresh
+      </Btn>
+      {saved && note}
+    </CardPage>
   );
 }

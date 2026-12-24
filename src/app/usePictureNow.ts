@@ -2,7 +2,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { create } from 'zustand';
 import { db } from '../data/db';
-import { useHabitDay, useLastPagesAt, useRunningSession, useSpecialDays } from '../data/hooks';
+import { useHabitDay, useLastPagesAt, useRunningSession, useSpecialDays, useTargets } from '../data/hooks';
 import { ruleOf } from '../data/settings';
 import { pictureNow, type Picture } from '../rules/scene';
 import type { Day } from './useDay';
@@ -30,6 +30,7 @@ export function usePictureNow(d: Day): Picture {
   const lastPagesAt = useLastPagesAt(d.day);
   const game = useRunningSession();
   const habits = useHabitDay(d.day);
+  const targets = useTargets(d.day);
   const lastFun = useLastFun();
   const exercising = useExercising((x) => x.on);
   return pictureNow({
@@ -48,7 +49,7 @@ export function usePictureNow(d: Day): Picture {
     unplanned: d.unplanned,
     lunch: d.lunch,
     allDone: d.route.done.length > 0 && d.route.left === 0,
-    stepsMissing: (habits?.steps ?? 0) < s.targets.steps,
+    stepsMissing: (habits?.steps ?? 0) < targets.steps,
     lastFun,
   });
 }

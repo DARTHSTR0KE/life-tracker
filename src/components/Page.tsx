@@ -1,0 +1,140 @@
+// The two kinds of page. A list page: its title at the top, cards over the picture. A card page: one
+// picture, one card at the lower edge, an arrow to go back. Both work on the laptop too.
+import { useEffect, useRef, type ReactNode } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { create } from 'zustand';
+import { usePicture } from '../scenes/backdrop';
+import type { PictureName } from '../scenes/pictures';
+import { useRoom } from '../scenes/room';
+import { useWide } from '../theme/useWide';
+import { cx, Heading, IconBtn } from './kit';
+import { PageHead, WideHead } from './PageHead';
+import ui from './ui.module.css';
+import css from './Page.module.css';
+
+type Back = string | (() => void);
+
+interface ListPageProps {
+  title: ReactNode;
+  sub?: ReactNode;
+  back?: Back;
+  /** His points at the top right (the four places). */
+  points?: boolean;
+  right?: ReactNode;
+  picture: PictureName;
+  /** Lists and settings: only a soft colour behind the cards, which start right under the title. */
+  blur?: boolean;
+  /** Laptop: how wide each card is next to the others, as in grid-template-columns. */
+  cols?: string;
+  /** One card fills the laptop's floor; the page itself never scrolls there. */
+  children: ReactNode;
+}
+
+/** The room the cards take as drawn: to the lower edge, phone and laptop. */
+const CARDS = { phone: 488, laptop: 372 };
+
+export function ListPage({ title, sub, back, points, right, picture, blur, cols, children }: ListPageProps) {
+  const wide = useWide();
+  const below = useRef<HTMLDivElement>(null);
+  const room = useRoom(below, wide ? CARDS.laptop : CARDS.phone);
+  usePicture(picture, { blur, cards: blur ? undefined : room });
+  if (wide)
+    return (
+      <div className={css.wide}>
+        <WideHead title={title} sub={sub} back={back} />
+        {blur ? <div className={css.wideTop} /> : <div className={css.wideRoom} />}
+        <div ref={below} className={blur ? css.wideStack : css.floor} style={cols && !blur ? { gridTemplateColumns: cols } : undefined}>
+          {children}
+        </div>
+      </div>
+    );
+  return (
+    <div className={css.page}>
+      <PageHead title={title} sub={sub} back={back} right={right} points={points} />
+      {!blur && <div className={css.room} />}
+      <div ref={below} className={cx(css.stack, blur && css.under)}>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/** One glass card on a list page. `title` is said to screen readers; `head` shows it. */
+export function Card({ label, title, note, className, children }: { label?: string; title?: ReactNode; note?: ReactNode; className?: string; children: ReactNode }) {
+  return (
+    <section className={cx(ui.glass, css.block, className)} aria-label={label ?? (typeof title === 'string' ? title : undefined)}>
+      {title && (
+        <div className={css.blockHead}>
+          <Heading>{title}</Heading>
+          {note && <span className={css.note}>{note}</span>}
+        </div>
+      )}
+      {children}
+    </section>
+  );
+}
+
+/** How many card pages are open. What is under them is hidden, so only the picture shows (Page.module.css). */
+const useOpen = create<{ n: number }>()(() => ({ n: 0 }));
+useOpen.subscribe(({ n }) => document.documentElement.toggleAttribute('data-card', n > 0));
+
+interface CardPageProps {
+  picture: PictureName;
+  blur?: boolean;
+  back?: Back;
+  /** The one thing it says, in the big letters of the world. */
+  say?: ReactNode;
+  sub?: ReactNode;
+  /** For screen readers, when nothing is said. */
+  label?: string;
+  /** Next to the time: how far a row of questions is. */
+  top?: ReactNode;
+  /** Above the card: the mentor's bubble. */
+  above?: ReactNode;
+  children?: ReactNode;
+  className?: string;
+}
+
+/** Fills the window over whatever opened it, or is a screen of its own. */
+export function CardPage({ picture, blur, back, say, sub, label, top, above, children, className }: CardPageProps) {
+  const navigate = useNavigate();
+  const card = useRef<HTMLDivElement>(null);
+  const room = useRoom(card, 300);
+  const wide = useWide();
+  usePicture(picture, { blur, cards: wide ? undefined : room });
+  useEffect(() => {
+    useOpen.setState((s) => ({ n: s.n + 1 }));
+    return () => useOpen.setState((s) => ({ n: s.n - 1 }));
+  }, []);
+  const go = typeof back === 'string' ? () => navigate(back) : back;
+  const latest = useRef(go);
+  latest.current = go;
+  useEffect(() => {
+    // The top sheet closes first: it listens later and stops nothing, so ask whether one is open.
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && !document.querySelector('[role="dialog"][aria-modal="true"]:not([data-card-page])') && latest.current?.();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+  const name = label ?? (typeof say === 'string' ? say : undefined);
+  return (
+    <div className={css.over} role="dialog" aria-modal="true" aria-label={name} data-card-page>
+      <div className={css.top}>
+        {top}
+        {go && <IconBtn icon="back" label="Back" onClick={go} className={css.arrow} />}
+      </div>
+      <div className={css.cardRoom} />
+      <div ref={card} className={css.low}>
+        {above}
+        <section className={cx(ui.glass, ui.solid, css.card, className)}>
+          {say && (
+            <Heading as="h1" size="say">
+              {say}
+            </Heading>
+          )}
+          {sub && <p className={css.sub}>{sub}</p>}
+          {children}
+        </section>
+      </div>
+    </div>
+  );
+}

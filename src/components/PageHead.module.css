@@ -5,7 +5,8 @@
 :global(html:not([data-theme='skyline'])) .sub { text-shadow: 0 0 6px var(--pg), 0 0 2px var(--pg), 0 0 2px var(--pg); }
 .top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
 .title { flex: 1; min-width: 0; padding-bottom: 2px; }
-.back { margin: -44px 0 0 -10px; height: 44px; }
+.back { margin: -2px -8px 0 0; }
+.wideBack { margin: 6px 0 0 -10px; }
 .sub { margin-top: 2px; font-size: 16.5px; font-weight: 600; line-height: 1.3; }
 :global([data-theme='skyline']) .sub { width: fit-content; margin-top: 5px; padding: 2px 9px 3px; background: #ffcf4a; color: #15233a; box-shadow: 0 0 0 2px #15233a, 3px 3px 0 1px #15233a55; font-weight: 700; transform: rotate(-1.4deg); }
 :global([data-theme='firstlight']) .sub { display: flex; align-items: center; gap: 9px; margin-top: 3px; }

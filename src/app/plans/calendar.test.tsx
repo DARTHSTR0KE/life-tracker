@@ -115,6 +115,7 @@ describe('Settings, Calendar', () => {
     expect(screen.getAllByRole('switch', { name: 'Holidays in India' })).toHaveLength(1);
     expect(screen.getByRole('switch', { name: 'Family' })).toBeTruthy();
     expect(screen.queryByRole('switch', { name: 'Samsung Calendar' })).toBeNull();
+    await click('More');
     await click(/Other calendars on this phone/);
     expect(screen.getByRole('switch', { name: 'Samsung Calendar' }).getAttribute('aria-checked')).toBe('false');
     expect(screen.queryByRole('radio', { name: /Samsung/ })).toBeNull();
@@ -124,6 +125,7 @@ describe('Settings, Calendar', () => {
     fireEvent.click(await screen.findByRole('switch', { name: /^desk@studio/ }));
     await waitFor(async () => expect((await db.calendar_events.toArray()).map((e) => e.title)).not.toContain('Client review'));
     expect(Object.values((await getSettings()).calendar.show)).toEqual([false]);
+    await click('More');
     fireEvent.click(screen.getByRole('radio', { name: 'Ask me' }));
     await waitFor(async () => expect((await getSettings()).calendar.newPlans).toBe('ask'));
   });

@@ -25,10 +25,11 @@ export const eventWhen = (p: EventPlan): string => {
 };
 
 /** An event from the calendar: when and where, a way to the calendar, and "Make it a task" or a plan. Never a tick. */
-export function EventSheet({ id, onClose }: { id: string; onClose: () => void }) {
+/** task: straight to "Make it a task". */
+export function EventSheet({ id, task: atOnce, onClose }: { id: string; task?: boolean; onClose: () => void }) {
   const p = useEventPlans().find((e) => e.id === id);
   const [planning, setPlanning] = useState<EventPlan | null>(null);
-  const [tasking, setTasking] = useState<EventPlan | null>(null);
+  const [tasking, setTasking] = useState<EventPlan | null>(atOnce ? (p ?? null) : null);
   const [note, setNote] = useState<string | null>(null);
   const today = useTodayKey();
   const calendars = useCalendars()?.calendars;

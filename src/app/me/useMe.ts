@@ -26,7 +26,7 @@ export function useMe() {
   const week = Array.from({ length: 7 }, (_, i) => {
     const d = addDays(from, i);
     const st = statuses.get(d);
-    const mark: DayMark = d === day ? (doneCount >= 3 ? 'done' : 'today') : d > day ? 'next' : st === 'done' || st === 'full' || st === 'repaired' ? 'done' : st === 'frozen' ? 'freeze' : 'none';
+    const mark: DayMark = d === day ? (doneCount >= 3 ? 'done' : 'today') : d > day ? 'next' : st === 'done' || st === 'full' || st === 'repaired' ? 'done' : st === 'frozen' || st === 'rest' ? 'freeze' : 'none';
     return { day: d, label: d === day ? 'Today' : WD.format(new Date(`${d}T00:00:00Z`)), mark };
   });
   const here = SECRETS.filter((s) => s.theme === theme);

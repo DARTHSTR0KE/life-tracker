@@ -9,6 +9,8 @@ interface ThemeState {
   light: LightMode;
   /** The pictures may move (Settings, How it looks). */
   moves: boolean;
+  /** Bigger words. */
+  big: boolean;
   setTheme: (theme: ThemeId) => void;
   toggleTheme: () => void;
 }
@@ -19,6 +21,7 @@ export const useThemeStore = create<ThemeState>()(
       theme: 'vice',
       light: 'sun',
       moves: true,
+      big: false,
       setTheme: (theme) => set({ theme }),
       toggleTheme: () => set({ theme: nextTheme(get().theme) }),
     }),
@@ -32,6 +35,7 @@ export const useThemeStore = create<ThemeState>()(
           ...(saved.theme === undefined ? {} : { theme: toTheme(saved.theme) }),
           light: saved.light === 'day' || saved.light === 'night' ? saved.light : 'sun',
           moves: saved.moves !== false,
+          big: saved.big === true,
         };
       },
     },
@@ -66,8 +70,9 @@ export const THEME_BG: Record<ThemeId, Record<Light, string>> = {
 };
 
 /** Writes the world and the light onto <html> so the CSS tokens switch. */
-export function applyTheme(theme: ThemeId, light: Light = 'day'): void {
+export function applyTheme(theme: ThemeId, light: Light = 'day', big = false): void {
   const root = document.documentElement;
+  root.toggleAttribute('data-big', big);
   root.dataset.theme = theme;
   root.dataset.light = light;
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', THEME_BG[theme][light]);

@@ -30,6 +30,8 @@ All numbers here are the single source of truth. Implement them as pure function
   - If a **streak freeze** is held → one is consumed automatically; streak is kept (does not increase). Show it neutrally: "Freeze used — streak safe."
   - Else the streak breaks to 0. Until the next day is settled the user may buy a **streak repair** to restore it.
 - Freezes held: max 2 (3 after the 50-day milestone).
+- **Rest day** (Settings, none at first): one day of the week. Missed, it neither ends the streak nor adds to it, uses no freeze and needs no repair. Done, it counts like any other day. It holds from the day it was chosen; days before it stay as they were.
+- **Start small again** (on at first): after three missed days in a row the targets are half as big, rounded up (10,000 steps → 5,000, 10 pages → 5, push-ups and plank too), until the next done day. A freeze, a repaired day or a rest day is not a missed day and doesn't start the count over. Only days from when it was switched on count (`smallAgainFrom` for whoever never touched it). **Points stay the same:** the habits pay as always, and extra pages still pay from the usual number of pages.
 
 ## Tasks (work and personal)
 - Two lists: **Work** and **Personal**. Every task must be put in one of four boxes when created:

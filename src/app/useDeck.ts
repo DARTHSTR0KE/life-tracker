@@ -4,7 +4,7 @@ import { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { passOn } from '../data/base';
 import type { Plan } from '../data/db';
-import { useCurrentBook, useHabitDay, useSettings } from '../data/hooks';
+import { useCurrentBook, useHabitDay, useSettings, useTargets } from '../data/hooks';
 import { NOTHING } from '../data/outcome';
 import { onMyWay } from '../data/plansRepo';
 import { saveMyDay } from '../data/myDayRepo';
@@ -33,6 +33,7 @@ const clock = (ms: number) => {
 export function useDeck(d: Day) {
   const settings = useSettings();
   const habits = useHabitDay(d.day);
+  const targets = useTargets(d.day);
   const book = useCurrentBook();
   return useMemo(() => {
     const now = d.now.getTime();
@@ -42,7 +43,7 @@ export function useDeck(d: Day) {
     const m = d.clockMin;
     const task = route.now;
     const atHome = d.off || until(mins(hours.work.end), m) < until(mins(hours.work.end), mins(hours.sleep));
-    const missing = settings.targets.steps - (habits?.steps ?? 0);
+    const missing = targets.steps - (habits?.steps ?? 0);
     const pages = habits?.pages_read ?? 0;
     const card = d.card?.phase === 'today' ? d.card.plan : null;
     const leaveAt = card && card.leave_at && !card.left_at ? planSpan(card, rule).leave : null;
@@ -77,7 +78,7 @@ export function useDeck(d: Day) {
       askHours: settings.myDay === null && settings !== DEFAULT_SETTINGS ? `${plainTime(MY_DAY.wake)} to ${plainTime(MY_DAY.sleep)}` : null,
       unplanned: d.unplanned,
       walk: atHome && m >= 17 * 60 && !d.wrapUp && !d.passed.has('walk') && missing >= WALK.min && missing <= WALK.max ? missing : null,
-      read: d.wrapUp && book && pages < settings.targets.pages && !d.passed.has('read') ? { title: book.title, done: pages, of: settings.targets.pages } : null,
+      read: d.wrapUp && book && pages < targets.pages && !d.passed.has('read') ? { title: book.title, done: pages, of: targets.pages } : null,
       late: d.wrapUp || !!d.night,
       allDone: route.done.length > 0 && route.left === 0,
       doneToday: route.done.length,

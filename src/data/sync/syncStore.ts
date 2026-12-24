@@ -1,10 +1,10 @@
 import Dexie from 'dexie';
 import type { RealtimeChannel, SupabaseClient } from '@supabase/supabase-js';
 import { create } from 'zustand';
-import { useThemeStore } from '../../theme/themeStore';
-import { toTheme } from '../../theme/vocabulary';
 import { receiveCalendar } from '../calendarSync';
 import { db } from '../db';
+import { withDefaults, type Settings } from '../settings';
+import { showLook } from '../theme';
 import { SyncEngine } from './engine';
 import type { FreshAlso } from './fresh';
 import { getSupabase, SupabaseRemote } from './supabase';
@@ -138,13 +138,11 @@ function subscribe(sb: SupabaseClient, userId: string): void {
   });
 }
 
-/** A theme switched on another device (or saved before this install): apply it when that profile arrives. */
+/** A look chosen on another device (or saved before this install): show it when that profile arrives. */
 export function followSyncedTheme(table: SyncedTable, rows: Record<string, unknown>[]): void {
   if (table !== 'profiles') return;
-  const raw = (rows[rows.length - 1]?.settings as { theme?: string } | undefined)?.theme;
-  const theme = raw ? toTheme(raw) : undefined;
-  const store = useThemeStore.getState();
-  if (theme && theme !== store.theme) store.setTheme(theme);
+  const raw = rows[rows.length - 1]?.settings as Partial<Settings> | undefined;
+  if (raw?.theme) showLook(withDefaults(raw));
 }
 
 async function start(sb: SupabaseClient, userId: string, email: string | null): Promise<void> {

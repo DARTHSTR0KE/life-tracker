@@ -29,20 +29,16 @@ export function PointsPill({ className }: { className?: string }) {
   );
 }
 
-/** back: an arrow above the title, on every page that is not one of the four places. */
+/** back: an arrow at the top right, on every page that is not one of the four places. */
 export function PageHead({ title, sub, back, right, points }: { title: ReactNode; sub?: ReactNode; back?: string | (() => void); right?: ReactNode; points?: boolean }) {
   return (
     <header className={css.head} data-page-head>
-      {back && (
-        <div className={css.back}>
-          <IconBtn icon="left" label="Back" {...(typeof back === 'string' ? { to: back } : { onClick: back })} />
-        </div>
-      )}
       <div className={css.top}>
         <h1 className={cx(ui.h, ui.screen, css.title)}>
           <Fit>{title}</Fit>
         </h1>
         {right ?? (points ? <PointsPill /> : null)}
+        {back && <IconBtn icon="back" label="Back" className={css.back} {...(typeof back === 'string' ? { to: back } : { onClick: back })} />}
       </div>
       {sub && <SubLine>{sub}</SubLine>}
     </header>
@@ -50,10 +46,10 @@ export function PageHead({ title, sub, back, right, points }: { title: ReactNode
 }
 
 /** The same on the laptop: at the left of the menu. */
-export function WideHead({ title, sub, back }: { title: ReactNode; sub?: ReactNode; back?: string }) {
+export function WideHead({ title, sub, back }: { title: ReactNode; sub?: ReactNode; back?: string | (() => void) }) {
   return (
     <header className={css.wide} data-page-head>
-      {back && <IconBtn icon="left" label="Back" to={back} />}
+      {back && <IconBtn icon="back" label="Back" className={css.wideBack} {...(typeof back === 'string' ? { to: back } : { onClick: back })} />}
       <div>
         <h1 className={cx(ui.h, ui.screen)}>
           <Fit>{title}</Fit>

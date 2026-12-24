@@ -3,7 +3,7 @@ import { breakLines, linesFor, pickLine } from '../../content/messages';
 import type { Settings } from '../../data/settings';
 import { isQuietHours, nudgeAllowed, type PanelNow, type WorkDay } from '../../rules/panel';
 import { isDesktop, notify } from '../../platform/desktop';
-import { useHabitDay, usePlans, useSpecialDays } from '../../data/hooks';
+import { useHabitDay, usePlans, useSpecialDays, useTargets } from '../../data/hooks';
 import { ruleOf } from '../../data/settings';
 import { RULES } from '../../rules/config';
 import { eveningText } from '../../rules/evening';
@@ -50,6 +50,7 @@ export function usePanelNudges(i: Input): void {
   const moviePause = movieNightPause(specialDays, i.now.getTime());
   const evenings = useEvening();
   const row = useHabitDay(evenings[0]?.day ?? i.day);
+  const targets = useTargets(evenings[0]?.day ?? i.day);
 
   useEffect(() => {
     if (!isDesktop()) return;
@@ -68,7 +69,7 @@ export function usePanelNudges(i: Input): void {
     // Once in the evening: what is still open today. Not a nudge, so it doesn't count as one.
     const evening = evenings[0];
     if (evening && t.getTime() >= evening.at && !eveningSaid(evening.day)) {
-      const done = habitCompletion(row ?? { steps: 0, pushups_done: false, plank_done: false, pages_read: 0 }, i.settings.targets);
+      const done = habitCompletion(row ?? { steps: 0, pushups_done: false, plank_done: false, pages_read: 0 }, targets);
       const words = eveningText(evening, HABITS.filter((h) => !done[h]).map((h) => v.habitShort[h]));
       recordEvening(evening.day);
       if (words) void notify(words.title, words.body);

@@ -11,6 +11,11 @@ export const RULES = {
     read: { xp: 30, pts: 30 },
   },
   defaultTargets: { steps: 10_000, pages: 10 },
+  /** The short clock, and when it suggests a pause. */
+  clockMin: 20,
+  breakAfterMin: 60,
+  /** Missed days count for "Start small again" from here on, until he switches it himself (rules/again.ts). */
+  smallAgainFrom: '2026-12-25' as string,
   extraPage: { xp: 3, pts: 2, maxPerDay: 50 },
   fullDay: { xp: 50, pts: 50 },
 

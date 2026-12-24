@@ -6,7 +6,7 @@ import { Btn, cx, Heading, IconBtn } from '../components/kit';
 import ui from '../components/ui.module.css';
 import { now, updateSettings } from '../data/base';
 import { db } from '../data/db';
-import { useAllSteps, useHabitDay, useStreakInfo } from '../data/hooks';
+import { useAllSteps, useHabitDay, useStreakInfo, useTargets } from '../data/hooks';
 import { factOf, noteAsleep, setHeart } from '../data/factsRepo';
 import { ruleOf } from '../data/settings';
 import { closeDay } from '../data/slipsRepo';
@@ -32,6 +32,7 @@ export function GoodnightScreen() {
   // At 01:00 it is still last evening that he closes.
   const eve = d.evening;
   const row = useHabitDay(eve);
+  const targets = useTargets(eve);
   const { streak } = useStreakInfo(d.day);
   const allSteps = useAllSteps();
   const pts = useLiveQuery(async () => (await db.ledger.where('day').equals(eve).toArray()).reduce((n, r) => n + r.pts_delta, 0), [eve], 0);
@@ -43,7 +44,7 @@ export function GoodnightScreen() {
   const rule = ruleOf(d.settings);
   const done = d.night ? d.tasks.filter((t) => t.status === 'done' && t.completed_at && dayKey(t.completed_at, rule) >= eve) : d.route.done;
   const one = open[0] ?? null;
-  const habits = d.dateDay || !row ? 0 : habitsDoneCount(row, d.settings.targets);
+  const habits = d.dateDay || !row ? 0 : habitsDoneCount(row, targets);
   // After waking up: what comes before he sleeps is still tonight.
   const next = addDays(eve, 1);
   const late = lateUntil(d.settings.myDay);

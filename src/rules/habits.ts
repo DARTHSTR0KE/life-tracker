@@ -14,6 +14,8 @@ export interface HabitState {
 export interface HabitTargets {
   steps: number;
   pages: number;
+  /** While the targets are small (again.ts): extra pages start here, not at the small number. */
+  extraFrom?: number;
 }
 
 export const HABIT_KINDS = ['habit', 'extra_page', 'full_day'] as const;
@@ -43,7 +45,7 @@ export function desiredHabitAwards(s: HabitState, t: HabitTargets, day: string):
   for (const h of HABITS) {
     if (done[h]) out.push({ kind: 'habit', refType: 'habit', refId: h, day, ...RULES.habits[h] });
   }
-  const extra = extraPages(s.pages_read, t.pages);
+  const extra = extraPages(s.pages_read, t.extraFrom ?? t.pages);
   for (let i = 1; i <= extra; i++) {
     out.push({ kind: 'extra_page', refType: 'habit', refId: `p${i}`, day, xp: RULES.extraPage.xp, pts: RULES.extraPage.pts });
   }

@@ -13,7 +13,7 @@ import { watchProblems } from './platform/problems';
 
 // Set the theme before first paint so there is no flash of the wrong one.
 const look = useThemeStore.getState();
-applyTheme(look.theme, lightAt(Date.now(), look.light));
+applyTheme(look.theme, lightAt(Date.now(), look.light), look.big);
 
 // Restore the sign-in and keep data syncing (no-op if Supabase isn't configured). In the Windows
 // app only the main window syncs; the floating panel hands its writes to it.

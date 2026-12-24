@@ -1,12 +1,36 @@
 import { DEFAULT_APP_ICON, withIconDefaults, type AppIconSettings } from '../rules/appIcon';
 import { RULES } from '../rules/config';
+import type { RestDay } from '../rules/again';
 import type { DayRule, RolloverPast } from '../rules/day';
 import { bedtimeOf, type MyDay } from '../rules/myDay';
 import type { NowPin, WorkHours } from '../rules/panel';
 import { DEFAULT_PARTNER_NAME } from '../rules/partner';
+import type { LightMode } from '../rules/sun';
 import { toTheme, type ThemeId } from '../theme/vocabulary';
 
 export type NudgeStyle = 'gentle' | 'normal' | 'persistent';
+
+/** "How's it going?": when it asks, how often, and where. */
+export interface AskSettings {
+  on: boolean;
+  /** Times a day at most; his notes on the phone keep to it too. */
+  max: number;
+  /** Never before this, 'HH:MM'. */
+  from: string;
+  /** Not in a meeting. */
+  meetings: boolean;
+  laptop: boolean;
+  watch: boolean;
+  /** Only when the laptop and the watch are away. */
+  phone: boolean;
+}
+export interface WatchSettings {
+  /** The world of the watch; null: the same as the phone. */
+  world: ThemeId | null;
+  /** Buzz when it's time to leave, and when a clock ends. */
+  leave: boolean;
+  clock: boolean;
+}
 
 export interface CalendarSettings {
   /** What he switched on or off, by the calendar's key; the others are as they came. */
@@ -22,11 +46,27 @@ export interface CalendarSettings {
 export interface Settings {
   theme: ThemeId;
   targets: { steps: number; pages: number };
+  /** A missed day of the week that doesn't end the streak, or null: none. */
+  restDay: RestDay | null;
+  /** "Start small again": since when missed days count for it, or null: switched off. */
+  smallAgain: string | null;
+  /** Day and night in the pictures, whether they move, bigger words, and the little secrets in them. */
+  light: LightMode;
+  picturesMove: boolean;
+  bigWords: boolean;
+  secrets: boolean;
   /** Push-ups in his daily set. Only written down (factsRepo.ts); it changes no points. */
   pushupsADay: number;
+  /** How long the plank's timer runs, in seconds. */
+  plankS: number;
   /** "Sleep from my watch": the start of the night comes from Health Connect. */
   sleepFromWatch: boolean;
+  /** Until Phase 12. The number of notes a day is `asks.max` now. */
   nudgeStyle: NudgeStyle;
+  asks: AskSettings;
+  watch: WatchSettings;
+  /** The short clock in minutes; null: 20, or his own focus timer from before. Read it with `clockOf`. */
+  clockMin: number | null;
   /** No reminders in here. Follows My day: sleep to wake, or never (00:00 to 00:00). */
   quietHours: { start: string; end: string };
   focusMin: number;
@@ -40,6 +80,10 @@ export interface Settings {
   myDay: MyDay | null;
   /** Lunch, 'HH:MM', or null: not on his day. */
   lunch: string | null;
+  /** How much of the free time a day's plan may take, in per cent. */
+  planPart: number;
+  /** "Ask me to close the day", 'HH:MM'. */
+  closeAt: string;
   /** "Quiet while I sleep". */
   quietAsleep: boolean;
   /** Which reminders the phone sends. */
@@ -71,9 +115,19 @@ export interface Settings {
 export const DEFAULT_SETTINGS: Settings = {
   theme: 'vice',
   targets: { ...RULES.defaultTargets },
+  restDay: null,
+  smallAgain: RULES.smallAgainFrom,
+  light: 'sun',
+  picturesMove: true,
+  bigWords: false,
+  secrets: true,
   pushupsADay: 20,
+  plankS: 60,
   sleepFromWatch: false,
   nudgeStyle: 'gentle',
+  asks: { on: true, max: 6, from: '09:30', meetings: true, laptop: true, watch: true, phone: false },
+  watch: { world: null, leave: true, clock: false },
+  clockMin: null,
   quietHours: { start: '22:30', end: '07:30' },
   focusMin: 25,
   breakMin: 50,
@@ -82,6 +136,8 @@ export const DEFAULT_SETTINGS: Settings = {
   rolloverPast: [],
   myDay: null,
   lunch: '13:30',
+  planPart: 70,
+  closeAt: '23:15',
   quietAsleep: true,
   remind: { bedtime: true, plans: true, special: true, evening: true, eveningAt: RULES.notifications.evening },
   reduceMotion: false,
@@ -107,6 +163,8 @@ export function withDefaults(s: Partial<Settings> | undefined): Settings {
     targets: { ...DEFAULT_SETTINGS.targets, ...s?.targets },
     quietHours: { ...DEFAULT_SETTINGS.quietHours, ...s?.quietHours },
     workHours: { ...DEFAULT_SETTINGS.workHours, ...s?.workHours },
+    asks: { ...DEFAULT_SETTINGS.asks, ...s?.asks },
+    watch: { ...DEFAULT_SETTINGS.watch, ...s?.watch },
     remind: { ...DEFAULT_SETTINGS.remind, ...s?.remind },
     calendar: { ...DEFAULT_SETTINGS.calendar, ...s?.calendar },
     appIcon: withIconDefaults(s?.appIcon),
@@ -131,3 +189,7 @@ export function workOf(s: Settings): WorkHours {
   const my = hoursOf(s);
   return { ...my.work, wake: my.wake, sleep: my.sleep, days: my.workDays };
 }
+/** The clock on a task: his number, or 20 minutes. The 25 of before was nobody's choice. */
+export const clockOf = (s: Pick<Settings, 'clockMin' | 'focusMin'>): number => s.clockMin ?? (s.focusMin === DEFAULT_SETTINGS.focusMin ? RULES.clockMin : s.focusMin);
+/** When a pause is suggested: after an hour, or his own number. */
+export const breakOf = (s: Pick<Settings, 'breakMin'>): number => (s.breakMin === DEFAULT_SETTINGS.breakMin ? RULES.breakAfterMin : s.breakMin);

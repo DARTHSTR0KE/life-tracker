@@ -1,3 +1,5 @@
+import { targetArgs } from './targets';
+import type { HabitTargets } from '../rules/habits';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useMemo, useState } from 'react';
 import { dayKey } from '../rules/day';
@@ -56,10 +58,16 @@ export function useInventory(): Inventory | undefined {
   return useLiveQuery(() => db.inventory.get(ME), []);
 }
 
+/** What this day asks for: his targets, or half of them after a break (rules/again.ts). */
+export function useTargets(day: string): HabitTargets {
+  const settings = useSettings();
+  return useKept('targets', [day, ...targetArgs(settings)], settings.targets);
+}
+
 export function useStreakInfo(day: string): { streak: number; best: number; doneCount: number; repairable: string | null } {
-  const { targets } = useSettings();
+  const settings = useSettings();
   const night = useLastNight();
-  return useKept('streak', [day, targets.steps, targets.pages, night && night < day ? night : ''], { streak: 0, best: 0, doneCount: 0, repairable: null });
+  return useKept('streak', [day, ...targetArgs(settings), night && night < day ? night : ''], { streak: 0, best: 0, doneCount: 0, repairable: null });
 }
 
 export function useTasks(): Task[] {

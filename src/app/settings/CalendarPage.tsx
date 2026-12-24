@@ -1,20 +1,19 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { Icon } from '../../components/Icon';
 import { Btn, cx, TextLink } from '../../components/kit';
 import ui from '../../components/ui.module.css';
 import { updateSettings } from '../../data/base';
 import { refreshCalendar, showCalendar } from '../../data/calendarSync';
-import { useCalendars, useNow, useSettings } from '../../data/hooks';
+import { useCalendars, useEventPlans, useNow, useSettings, useTodayKey } from '../../data/hooks';
 import { askCalendar, calendarAccess, type CalendarAccess } from '../../platform/calendar';
 import { isAndroid } from '../../platform/native';
 import { openAppSettings } from '../../platform/phone';
-import { isShown, istTime, planCalendar, type CalendarInfo } from '../../rules/calendar';
-import { dayKey } from '../../rules/day';
+import { isShown, istTime, looksWork, planCalendar, type CalendarInfo } from '../../rules/calendar';
+import { addDays, dayKey } from '../../rules/day';
 import { CalendarName } from '../plans/CalendarName';
-import { CALENDAR_ASK } from '../plans/useCalendarChoice';
-import plans from '../plans/plans.module.css';
+import { EventSheet } from '../plans/EventSheet';
 import { shortDate } from '../plans/planText';
-import { Part, SwitchRow } from './parts';
+import { CALENDAR_ASK } from '../plans/useCalendarChoice';
+import { ButtonRow, Group, More, Part, Say, SwitchRow } from './parts';
 import css from './settings.module.css';
 
 /** What Android allows, asked again whenever the app comes back. Null: not known yet. */
@@ -39,6 +38,31 @@ export function useCalendarAccess() {
   return { access, allow };
 }
 
+const SOON_DAYS = 7;
+const MOST = 5;
+/** The next things in his work calendar that could be a task of their own. */
+function WorkEvents() {
+  const today = useTodayKey();
+  const calendars = useCalendars()?.calendars ?? [];
+  const [open, setOpen] = useState<string | null>(null);
+  const isWork = (e: { calendar: string; calendar_name: string }) => calendars.find((c) => c.key === e.calendar)?.work ?? looksWork(e);
+  const soon = useEventPlans()
+    .filter((e) => e.start_date >= today && e.start_date <= addDays(today, SOON_DAYS) && isWork(e.cal))
+    .sort((a, b) => `${a.start_date}${a.time ?? ''}`.localeCompare(`${b.start_date}${b.time ?? ''}`))
+    .slice(0, MOST);
+  if (!soon.length) return null;
+  const dayOf = (d: string) => (d === today ? 'Today' : d === addDays(today, 1) ? 'Tomorrow' : shortDate(d));
+  return (
+    <Part title="From your work calendar">
+      <Say quiet>Keep any of these as a task, with time to do it.</Say>
+      {soon.map((e) => (
+        <ButtonRow key={e.id} label={e.title} hint={`${dayOf(e.start_date)}${e.time ? `, ${e.time}` : ''}`} action="Add" say={`Add ${e.title}`} onClick={() => setOpen(e.id)} />
+      ))}
+      {open && <EventSheet id={open} task onClose={() => setOpen(null)} />}
+    </Part>
+  );
+}
+
 export function CalendarPage() {
   const st = useSettings();
   const state = useCalendars();
@@ -48,7 +72,6 @@ export function CalendarPage() {
   const { calendar } = st;
   const set = (patch: Partial<typeof calendar>) => updateSettings({ calendar: { ...calendar, ...patch } });
   const list = state?.calendars ?? [];
-  const [open, setOpen] = useState(false);
   const mine = list.filter((c) => !c.device);
   const device = list.filter((c) => c.device);
   const usual = calendar.newPlans === 'ask' ? null : planCalendar(list, calendar.newPlans);
@@ -56,66 +79,64 @@ export function CalendarPage() {
   const row = (c: CalendarInfo) => (
     <div key={c.key} className={css.calRow}>
       <span className={css.dot} style={{ background: c.colour }} aria-hidden />
-      <div className={ui.grow}>
-        <SwitchRow label={c.name} hint={c.birthdays ? 'Already in Special days' : (c.address ?? (c.name.includes('@') ? undefined : c.where))} on={isShown(c, calendar.show)} onChange={(on) => void showCalendar(c.key, on)} />
-      </div>
+      <SwitchRow label={c.name} hint={c.birthdays ? 'Already in Special days' : (c.address ?? (c.name.includes('@') ? undefined : c.where))} on={isShown(c, calendar.show)} onChange={(on) => void showCalendar(c.key, on)} />
     </div>
   );
   const chip = (key: string, label: ReactNode, on: boolean) => (
-    <button key={key} type="button" role="radio" aria-checked={on} className={cx(ui.small, plans.kind, on && plans.kindOn)} onClick={() => void set({ newPlans: key })}>
+    <button key={key} type="button" role="radio" aria-checked={on} className={cx(ui.chip, on && ui.chipOn)} onClick={() => void set({ newPlans: key })}>
       {label}
     </button>
   );
 
   if (phone && access && !access.read)
     return (
-      <>
-        <p className={cx(ui.big, css.intro)}>Your phone already has your Google calendars. Life Tracker can show their events here and on the laptop, and add your plans to them.</p>
-        <p className={css.lead}>{access.denied ? 'Android has this turned off. On the next page, tap Permissions, then Calendar, and allow it.' : CALENDAR_ASK}</p>
-        <Btn block icon="cal" onClick={() => void (access.denied ? openAppSettings() : allow())}>
+      <Group label="Your calendars">
+        <Say>Your phone already has your Google calendars. Life Tracker can show their events here and on the laptop, and add your plans to them.</Say>
+        <Say quiet>{access.denied ? 'Android has this turned off. On the next page, tap Permissions, then Calendar, and allow it.' : CALENDAR_ASK}</Say>
+        <Btn block size="lg" className={css.yes} onClick={() => void (access.denied ? openAppSettings() : allow())}>
           {access.denied ? 'Open Android settings' : 'Use my calendars'}
         </Btn>
-        <p className={cx(ui.faint, css.after)}>Without it everything else works. A plan can still go to your calendar app by hand.</p>
-      </>
+        <Say quiet>Without it everything else works. A plan can still go to your calendar app by hand.</Say>
+      </Group>
     );
   if (!state)
-    return <p className={cx(ui.big, css.intro)}>{phone ? 'Reading your calendars…' : 'Your phone has your Google calendars. On the phone, open Settings, then Calendar, and pick the ones to show. They come here by themselves.'}</p>;
-  const today = dayKey(now, 0);
+    return (
+      <Group label="Your calendars">
+        <Say>{phone ? 'Reading your calendars…' : 'Your phone has your Google calendars. On the phone, open Settings, then Calendars, and pick the ones to show. They come here by themselves.'}</Say>
+      </Group>
+    );
   const sent = dayKey(state.at, 0);
   return (
     <>
-      <p className={cx(ui.big, css.intro)}>{phone ? 'Your phone already has your Google calendars. Pick the ones to show here. The laptop gets them too.' : `These come from your phone. It last sent them ${sent === today ? 'today' : `on ${shortDate(sent)}`} at ${istTime(Date.parse(state.at))}, and sends again when you open the app there.`}</p>
-      <Part title="Show in the app">
+      <Part title="What I can see">
         {mine.map(row)}
-        {list.length === 0 && <p className={ui.faint}>No calendars on this phone yet. Sign in to Google in Android’s settings and they show up here.</p>}
-        {device.length > 0 && (
-          <>
-            <button type="button" className={css.fold} aria-expanded={open} onClick={() => setOpen(!open)}>
-              <span className={ui.grow}>Other calendars on this phone</span>
-              <span>{device.length}</span>
-              <span className={open ? css.foldOpen : css.foldShut}>
-                <Icon name="chev" size={18} />
-              </span>
-            </button>
-            {open && device.map(row)}
-          </>
+        {list.length === 0 && <Say quiet>No calendars on this phone yet. Sign in to Google in Android’s settings and they show up here.</Say>}
+        {!phone && (
+          <Say quiet>
+            They come from your phone. It last sent them {sent === dayKey(now, 0) ? 'today' : `on ${shortDate(sent)}`} at {istTime(Date.parse(state.at))}, and sends again when you open the app there.
+          </Say>
         )}
+        <More>
+          {device.length > 0 && (
+            <More label="Other calendars on this phone" note={device.length}>
+              {device.map(row)}
+            </More>
+          )}
+          {can.length > 0 && (
+            <>
+              <p className={css.smallHead}>New plans go to</p>
+              <div className={cx(ui.chips, css.chips)} role="radiogroup" aria-label="New plans go to">
+                {can.map((c) => chip(c.key, <CalendarName c={c} />, usual?.key === c.key))}
+                {can.length > 1 && chip('ask', 'Ask me', calendar.newPlans === 'ask')}
+              </div>
+            </>
+          )}
+          <SwitchRow label="Pick the picture by itself" hint="“Flight to Delhi” gets the plane" on={calendar.scene} onChange={(scene) => void set({ scene })} />
+          <SwitchRow label="Hide titles on the lock screen" hint={calendar.hideTitles ? 'On the widgets too' : undefined} on={calendar.hideTitles} onChange={(hideTitles) => void set({ hideTitles })} />
+          {phone && access && !access.write && <TextLink onClick={() => void allow()}>Let the app add your plans too</TextLink>}
+        </More>
       </Part>
-      {can.length > 0 && (
-        <Part title="New plans go to">
-          <div className={cx(plans.kinds, css.chips)} role="radiogroup" aria-label="New plans go to">
-            {can.map((c) => chip(c.key, <CalendarName c={c} />, usual?.key === c.key))}
-            {can.length > 1 && chip('ask', 'Ask me', calendar.newPlans === 'ask')}
-          </div>
-        </Part>
-      )}
-      <Part title="On your day">
-        <SwitchRow label="Pick a scene by itself" hint="“Flight to Delhi” gets the plane" on={calendar.scene} onChange={(scene) => void set({ scene })} />
-        <SwitchRow label="Hide titles on the lock screen" hint={calendar.hideTitles ? 'On the widgets too' : undefined} on={calendar.hideTitles} onChange={(hideTitles) => void set({ hideTitles })} />
-      </Part>
-      {phone && access && !access.write && (
-        <TextLink onClick={() => void allow()}>Let the app add your plans too</TextLink>
-      )}
+      <WorkEvents />
     </>
   );
 }

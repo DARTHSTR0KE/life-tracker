@@ -2,7 +2,7 @@
 import { finishBook, readPages, restorePages, setPage } from '../../data/booksRepo';
 import { deletePlayTime, finishGame, gameHours, logPlay } from '../../data/gamesRepo';
 import type { Book, Game } from '../../data/db';
-import { useBooks, useGames, useHabitDay, useRunningSession, useSettings, useTodayKey } from '../../data/hooks';
+import { useBooks, useGames, useHabitDay, useRunningSession, useSettings, useTodayKey, useTargets } from '../../data/hooks';
 import { NOTHING, type Outcome } from '../../data/outcome';
 import { byAdded } from '../../rules/order';
 import { useFeedback } from '../feedback';
@@ -19,6 +19,7 @@ export function useShelf() {
   const day = useTodayKey();
   const settings = useSettings();
   const habit = useHabitDay(day);
+  const targets = useTargets(day);
   const running = useRunningSession();
   const report = useFeedback((s) => s.report);
 
@@ -52,7 +53,7 @@ export function useShelf() {
     settings,
     running,
     todayPages,
-    target: settings.targets.pages,
+    target: targets.pages,
     reading,
     playing,
     onTheGo: [...reading.map((it): Item => ({ kind: 'book', it })), ...playing.map((it): Item => ({ kind: 'game', it }))],

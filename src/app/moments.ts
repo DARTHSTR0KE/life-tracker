@@ -1,5 +1,6 @@
 import { getSettings, today } from '../data/base';
 import { db } from '../data/db';
+import { targetsOn } from '../data/targets';
 import type { Outcome } from '../data/outcome';
 import { habitCompletion, habitsDoneCount, type HabitState } from '../rules/habits';
 import { newlyDone } from '../rules/moments';
@@ -16,12 +17,12 @@ import { useFeedback } from './feedback';
 
 /** Habit done → celebration sheet (cheer, confetti, 3 s, Undo). Returns true if it fired. */
 export async function celebrateHabits(before: HabitState, after: HabitState, out: Outcome, undo?: () => Promise<unknown>): Promise<boolean> {
-  const settings = await getSettings();
-  const fresh = newlyDone(before, after, settings.targets);
+  const targets = await targetsOn(await today(), await getSettings());
+  const fresh = newlyDone(before, after, targets);
   if (!fresh.length) return false;
   useFeedback.getState().showScene(
     'habit_done',
-    { habit: fresh[fresh.length - 1], count: habitsDoneCount(after, settings.targets), xp: out.xp, pts: out.pts },
+    { habit: fresh[fresh.length - 1], count: habitsDoneCount(after, targets), xp: out.xp, pts: out.pts },
     undo,
   );
   return true;
@@ -50,7 +51,6 @@ export async function celebrateTask(taskId: string, title: string, out: Outcome)
 /** Pages logged → companion with a book, a line and the XP badge (unless the read habit just completed). */
 export async function celebratePages(n: number, before: HabitState | undefined, after: HabitState | undefined, out: Outcome, undo?: () => Promise<unknown>): Promise<void> {
   if (before && after && (await celebrateHabits(before, after, out, undo))) return;
-  const settings = await getSettings();
-  const readDone = after ? habitCompletion(after, settings.targets).read : false;
+  const readDone = after ? habitCompletion(after, await targetsOn(await today(), await getSettings())).read : false;
   useFeedback.getState().showScene('pages', { n, xp: out.xp, pts: out.pts, readDone: readDone ? 1 : 0 }, undo);
 }

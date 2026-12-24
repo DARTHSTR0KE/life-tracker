@@ -8,7 +8,7 @@ import { useLight } from '../theme/light';
 import { applyTheme, followThemeAcrossWindows, useThemeStore } from '../theme/themeStore';
 import { TodayScreen } from './TodayScreen';
 import { useBoot } from './useBoot';
-import { isPanelWindow } from '../platform/desktop';
+import { isPanelWindow, zoomWindow } from '../platform/desktop';
 import { DesktopBridge } from './DesktopBridge';
 import { AppIconBridge } from './AppIconBridge';
 import { SoundBridge } from './SoundBridge';
@@ -129,7 +129,11 @@ function Boot() {
 export function App() {
   const theme = useThemeStore((s) => s.theme);
   const light = useLight();
-  useEffect(() => applyTheme(theme, light), [theme, light]);
+  const big = useThemeStore((s) => s.big);
+  useEffect(() => {
+    applyTheme(theme, light, big);
+    void zoomWindow(big ? 1.15 : 1);
+  }, [theme, light, big]);
   useEffect(() => followThemeAcrossWindows(), []);
   useEffect(() => watchStillness(), []);
   return (

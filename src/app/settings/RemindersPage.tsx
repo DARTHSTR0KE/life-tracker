@@ -1,53 +1,39 @@
-import { Segmented } from '../../components/Segmented';
-import { cx } from '../../components/kit';
-import ui from '../../components/ui.module.css';
 import { updateSettings } from '../../data/base';
 import { useSettings } from '../../data/hooks';
 import { setQuietAsleep } from '../../data/myDayRepo';
-import { bedtimeAt, type NudgeStyle, type Settings } from '../../data/settings';
-import { RULES } from '../../rules/config';
+import { bedtimeAt, breakOf, clockOf, type AskSettings, type Settings } from '../../data/settings';
 import { plainTime } from '../../rules/myDay';
-import { Line, NumberValue, Row, SwitchRow, TimeValue, Value } from './parts';
-import css from './settings.module.css';
+import { Group, More, NumberRow, Part, SwitchRow, TimeRow } from './parts';
 
-export const NUDGES: Record<NudgeStyle, string> = { gentle: 'Gentle', normal: 'Normal', persistent: 'Often' };
-
-/** How often, when never, which ones; then the focus timer. */
+const minutes = (n: number) => `${n} min`;
+/** "How's it going?": how often and where; the clock; then the notes that come at their own time. */
 export function RemindersPage() {
   const st = useSettings();
   const remind = (patch: Partial<Settings['remind']>) => updateSettings({ remind: { ...st.remind, ...patch } });
+  const asks = (patch: Partial<AskSettings>) => updateSettings({ asks: { ...st.asks, ...patch } });
   return (
     <>
-      <p className={css.ask1}>How often should I nudge you?</p>
-      <Segmented<NudgeStyle> label="How often" value={st.nudgeStyle} onChange={(nudgeStyle) => updateSettings({ nudgeStyle })} options={(['gentle', 'normal', 'persistent'] as const).map((value) => ({ value, label: NUDGES[value] }))} />
-      <p className={cx(ui.faint, css.after)}>
-        Up to {RULES.nudges.maxPerDay[st.nudgeStyle]} a day, at least {RULES.nudges.minGapMin} minutes apart.
-      </p>
-      <div className={css.two}>
-        <div>
+      <Group label="How’s it going?">
+        <SwitchRow label="How’s it going?" hint="At the end of a clock, or after a quiet hour" on={st.asks.on} onChange={(on) => asks({ on })} />
+        <NumberRow label="At most" value={st.asks.max} min={1} max={20} text={(n) => `${n} a day`} onChange={(max) => asks({ max })} />
+        <TimeRow label="Never before" value={st.asks.from} onChange={(from) => asks({ from })} />
+        <SwitchRow label="Quiet in meetings" on={st.asks.meetings} onChange={(meetings) => asks({ meetings })} />
+      </Group>
+      <Part title="Where I ask">
+        <SwitchRow label="The pop-up on the laptop" on={st.asks.laptop} onChange={(laptop) => asks({ laptop })} />
+        <SwitchRow label="A buzz on the watch" on={st.asks.watch} onChange={(watch) => asks({ watch })} />
+        <SwitchRow label="A note on this phone" hint="Only if the other two are away" on={st.asks.phone} onChange={(phone) => asks({ phone })} />
+        <NumberRow label="Clock" value={clockOf(st)} step={5} min={5} max={600} text={minutes} onChange={(clockMin) => updateSettings({ clockMin })} />
+        <More>
+          <NumberRow label="A pause after" hint="Water, and a stretch" value={breakOf(st)} step={5} min={10} max={600} text={minutes} onChange={(breakMin) => updateSettings({ breakMin })} />
           <SwitchRow label="Quiet while I sleep" hint={st.quietAsleep ? `${plainTime(st.quietHours.start)} to ${plainTime(st.quietHours.end)}${st.myDay ? ', from My day' : ''}` : 'Off'} on={st.quietAsleep} onChange={(on) => void setQuietAsleep(on)} />
           <SwitchRow label="Still open today" hint="In the evening, what is left of the day" on={st.remind.evening} onChange={(evening) => remind({ evening })} />
-          {st.remind.evening && (
-            <Row label="Remind me at">
-              <Value>
-                <TimeValue label="Still open today at" value={st.remind.eveningAt} onChange={(eveningAt) => remind({ eveningAt })} />
-              </Value>
-            </Row>
-          )}
-          <SwitchRow label="Bedtime reminder" hint={plainTime(bedtimeAt(st))} on={st.remind.bedtime} onChange={(bedtime) => remind({ bedtime })} />
-          <SwitchRow label="Trips and plans" hint="The day before and on the day" on={st.remind.plans} onChange={(plans) => remind({ plans })} />
+          {st.remind.evening && <TimeRow label="Tell me at" value={st.remind.eveningAt} onChange={(eveningAt) => remind({ eveningAt })} />}
+          <SwitchRow label="Bedtime" hint={plainTime(bedtimeAt(st))} on={st.remind.bedtime} onChange={(bedtime) => remind({ bedtime })} />
+          <SwitchRow label="Trips and plans" hint="The day before, and when to leave" on={st.remind.plans} onChange={(plans) => remind({ plans })} />
           <SwitchRow label="Special days" hint="Birthdays, date days, movie nights" on={st.remind.special} onChange={(special) => remind({ special })} />
-          <Line />
-        </div>
-        <div>
-          <Row label="Focus timer">
-            <NumberValue value={st.focusMin} unit={() => 'min'} label="Focus timer minutes" max={600} onChange={(focusMin) => updateSettings({ focusMin })} />
-          </Row>
-          <Row label="Break after">
-            <NumberValue value={st.breakMin} unit={() => 'min'} label="Break reminder minutes" max={600} onChange={(breakMin) => updateSettings({ breakMin })} />
-          </Row>
-        </div>
-      </div>
+        </More>
+      </Part>
     </>
   );
 }
