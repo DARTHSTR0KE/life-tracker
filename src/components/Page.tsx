@@ -5,8 +5,9 @@ import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { create } from 'zustand';
 import { usePicture } from '../scenes/backdrop';
-import type { PictureName } from '../scenes/pictures';
+import { worldArt, type PictureName } from '../scenes/pictures';
 import { useRoom } from '../scenes/room';
+import { useThemeStore } from '../theme/themeStore';
 import { useWide } from '../theme/useWide';
 import { cx, Heading, IconBtn } from './kit';
 import { PageHead, WideHead } from './PageHead';
@@ -98,14 +99,29 @@ interface CardPageProps {
   alone?: boolean;
   /** Next to the time: how far a row of questions is. */
   top?: ReactNode;
-  /** Above the card: the mentor's bubble. */
-  above?: ReactNode;
+  /** The mentor's face with what he says, at the top; the card is a list then, which scrolls by itself. */
+  talk?: { mood: 'talk' | 'calm'; say: string };
+  /** Under the card. */
+  foot?: ReactNode;
   children?: ReactNode;
   className?: string;
 }
 
+/** The mentor's head and shoulders, with a bubble next to it. */
+function Talk({ mood, say }: { mood: 'talk' | 'calm'; say: string }) {
+  const theme = useThemeStore((s) => s.theme);
+  return (
+    <div className={css.talk}>
+      <img className={css.face} src={worldArt('mentor', theme, `-${mood}`)} alt="" />
+      <div className={cx(ui.glass, ui.solid, css.bubble)}>
+        <p>{say}</p>
+      </div>
+    </div>
+  );
+}
+
 /** Fills the window over whatever opened it, or is a screen of its own. */
-export function CardPage({ picture, blur, back, say, sub, label, alone, top, above, children, className }: CardPageProps) {
+export function CardPage({ picture, blur, back, say, sub, label, alone, top, talk, foot, children, className }: CardPageProps) {
   const navigate = useNavigate();
   const card = useRef<HTMLDivElement>(null);
   const room = useRoom(card, 300);
@@ -129,17 +145,17 @@ export function CardPage({ picture, blur, back, say, sub, label, alone, top, abo
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
-  const name = label ?? (typeof say === 'string' ? say : undefined);
+  const name = label ?? talk?.say ?? (typeof say === 'string' ? say : undefined);
   return createPortal(
     <div className={css.over} role="dialog" aria-modal="true" aria-label={name} data-card-page>
       <div className={css.top}>
         {top}
         {go && <IconBtn icon="back" label="Back" onClick={go} className={css.arrow} />}
       </div>
-      <div className={css.cardRoom} />
-      <div ref={card} className={css.low}>
-        {above}
-        <section className={cx(ui.glass, ui.solid, css.card, className)}>
+      {talk && <Talk {...talk} />}
+      <div className={cx(css.cardRoom, talk && css.noRoom)} />
+      <div ref={card} className={cx(css.low, talk && css.lowList)}>
+        <section className={cx(ui.glass, ui.solid, talk ? css.list : css.card, className)}>
           {say && (
             <Heading as="h1" size="say">
               {say}
@@ -148,6 +164,7 @@ export function CardPage({ picture, blur, back, say, sub, label, alone, top, abo
           {sub && <p className={css.sub}>{sub}</p>}
           {children}
         </section>
+        {foot && <div className={css.foot}>{foot}</div>}
       </div>
     </div>,
     document.body,

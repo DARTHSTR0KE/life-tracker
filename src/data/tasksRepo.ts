@@ -84,6 +84,11 @@ export async function addTask(input: NewTask): Promise<Task> {
       plan_time: input.plan_time ?? null,
       calendar_event: input.event?.link ?? null,
       calendar_event_at: input.event?.at ?? null,
+      wait: null,
+      wait_who: null,
+      enough: null,
+      hold_at: null,
+      hold_line: null,
     };
     await db.tasks.add(task);
     const steps = input.steps

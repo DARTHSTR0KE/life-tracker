@@ -6,6 +6,7 @@ import type { LedgerEntry } from '../rules/types';
 import type { PartnerGroup } from '../rules/partner';
 import type { CalEvent } from '../rules/calendar';
 import type { FactKind } from '../rules/dayFacts';
+import type { Enough, Wait } from '../rules/mentor';
 import type { GoingBy, PlanKind } from '../rules/planKinds';
 import type { SlipEasier, SlipReason } from '../rules/slips';
 import type { Who } from '../rules/who';
@@ -62,6 +63,14 @@ export interface Task extends Row {
   /** Made from a calendar event: which, and when that was as last seen (rules/calendar.ts). */
   calendar_event: string | null;
   calendar_event_at: string | null;
+  /** What happens if it waits, and who is waiting (rules/mentor.ts). */
+  wait: Wait | null;
+  wait_who: string | null;
+  /** The finish line he chose. */
+  enough: Enough | null;
+  /** "Something came up": when it comes back (ISO), and the line where he was. */
+  hold_at: string | null;
+  hold_line: string | null;
 }
 
 export interface TaskStep extends Row {
@@ -295,7 +304,7 @@ export interface Meta {
 export function fillNewFields(table: string, row: object): void {
   const r = row as Record<string, unknown>;
   if (table === 'tasks') {
-    for (const f of ['plan_day', 'plan_time', 'calendar_event', 'calendar_event_at']) r[f] ??= null;
+    for (const f of ['plan_day', 'plan_time', 'calendar_event', 'calendar_event_at', 'wait', 'wait_who', 'enough', 'hold_at', 'hold_line']) r[f] ??= null;
   }
   if (table === 'special_days') {
     r.apart ??= false;
