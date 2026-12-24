@@ -4,6 +4,7 @@ import { useSettings, useStreakInfo, useTodayKey } from '../../data/hooks';
 import { isAndroid } from '../../platform/native';
 import { useVocab } from '../../theme/themeStore';
 import { NumberValue, Row } from './parts';
+import { SleepRow } from './SleepRow';
 import { StepsCard } from './StepsCard';
 import css from './settings.module.css';
 
@@ -17,8 +18,8 @@ export function HabitsPage() {
       <Row label="Steps" hint={isAndroid() ? undefined : 'Your phone sends them here'}>
         <NumberValue value={st.targets.steps} label="Steps target" onChange={(steps) => updateSettings({ targets: { ...st.targets, steps } })} />
       </Row>
-      <Row label="Push-ups">
-        <span className={css.plain}>Daily set</span>
+      <Row label="Push-ups a day">
+        <NumberValue value={st.pushupsADay} label="Push-ups a day" max={1000} onChange={(pushupsADay) => updateSettings({ pushupsADay })} />
       </Row>
       <Row label="Plank">
         <span className={css.plain}>60 seconds</span>
@@ -29,6 +30,7 @@ export function HabitsPage() {
       {isAndroid() && (
         <PartBoundary label="Steps from your phone">
           <StepsCard />
+          <SleepRow />
         </PartBoundary>
       )}
       <Row label="Streak" hint={useVocab().ruleLine}>

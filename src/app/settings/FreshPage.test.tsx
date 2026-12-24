@@ -3,8 +3,9 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { parseBackup } from '../../data/backup';
-import { ensureSeeded, updateSettings } from '../../data/base';
+import { ensureSeeded, newRow, updateSettings } from '../../data/base';
 import { db } from '../../data/db';
+import { addPartnerNote } from '../../data/partnerRepo';
 import { addSpecialDay } from '../../data/specialDaysRepo';
 import { addTask } from '../../data/tasksRepo';
 import { SettingsScreen } from '../SettingsScreen';
@@ -30,6 +31,8 @@ beforeEach(async () => {
   await updateSettings({ targets: { steps: 8000, pages: 12 } });
   await addTask({ title: 'Old task', list: 'work', quadrant: 1, estimate_min: null, due_date: null, steps: [] });
   await addSpecialDay({ kind: 'birthday', title: 'Birthday', date: '2026-12-30' });
+  await addPartnerNote('likes', 'Tea');
+  await db.books.add({ ...newRow(), title: 'B', author: null, isbn: null, ol_key: null, cover_url: null, pages_total: 300, status: 'reading', current_page: 40, started_at: null, finished_at: null });
   render(
     <MemoryRouter initialEntries={['/me/settings/about']}>
       <Routes>
@@ -48,7 +51,7 @@ afterEach(() => {
 
 it('says what goes and what stays, needs the file and the word, then clears', async () => {
   expect(document.body.textContent).toMatch(/Tasks, steps, notes and plans.*Google Calendar is never touched/s);
-  expect(screen.getAllByRole('switch').map((s) => s.getAttribute('aria-checked'))).toEqual(['false', 'false', 'false', 'false']);
+  expect(screen.getAllByRole('switch').map((s) => s.getAttribute('aria-checked'))).toEqual(['false', 'false', 'false', 'false', 'true', 'false']);
   expect(button().disabled).toBe(true);
   expect(word().disabled).toBe(true);
   await click(screen.getByRole('button', { name: 'Save the file' }));
@@ -58,11 +61,13 @@ it('says what goes and what stays, needs the file and the word, then clears', as
   expect(button().disabled).toBe(true);
   type('fresh');
   expect(button().disabled).toBe(false);
-  await click(screen.getByRole('switch', { name: /Special days/ }));
+  await click(screen.getByRole('switch', { name: 'Special days' }));
   await click(button());
   expect(await screen.findByText('Today')).toBeTruthy();
   expect(await db.tasks.count()).toBe(0);
   expect(await db.special_days.count()).toBe(0);
+  expect(await db.partner_notes.count()).toBe(1);
+  expect(await db.books.toArray()).toMatchObject([{ status: 'reading', current_page: 40 }]);
   expect((await db.profiles.toArray())[0].settings.targets).toEqual({ steps: 8000, pages: 12 });
 });
 

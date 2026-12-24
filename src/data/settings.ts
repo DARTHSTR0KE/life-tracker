@@ -22,6 +22,10 @@ export interface CalendarSettings {
 export interface Settings {
   theme: ThemeId;
   targets: { steps: number; pages: number };
+  /** Push-ups in his daily set. Only written down (factsRepo.ts); it changes no points. */
+  pushupsADay: number;
+  /** "Sleep from my watch": the start of the night comes from Health Connect. */
+  sleepFromWatch: boolean;
   nudgeStyle: NudgeStyle;
   /** No reminders in here. Follows My day: sleep to wake, or never (00:00 to 00:00). */
   quietHours: { start: string; end: string };
@@ -63,6 +67,8 @@ export interface Settings {
 export const DEFAULT_SETTINGS: Settings = {
   theme: 'vice',
   targets: { ...RULES.defaultTargets },
+  pushupsADay: 20,
+  sleepFromWatch: false,
   nudgeStyle: 'gentle',
   quietHours: { start: '22:30', end: '07:30' },
   focusMin: 25,

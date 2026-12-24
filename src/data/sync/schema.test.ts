@@ -1,11 +1,12 @@
 import 'fake-indexeddb/auto';
 import { describe, expect, it } from 'vitest';
 import { exportData } from '../backup';
-import { appendLedger, ensureSeeded, setClock } from '../base';
+import { appendLedger, ensureSeeded, newRow, setClock } from '../base';
+import { setFact } from '../factsRepo';
 import { db, ME } from '../db';
 import { seedDemo } from '../demo';
 import { buyPowerUp, claimReward } from '../shopRepo';
-import { addNote, finishFocus, startFocus, completeTask } from '../tasksRepo';
+import { addNote, finishFocus, startFocus, completeTask, planTask } from '../tasksRepo';
 import { finishBook } from '../booksRepo';
 import { addPartnerNote } from '../partnerRepo';
 import { addSpecialDay, seedSpecialDays, startLive } from '../specialDaysRepo';
@@ -30,8 +31,11 @@ const REMOTE_COLUMNS: Record<string, string> = {
   inventory: 'created_at,deleted_at,double_xp_until,freeze_slots,freezes_held,id,server_at,updated_at,user_id',
   partner_notes: 'category,created_at,deleted_at,id,server_at,text,updated_at,user_id',
   secrets: 'code,created_at,deleted_at,found_at,id,server_at,updated_at,user_id',
-  special_days: 'all_day,apart,created_at,date,day,deleted_at,film,group,id,kind,month,plan,plan_final,reminders,repeat_yearly,server_at,since_year,started_at,time,title,updated_at,user_id,with_name',
-  plans: 'bag,calendar,calendar_event,created_at,deleted_at,end_date,end_time,going_by,id,kind,leave_at,left_at,place,repeat_weekly,server_at,start_date,time,title,updated_at,user_id,with_name',
+  day_facts: 'created_at,day,deleted_at,id,kind,server_at,updated_at,user_id,value',
+  slips: 'created_at,day,deleted_at,easier,est_min,had_steps,id,list,moved_to,nth,plan_time,reason,server_at,task_id,title,updated_at,user_id',
+  tries: 'after,before,created_at,deleted_at,ends_on,id,idea,own_words,reason,server_at,started_on,updated_at,user_id,verdict',
+  special_days: 'all_day,apart,created_at,date,day,deleted_at,film,group,id,kind,month,plan,plan_final,reminders,repeat_yearly,server_at,since_year,started_at,time,title,updated_at,user_id,who,with_name',
+  plans: 'bag,calendar,calendar_event,created_at,deleted_at,end_date,end_time,going_by,id,kind,leave_at,left_at,place,repeat_weekly,server_at,start_date,time,title,travel_min,updated_at,user_id,who,with_name',
   ledger: 'created_at,day,deleted_at,id,kind,note,pts_delta,ref_id,ref_type,server_at,ts,updated_at,user_id,xp_delta',
   profiles: 'created_at,deleted_at,id,server_at,settings,updated_at,user_id',
   reading_logs: 'book_id,created_at,day,deleted_at,id,pages,server_at,updated_at,user_id',
@@ -66,6 +70,10 @@ describe('rows sent to Supabase match its tables', () => {
     const ts = '2026-12-17T04:30:00.000Z';
     await db.games.add({ id: crypto.randomUUID(), user_id: null, created_at: ts, updated_at: ts, deleted_at: null, igdb_id: null, title: 'G', cover_url: null, platform: 'PS5', hltb_main_hours: null, est_hours: 20, status: 'playing', hours_logged: 1, finished_at: null });
     await db.game_sessions.add({ id: crypto.randomUUID(), user_id: null, created_at: ts, updated_at: ts, deleted_at: null, game_id: crypto.randomUUID(), started_at: ts, ended_at: null, minutes: null });
+
+    await setFact('2026-12-17', 'heart', '1');
+    await planTask((await db.tasks.filter((t) => t.status === 'open' && t.quadrant === 1).first())!.id, '2026-12-19', null);
+    await db.tries.add({ ...newRow(), idea: 'Two minutes', reason: 'no_start', own_words: null, started_on: '2026-12-17', ends_on: '2026-12-31', verdict: null, before: null, after: null });
 
     const backup = await exportData();
     const user = '11111111-1111-4111-8111-111111111111';

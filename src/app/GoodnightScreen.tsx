@@ -1,12 +1,15 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Btn, Heading, IconBtn } from '../components/kit';
+import { Icon } from '../components/Icon';
+import { Btn, cx, Heading, IconBtn } from '../components/kit';
 import ui from '../components/ui.module.css';
-import { updateSettings } from '../data/base';
+import { now, updateSettings } from '../data/base';
 import { db } from '../data/db';
 import { useAllSteps, useHabitDay, useStreakInfo } from '../data/hooks';
+import { factOf, noteAsleep, setHeart } from '../data/factsRepo';
 import { ruleOf } from '../data/settings';
+import { closeDay } from '../data/slipsRepo';
 import { addDays, dayKey, minuteOfDay } from '../rules/day';
 import { habitsDoneCount } from '../rules/habits';
 import { lateUntil } from '../rules/myDay';
@@ -15,6 +18,7 @@ import { fill } from '../theme/vocabulary';
 import { useDay } from './useDay';
 import { useTaskActions } from './useTaskActions';
 import { useWorld } from './useWorld';
+import { useAsksWhy, WhySlipped } from './WhySlipped';
 import { WorldScene } from './WorldScene';
 import { asHeading, dayWords } from './goodnightWords';
 import css from './goodnight.module.css';
@@ -31,6 +35,8 @@ export function GoodnightScreen() {
   const { streak } = useStreakInfo(d.day);
   const allSteps = useAllSteps();
   const pts = useLiveQuery(async () => (await db.ledger.where('day').equals(eve).toArray()).reduce((n, r) => n + r.pts_delta, 0), [eve], 0);
+  const heart = useLiveQuery(async () => (await factOf(eve, 'heart')) === '1', [eve], false);
+  const slip = useAsksWhy();
   // The ones you already looked at tonight and left as they are.
   const [kept, setKept] = useState<ReadonlySet<string>>(new Set());
   const open = (d.night ? todayTasks(d.tasks, eve) : [d.route.now, ...d.route.later.map((s) => s.task), ...d.route.whenever.map((s) => s.task)]).filter((t) => t !== null && !kept.has(t.id));
@@ -44,6 +50,8 @@ export function GoodnightScreen() {
   const first = d.tasks.filter((t) => t.status === 'open' && t.plan_day === next && t.plan_time && hmToMin(t.plan_time) >= late).sort((a, b) => minuteOfDay(a.plan_time!, d.from) - minuteOfDay(b.plan_time!, d.from))[0];
 
   const goodnight = async () => {
+    await noteAsleep(now(), 'goodnight');
+    await closeDay(eve);
     await updateSettings({ goodnightDay: eve });
     navigate('/', { replace: true });
   };
@@ -74,6 +82,16 @@ export function GoodnightScreen() {
             <span className={ui.faint}>day streak</span>
           </span>
         </div>
+        <button type="button" className={cx(css.heart, heart && css.heartOn)} aria-pressed={heart} onClick={() => void setHeart(eve, !heart)}>
+          <Icon name="us" size={22} />
+          Remember this day
+        </button>
+        {slip && (
+          <section className={ui.card} aria-label={slip.title}>
+            <p className={css.one}>{slip.title}</p>
+            <WhySlipped slip={slip} />
+          </section>
+        )}
         {one && (
           <section className={`${ui.card} ${ui.main}`} aria-label="Something for another day">
             <p className={ui.faint}>{open.length === 1 ? 'One thing did not fit' : `${open.length} things did not fit. One by one`}</p>

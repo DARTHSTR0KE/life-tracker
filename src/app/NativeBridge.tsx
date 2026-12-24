@@ -29,6 +29,7 @@ import { useEvening } from './useEvening';
 import { useFeedback } from './feedback';
 import { useAppLinks } from './useAppLinks';
 import { useFirstRunPermissions } from './useFirstRunPermissions';
+import { useSleep } from './useSleep';
 import { useWidgets } from './useWidgets';
 import { bedtimeAt, ruleOf, workOf } from '../data/settings';
 
@@ -55,6 +56,7 @@ function AndroidBridge() {
   useAppLinks(navigate);
   useFirstRunPermissions();
   useHealthSteps();
+  useSleep();
   useNotificationSchedule();
   useWidgets();
   usePhoneCalendar();

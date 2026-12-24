@@ -37,14 +37,19 @@ export function stepAward(stepId: string, day: string): AwardSlot {
 const live = (t: { deleted_at?: string | null }) => !t.deleted_at;
 
 /**
- * Left over from an earlier day: since which day, or null. Its day is the one it was planned for,
- * else the one it has to be done by, else, for something in Today without either, the day it was
- * added. Leftovers are in "From before" and count in none of today's numbers (docs/RULES.md).
+ * The day an open task is meant for: the one it was planned for, else the one it has to be done by,
+ * else, for something in Today without either, the day it was added. Null: it has none.
+ */
+export function taskDay(t: Pick<TaskLike, 'quadrant' | 'status' | 'due_date' | 'plan_day' | 'created_at' | 'deleted_at'>): string | null {
+  if (!live(t) || t.status !== 'open') return null;
+  return t.plan_day ?? t.due_date ?? ((t.quadrant === 1 || t.quadrant === 3) && t.created_at ? dayKey(t.created_at) : null);
+}
+
+/**
+ * Left over from an earlier day: since which day, or null. Leftovers are in "From before" and count in none of today's numbers (docs/RULES.md).
  */
 export function leftoverSince(t: Pick<TaskLike, 'quadrant' | 'status' | 'due_date' | 'plan_day' | 'created_at' | 'deleted_at'>, today: string): string | null {
-  if (!live(t) || t.status !== 'open') return null;
-  const added = (t.quadrant === 1 || t.quadrant === 3) && t.created_at ? dayKey(t.created_at) : null;
-  const day = t.plan_day ?? t.due_date ?? added;
+  const day = taskDay(t);
   return day && day < today ? day : null;
 }
 export const isLeftover = (t: Parameters<typeof leftoverSince>[0], today: string): boolean => leftoverSince(t, today) !== null;

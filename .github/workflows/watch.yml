@@ -8,11 +8,13 @@ name: Watch
 
 on:
   pull_request:
-    paths: ['android/wear/**', 'android/watch-*/**', 'android/variables.gradle', 'design/watch/**', 'scripts/watch*/**', 'scripts/watch*', 'src/rules/watch*', '.github/workflows/watch.yml']
+    # Only with the label `build` (see the job's `if`).
+    types: [opened, reopened, synchronize, labeled]
+    paths: ['android/wear/**', 'android/watch-*/**', 'android/variables.gradle', 'design/watch/**', 'scripts/watch*/**', 'scripts/watch*', 'src/rules/watch*', '.github/workflows/watch.yml', '!**/*.md']
   workflow_dispatch:
 
 concurrency:
-  group: watch-${{ github.ref }}
+  group: watch-${{ github.event.action == 'labeled' && github.event.label.name != 'build' && github.run_id || github.head_ref || github.ref }}
   cancel-in-progress: true
 
 env:
@@ -20,6 +22,7 @@ env:
 
 jobs:
   look:
+    if: github.event_name != 'pull_request' || (contains(github.event.pull_request.labels.*.name, 'build') && (github.event.action != 'labeled' || github.event.label.name == 'build'))
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

@@ -1,0 +1,21 @@
+<!doctype html><meta charset="utf-8"><title>The wrap pictures with real numbers</title>
+<style>
+@import url(screens/fonts.css);
+body{margin:0;background:#faf7f3;font:600 16px Figtree,sans-serif;color:#241b2e;padding:24px}
+.r{display:flex;gap:18px;margin-bottom:24px}.p{position:relative;width:390px;height:470px;overflow:hidden;border-radius:18px;background:#000}
+.p>*{position:absolute}.p img.bg{left:0;top:0;width:390px;height:844px}.n{transform:translate(-50%,-78%);line-height:1;-webkit-text-stroke:4.4px var(--o);paint-order:stroke fill;color:#fff3dd}
+.w{width:6.6px;height:13.5px}.b{box-sizing:border-box;height:20.5px;border:1.9px solid var(--o);text-align:center;font-size:12.6px;line-height:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 14px}
+</style><p>Change the numbers in the script and reload. Everything here comes from art/wrap/layers.json.</p><div id="o"></div>
+<script type="module">
+const W={'vice':["'Sansita Swashed'",700,1,'#241433','Figtree'],'skyline':["'Bowlby One'",400,.84,'#101c33','Barlow'],'first-light':["'Bodoni Moda'",600,1.04,'#14272a','Jost']};
+const A='../../art/wrap/',L=await (await fetch(A+'layers.json')).json(),o=document.getElementById('o');
+const reasons=[52,41,30,25],books=['The Blue Door','The Long Tide','Small Hours','Salt Road','Nine Lanterns','A Quiet Engine and Other Very Long Titles','The Map Room'];
+const lit=(m,d)=>((m*7+d*13)%10)<7,days=[31,28,31,30,31,30,31,31,30,31,30,31];
+for(const [w,[f,wt,k,out,body]] of Object.entries(W)){const r=document.createElement('div');r.className='r';r.style.setProperty('--o',out);const S=L.worlds[w];
+ let h='<div class="p"><img class="bg" src="'+A+w+'/lights.webp">';days.forEach((n,m)=>{for(let d=0;d<n;d++)if(lit(m,d))h+=`<i class="w" style="left:${43+9.85*d}px;top:${L.lights.floorY[m]}px;background:${(m*31+d)%5?'#ffd66b':'#fff0b8'}"></i>`});h+='</div>';
+ h+='<div class="p"><img class="bg" src="'+A+w+'/rocks-ro.webp">'+S.stones.map((s,i)=>`<img src="${A+w}/${s.file}" style="left:${s.x}px;top:${s.y}px;width:${s.w}px;height:${s.h}px"><b class="n" style="left:${s.number.x}px;top:${s.number.baseline}px;font:${wt} ${s.number.size*k}px ${f}">${reasons[i]}</b>`).join('')+'</div>';
+ const B=L.books,C=['#ff6f9c','#1fa294','#f2b84b','#5b8fd6','#8fbf7a','#e07a2f'],top=B.bottom-B.bookHeight*books.length,q=S.books.ro;
+ h+='<div class="p"><img class="bg" src="'+A+w+'/books-room.webp">'+books.map((t,i)=>{const z=B.bookWidth*B.widthFactor[i%11];return `<span class="b" style="left:${B.centreX-z/2+B.offsetX[i%11]}px;top:${top+i*B.bookHeight}px;width:${z}px;background:${C[i%6]};font-family:${body}">${t}</span>`}).join('')+`<img src="${A+w}/books-ro.webp" style="left:${q.x}px;top:${q.y+top-300}px;width:${q.w}px;height:${q.h}px"></div>`;
+ r.innerHTML=h;o.append(r)}
+document.body.dataset.ready=1;
+</script>

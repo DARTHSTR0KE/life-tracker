@@ -20,7 +20,7 @@ export function FreshPage() {
   const say = useFeedback((s) => s.say);
   const st = useSettings();
   const { email } = useSync();
-  const [also, setAlso] = useState<readonly FreshAlso[]>([]);
+  const [also, setAlso] = useState<readonly FreshAlso[]>(['progress']);
   const [file, setFile] = useState<FileSaved | null>(null);
   const [seen, setSeen] = useState(false);
   const [word, setWord] = useState('');
@@ -77,14 +77,16 @@ export function FreshPage() {
         {email ? 'Clears everything you did, on all your devices and online.' : 'Clears everything you did on this device. You are not signed in, so nothing online changes.'} You begin again from today.
       </p>
       <Part title="This goes">
-        <p className={css.freshText}>Tasks, steps, notes and plans. Points, XP, streaks, badges and secrets. Treats you bought, focus and game time, habits and reading.</p>
+        <p className={css.freshText}>Tasks, steps, notes and plans. What got in the way, and what each day was like. Points, XP, streaks, badges and secrets. Treats you bought, focus and game time, habits and reading.</p>
         <p className={css.freshText}>Your step count starts again from today’s number.</p>
       </Part>
       <Part title="This stays">
         <p className={ui.faint}>Switch one on to clear it too.</p>
         <SwitchRow label="Settings and my hours" {...clear('settings')} />
-        <SwitchRow label={`Special days and notes about ${partnerName(st.partnerName)}`} {...clear('special')} />
-        <SwitchRow label="Books and games" hint="They stay on the shelf and start from the beginning" {...clear('shelf')} />
+        <SwitchRow label="Special days" {...clear('special')} />
+        <SwitchRow label={`Notes about ${partnerName(st.partnerName)}`} {...clear('notes')} />
+        <SwitchRow label="Books and games" hint={also.includes('shelf') ? undefined : 'They stay on the shelf'} {...clear('shelf')} />
+        {!also.includes('shelf') && <SwitchRow label="Keep my hours and pages" hint={also.includes('progress') ? 'The play log and the reading log still go' : 'Off: they start from the beginning'} {...clear('progress')} />}
         <SwitchRow label="My own treats" {...clear('treats')} />
         <p className={css.freshText}>Google Calendar is never touched. Plans that are already there stay there.</p>
       </Part>

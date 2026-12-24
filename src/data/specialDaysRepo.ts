@@ -44,6 +44,7 @@ export interface NewSpecialDay {
   film?: string | null;
   reminders?: SpecialDay['reminders'];
   apart?: boolean;
+  who?: SpecialDay['who'];
 }
 
 export async function addSpecialDay(input: NewSpecialDay): Promise<SpecialDay> {
@@ -67,13 +68,14 @@ export async function addSpecialDay(input: NewSpecialDay): Promise<SpecialDay> {
     plan_final: false,
     started_at: null,
     apart: input.apart ?? false,
+    who: input.who ?? null,
   };
   await db.special_days.add(row);
   return row;
 }
 
 export type SpecialDayPatch = Partial<
-  Pick<SpecialDay, 'kind' | 'title' | 'group' | 'since_year' | 'time' | 'with_name' | 'film' | 'reminders' | 'plan_final' | 'apart'>
+  Pick<SpecialDay, 'kind' | 'title' | 'group' | 'since_year' | 'time' | 'with_name' | 'film' | 'reminders' | 'plan_final' | 'apart' | 'who'>
 > & { date?: string; repeat_yearly?: boolean };
 
 export async function updateSpecialDay(id: string, patch: SpecialDayPatch): Promise<void> {

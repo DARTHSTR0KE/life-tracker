@@ -86,6 +86,17 @@ it('Goodnight at 1:00 closes the evening of the 23rd, and what is left can go to
   expect(screen.getByText('points yesterday')).toBeTruthy();
   await click('Today');
   await waitFor(async () => expect((await db.tasks.toArray())[0].plan_day).toBe('2026-12-24'));
+  // It slipped from the 23rd: asked under it, and it can be skipped.
+  await screen.findByText('What got in the way?');
+  await click('Skip');
+  await waitFor(() => expect(screen.queryByText('What got in the way?')).toBeNull());
+  await click('Remember this day');
   await click('Goodnight');
   await waitFor(async () => expect((await db.profiles.toArray())[0].settings).toMatchObject({ goodnightDay: '2026-12-23' }));
+  expect(await db.slips.toArray()).toMatchObject([{ day: '2026-12-23', reason: null, moved_to: '2026-12-24' }]);
+  expect(Object.fromEntries((await db.day_facts.toArray()).map((f) => [`${f.day} ${f.kind}`, f.value]))).toMatchObject({
+    '2026-12-23 heart': '1',
+    '2026-12-23 asleep': '2026-12-23T19:30:00.000Z',
+    '2026-12-23 asleep_from': 'goodnight',
+  });
 });
