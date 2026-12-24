@@ -17,34 +17,39 @@ const TO = process.argv[2] ?? join(FACES, 'preview');
 const SIZE = 480;
 const LIT_MAX = 15;
 
-const LOOK = { vice: ['#2A1A4E', '#FFC23D'], skyline: ['#0B2C3B', '#FF8C93'], firstlight: ['#221A14', '#FFF1DC'] };
-const DAY = [[10, 'done'], [13, ''], [16, ''], [19.5, '']];
+/** The ring's colour, for the rims of the dots. */
+const LOOK = { vice: '#2A1145', skyline: '#0E1C38', firstlight: '#17262A' };
+const DAY = [[9.75, 'done'], [10.9, 'done'], [13, ''], [14, ''], [18, ''], [20, ''], [21.5, '']];
+const ALL = DAY.map(([h]) => [h, 'done']);
 /** name, face, day (1 is Sunday), time, words (as long as the watch app lets them be), plans, the small words under it */
 const MOMENTS = [
-  ['walk', '', 3, '09:40', 'Edit the…, 10:00', DAY.map(([h]) => [h, '']), '4 left'],
-  ['work', '', 3, '14:30', 'Call the…, 16:00', DAY, '3 left'],
-  ['read', '', 1, '12:00', 'Lunch, 13:00', DAY, '12 left'],
-  ['to-do', '', 3, '20:10', '4 to do', DAY.map(([h]) => [h, 'done'])],
-  ['game', '', 3, '00:40', 'All done', DAY.map(([h]) => [h, 'done'])],
-  ['sleep', '', 3, '04:00', 'Goodnight', []],
-  ['date', 'date', 1, '17:10', 'Coony, 17:00', [[10, 'done'], [17, '']]],
-  ['movie', 'movie', 5, '21:40', 'Coony, 21:30', DAY],
-  ['apart', 'apart', 5, '21:40', 'Coony, 21:30', DAY],
-  ['wrist-down', '', 3, '10:24', 'Lunch, 13:00', DAY],
+  ['walk', '', 5, '09:40', 'Edit the reel, 10:54', DAY.map(([h]) => [h, '']), '5 left'],
+  ['work', '', 5, '11:52', 'Lunch, 13:00', DAY],
+  ['work-left', '', 5, '14:30', 'Call the bank…, 18:00', DAY, '12 left'],
+  ['evening', '', 5, '19:20', 'Dinner, 20:00', DAY.map(([h]) => [h, h < 15 ? 'done' : '']), '3 left'],
+  ['read', '', 1, '11:10', 'Friends, 19:30', [[19.5, '']]],
+  ['game', '', 5, '23:26', 'All done', ALL],
+  ['sleep', '', 6, '04:00', 'Good night', []],
+  ['date', 'date', 5, '12:40', 'Lunch, 13:00', [[13, ''], [20.5, '']]],
+  ['datenight', 'date', 5, '20:15', 'Dinner, 20:30', [[13, 'done'], [20.5, '']]],
+  ['movie', 'movie', 5, '21:12', 'Together', [[21, '']]],
+  ['apart', 'apart', 5, '21:12', 'Each at home', [[21, '']]],
+  ['wrist-down', '', 5, '11:52', 'Lunch, 13:00', DAY],
 ];
 
 /** The plans on the road, as the watch app draws them (android/wear DotsDrawing.kt). */
 function dots(theme, plans, h, down) {
-  const [road, accent] = LOOK[theme];
+  const rim = LOOK[theme];
   const next = plans.find(([p]) => p > h);
   return plans
     .map((p) => {
       const a = (roadAngle(p[0]) * Math.PI) / 180;
-      const c = (r, fill) => `<circle cx="${225 + 200 * Math.sin(a)}" cy="${225 - 200 * Math.cos(a)}" r="${r}" fill="${fill}"/>`;
-      if (down) return p[0] > h ? c(6, '#8F88A6') : '';
-      if (p[1] === 'done') return c(11, road) + c(8, '#5CE0A4');
-      if (p === next) return c(15, road) + c(12, accent) + c(5, road);
-      return p[0] > h ? c(11, road) + c(8, '#FFFFFF') : c(8, road) + c(5, '#8F88A6');
+      const [x, y] = [225 + 205 * Math.sin(a), 225 - 205 * Math.cos(a)];
+      const c = (r, fill) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}"/>`;
+      if (down) return p[0] > h ? `<circle cx="${x}" cy="${y}" r="4.5" fill="none" stroke="#6D6684" stroke-width="2.4"/>` : '';
+      if (p[1] === 'done') return c(9.5, rim) + c(6.5, '#5CE0A4');
+      if (p === next) return c(14, rim) + c(12.5, '#FFC23D') + c(6.5, rim);
+      return p[0] > h ? c(8, rim) + c(5, '#FFFFFF') : c(7, rim) + c(4, '#8F88A6');
     })
     .join('');
 }
@@ -54,7 +59,7 @@ function draw({ xml, files, fonts, sources, down, dots, words, title, size }) {
     const code = e.replace(/\[([A-Z0-9_.]+)\]/g, (_, k) => JSON.stringify(k === 'COMPLICATION.TEXT' ? words : k === 'COMPLICATION.TITLE' ? (title ?? null) : sources[k]));
     const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
     const numberFormat = (_, n) => n.toLocaleString('en-US');
-    return new Function('clamp', 'numberFormat', `return (${code})`)(clamp, numberFormat);
+    return new Function('clamp', 'numberFormat', 'cos', 'sin', `return (${code})`)(clamp, numberFormat, Math.cos, Math.sin);
   };
   const doc = new DOMParser().parseFromString(xml, 'text/xml');
   const kids = (el, ...names) => [...el.children].filter((c) => !names.length || names.includes(c.tagName));
@@ -76,7 +81,8 @@ function draw({ xml, files, fonts, sources, down, dots, words, title, size }) {
   const line = (font, body, w, h) => {
     const f = font.getAttribute('family');
     const z = Number(font.getAttribute('size'));
-    return `<text x="${w / 2}" y="${h / 2 + fonts[f] * z}" text-anchor="middle" font-family="${f}" font-size="${z}" fill="${font.getAttribute('color')}">${body}</text>`;
+    const start = font.parentElement.getAttribute('align') === 'START';
+    return `<text x="${start ? 0 : w / 2}" y="${h / 2 + fonts[f] * z}" text-anchor="${start ? 'start' : 'middle'}" font-family="${f}" font-size="${z}" fill="${font.getAttribute('color')}">${body}</text>`;
   };
   const arc = (el) => {
     const s = kids(el, 'Stroke')[0];
@@ -96,10 +102,11 @@ function draw({ xml, files, fonts, sources, down, dots, words, title, size }) {
       case 'PartAnimatedImage':
         return boxed(el, picture(kids(el, 'SequenceImages')[0].getAttribute('thumbnail'), w, h));
       case 'PartDraw':
-        return boxed(el, kids(el).map((c) => (c.tagName === 'RoundRectangle' ? `<rect x="${n(c, 'x')}" y="${n(c, 'y')}" width="${n(c, 'width')}" height="${n(c, 'height')}" rx="${n(c, 'cornerRadiusX')}" ${kids(c, 'Fill').length ? `fill="${kids(c, 'Fill')[0].getAttribute('color')}"` : `fill="none" stroke="${kids(c, 'Stroke')[0].getAttribute('color')}" stroke-width="${kids(c, 'Stroke')[0].getAttribute('thickness')}"`}/>` : c.tagName === 'Arc' ? arc(c) : c.tagName === 'Ellipse' ? `<ellipse cx="${n(c, 'width') / 2}" cy="${n(c, 'height') / 2}" rx="${n(c, 'width') / 2}" ry="${n(c, 'height') / 2}" fill="${c.querySelector('Fill').getAttribute('color')}"/>` : '')).join(''));
+        return boxed(el, kids(el).map((c) => (c.tagName === 'RoundRectangle' ? `<rect x="${n(c, 'x')}" y="${n(c, 'y')}" width="${n(c, 'width')}" height="${n(c, 'height')}" rx="${n(c, 'cornerRadiusX')}" ${kids(c, 'Fill').length ? `fill="${kids(c, 'Fill')[0].getAttribute('color')}"` : `fill="none" stroke="${kids(c, 'Stroke')[0].getAttribute('color')}" stroke-width="${kids(c, 'Stroke')[0].getAttribute('thickness')}"`}/>` : c.tagName === 'Arc' ? arc(c) : c.tagName === 'Ellipse' ? `<ellipse cx="${n(c, 'x') + n(c, 'width') / 2}" cy="${n(c, 'y') + n(c, 'height') / 2}" rx="${n(c, 'width') / 2}" ry="${n(c, 'height') / 2}" fill="${c.querySelector('Fill').getAttribute('color')}"/>` : '')).join(''));
       case 'PartText': {
         const font = el.querySelector('Font');
         const t = font.querySelector('Template');
+        if (!t) return boxed(el, line(font, font.textContent, w, h));
         const values = [...t.querySelectorAll('Parameter')].map((p) => js(p.getAttribute('expression')));
         return boxed(el, line(font, t.textContent.replace(/%[sd]/g, () => values.shift()), w, h));
       }
@@ -128,14 +135,18 @@ function draw({ xml, files, fonts, sources, down, dots, words, title, size }) {
 
 const b64 = (path) => readFileSync(path).toString('base64');
 /** Where the baseline sits below the middle of the line, in font sizes (ascent less descent, halved). */
-const BASELINES = { time_vice_anton: 0.4236, time_skyline_saira: 0.348, time_firstlight_rajdhani: 0.292, text_inter_600: 0.3638 };
+const BASELINES = {
+  time_vice_sansita_swashed: 0.42, time_skyline_bowlby_one: 0.3281, time_firstlight_bodoni_moda: 0.3625,
+  text_vice_figtree_700: 0.35, text_skyline_barlow_700: 0.4, text_firstlight_jost_700: 0.3475,
+  words_vice_600: 0.35, words_skyline_600: 0.4, words_firstlight_600: 0.3475,
+};
 
 mkdirSync(TO, { recursive: true });
 const browser = await chromium.launch();
 const jobs = Object.keys(LOOK).map(async (theme) => {
   const page = await browser.newPage({ viewport: { width: SIZE, height: SIZE } });
-  const font = (name) => `@font-face{font-family:${name};src:url(data:font/ttf;base64,${b64(join(ROOT, 'design/watch/fonts', `${name.replaceAll('_', '-')}.ttf`))})}`;
-  await page.setContent(`<style>body{margin:0;background:#000}${Object.keys(BASELINES).filter((f) => f.includes(theme) || f.startsWith('text')).map(font).join('')}</style><body></body>`);
+  const font = (name) => `@font-face{font-family:${name};src:url(data:font/ttf;base64,${b64(join(ROOT, 'art/watch/fonts', `${name.replaceAll('_', '-')}.ttf`))})}`;
+  await page.setContent(`<style>body{margin:0;background:#000}${Object.keys(BASELINES).filter((f) => f.includes(theme)).map(font).join('')}</style><body></body>`);
   const out = [];
   for (const [name, kind, weekday, time, words, plans, title] of MOMENTS) {
     const dir = join(FACES, theme + kind);
@@ -148,7 +159,7 @@ const jobs = Object.keys(LOOK).map(async (theme) => {
     }
     const [h, m] = time.split(':').map(Number);
     const down = name === 'wrist-down';
-    const sources = { HOUR_0_23: h, MINUTE: m, DAY_OF_WEEK: weekday, DAY_OF_WEEK_S: ['', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][weekday], DAY: 22, MONTH_S: 'Dec', STEP_COUNT: 6240, BATTERY_PERCENT: 82 };
+    const sources = { HOUR_0_23: h, MINUTE: m, DAY_OF_WEEK: weekday, DAY_OF_WEEK_S: ['', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][weekday], DAY: 24, DAY_OF_YEAR: 358, MONTH_S: 'Dec', STEP_COUNT: h < 9 ? 0 : h < 12 ? 2140 : 10320, BATTERY_PERCENT: 64 };
     await page.evaluate(draw, { xml, files, fonts: BASELINES, sources, down, dots: dots(theme, plans, h >= 2 && h < 9 ? 26 : roadHour(h, m), down), words, title, size: SIZE });
     await page.evaluate(async () => {
       await document.fonts.ready;

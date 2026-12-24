@@ -19,7 +19,7 @@ on:
       - '!**/*.md'
       - 'docs/messages.json'
       - 'design/final/**'
-      - 'design/watch/**'
+      - 'art/watch/**'
   pull_request:
     # Only with the label `build` (see the job's `if`): put it on when a part is ready for his phone.
     types: [opened, reopened, synchronize, labeled]
@@ -32,7 +32,7 @@ on:
       - '!**/*.md'
       - 'docs/messages.json'
       - 'design/final/**'
-      - 'design/watch/**'
+      - 'art/watch/**'
   workflow_dispatch:
 
 concurrency:

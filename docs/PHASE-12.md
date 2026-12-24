@@ -42,7 +42,8 @@ GitHub's free allowance ran out on 23 December 2026: a round for a pull request 
 - **Step 9: built.** All pages of the phone and the laptop, the first day (six screens), the pop-up [85]-[88] (`src/app/panel/`, sizes in `src/rules/panel.ts`, the window in `src-tauri/src/lib.rs`), the fifteen little secrets in the new pictures (`src/scenes/secretSpots.ts`, drawn by `design/new-look/source/draw/secret_art.py`), and the laptop's app icon.
 - **Step 10: built.** Plans for one, two or friends (`src/app/plans/`, `src/rules/planKinds.ts`, `planTime.ts`); migration `phase12_plans`.
 - **Step 11: built.** The mentor (`src/app/mentor/`, `src/rules/mentor.ts`, `mentorDay.ts`, words in `src/content/mentor.ts`); migration `phase12_mentor`; closing the day with the one question of `docs/FEATURE-WHY-THINGS-SLIP.md` § 1. When it asks: `useAsking.ts` says it for the pop-up; the watch and the phone get it in step 12 from the same place.
-- **Next:** step 12 (widgets, notifications, watch).
+- **Step 12: built.** Notes that can be answered (`src/rules/notes.ts`, `src/data/noteActions.ts`, `Notes.kt`), the three new watch screens (`Asks.kt`, `AskView.kt`), the widgets (`src/rules/widgets.ts`, `Widgets.kt`, pictures from `scripts/widget-art.mjs`) and the twelve watch faces (`scripts/watch-faces.mjs`, pictures and fonts now in `art/watch/`). The watch app has to be put on once more with the installer.
+- **Next:** step 13 (why things slip).
 
 ### Where the old things are now (§ 10)
 | Before | Now |
@@ -79,3 +80,9 @@ GitHub's free allowance ran out on 23 December 2026: a round for a pull request 
 | Pop-up: habits, work day, break | under "Then" |
 | Pop-up: brain dump | "Jot something down", or Ctrl+Shift+Space |
 | Pop-up: nudges by style, break reminder | the mentor's questions, "Water, and a stretch?" |
+| Phone notifications: the morning line and the fixed nudges | notes that can be answered: before a task or plan, "Time to leave", "Still on …?", "How’s it going?" |
+| Widgets: Today, Next, Focus, Date day | "Now", "Next plan" (large and small) |
+| Widget: Days together | "Next plan" counts the days when nothing is planned |
+| Widgets: Reading, Game | the Shelf; "Now" shows him at the book or the game of the moment |
+| Ar's question in a bubble on a widget | the page "Us" |
+| Watch: car parked with its lights off | it stands still at the moon until 9:00 |

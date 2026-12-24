@@ -7,11 +7,11 @@ import type { CalEvent } from './calendar';
 import { eveningOf, lateUntil, settlesAt, type MyDay } from './myDay';
 import type { WatchAsk, WatchClock } from './notes';
 import { occurrences } from './notify';
-import { kindOf } from './planKinds';
+import { kindOf, namelessPlan } from './planKinds';
 import { dayOff, manyDays, plansOfDay, planSpan, shortName, type TimedPlan } from './planTime';
 import { todayTasks, type RouteTask } from './route';
 import { MOVIE_MAX_MIN } from './scene';
-import { fillPartner, MOVIE_PAUSE_MIN, sortPlan, type SpecialDayData } from './specialDays';
+import { daysTogether, fillPartner, MOVIE_PAUSE_MIN, sortPlan, type SpecialDayData } from './specialDays';
 import { ROAD, SCENES, type WatchKind } from './watchHours';
 import type { ThemeId } from '../theme/vocabulary';
 
@@ -24,6 +24,8 @@ export interface WatchPlan {
   doneAt: number | null;
   /** Its words stay on the face until then (a date, a film). */
   until: number | null;
+  /** Said instead of the title and its time once it is on: "Together". */
+  on?: string;
   /** Where a tap goes on the phone. */
   route: string;
 }
@@ -62,6 +64,14 @@ export interface WatchPart {
 /** How far ahead the changes of face are sent. */
 export const FACE_DAYS = 30;
 const MIN = 60_000;
+/** No name in a title: what it is, and once it is on, that they are at it. */
+const CALLED = { date: 'Date day', movie: 'Movie night', apart: 'Movie night' } as const;
+function saidOf(kind: Exclude<WatchKind, ''>, together: number | null): string {
+  if (kind === 'apart') return 'Each at home';
+  return kind === 'date' && together ? `Day ${together.toLocaleString('en-IN')} together` : 'Together';
+}
+/** "Dinner with {partner}" is "Dinner" there. */
+const stopTitle = (title: string): string => fillPartner(namelessPlan({ title, with_name: title.includes('{partner}') ? 'x' : null }).title, 'Ar');
 const atTime = (day: string, hm: string) => Date.parse(`${day}T${hm}:00+05:30`);
 /** A stop of a date day only has a time: 00:30 is that night, not the morning before. */
 const thatNight = (day: string, hm: string, my: MyDay | null) => {
@@ -164,8 +174,8 @@ function plansOf(i: WatchInput, day: string): WatchPlan[] {
     const route = s.kind === 'date' ? `us/days/${s.d.id}/plan` : 'us/days';
     if (stops.length) {
       const at = stops.map((p) => thatNight(day, p.time!, my));
-      stops.forEach((p, n) => out.push({ id: `${s.d.id}:${p.id}`, title: fillPartner(p.title, i.partner), at: at[n], doneAt: at[n + 1] ?? s.to, until: at[n + 1] ?? s.to, route }));
-    } else if (s.d.time || s.kind !== 'date') out.push({ id: s.d.id, title: s.d.with_name ?? i.partner, at: s.d.time ? (s.kind === 'date' ? thatNight(day, s.d.time, my) : atTime(day, s.d.time)) : s.from, doneAt: s.to, until: s.to, route });
+      stops.forEach((p, n) => out.push({ id: `${s.d.id}:${p.id}`, title: stopTitle(p.title), at: at[n], doneAt: at[n + 1] ?? s.to, until: at[n + 1] ?? s.to, route }));
+    } else if (s.d.time || s.kind !== 'date') out.push({ id: s.d.id, title: CALLED[s.kind], on: saidOf(s.kind, daysTogether(i.specialDays, day)), at: s.d.time ? (s.kind === 'date' ? thatNight(day, s.d.time, my) : atTime(day, s.d.time)) : s.from, doneAt: s.to, until: s.to, route });
   }
   for (const p of plansOfDay(i.plans, day, i.rolloverMin)) {
     const s = planSpan(p, i.rolloverMin);
@@ -213,7 +223,7 @@ export function buildWatchPart(i: WatchInput): WatchPart {
     road: { ...ROAD, sleep: SCENES.sleep.from, wake: SCENES.sleep.to },
     counts: [0, 1, 2].map((n) => countOf(i, addDays(i.day, n))),
     say: { todo: '{n} to do', left: '{n} left', done: 'All done', free: 'Free day' },
-    words: { done: 'All done', free: 'Free day', night: 'Goodnight' },
+    words: { done: 'All done', free: 'Free day', night: 'Good night' },
     asks: [...(i.asks ?? [])],
     clock: i.clock ?? null,
     round: i.round ?? 20,

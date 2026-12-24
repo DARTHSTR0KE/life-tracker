@@ -42,18 +42,20 @@ class WatchModelTest {
     }
 
     @Test fun `goodnight from two, and nothing old after that`() {
-        assertEquals("Goodnight", line("2026-12-23T02:00")!!.title)
-        assertEquals("Goodnight", line("2026-12-23T04:00")!!.title)
+        assertEquals("Good night", line("2026-12-23T02:00")!!.title)
+        assertEquals("Good night", line("2026-12-23T04:00")!!.title)
         // Tomorrow is a date day: the gym waits, as it does on Today.
-        assertEquals("Coony", line("2026-12-23T09:00")!!.title)
+        assertEquals("Date day", line("2026-12-23T09:00")!!.title)
         assertEquals(6, looks("2026-12-23T01:59").size)
         assertEquals(listOf(DotLook.NEXT), looks("2026-12-23T02:00"))
     }
 
     @Test fun `a date stays on the face while it is on`() {
-        assertEquals("Coony", line("2026-12-23T10:30")!!.title)
-        assertEquals("Coony", line("2026-12-23T17:10")!!.title)
-        assertEquals("Coony", line("2026-12-24T00:30")!!.title)
+        assertEquals("Date day", line("2026-12-23T10:30")!!.title)
+        // Once it is on, that they are together, without its time.
+        assertEquals("Together", line("2026-12-23T17:10")!!.title)
+        assertNull(line("2026-12-23T17:10")!!.at)
+        assertEquals("Together", line("2026-12-24T00:30")!!.title)
     }
 
     @Test fun `nothing planned, all done, and a day nobody told us about`() {

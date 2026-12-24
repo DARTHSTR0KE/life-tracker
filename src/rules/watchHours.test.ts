@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { parked, roadAngle, roadHour, watchScene } from './watchHours';
+import { addDays, daysBetween } from './day';
+import { sunTimes } from './sun';
+import { BRIGHT, isNight, parked, roadAngle, roadHour, sunsetOn, watchScene } from './watchHours';
 
 describe('the road round the watch', () => {
   it('runs from 09:00 at the lower left to 02:00 at the lower right', () => {
@@ -31,5 +33,25 @@ describe('what Ro does on the watch', () => {
   it('Saturday and Sunday', () => {
     const want = [...run(0, 2, 'game'), ...run(2, 9, 'sleep'), ...run(9, 11, 'walk'), ...run(11, 13, 'read'), ...run(13, 24, 'game')];
     for (const d of [1, 7]) expect(day(d)).toEqual(want);
+  });
+  it('works with the lamp on after sunset, and nothing else changes with it', () => {
+    expect([10, 14, 19, 22, 23].map((h) => watchScene(h, 3, h >= 18))).toEqual(['walk', 'work', 'evening', 'evening', 'game']);
+    expect([12, 19].map((h) => watchScene(h, 7, true))).toEqual(['read', 'game']);
+  });
+  it('has dark words on the bright pictures only', () => {
+    expect(BRIGHT).toEqual(['walk', 'work', 'read', 'date']);
+  });
+});
+
+describe('the sunset a face works out by itself', () => {
+  it('is the app’s, to within two minutes, all year', () => {
+    for (let day = '2026-01-01'; day < '2029-01-01'; day = addDays(day, 1)) {
+      const n = daysBetween(`${day.slice(0, 4)}-01-01`, day) + 1;
+      expect(Math.abs(sunsetOn(n) - sunTimes(day).set), day).toBeLessThan(2);
+    }
+  });
+  it('is night until six in the morning', () => {
+    const christmas = 359;
+    expect([[0, 30], [5, 59], [6, 0], [17, 59], [18, 12]].map(([h, m]) => isNight(h, m, christmas))).toEqual([true, true, false, false, true]);
   });
 });

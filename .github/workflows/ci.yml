@@ -13,7 +13,7 @@ on:
       - '!**/*.md'
       - 'docs/messages.json'
       - 'design/final/**'
-      - 'design/watch/**'
+      - 'art/watch/**'
   pull_request:
     paths:
       # Not for changes that are only documents or drawings. The last line that fits counts: the app
@@ -24,7 +24,7 @@ on:
       - '!**/*.md'
       - 'docs/messages.json'
       - 'design/final/**'
-      - 'design/watch/**'
+      - 'art/watch/**'
 
 concurrency:
   group: ci-${{ github.head_ref || github.ref }}

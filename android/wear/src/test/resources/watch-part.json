@@ -62,7 +62,8 @@
         "plans": [
           {
             "id": "dd",
-            "title": "Coony",
+            "title": "Date day",
+            "on": "Together",
             "at": 1798025400000,
             "doneAt": 1798057800000,
             "until": 1798057800000,
@@ -122,7 +123,7 @@
     "words": {
       "done": "All done",
       "free": "Free day",
-      "night": "Goodnight"
+      "night": "Good night"
     },
     "asks": [],
     "clock": null,

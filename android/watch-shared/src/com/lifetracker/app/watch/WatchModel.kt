@@ -10,7 +10,7 @@ import kotlin.math.min
  * moment. The same file is in the phone app and the watch app. Plain Kotlin with org.json, so it is
  * tested on the JVM (wear/src/test).
  */
-data class WatchPlan(val id: String, val title: String, val at: Long, val doneAt: Long?, val until: Long?, val route: String)
+data class WatchPlan(val id: String, val title: String, val at: Long, val doneAt: Long?, val until: Long?, val route: String, /** Said once it is on: "Together". */ val on: String? = null)
 data class WatchDay(val from: Long, val to: Long, val plans: List<WatchPlan>)
 data class FaceFrom(val from: Long, val kind: String)
 /** Hours: where the road starts and ends (26 is 02:00), and when he sleeps. */
@@ -75,7 +75,7 @@ object WatchModel {
                 theme = o.optString("theme").takeIf { it in THEMES } ?: return null,
                 days = list(o.optJSONArray("days")) { d ->
                     WatchDay(d.optLong("from"), d.optLong("to"), list(d.optJSONArray("plans")) {
-                        WatchPlan(it.optString("id"), it.optString("title"), it.optLong("at"), it.longOrNull("doneAt"), it.longOrNull("until"), it.optString("route"))
+                        WatchPlan(it.optString("id"), it.optString("title"), it.optLong("at"), it.longOrNull("doneAt"), it.longOrNull("until"), it.optString("route"), it.optString("on").takeIf { w -> w.isNotBlank() })
                     }.sortedBy { it.at })
                 },
                 faces = list(o.optJSONArray("faces")) { FaceFrom(it.optLong("from"), it.optString("kind").takeIf { k -> k in KINDS } ?: "") }.sortedBy { it.from },
@@ -111,12 +111,12 @@ object WatchModel {
     private fun countAt(p: WatchPart, now: Long): DayCount? = p.counts.lastOrNull { it.from <= now }
     private fun filled(words: String, n: Int): String? = if (n > 0 && words.isNotEmpty()) words.replace("{n}", "$n") else null
 
-    /** What to say. `minute`: minutes after midnight, for "Goodnight". Null: nothing is known about this day. */
+    /** What to say. `minute`: minutes after midnight, for "Good night". Null: nothing is known about this day. */
     fun next(p: WatchPart, now: Long, minute: Int): NextLine? {
         val day = dayAt(p, now) ?: return null
         val count = countAt(p, now)
         val open = count?.open ?: 0
-        fun line(x: WatchPlan) = NextLine(x.title, x.at, x.route, filled(p.say.left, open))
+        fun line(x: WatchPlan) = if (x.on != null && x.at <= now) NextLine(x.on, null, x.route) else NextLine(x.title, x.at, x.route, filled(p.say.left, open))
         val asleep = minute >= p.road.sleep * 60 && minute < p.road.wake * 60
         // A date or film that is on, then what comes next, then what is still going on.
         day.plans.lastOrNull { it.at <= now && it.until != null && now < it.until }?.let { return line(it) }

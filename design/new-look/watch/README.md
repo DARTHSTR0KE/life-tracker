@@ -2,6 +2,8 @@
 
 What it does stays as in `docs/FEATURE-WATCH-FACE.md` (road from 9:00 to 2:00, angles, dots, next plan, how many left, steps, wrist down). Only the drawing is new. `reference/` shows the finished faces (480 px); where they and this text differ, this text wins.
 
+> The pictures, parts and fonts the faces are made of are in `art/watch/` since step 12 (the everyday ones at 400 px).
+
 - `scenes/<world>-<scene>-NN.webp`: the picture now fills the whole circle, 450 × 450, under the ring. The light or dark fade behind the words is already in it.
 
 | Scene | Frames, frames a second | Words | When |

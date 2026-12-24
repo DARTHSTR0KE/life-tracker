@@ -81,12 +81,13 @@ for theme in ${THEMES:-vice skyline firstlight}; do
     sleep 9; case $name in date|movie|apart) face_is "$theme$name"; sleep 5;; *) face_is "$theme";; esac; home
     shot "$theme-$name"
     if [ "$name" = work ]; then
-      sh_ input tap 227 203; sleep 3; shot "$theme-tapped"; home
+      sh_ input tap 227 172; sleep 3; shot "$theme-tapped"; home
       sh_ input keyevent KEYCODE_SLEEP; sleep 5; shot "$theme-down-at-once"; sleep 62; shot "$theme-down"; sh_ input keyevent KEYCODE_WAKEUP; sleep 1
     fi
   done <<'T'
 2026-12-22T09:40 walk
 2026-12-22T14:30 work
+2026-12-22T19:20 evening
 2026-12-23T00:40 game
 2026-12-23T04:00 sleep
 2026-12-24T18:10 date

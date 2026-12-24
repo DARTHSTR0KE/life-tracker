@@ -38,7 +38,7 @@ describe('plans for the watch', () => {
   it('a task for tonight, after midnight, does not wait for the date day that begins then', () => {
     const tasks = [task({ id: 'late', title: 'Upload', plan_day: '2026-12-23', plan_time: '00:50' }), task({ id: 'gym', title: 'Gym', plan_day: '2026-12-23', plan_time: '10:00' })];
     const { days } = buildWatchPart(input({ tasks, specialDays: [special({ date: '2026-12-23' })] }));
-    expect(days.map((d) => d.plans.map((p) => p.title))).toEqual([['Upload'], ['Coony']]);
+    expect(days.map((d) => d.plans.map((p) => p.title))).toEqual([['Upload'], ['Date day']]);
   });
 
   it('a ticked task is done from when he ticked it; without a time, a task is not on the road', () => {
@@ -84,11 +84,16 @@ describe('plans for the watch', () => {
     expect(list.map((p) => [p.title, p.at, p.until])).toEqual([
       ['Walk', ist('2026-12-22T09:30'), null],
       ['Film', ist('2026-12-22T17:00'), ist('2026-12-22T19:30')],
-      ['Dinner with Coony', ist('2026-12-22T19:30'), ist('2026-12-23T02:00')],
+      ['Dinner', ist('2026-12-22T19:30'), ist('2026-12-23T02:00')],
     ]);
   });
-  it('a date day with only a time has their name', () => {
-    expect(today({ specialDays: [special({})] })[0]).toMatchObject({ title: 'Coony', at: ist('2026-12-22T17:00') });
+  it('a date day or film without stops says what it is, never a name, and once it is on that they are at it', () => {
+    const one = (over: Partial<WatchSpecial>) => today({ specialDays: [special({ with_name: 'Vicky', ...over })] })[0];
+    expect(one({})).toMatchObject({ title: 'Date day', on: 'Together', at: ist('2026-12-22T17:00') });
+    expect(one({ kind: 'movie_night' })).toMatchObject({ title: 'Movie night', on: 'Together' });
+    expect(one({ kind: 'movie_night', apart: true })).toMatchObject({ title: 'Movie night', on: 'Each at home' });
+    const official = special({ id: 'o', kind: 'anniversary', date: null, month: 5, day: 17, since_year: 2025, title: 'Made it official' } as Partial<WatchSpecial>);
+    expect(today({ specialDays: [special({}), official] }).map((p) => p.on)).toContain('Day 584 together');
   });
 });
 
