@@ -4,9 +4,10 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { ensureSeeded, getSettings } from '../data/base';
 import { db } from '../data/db';
-import { addTask } from '../data/tasksRepo';
+import { addTask, planTask } from '../data/tasksRepo';
 import { routeFromDeepLink } from '../platform/native';
 import { EveningScreen } from './EveningScreen';
+import { useFeedback } from './feedback';
 import { usePanelNudges } from './panel/usePanelNudges';
 import { RemindersPage } from './settings/RemindersPage';
 import { DEFAULT_SETTINGS } from '../data/settings';
@@ -49,12 +50,32 @@ it('each open task: do it now, tomorrow, or another day; the ones from before ar
   expect(within(await screen.findByRole('region', { name: 'From before' })).getByText('Old')).toBeTruthy();
   await click(await screen.findByRole('button', { name: 'Reel: tomorrow' }));
   await waitFor(async () => expect(await get('Reel')).toMatchObject({ plan_day: '2026-12-23', status: 'open' }));
+  // Asked under it, once; one tap and it is gone.
+  await click(await screen.findByRole('button', { name: 'It took longer' }));
   await waitFor(() => expect(screen.queryByText('Reel')).toBeNull());
+  expect(await db.slips.toArray()).toMatchObject([{ title: 'Reel', day: '2026-12-22', reason: 'longer', easier: null, nth: 1 }]);
   await click(screen.getByRole('button', { name: 'Bank: pick a day' }));
   expect(await screen.findByRole('dialog', { name: 'When will you pick it up?' })).toBeTruthy();
   await click(screen.getByRole('button', { name: 'Gym: do it now' }));
   expect(await screen.findByText('Focus')).toBeTruthy();
   expect((await db.focus_sessions.toArray())[0].task_id).toBe((await get('Gym')).id);
+});
+
+it('the second time there is one more question; Undo takes the question along', async () => {
+  const t = await add('Reel', { plan_day: '2026-12-21' });
+  await planTask(t.id, '2026-12-22', null);
+  render(<MemoryRouter><EveningScreen /></MemoryRouter>);
+  await click(await screen.findByRole('button', { name: 'Reel: tomorrow' }));
+  await click(await screen.findByRole('button', { name: 'It was too big' }));
+  await click(await screen.findByRole('button', { name: 'Smaller steps' }));
+  await waitFor(() => expect(screen.queryByText('Reel')).toBeNull());
+  expect((await db.slips.where('day').equals('2026-12-22').toArray())[0]).toMatchObject({ nth: 2, reason: 'too_big', easier: 'smaller' });
+  const b = await add('Bank');
+  await click(await screen.findByRole('button', { name: 'Bank: tomorrow' }));
+  await screen.findByText('What got in the way?');
+  await act(async () => void (await useFeedback.getState().toast?.undo?.()));
+  await waitFor(() => expect(screen.queryByText('What got in the way?')).toBeNull());
+  expect((await db.slips.where('task_id').equals(b.id).toArray()).filter((s) => !s.deleted_at)).toEqual([]);
 });
 
 it('Settings: on at first, with its time', async () => {

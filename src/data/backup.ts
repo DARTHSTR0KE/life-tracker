@@ -52,6 +52,8 @@ function localId(name: SyncedTable, r: AnyRow): string {
   if (name === 'ledger') return ids.ledger(ledgerKey(r as never));
   if (name === 'achievements') return ids.achievement(r.code as string);
   if (name === 'secrets') return ids.secret(r.code as string);
+  if (name === 'day_facts') return ids.dayFact(r.day as string, r.kind as string);
+  if (name === 'slips') return ids.slip(r.task_id as string, r.day as string);
   return r.id;
 }
 

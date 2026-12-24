@@ -54,8 +54,9 @@ vi.mock('@capacitor/core', () => ({
 vi.mock('@capgo/capacitor-health', () => ({
   Health: plugin('Health', {
     isAvailable: { available: true },
-    checkAuthorization: { readAuthorized: ['steps'] },
-    requestAuthorization: { readAuthorized: ['steps'] },
+    checkAuthorization: { readAuthorized: ['steps', 'sleep'] },
+    requestAuthorization: { readAuthorized: ['steps', 'sleep'] },
+    readSamples: { samples: [{ startDate: '2026-12-21T20:00:00Z', endDate: '2026-12-22T03:00:00Z' }] },
     queryAggregated: { samples: [{ values: { sum: 4321 } }] },
     openHealthConnectSettings: undefined,
   }),
@@ -103,6 +104,11 @@ describe('native plugins that answer to every name, like Capacitor’s', () => {
     expect(await finishes(health.readTodaySteps(DAY, NOW))).toMatchObject({ steps: 4321, error: null });
     expect(await finishes(health.openHealthConnectSettings())).toBeUndefined();
     expect(calls.list).toContain('Health.openHealthConnectSettings');
+  });
+
+  it('asks for and reads the sleep', async () => {
+    expect(await finishes(health.requestSleepAccess())).toBe(true);
+    expect(await finishes(health.sleepSessions(NOW, NOW))).toEqual([{ start: Date.parse('2026-12-21T20:00:00Z'), end: Date.parse('2026-12-22T03:00:00Z') }]);
   });
 
   it('asks for and schedules reminders', async () => {

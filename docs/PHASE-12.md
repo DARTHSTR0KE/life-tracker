@@ -35,3 +35,7 @@ GitHub's free allowance ran out on 23 December 2026: a round for a pull request 
 - Every workflow gets `concurrency` with `cancel-in-progress` per branch, and skips changes that are only in `docs/`, `design/` or `*.md`.
 - Android, Windows and watch builds run for a pull request only when it has the label `build`, for `main` as today, and by hand (`workflow_dispatch`).
 - Test in the session first (`npm test`, `npm run typecheck`, `npm run build`, `npm run test:visual`), push when it is green, and not after every small step. Put the label on when a part is ready for his phone.
+
+## Progress
+- **Part A: built.** Facts of a day, slips, who goes along, the two switches of Start fresh, sleep from the watch, and the build minutes. `tries` and `travel_min` have a table and a column, and get their screens in parts C and D.
+- **Next: part B, step 8** (the base and Today), on one new branch from `main`.

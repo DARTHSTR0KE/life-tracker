@@ -9,12 +9,13 @@ import { resettle, settleStatus } from '../rules/streak';
 import { checkAchievements, streakNow } from './achievementsRepo';
 import { appendLedger, getInventory, getSettings, newRow, now, today, touched } from './base';
 import { db, ME, type HabitDay } from './db';
+import { noteHabits } from './factsRepo';
 import { ruleOf } from './settings';
 import { firstDay, knownFresh } from './sync/fresh';
 import { ids } from './sync/ids';
 import { NOTHING, type Moment, type Outcome } from './outcome';
 
-const HABIT_TABLES = [db.habit_days, db.ledger, db.inventory, db.achievements, db.profiles, db.tasks, db.books, db.games, db.game_sessions, db.reading_logs, db.meta];
+const HABIT_TABLES = [db.habit_days, db.ledger, db.inventory, db.achievements, db.profiles, db.tasks, db.books, db.games, db.game_sessions, db.reading_logs, db.meta, db.day_facts];
 
 function emptyDay(day: string): HabitDay {
   return {
@@ -75,9 +76,9 @@ const GRACE_MS = 2 * 60_000;
  * Change a day's habits (tick, untick, steps, pages) and bring the ledger in line: new awards are
  * granted, ones that no longer apply are reversed. The day is today, or yesterday until he sleeps
  * ("Count for yesterday"); it is exactly as if done before midnight. `madeAt`: when the tick was
- * made, for one that waited in a widget.
+ * made, for one that waited in a widget. `plankS`: how long the plank was, when a timer knows.
  */
-export async function updateHabits(patch: HabitPatch, { day: wanted, from = { source: 'manual' }, madeAt }: { day?: string; from?: StepsFrom; madeAt?: number } = {}): Promise<Outcome> {
+export async function updateHabits(patch: HabitPatch, { day: wanted, from = { source: 'manual' }, madeAt, plankS }: { day?: string; from?: StepsFrom; madeAt?: number; plankS?: number } = {}): Promise<Outcome> {
   return db.transaction('rw', HABIT_TABLES, async () => {
     const settings = await getSettings();
     const current = await today();
@@ -109,6 +110,7 @@ export async function updateHabits(patch: HabitPatch, { day: wanted, from = { so
           ? { steps_source: 'health_connect' as const, steps_synced_at: from.at }
           : { steps_source: 'manual' as const };
     await db.habit_days.update(row.id, touched({ ...clean, ...stepsMeta }));
+    if (clean.pushups_done !== undefined || clean.plank_done !== undefined) await noteHabits(day, row, next, plankS);
     if (clean.pages_read !== undefined) await logPages(day, clean.pages_read);
 
     const existing = await db.ledger.where('day').equals(day).toArray();

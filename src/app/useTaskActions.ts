@@ -12,6 +12,8 @@ import { useBoxFull } from './BoxFull';
 import { useFeedback } from './feedback';
 import { celebrateTask } from './moments';
 import { useWhenAsk } from './WhenSheet';
+import { askWhy, forgetWhy } from './WhySlipped';
+import { now } from '../data/base';
 
 /** What you can do to a task from anywhere, with its reward, Undo and friendly messages. */
 export function useTaskActions() {
@@ -37,7 +39,10 @@ export function useTaskActions() {
     /** Give it a day (and a time). One from before whose box is full: the usual question. */
     const plan = async (t: Pick<Task, 'id' | 'list'>, day: string | null, time: string | null, box?: Quadrant): Promise<void> => {
       try {
-        report(NOTHING, { undo: await planTask(t.id, day, time, box) });
+        const since = now().toISOString();
+        const undo = await planTask(t.id, day, time, box);
+        report(NOTHING, { undo: () => (forgetWhy(t.id), undo()) });
+        void askWhy(t.id, since);
       } catch (e) {
         if (!(e instanceof BoxFullError)) throw e;
         useBoxFull.getState().show({ list: t.list, quadrant: e.quadrant, go: (q) => void plan(t, day, time, q) });
@@ -68,7 +73,15 @@ export function useTaskActions() {
       pause: (sessionId: string) => pauseFocus(sessionId),
       open,
       /** Move by when it is for. */
-      place: (id: string, place: Place) => kindly(() => placeTask(id, place)),
+      place: async (id: string, place: Place) => {
+        const since = now().toISOString();
+        const moved = await kindly(async () => {
+          const undo = await placeTask(id, place);
+          return () => (forgetWhy(id), undo());
+        });
+        if (moved) void askWhy(id, since);
+        return moved;
+      },
       /** A note becomes a task, and says when you will pick it up. Someday needs no answer. `asked`: you say it in the next step. */
       sort: async (note: { id: string; text: string }, place: BoxPlace, list: TaskList, asked = false): Promise<void> => {
         const go = (plan?: PickUp) => void kindly(() => sortNote(note.id, place, list, plan));

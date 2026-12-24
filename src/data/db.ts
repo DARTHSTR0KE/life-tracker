@@ -5,7 +5,10 @@ import type { TaskList, TaskStatus } from '../rules/tasks';
 import type { LedgerEntry } from '../rules/types';
 import type { PartnerGroup } from '../rules/partner';
 import type { CalEvent } from '../rules/calendar';
+import type { FactKind } from '../rules/dayFacts';
 import type { GoingBy, PlanKind } from '../rules/planKinds';
+import type { SlipEasier, SlipReason } from '../rules/slips';
+import type { Who } from '../rules/who';
 import type { ReminderSpec, SpecialKind } from '../rules/notify';
 import type { Settings } from './settings';
 import { ledgerKey } from '../rules/ledger';
@@ -119,6 +122,10 @@ export interface Plan extends Row {
   calendar: string | null;
   /** The event the app made there. */
   calendar_event: string | null;
+  /** Who goes along; null: not said (read it with rules/who.ts). */
+  who: Who | null;
+  /** Minutes on the way. */
+  travel_min: number | null;
 }
 export interface BagItem {
   id: string;
@@ -151,6 +158,8 @@ export interface SpecialDay extends Row {
   started_at: string | null;
   /** Movie nights: watched apart (two rooms) instead of together. */
   apart: boolean;
+  /** Who goes along; null: not said (read it with rules/who.ts). */
+  who: Who | null;
 }
 
 export interface FocusSession extends Row {
@@ -231,6 +240,43 @@ export interface Secret extends Row {
   found_at: string;
 }
 
+/** What a day was like (rules/dayFacts.ts): one value per day and kind. */
+export interface DayFact extends Row {
+  day: string;
+  kind: FactKind;
+  value: string;
+}
+
+/** A task that slipped from the day it was meant for (rules/slips.ts), and how it was at that moment. */
+export interface Slip extends Row {
+  task_id: string;
+  day: string;
+  /** Null until he taps one. */
+  reason: SlipReason | null;
+  easier: SlipEasier | null;
+  /** The how-manieth time for this task. */
+  nth: number;
+  title: string;
+  list: TaskList;
+  est_min: number | null;
+  had_steps: boolean;
+  plan_time: string | null;
+  /** A date, 'someday', or null. */
+  moved_to: string | null;
+}
+
+/** An idea he tries for a while against a reason. */
+export interface Try extends Row {
+  idea: string;
+  reason: string;
+  own_words: string | null;
+  started_on: string;
+  ends_on: string;
+  verdict: 'keep' | 'else' | 'stop' | null;
+  before: number | null;
+  after: number | null;
+}
+
 /** Device-only state (not synced). */
 export interface Meta {
   key: string;
@@ -243,9 +289,12 @@ export function fillNewFields(table: string, row: object): void {
   if (table === 'tasks') {
     for (const f of ['plan_day', 'plan_time', 'calendar_event', 'calendar_event_at']) r[f] ??= null;
   }
-  if (table === 'special_days') r.apart ??= false;
+  if (table === 'special_days') {
+    r.apart ??= false;
+    r.who ??= null;
+  }
   if (table === 'plans') {
-    for (const f of ['kind', 'going_by', 'end_time', 'leave_at', 'with_name', 'bag', 'left_at', 'calendar', 'calendar_event']) r[f] ??= null;
+    for (const f of ['kind', 'going_by', 'end_time', 'leave_at', 'with_name', 'bag', 'left_at', 'calendar', 'calendar_event', 'who', 'travel_min']) r[f] ??= null;
     r.repeat_weekly ??= false;
   }
 }
@@ -270,6 +319,9 @@ export class LifeDb extends Dexie {
   special_days!: EntityTable<SpecialDay, 'id'>;
   plans!: EntityTable<Plan, 'id'>;
   secrets!: EntityTable<Secret, 'id'>;
+  day_facts!: EntityTable<DayFact, 'id'>;
+  slips!: EntityTable<Slip, 'id'>;
+  tries!: EntityTable<Try, 'id'>;
   /** From the phone's calendar. Not synced like the rest: see calendarSync.ts. */
   calendar_events!: EntityTable<CalEvent, 'id'>;
   meta!: EntityTable<Meta, 'key'>;
@@ -391,6 +443,13 @@ export class LifeDb extends Dexie {
       .upgrade(async (tx) => {
         markRemote(tx);
         await tx.table('tasks').toCollection().modify((r: Row) => fillNewFields('tasks', r));
+      });
+    // v11 (Phase 12): what a day was like, what slipped and what he tries; who goes along.
+    this.version(11)
+      .stores({ day_facts: 'id, &[day+kind], kind, _dirty', slips: 'id, task_id, day, _dirty', tries: 'id, _dirty' })
+      .upgrade(async (tx) => {
+        markRemote(tx);
+        for (const name of ['plans', 'special_days'] as const) await tx.table(name).toCollection().modify((r: Row) => fillNewFields(name, r));
       });
     installTracking(this);
   }

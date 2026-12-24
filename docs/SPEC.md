@@ -76,11 +76,13 @@ Ro at home, points, day streak, level, the last seven days, the next treats, bad
 - **Badges:** streak milestones and badges with progress; hidden ones show as a mystery.
 - **Time:** minutes per task by day or week, and estimate against actual.
 - **Settings:** a front page (account, one yellow line when something needs you, then the pages with their current values) and small pages: **Look**, **My day**, **Habits and steps**, **Reminders and focus**, **Calendar**, **This phone** or **This laptop**; at the bottom Back up, Report a problem and About. On the laptop the list stays on the left. "Add or find anything" finds every setting by its old and new name, and old links open the right page (`src/app/settings/pages.ts`). Partner name, special days and notes are in Us; Time is in Me.
-- **Start fresh** (About, `src/app/settings/FreshPage.tsx`): clears everything he did, on all devices and online. One page says what goes and what stays, with a switch each to clear settings and hours, special days and partner notes, books and games, and his own treats too. A backup file is saved first (Android's "save as", the laptop's, or a download he confirms); without it, or without a connection when signed in, nothing is cleared. Then he types FRESH. The way back is that file, with Import. Google Calendar is never touched. The step count starts again from today's number, and days before it count for nothing.
+- **Start fresh** (About, `src/app/settings/FreshPage.tsx`): clears everything he did, on all devices and online. One page says what goes and what stays, with a switch each to clear settings and hours, special days, notes about the partner, books and games, and his own treats too. **Keep my hours and pages** is on when the page opens: books and games that stay keep their page, hours and status; the play log and the reading log still go. A backup file is saved first (Android's "save as", the laptop's, or a download he confirms); without it, or without a connection when signed in, nothing is cleared. Then he types FRESH. The way back is that file, with Import. Google Calendar is never touched. The step count starts again from today's number, and days before it count for nothing.
 - **My day:** awake 9:00 to 2:00, work 11:00 to 23:00, on a bar to drag or as times to type. Everything that depends on the hours follows it (`src/rules/myDay.ts`). Someone who used the app before is asked once, "Is this your day?".
 
 ### Goodnight
-Ro asleep, what got done today, points today, the streak. What is still open from Today is offered one by one: Tomorrow or Someday. **Goodnight** closes the day view. It changes no points.
+Ro asleep, what got done today, points today, the streak. What is still open from Today is offered one by one: Tomorrow or Someday. **Goodnight** closes the day view. It changes no points. **Remember this day** (a heart) marks the evening for the yearly wrap.
+
+Right after he moves something that slipped, here and on "Still open today", one line asks **What got in the way?** with six answers and Skip; from the second time on also "What would have made it easier?". Nothing waits for an answer, moving several at once asks nothing, and Undo takes it back. What is still open at Goodnight is written down as slipped (`src/rules/slips.ts`).
 
 ### Plan the day
 Three small steps, each skippable: sort new notes, pick up to three things that matter, give them times (gaps inside work hours are suggested).
@@ -112,6 +114,7 @@ Planned ahead by `src/rules/notify.ts` and rebuilt on open, resume and every cha
 **Still open today** (21:30, `src/rules/evening.ts`): what is open is put into words when it fires, so what was ticked in a widget with the app closed is not in it. On the phone Android does that itself (`Evening.kt`, from the widgets' snapshot). A tap opens `/evening`: each open task with "Do it now", "Tomorrow" and "Pick a day", the habits, and From before.
 
 ## Data sources
+- Sleep, only when he switches on "Sleep from my watch" (Settings, Habits and steps): when he fell asleep, from Health Connect, read on open and resume. Without it the tap on Goodnight counts.
 - Steps: Health Connect (Samsung Health writes the watch's steps there), read on open, on resume and every 15 minutes, also in the background. A reading never lowers the count. A manual count is allowed.
 - Books: Open Library (no key). Games: IGDB through the Edge Function `igdb-search`; hours to beat through `hltb-lookup` (unofficial: any failure means you type the hours).
 

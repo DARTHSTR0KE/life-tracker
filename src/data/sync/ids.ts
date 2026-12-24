@@ -32,5 +32,7 @@ export const ids = {
   achievement: (code: string) => stableId('achievement', code),
   secret: (code: string) => stableId('secret', code),
   reward: (name: string) => stableId('reward', name),
+  dayFact: (day: string, kind: string) => stableId('day_fact', `${day}|${kind}`),
+  slip: (taskId: string, day: string) => stableId('slip', `${taskId}|${day}`),
   readingLog: (day: string, bookId: string | null) => stableId('reading_log', `${day}|${bookId ?? ''}`),
 };

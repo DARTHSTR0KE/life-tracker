@@ -13,6 +13,7 @@ import { partnerName } from '../../rules/partner';
 import { FRIENDS, KIND_NAME, kindOf, PARTNER, parsePlan, planWords, USUAL_LENGTH, WAY_NAME, WAY_SCENE, wayOf, WAYS, type GoingBy, type PlanKind, type TypedPlan } from '../../rules/planKinds';
 import { canLast } from '../../rules/planTime';
 import { shift } from '../../rules/myDay';
+import { WHO, whoOfPlan, withNameFor, type Who } from '../../rules/who';
 import { useFeedback } from '../feedback';
 import { SwitchRow } from '../settings/parts';
 import { SpecialDaySheet } from '../SpecialDaySheet';
@@ -60,7 +61,7 @@ function Body({ plan, initialDate, typed, title, from, top, onClose }: Omit<Plan
   const [endTime, setEndTime] = useState(start?.end_time ?? typed?.endTime ?? '');
   const [leave, setLeave] = useState(start?.leave_at ?? '');
   const [place, setPlace] = useState(start?.place ?? '');
-  const [who, setWho] = useState<string | null | undefined>(start ? (start.with_name ?? null) : (typed?.with_name ?? undefined));
+  const [who, setWho] = useState<Who | null>(start?.who ?? null);
   const [weekly, setWeekly] = useState(!!start?.repeat_weekly);
   const [bag, setBag] = useState<boolean | null>(plan ? !!plan.bag : null);
   const [more, setMore] = useState(!!(start?.leave_at || start?.place));
@@ -73,7 +74,11 @@ function Body({ plan, initialDate, typed, title, from, top, onClose }: Omit<Plan
   const kind: Kind = chosen ?? words?.kind ?? 'trip';
   const goingBy = kind === 'trip' ? (way ?? words?.going_by ?? 'flight') : null;
   const said = parsePlan(what, new Date(), partner, ruleOf(settings))?.with_name ?? (new RegExp(`\\bwith ${partner}\\b`, 'i').test(what) ? PARTNER : null);
-  const withName = who === undefined ? said : who;
+  // What he typed there before stays; one of the three buttons says who comes along.
+  const saidName = start ? (start.with_name ?? null) : (typed?.with_name ?? said);
+  const withName = who ? withNameFor(who, saidName) : saidName;
+  const typedName = withName && withName !== PARTNER && withName !== FRIENDS ? withName : null;
+  const along = who ?? (typedName ? null : whoOfPlan({ title: what, kind: kind === 'date' ? null : kind, with_name: withName }, partner));
   const packs = kind === 'trip' || kind === 'wedding' || kind === 'comic_con' || kind === 'other';
   const wantsBag = bag ?? kind === 'trip';
   const lasts = kind !== 'date' && canLast(kind) && !weekly;
@@ -106,6 +111,7 @@ function Body({ plan, initialDate, typed, title, from, top, onClose }: Omit<Plan
       going_by: goingBy,
       leave_at: leave || null,
       with_name: withName || null,
+      who,
       repeat_weekly: kind === 'gym' && weekly,
       bag: packs && wantsBag ? (plan?.bag ?? []) : null,
       calendar: cal.value,
@@ -199,28 +205,13 @@ function Body({ plan, initialDate, typed, title, from, top, onClose }: Omit<Plan
           <>
             <p className={css.label}>Who with</p>
             <div className={css.kinds} role="radiogroup" aria-label="Who with">
-              {(
-                [
-                  [null, 'Just me'],
-                  [PARTNER, partner],
-                  [FRIENDS, 'Friends'],
-                  ['', 'Someone else'],
-                ] as const
-              ).map(([v, label]) => {
-                const on = v === '' ? withName !== null && withName !== PARTNER && withName !== FRIENDS : withName === v;
-                return (
-                  <button key={label} type="button" role="radio" aria-checked={on} className={cx(ui.small, css.kind, on && css.kindOn)} onClick={() => setWho(v === '' && on ? withName : v)}>
-                    {label}
-                  </button>
-                );
-              })}
+              {WHO.map((w) => (
+                <button key={w.id} type="button" role="radio" aria-checked={w.id === along} className={cx(ui.small, css.kind, w.id === along && css.kindOn)} onClick={() => setWho(w.id)}>
+                  {w.label}
+                </button>
+              ))}
             </div>
-            {withName !== null && withName !== PARTNER && withName !== FRIENDS && (
-              <label className={cx(ui.small, css.box, css.name)}>
-                <span className={css.boxLabel}>Name</span>
-                <input className={css.what} value={withName} onChange={(e) => setWho(e.target.value)} maxLength={40} autoComplete="off" />
-              </label>
-            )}
+            {typedName && <p className={ui.faint}>With {typedName}</p>}
             <div className={css.two}>
               <WhenBox label="Leave home at" time={leave} onTime={setLeave} empty="Not set" />
               <label className={cx(ui.small, css.box)}>

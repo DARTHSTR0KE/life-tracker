@@ -12,9 +12,10 @@ import { checkAchievements } from './achievementsRepo';
 import { appendLedger, getInventory, getSettings, newRow, now, today, touched, updateSettings } from './base';
 import { db, type Task } from './db';
 import { NOTHING, type Outcome } from './outcome';
+import { noteDone, noteMove } from './slipsRepo';
 import { ruleOf } from './settings';
 
-const TABLES = [db.tasks, db.task_steps, db.ledger, db.inventory, db.achievements, db.habit_days, db.profiles, db.books, db.games, db.game_sessions, db.focus_sessions, db.brain_dump];
+const TABLES = [db.tasks, db.task_steps, db.ledger, db.inventory, db.achievements, db.habit_days, db.profiles, db.books, db.games, db.game_sessions, db.focus_sessions, db.brain_dump, db.slips];
 
 export class BoxFullError extends Error {
   constructor(
@@ -96,7 +97,12 @@ export async function addTask(input: NewTask): Promise<Task> {
 }
 
 export async function updateTask(id: string, patch: Partial<Pick<Task, 'title' | 'estimate_min' | 'due_date' | 'list' | 'plan_day' | 'plan_time'>>): Promise<void> {
-  await db.tasks.update(id, touched(patch));
+  await db.transaction('rw', TABLES, async () => {
+    const t = await db.tasks.get(id);
+    await db.tasks.update(id, touched(patch));
+    // Another "done by" day moves it when that was its day.
+    if (t && !t.plan_day && t.due_date) await noteMove(t, { ...t, ...patch });
+  });
 }
 
 export async function moveTask(id: string, quadrant: Quadrant): Promise<void> {
@@ -145,10 +151,12 @@ export async function placeTask(id: string, place: Place): Promise<() => Promise
       }
     }
     await db.tasks.update(id, touched(patch));
+    const unslip = await noteMove(t, { ...t, ...patch });
     if (place === 'week' || place === 'someday' || place === 'tomorrow') await unpinIf(id);
     const { quadrant, status, plan_day, plan_time, due_date } = t;
     return async () => {
       await db.tasks.update(id, touched({ quadrant, status, plan_day, plan_time, due_date }));
+      await unslip();
     };
   });
 }
@@ -166,9 +174,12 @@ export async function planTask(id: string, plan_day: string | null, plan_time: s
     const quadrant = box ?? t.quadrant;
     const day = await today();
     await roomFor(t, day, quadrant);
-    await db.tasks.update(id, touched({ quadrant, plan_day, plan_time: plan_day ? plan_time : null, ...dueAlong(t, day, plan_day) }));
+    const patch = { quadrant, plan_day, plan_time: plan_day ? plan_time : null, ...dueAlong(t, day, plan_day) };
+    await db.tasks.update(id, touched(patch));
+    const unslip = await noteMove(t, { ...t, ...patch });
     return async () => {
       await db.tasks.update(id, touched({ quadrant: t.quadrant, plan_day: t.plan_day, plan_time: t.plan_time, due_date: t.due_date }));
+      await unslip();
     };
   });
 }
@@ -226,8 +237,13 @@ async function unpinIf(id: string): Promise<void> {
 }
 
 export async function parkTask(id: string): Promise<void> {
-  await db.tasks.update(id, touched({ status: 'parked' as const }));
-  await unpinIf(id);
+  await db.transaction('rw', TABLES, async () => {
+    const t = await db.tasks.get(id);
+    if (!t) return;
+    await db.tasks.update(id, touched({ status: 'parked' as const }));
+    await noteMove(t, { ...t, status: 'parked' });
+    await unpinIf(id);
+  });
 }
 
 export async function unparkTask(id: string): Promise<void> {
@@ -257,6 +273,7 @@ export async function completeTask(id: string): Promise<Outcome> {
     const day = await today();
     const ts = now().toISOString();
     await db.tasks.update(id, touched({ status: 'done' as const, completed_at: ts }));
+    await noteDone(id);
     await unpinIf(id);
     // Its focus timer ends with it (the minutes are kept).
     for (const f of await db.focus_sessions.filter((x) => x.task_id === id && x.actual_min === null && !x.deleted_at).toArray()) await finishFocus(f.id, true);

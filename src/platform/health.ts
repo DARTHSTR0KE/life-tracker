@@ -200,3 +200,30 @@ export async function openHealthConnectSettings(): Promise<void> {
     /* Health Connect not installed: nothing to open */
   }
 }
+
+const SLEEP = { read: ['sleep' as const] };
+
+/** Ask to read when he slept. Only from Settings, never at the start. True when it is allowed. */
+export async function requestSleepAccess(): Promise<boolean> {
+  if (!isAndroid()) return false;
+  try {
+    const { Health } = await health();
+    return (await Health.requestAuthorization(SLEEP)).readAuthorized.includes('sleep');
+  } catch {
+    return false;
+  }
+}
+
+/** The sleeps his watch recorded between two moments (ms). None when it isn't allowed or can't be read. */
+export async function sleepSessions(from: Date, to: Date): Promise<{ start: number; end: number }[]> {
+  if (!isAndroid()) return [];
+  try {
+    const { Health } = await health();
+    const auth = await withTimeout(Health.checkAuthorization(SLEEP), HEALTH_TIMEOUT_MS, 'permission check');
+    if (!auth.readAuthorized.includes('sleep')) return [];
+    const r = await withTimeout(Health.readSamples({ dataType: 'sleep', startDate: from.toISOString(), endDate: to.toISOString(), limit: 50 }), HEALTH_TIMEOUT_MS, 'sleep read');
+    return r.samples.map((s) => ({ start: Date.parse(s.startDate), end: Date.parse(s.endDate) })).filter((s) => s.end > s.start);
+  } catch {
+    return [];
+  }
+}

@@ -30,11 +30,14 @@ begin
   insert into partner_notes (id, user_id, category, text, created_at, updated_at) values (md5(n || 'p')::uuid, me, 'likes', 'Tea', at, at);
   insert into special_days (id, user_id, kind, title, created_at, updated_at) values (md5(n || 'sd')::uuid, me, 'birthday', 'Birthday', at, at);
   insert into plans (id, user_id, title, start_date, created_at, updated_at) values (md5(n || 'pl')::uuid, me, 'Goa', '2027-01-02', at, at);
+  insert into day_facts (id, user_id, day, kind, value, created_at, updated_at) values (md5(n || 'df')::uuid, me, '2026-12-20', 'world', 'skyline', at, at);
+  insert into slips (id, user_id, task_id, day, title, list, created_at, updated_at) values (md5(n || 'sl')::uuid, me, md5(n || 't')::uuid, '2026-12-20', 'Old', 'work', at, at);
+  insert into tries (id, user_id, idea, reason, started_on, ends_on, created_at, updated_at) values (md5(n || 'tr')::uuid, me, 'Two minutes', 'no_start', '2026-12-20', '2027-01-03', at, at);
 end $$;
 create function pg_temp.counts(me uuid) returns jsonb language plpgsql as $$
 declare t text; n int; out jsonb := '{}';
 begin
-  foreach t in array array['profiles','habit_days','tasks','task_steps','brain_dump','focus_sessions','books','reading_logs','games','game_sessions','ledger','inventory','rewards','redemptions','achievements','partner_notes','special_days','plans','secrets'] loop
+  foreach t in array array['profiles','habit_days','tasks','task_steps','brain_dump','focus_sessions','books','reading_logs','games','game_sessions','ledger','inventory','rewards','redemptions','achievements','partner_notes','special_days','plans','secrets','day_facts','slips','tries'] loop
     execute format('select count(*) from public.%I where user_id = $1', t) into n using me;
     if n > 0 then out := out || jsonb_build_object(t, n); end if;
   end loop;
@@ -55,7 +58,7 @@ select pg_temp.ok('books and games start again', (select (status, current_page, 
   and (select (status, hours_logged) = ('backlog', 0::numeric) from games where id = md5('oneg')::uuid));
 select pg_temp.ok('settings stay, without what points at a gone task', (select settings @> '{"theme":"skyline","targets":{"steps":8000},"nowPin":null}' from profiles where id = '11111111-1111-4111-8111-111111111111'));
 select pg_temp.ok('no freezes left', (select (freezes_held, freeze_slots) = (0, 2) from inventory where id = '11111111-1111-4111-8111-111111111111'));
-select pg_temp.ok('the other person is untouched', pg_temp.counts('22222222-2222-4222-8222-222222222222') = (select jsonb_object_agg(t, 1) from unnest(array['profiles','habit_days','tasks','task_steps','brain_dump','focus_sessions','books','reading_logs','games','game_sessions','ledger','inventory','rewards','redemptions','achievements','partner_notes','special_days','plans','secrets']) t));
+select pg_temp.ok('the other person is untouched', pg_temp.counts('22222222-2222-4222-8222-222222222222') = (select jsonb_object_agg(t, 1) from unnest(array['profiles','habit_days','tasks','task_steps','brain_dump','focus_sessions','books','reading_logs','games','game_sessions','ledger','inventory','rewards','redemptions','achievements','partner_notes','special_days','plans','secrets','day_facts','slips','tries']) t));
 
 -- A device that was off sends what it still has. No error, and nothing comes back.
 set role authenticated;
@@ -71,10 +74,37 @@ select pg_temp.ok('old rows are refused, new ones taken', (select array_agg(titl
 select pg_temp.ok('what he kept still takes older rows', (select count(*) = 2 from special_days));
 select pg_temp.ok('he sees only his own', (select count(*) = 1 from profiles) and (select count(distinct user_id) = 1 from fresh_starts));
 
--- Again, with everything.
-select count(*) as fresh_tables from lt_start_fresh(array['settings', 'special', 'shelf', 'treats']);
+-- What he will do himself: keep the hours and pages, clear the notes, keep the special days.
 reset role;
-select pg_temp.ok('with all four switches only the empty shell is left', pg_temp.counts('11111111-1111-4111-8111-111111111111') = '{"profiles":1,"inventory":1}');
+delete from books where id = md5('oneb')::uuid; delete from games where id = md5('oneg')::uuid;
+insert into books (id, user_id, title, status, current_page, started_at, created_at, updated_at) values (md5('oneb')::uuid, '11111111-1111-4111-8111-111111111111', 'Book', 'reading', 120, '2026-12-01', clock_timestamp(), clock_timestamp());
+insert into games (id, user_id, title, status, hours_logged, created_at, updated_at) values (md5('oneg')::uuid, '11111111-1111-4111-8111-111111111111', 'Game', 'playing', 40, clock_timestamp(), clock_timestamp());
+insert into reading_logs (id, user_id, day, pages, created_at, updated_at) values (md5('log')::uuid, '11111111-1111-4111-8111-111111111111', '2026-12-28', 5, clock_timestamp(), clock_timestamp());
+insert into day_facts (id, user_id, day, kind, value, created_at, updated_at) values (md5('onedf')::uuid, '11111111-1111-4111-8111-111111111111', '2026-12-28', 'heart', '1', clock_timestamp(), clock_timestamp());
+set role authenticated;
+select count(*) as fresh_tables from lt_start_fresh(array['notes', 'progress']);
+select pg_temp.ok('hours and page are kept, the logs go', (select (status, current_page, started_at is not null) = ('reading', 120, true) from books) and (select (status, hours_logged) = ('playing', 40::numeric) from games) and (select count(*) = 0 from reading_logs));
+select pg_temp.ok('the notes go without the special days', (select count(*) = 0 from partner_notes) and (select count(*) = 2 from special_days));
+select pg_temp.ok('what was written down about the days goes', (select count(*) = 0 from day_facts) and (select count(*) = 0 from slips) and (select count(*) = 0 from tries));
+-- A device that was off still has its old page and an old fact.
+insert into books (id, user_id, title, status, current_page, created_at, updated_at) values (md5('oneb')::uuid, '11111111-1111-4111-8111-111111111111', 'Book', 'want', 3, '2026-12-20 10:00+00', now() + interval '1 minute')
+  on conflict (id) do update set status = excluded.status, current_page = excluded.current_page, created_at = excluded.created_at, updated_at = excluded.updated_at;
+insert into day_facts (id, user_id, day, kind, value, created_at, updated_at) values (md5('onedf')::uuid, '11111111-1111-4111-8111-111111111111', '2026-12-28', 'heart', '1', '2026-12-20 10:00+00', now() + interval '1 minute');
+insert into partner_notes (id, user_id, category, text, created_at, updated_at) values (md5('onep')::uuid, '11111111-1111-4111-8111-111111111111', 'likes', 'Tea', '2026-12-20 10:00+00', now());
+select pg_temp.ok('nothing old comes back', (select current_page = 120 from books) and (select count(*) = 0 from day_facts) and (select count(*) = 0 from partner_notes));
+insert into partner_notes (id, user_id, category, text, created_at, updated_at) values (md5('newp')::uuid, '11111111-1111-4111-8111-111111111111', 'likes', 'Coffee', clock_timestamp(), clock_timestamp());
+
+-- An app from before sends only what it knows: 'special' no longer takes the notes along.
+select count(*) as fresh_tables from lt_start_fresh(array['special']);
+select pg_temp.ok('an older app clears only the special days', (select count(*) = 0 from special_days) and (select count(*) = 1 from partner_notes));
+-- And its plans, without the new columns, are taken.
+insert into plans (id, user_id, title, start_date, created_at, updated_at) values (md5('oldapp')::uuid, '11111111-1111-4111-8111-111111111111', 'Pune', '2027-01-02', clock_timestamp(), clock_timestamp());
+select pg_temp.ok('an older app keeps syncing', (select who is null and travel_min is null from plans));
+
+-- Again, with everything.
+select count(*) as fresh_tables from lt_start_fresh(array['settings', 'special', 'notes', 'shelf', 'treats']);
+reset role;
+select pg_temp.ok('with all switches only the empty shell is left', pg_temp.counts('11111111-1111-4111-8111-111111111111') = '{"profiles":1,"inventory":1}');
 select pg_temp.ok('settings as they came, the look stays', (select settings = '{"theme":"skyline"}' from profiles where id = '11111111-1111-4111-8111-111111111111'));
 
 -- Refused: not signed in, or a choice it doesn't know.

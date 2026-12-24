@@ -178,6 +178,7 @@ export interface SeedRowFields {
   plan_final: false;
   started_at: null;
   apart: false;
+  who: null;
 }
 
 const GROUPS: readonly string[] = ['partner', 'family', 'friend', 'anniversary'];
@@ -203,6 +204,7 @@ export function seedRows(seed: { days: readonly SeedDay[] }): SeedRowFields[] {
     plan_final: false,
     started_at: null,
     apart: false,
+    who: null,
   }));
 }
 

@@ -6,7 +6,9 @@ import { seedSpecialDays } from '../data/specialDaysRepo';
 import { ensureSeeded, getSettings, now } from '../data/base';
 import { settleDays } from '../data/habitsRepo';
 import { ruleOf } from '../data/settings';
+import { noteWorld } from '../data/factsRepo';
 import { followSavedTheme } from '../data/theme';
+import { useThemeStore } from '../theme/themeStore';
 import { useSettings } from '../data/hooks';
 import { useFeedback } from './feedback';
 
@@ -33,11 +35,26 @@ export function useBoot(): void {
   const report = useFeedback((s) => s.report);
   const showMoment = useFeedback((s) => s.showMoment);
 
+  // The world of the day (docs/DATA-MODEL.md, day_facts): whenever the app or the pop-up comes to the
+  // front, and when he changes it. One that changes out of sight is not a world he was in.
+  useEffect(() => {
+    const seen = () => document.visibilityState === 'visible' && void noteWorld(useThemeStore.getState().theme);
+    const off = useThemeStore.subscribe((s, was) => void (s.theme !== was.theme && seen()));
+    window.addEventListener('focus', seen);
+    return () => {
+      off();
+      window.removeEventListener('focus', seen);
+    };
+  }, []);
+
   useEffect(() => {
     let cancelled = false;
     const run = async (firstOpenCheck: boolean) => {
       await ensureSeeded();
-      if (firstOpenCheck) await followSavedTheme();
+      if (firstOpenCheck) {
+        await followSavedTheme();
+        if (document.visibilityState === 'visible') await noteWorld(useThemeStore.getState().theme);
+      }
       await seedSpecialDays();
       await startAtMidnight();
       const out = await settleDays();

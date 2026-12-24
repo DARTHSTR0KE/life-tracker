@@ -2,8 +2,9 @@ import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { applyHealthSteps, settleDays, updateHabits, updateToday } from './habitsRepo';
 import { exportData, importData, parseBackup } from './backup';
-import { ensureSeeded, getSettings, pointsBalance, SEED_TS, setClock, updateSettings } from './base';
+import { ensureSeeded, getSettings, newRow, pointsBalance, SEED_TS, setClock, updateSettings } from './base';
 import { db, LifeDb, ME } from './db';
+import { noteWorld } from './factsRepo';
 import { seedDemo } from './demo';
 import { finishRestart, freshHere } from './freshRepo';
 import { addPartnerNote } from './partnerRepo';
@@ -16,7 +17,7 @@ import { FakeRemote } from './sync/fakeRemote';
 import type { FreshAlso } from './sync/fresh';
 import { ids } from './sync/ids';
 import { SYNCED_TABLES } from './sync/tables';
-import { addNote, addTask, completeTask, finishFocus, startFocus } from './tasksRepo';
+import { addNote, addTask, completeTask, finishFocus, placeTask, startFocus } from './tasksRepo';
 import { applyWidgetActions } from './widgetActions';
 
 // Only pretend data and the fake server. The real rules of the server: supabase/tests.
@@ -62,6 +63,10 @@ async function live() {
   await addPartnerNote('gifts', 'Polaroid camera');
   await addPlan({ title: 'Goa trip', start_date: '2027-01-02', end_date: null, time: null, place: 'Goa' });
   await findSecret('painted_egg');
+  await noteWorld('skyline');
+  await placeTask((await db.tasks.filter((t) => t.title === 'Old open').first())!.id, 'tomorrow').then((undo) => undo());
+  await db.slips.toCollection().modify({ deleted_at: null });
+  await db.tries.add({ ...newRow(), idea: 'Two minutes', reason: 'no_start', own_words: null, started_on: '2026-12-20', ends_on: '2027-01-03', verdict: null, before: null, after: null });
 }
 
 beforeEach(async () => {
@@ -95,19 +100,45 @@ describe('what goes and what stays', () => {
     await settleDays();
     expect((await db.habit_days.toArray()).map((d) => [d.day, d.status])).toEqual([['2026-12-22', 'open']]);
   });
-  it('each of the four can go too', async () => {
+  it('each of the others can go too', async () => {
     const before = await counts(db);
     await startFresh(['settings']);
     expect(await getSettings()).toMatchObject({ theme: 'skyline', targets: { steps: 10000, pages: 10 }, myDay: null });
     expect(await counts(db)).toMatchObject({ books: before.books, special_days: before.special_days });
     at('2026-12-22T13:31');
-    await startFresh(['special', 'shelf', 'treats']);
+    await startFresh(['special', 'notes', 'shelf', 'treats']);
     // The two treats every install starts with are there again.
     expect(await counts(db)).toEqual({ ...KEPT, rewards: 2 });
     await lap().syncNow();
     expect(await counts(laptop)).toEqual({ ...KEPT, rewards: 2 });
     // Special days that came with the app don't come back either.
     await seedSpecialDays();
+    expect(await db.special_days.count()).toBe(0);
+  });
+  it('what he wants before the year starts: hours and pages stay, the notes go, the special days stay', async () => {
+    const before = await counts(db);
+    await db.games.toCollection().modify({ hours_logged: 41.5, status: 'playing' });
+    await phone().syncNow();
+    const shelf = async (d: LifeDb) => [(await d.books.orderBy('id').toArray()).map((b) => [b.status, b.current_page, b.started_at]), (await d.games.orderBy('id').toArray()).map((g) => [g.status, g.hours_logged])];
+    const was = await shelf(db);
+    // The laptop was off, with an older page and a fact it had not sent.
+    await laptop.books.toCollection().modify({ current_page: 1, updated_at: '2026-12-22T20:00:00.000Z', _dirty: 1 });
+    await laptop.day_facts.add({ ...newRow(), created_at: '2026-12-21T05:00:00.000Z', updated_at: '2026-12-21T05:00:00.000Z', id: ids.dayFact('2026-12-21', 'heart'), day: '2026-12-21', kind: 'heart', value: '1' });
+    await startFresh(['notes', 'progress']);
+    await lap().syncNow();
+    await phone().syncNow();
+    const want = { ...KEPT, books: before.books, games: before.games, rewards: before.rewards, special_days: before.special_days };
+    for (const d of [db, laptop]) {
+      expect(await counts(d)).toEqual(want);
+      expect(await shelf(d)).toEqual(was);
+      expect((await d.books.toArray()).every((b) => b.finished_at === null)).toBe(true);
+    }
+    expect(online()).toEqual(want);
+  });
+  it('an older app that sends "special" clears only the special days', async () => {
+    const before = await counts(db);
+    await startFresh(['special']);
+    expect(await counts(db)).toMatchObject({ partner_notes: before.partner_notes });
     expect(await db.special_days.count()).toBe(0);
   });
   it('all or nothing: without a connection nothing is cleared', async () => {
@@ -235,7 +266,7 @@ describe('the file is the way back', () => {
     const days = (await db.habit_days.orderBy('day').toArray()).map((d) => [d.day, d.status, d.steps]);
     const before = { rows: await counts(db), pts: await pointsBalance(), settings: await getSettings(), books: (await db.books.orderBy('id').toArray()).map((b) => [b.status, b.current_page]) };
     const file = JSON.stringify(await exportData());
-    await startFresh(['settings', 'special', 'shelf', 'treats']);
+    await startFresh(['settings', 'special', 'notes', 'shelf', 'treats']);
     at('2026-12-22T14:00');
     await addTask({ title: 'After', list: 'work', quadrant: 1, estimate_min: null, due_date: null, steps: [] });
     await importData(parseBackup(file));

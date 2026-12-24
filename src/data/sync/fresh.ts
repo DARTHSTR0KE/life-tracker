@@ -6,13 +6,16 @@ import type { HabitDay, LifeDb } from '../db';
 import { ruleOf, type Settings } from '../settings';
 import { HABIT_FIELDS, type SyncedTable } from './tables';
 
-/** What he can clear as well: settings and hours, special days and partner notes, books and games, his own treats. */
-export type FreshAlso = 'settings' | 'special' | 'shelf' | 'treats';
+/**
+ * What he can clear as well: settings and hours, special days, partner notes, books and games, his own
+ * treats. `progress` is the other way round: books and games keep their page and hours.
+ */
+export type FreshAlso = 'settings' | 'special' | 'notes' | 'shelf' | 'progress' | 'treats';
 /** Per table, since when it is fresh (ISO). What was made before that is never taken again. */
 export type FreshMap = Partial<Record<SyncedTable, string>>;
 
-const DONE: readonly SyncedTable[] = ['habit_days', 'tasks', 'task_steps', 'brain_dump', 'focus_sessions', 'reading_logs', 'game_sessions', 'ledger', 'inventory', 'redemptions', 'achievements', 'plans', 'secrets'];
-const ALSO: Record<FreshAlso, readonly SyncedTable[]> = { settings: ['profiles'], special: ['special_days', 'partner_notes'], shelf: ['books', 'games'], treats: ['rewards'] };
+const DONE: readonly SyncedTable[] = ['habit_days', 'tasks', 'task_steps', 'brain_dump', 'focus_sessions', 'reading_logs', 'game_sessions', 'ledger', 'inventory', 'redemptions', 'achievements', 'plans', 'secrets', 'day_facts', 'slips', 'tries'];
+const ALSO: Record<FreshAlso, readonly SyncedTable[]> = { settings: ['profiles'], special: ['special_days'], notes: ['partner_notes'], shelf: ['books', 'games'], progress: [], treats: ['rewards'] };
 
 /** The tables with a new "since". Books and games always: their old progress must not come back. */
 export const freshTables = (also: readonly FreshAlso[]): SyncedTable[] => [...new Set([...DONE, 'books', 'games', ...also.flatMap((a) => ALSO[a])] as SyncedTable[])];
@@ -33,6 +36,8 @@ export function afterFresh<T extends AnyRow>(table: SyncedTable, row: T, also: r
   if (table === 'inventory') return { ...row, freezes_held: 0, freeze_slots: 2, double_xp_until: null, created_at: at, updated_at: at };
   if (DONE.includes(table) || also.some((a) => ALSO[a].includes(table))) return null;
   const again = { ...row, created_at: at, updated_at: later(at, row.updated_at) };
+  // The page and the hours; that it was finished belongs to the time before.
+  if (also.includes('progress') && (table === 'books' || table === 'games')) return { ...again, finished_at: null };
   if (table === 'books') return { ...again, status: 'want', current_page: 0, started_at: null, finished_at: null };
   if (table === 'games') return { ...again, status: 'backlog', hours_logged: 0, finished_at: null };
   return row;
