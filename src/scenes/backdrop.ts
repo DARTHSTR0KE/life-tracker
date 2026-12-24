@@ -4,6 +4,7 @@ import { useLayoutEffect, useRef } from 'react';
 import { create } from 'zustand';
 import type { Light } from '../rules/sun';
 import type { PictureName } from './pictures';
+import type { SecretsOut } from './SecretLayer';
 
 export interface Backdrop {
   name: PictureName;
@@ -17,17 +18,19 @@ export interface Backdrop {
   aside?: boolean;
   light?: Light;
   still?: boolean;
+  /** The little secrets that are out in it. */
+  secrets?: SecretsOut | null;
 }
 const useBackdrops = create<{ all: (Backdrop & { key: object })[]; last: Backdrop | null }>()(() => ({ all: [], last: null }));
 
 /** The picture of this screen, as long as it is open. What opened last wins; null: say nothing. */
-export function usePicture(name: PictureName | null, { blur, cards, from, aside, light, still }: Omit<Backdrop, 'name'> = {}): void {
+export function usePicture(name: PictureName | null, { blur, cards, from, aside, light, still, secrets }: Omit<Backdrop, 'name'> = {}): void {
   const key = useRef({}).current;
   useLayoutEffect(() => {
     if (!name) return;
-    const mine = { key, name, blur, cards, from, aside, light, still };
+    const mine = { key, name, blur, cards, from, aside, light, still, secrets };
     useBackdrops.setState((s) => ({ all: s.all.some((b) => b.key === key) ? s.all.map((b) => (b.key === key ? mine : b)) : [...s.all, mine], last: mine }));
-  }, [key, name, blur, cards, from, aside, light, still]);
+  }, [key, name, blur, cards, from, aside, light, still, secrets]);
   useLayoutEffect(() => () => useBackdrops.setState((s) => ({ all: s.all.filter((b) => b.key !== key) })), [key, name === null]);
 }
 /** Between two screens the last one stays. */

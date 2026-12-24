@@ -7,10 +7,11 @@ import ui from '../../components/ui.module.css';
 import type { Task } from '../../data/db';
 import { ruleOf } from '../../data/settings';
 import { addDays, istClock, minuteOfDay } from '../../rules/day';
+import { lineUp } from '../../rules/dayLine';
 import { lateUntil, lineHours } from '../../rules/myDay';
 import { kindOf, USUAL_LENGTH } from '../../rules/planKinds';
 import { planSpan } from '../../rules/planTime';
-import { hmToMin, hourRange, minToHm, stackRows, type RouteStop } from '../../rules/route';
+import { hmToMin, hourRange, minToHm, type RouteStop } from '../../rules/route';
 import { LUNCH_MIN } from '../../rules/scene';
 import { sunTimes } from '../../rules/sun';
 import { worldArt } from '../../scenes/pictures';
@@ -85,7 +86,7 @@ function blocksOf(d: Day, openTask: (id: string) => void, openStop: (s: RouteSto
   ].sort((a, b) => a.min - b.min);
 }
 
-export function DayLine({ d, onOpenTask, onOpenStop }: { d: Day; onOpenTask: (id: string) => void; onOpenStop: (s: RouteStop<Task>) => void }) {
+export function DayLine({ d, onOpenTask, onOpenStop, onWhole }: { d: Day; onOpenTask: (id: string) => void; onOpenStop: (s: RouteStop<Task>) => void; onWhole: () => void }) {
   const box = useRef<HTMLDivElement>(null);
   const [w, setW] = useState(1344);
   useLayoutEffect(() => {
@@ -101,11 +102,10 @@ export function DayLine({ d, onOpenTask, onOpenStop }: { d: Day; onOpenTask: (id
   const every = hour < 36 ? 2 : 1;
   const hours = Array.from({ length: Math.floor((to - from) / every) + 1 }, (_, i) => from + i * every);
   const all = blocksOf(d, onOpenTask, onOpenStop).map((b) => ({ ...b, x: Math.round(xOf(b.min)), w: Math.max(18, Math.round((b.len / 60) * hour) - 5) }));
-  // Close ones go below each other, so that every name can be read.
-  const rows = stackRows(all.map((b) => ({ x: b.x, w: Math.max(b.w, 44) })), 2);
-  const nextX = (i: number) => all.find((_, j) => j > i && rows[j] === rows[i])?.x ?? w - 12;
+  const byId = new Map(all.map((b) => [b.id, b]));
+  const places = lineUp(all.map((b) => ({ id: b.id, x: b.x, w: Math.max(b.w, 44), done: b.look === 'done' })), w - 8);
   const x = xOf(d.dayMin);
-  const lines = Math.max(0, ...rows);
+  const lines = Math.max(0, ...places.map((p) => p.row));
   return (
     <div className={css.wrap}>
       <SkyMark day={d.day} min={d.clockMin} x={x} />
@@ -116,18 +116,23 @@ export function DayLine({ d, onOpenTask, onOpenStop }: { d: Day; onOpenTask: (id
           </span>
         ))}
         <ul aria-label="The day">
-          {all.map((b, i) => (
-            <li key={b.id}>
-              <button type="button" className={css.block} style={{ left: b.x, top: 40 + rows[i] * ROW, width: Math.max(b.w, 44) }} onClick={b.open} aria-label={`${b.title}: ${b.say}`}>
-                <span className={cx(css.bar, css[b.look])} style={{ width: Math.min(b.w, w - b.x - 6) }}>
-                  {(b.look === 'done' || b.look === 'event') && b.w > 20 && <Icon name={(b.look === 'done' ? 'tick' : 'cal') as IconName} size={18} />}
-                </span>
-                <span className={cx(css.name, b.look === 'now' && css.on, lines > 0 && css.short, hour < 56 && css.tiny)} style={{ width: Math.max(44, Math.min(150, nextX(i) - b.x - 4)) }}>
-                  {b.title}
-                </span>
-              </button>
-            </li>
-          ))}
+          {places.map((p) => {
+            const b = byId.get(p.ids[0])!;
+            const many = p.ids.length > 1;
+            const wide = many ? p.w : b.w;
+            return (
+              <li key={b.id}>
+                <button type="button" className={css.block} style={{ left: p.x, top: 40 + p.row * ROW, width: p.w }} onClick={many ? onWhole : b.open} aria-label={many ? `Done: ${p.ids.map((id) => byId.get(id)!.title).join(', ')}` : `${b.title}: ${b.say}`}>
+                  <span className={cx(css.bar, css[b.look])} style={{ width: Math.min(wide, w - p.x - 6) }}>
+                    {(b.look === 'done' || b.look === 'event') && wide > 20 && <Icon name={(b.look === 'done' ? 'tick' : 'cal') as IconName} size={18} />}
+                  </span>
+                  <span className={cx(css.name, b.look === 'now' && css.on, !p.free && css.short, hour < 56 && css.tiny)} style={{ width: Math.max(44, Math.min(150, p.room)) }}>
+                    {many ? `${p.ids.length} done` : b.title}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
         </ul>
         <i className={css.here} style={{ left: x }} />
       </div>

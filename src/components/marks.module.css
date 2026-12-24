@@ -27,3 +27,6 @@
   50%, 78% { transform: none; opacity: 1; }
   100% { transform: scale(1.04); opacity: 0; }
 }
+.road img, .scale { -webkit-touch-callout: none; user-select: none; touch-action: pan-y; }
+/* A finger on the scale has room above and below it. */
+.scale::before { content: ''; position: absolute; inset: -12px 0; }

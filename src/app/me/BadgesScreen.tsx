@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
+import { badgeIcon } from '../../components/badgeIcons';
 import { HabitDial } from '../../components/HabitDial';
 import type { IconName } from '../../components/Icon';
 import { Bar } from '../../components/kit';
@@ -8,13 +9,12 @@ import { Sheet } from '../../components/Sheet';
 import ui from '../../components/ui.module.css';
 import { computeStats } from '../../data/achievementsRepo';
 import { useUnlocked } from '../../data/hooks';
-import { BADGES, nextMilestone, STREAK_MILESTONES, type BadgeCode } from '../../rules/achievements';
+import { BADGES, nextMilestone, STREAK_MILESTONES } from '../../rules/achievements';
 import { useVocab } from '../../theme/themeStore';
 import { useMe } from './useMe';
 import css from './me.module.css';
 
 const nf = (n: number) => n.toLocaleString('en-IN');
-const ICONS: Record<BadgeCode, IconName> = { comeback: 'again', first_book: 'book', bookworm: 'shelf', million_steps: 'steps', game_finisher: 'pad', clean_desk_20: 'work', do_first_100: 'target', early_bird: 'sun', night_owl_reformed: 'moon', full_week: 'cal_ok' };
 
 interface Item {
   code: string;
@@ -46,7 +46,7 @@ export function BadgesScreen() {
       const got = unlocked.has(b.code);
       if (b.hidden && !got) return { code: b.code, icon: 'lock', name: 'A secret one', desc: v.hiddenBadgeHint, pts: b.pts, got, part: 0 };
       const value = stats ? Math.min(b.value(stats), b.target) : 0;
-      return { code: b.code, icon: ICONS[b.code], name: v.badges[b.code].name, desc: v.badges[b.code].desc, pts: b.pts, got, part: got ? 1 : Math.min(0.97, value / b.target), progress: b.target > 1 ? `${nf(value)} of ${nf(b.target)}` : undefined };
+      return { code: b.code, icon: badgeIcon(b.code), name: v.badges[b.code].name, desc: v.badges[b.code].desc, pts: b.pts, got, part: got ? 1 : Math.min(0.97, value / b.target), progress: b.target > 1 ? `${nf(value)} of ${nf(b.target)}` : undefined };
     }),
   ].sort((a, b) => Number(b.got) - Number(a.got) || b.part - a.part);
   return (

@@ -1,9 +1,10 @@
 import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useFeedback } from '../app/feedback';
-import { Face } from '../characters/Person';
 import { useSecrets } from '../data/hooks';
 import { secretInfo, SECRETS, secretsFound } from '../rules/secrets';
+import { worldArt } from '../scenes/pictures';
+import { useThemeStore } from '../theme/themeStore';
 import { TOAST_MS } from '../rules/moments';
 import { Heading } from './kit';
 import ui from './ui.module.css';
@@ -11,6 +12,7 @@ import css from './Overlays.module.css';
 
 /** You found a little secret. */
 export function SecretCard() {
+  const theme = useThemeStore((s) => s.theme);
   const found = useSecrets();
   const secret = useFeedback((s) => s.secret);
   const dismiss = useFeedback((s) => s.dismissSecret);
@@ -23,7 +25,7 @@ export function SecretCard() {
   if (!info) return null;
   return (
     <section className={css.toast} role="status" onClick={dismiss}>
-      <Face mood={secret.first ? 'wow' : 'wink'} size={48} />
+      <img src={worldArt('head', theme, '-ro')} alt="" />
       <span className={css.toastText}>
         <Heading as="p" className={css.toastTitle}>
           {info.name}

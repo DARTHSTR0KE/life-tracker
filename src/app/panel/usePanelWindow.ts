@@ -23,7 +23,7 @@ export function usePanelWindow(want: PanelShow): { view: PanelShow; /** What Ro 
         }
       }
       now.current = want;
-    });
+    }).catch(() => undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
   // As big as before: what is in it may change at once.

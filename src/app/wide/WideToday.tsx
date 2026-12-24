@@ -10,6 +10,7 @@ import { useDeck, useDeckActions } from '../useDeck';
 import { usePicture } from '../../scenes/backdrop';
 import { useRoom } from '../../scenes/room';
 import { usePictureNow } from '../usePictureNow';
+import { useSecretsOut } from '../useSecretsOut';
 import { useTaskActions } from '../useTaskActions';
 import { shortDay, type Day } from '../useDay';
 import { WholeDaySheet } from '../WholeDay';
@@ -29,7 +30,7 @@ export function WideToday({ d, sheets }: { d: Day; sheets: ReturnType<typeof use
   const [whole, setWhole] = useState(false);
   const loose = [...d.route.whenever.filter((s) => s.id !== cards[0].id), ...d.waits.map((t) => ({ id: t.id, title: t.title, task: t, kind: 'task' as const, time: null }))];
   const below = useRef<HTMLDivElement>(null);
-  usePicture(usePictureNow(d), { cards: useRoom(below, CARDS) });
+  usePicture(usePictureNow(d), { cards: useRoom(below, CARDS), secrets: useSecretsOut(d) });
   return (
     <div className={css.page}>
       <WideHead title={
@@ -39,7 +40,7 @@ export function WideToday({ d, sheets }: { d: Day; sheets: ReturnType<typeof use
         } sub={underDate(d)} />
       <div className={css.room} />
       <div ref={below}>
-        <DayLine d={d} onOpenTask={sheets.openTask} onOpenStop={sheets.openStop} />
+        <DayLine d={d} onOpenTask={sheets.openTask} onOpenStop={sheets.openStop} onWhole={() => setWhole(true)} />
         <div className={css.cols}>
           <Deck big cards={cards} onAct={run} onOpen={open} pointsOf={pointsOf} />
           <section className={cx(ui.glass, css.card)} aria-label="No time yet">

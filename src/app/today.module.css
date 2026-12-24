@@ -27,3 +27,6 @@ button.time { cursor: pointer; color: var(--acc); }
 
 /* A short phone: a little less air in the cards, so the picture keeps its place under the title. */
 @media (max-height: 805px) { .rows { min-height: 70px; } .row > span { line-height: 34px; } .today { margin-top: 6px; padding: 2px 0 8px; } .habits { padding-top: 5px; } }
+/* Only what matters: a little secret. */
+.today { transition: opacity 0.4s; }
+:global(html[data-scan]) .today { opacity: 0.18; }

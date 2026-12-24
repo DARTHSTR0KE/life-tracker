@@ -32,6 +32,8 @@ const reads = {
   calendars: async () => ((await db.meta.get(CALENDARS))?.value ?? null) as CalendarState | null,
   partnerNotes: async () => added(await db.partner_notes.filter(alive).toArray()),
   secrets: () => db.secrets.toArray(),
+  /** When a clock was last started. */
+  lastStart: async () => (await db.focus_sessions.filter(alive).toArray()).map((f) => f.started_at).sort().at(-1) ?? null,
   focus: async () => {
     const f = await db.focus_sessions.filter((s) => s.actual_min === null && !s.deleted_at).first();
     if (!f) return null;

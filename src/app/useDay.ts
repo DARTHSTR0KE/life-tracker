@@ -1,7 +1,7 @@
 // Everything about today that Today, the laptop, the floating panel and Focus share.
 import { usePlanned } from './mentor/offer';
 import { useMemo } from 'react';
-import { useActiveFocus, useAllSteps, useEventPlans, useLastNight, useNow, usePlans, useSettings, useSpecialDays, useTasks, useTodayKey } from '../data/hooks';
+import { useActiveFocus, useAllSteps, useEventPlans, useLastNight, useLastStart, useNow, usePlans, useSettings, useSpecialDays, useTasks, useTodayKey } from '../data/hooks';
 import { ruleOf, hoursOf } from '../data/settings';
 import { addDays, dayFrom, dayKey, istClock, minuteOfDay, type DayRule } from '../rules/day';
 import { dayPart, isWorkDay, lateUntil, wrapUpNow } from '../rules/myDay';
@@ -102,7 +102,8 @@ export function useDay() {
   );
   /** A work day in its hours, and nothing was chosen, started or finished yet. */
   const planned = usePlanned((s) => s.day);
-  const unplanned = planned !== day && !!settings.myDay && dayPart(now, hours) === 'work' && !special.dateDay && !away && !focus && !settings.focusPaused && !settings.nowPin && !route.done.length && !tasks.some((t) => t.plan_day === day && t.plan_time) && tasks.some((t) => t.status === 'open');
+  const started = useLastStart();
+  const unplanned = planned !== day && !(started && dayKey(started, rule) === day) && !!settings.myDay && dayPart(now, hours) === 'work' && !special.dateDay && !away && !focus && !settings.focusPaused && !settings.nowPin && !route.done.length && !tasks.some((t) => t.plan_day === day && t.plan_time) && tasks.some((t) => t.status === 'open');
 
   const nowSteps = route.now ? orderedSteps(steps, route.now.id) : [];
   const step = nowSteps.find((s) => !s.done) ?? null;

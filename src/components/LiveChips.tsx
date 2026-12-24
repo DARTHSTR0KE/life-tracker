@@ -1,7 +1,8 @@
 import { Link, useLocation } from 'react-router-dom';
-import { useWorld } from '../app/useWorld';
-import { useActiveFocus, useNow } from '../data/hooks';
+import { useActiveFocus, useNow, useSettings, useSpecialDays } from '../data/hooks';
+import { ruleOf } from '../data/settings';
 import { endedMsLeft, mmss } from '../rules/panel';
+import { liveDay } from '../rules/scene';
 import { cx } from './kit';
 import { Icon } from './Icon';
 import ui from './ui.module.css';
@@ -11,7 +12,8 @@ import css from './Overlays.module.css';
 export function LiveChips() {
   const { pathname } = useLocation();
   const focus = useActiveFocus();
-  const { live } = useWorld();
+  const s = useSettings();
+  const live = liveDay(useSpecialDays(), useNow(30_000), ruleOf(s), s.myDay);
   return (
     <div className={css.chips} data-under>
       {live && (

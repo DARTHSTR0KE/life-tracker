@@ -28,3 +28,14 @@
 /* By day in Vice Nights: a wash of sky behind the title, over the palms. */
 .wash { position: absolute; inset: 0 0 auto; height: 170px; display: none; background: linear-gradient(#ffdcc8f5, #ffdcc8d0 60%, #ffdcc800); pointer-events: none; }
 :global(html[data-theme='vice'][data-light='day']:not([data-card]):has([data-page-head])) .wash { display: block; }
+
+/* The little secrets, in the drawing's own measures. */
+.over { background: none; }
+.stage .secrets { aspect-ratio: 390 / 844; }
+.laptop .secrets { inset: auto auto 0 50%; width: max(100vw, 160vh); height: auto; aspect-ratio: 1440 / 900; margin-left: calc(max(100vw, 160vh) / -2); }
+.secrets > * { position: absolute; }
+.secret img { width: 100%; display: block; }
+.hangs { animation: down 0.9s var(--out); }
+.hangs::before { content: ''; position: absolute; left: var(--rope); bottom: 100%; width: 1.5px; height: 100vh; background: var(--ink); opacity: 0.7; }
+@keyframes down { from { transform: translateY(-60vh); } }
+@media (prefers-reduced-motion: reduce) { .hangs { animation: none; } }

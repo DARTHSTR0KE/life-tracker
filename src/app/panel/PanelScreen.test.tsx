@@ -148,6 +148,8 @@ it('what is held comes back at its time, with his line; two minutes is enough', 
   await tap('Two minutes');
   await waitFor(async () => expect(await clock()).toMatchObject({ planned_min: 2 }));
   expect(await screen.findByText('Just getting back in')).toBeTruthy();
+  // The answer is written down after that: it must not land in the next test.
+  await waitFor(async () => expect(await askedToday()).toMatchObject({ n: 1, open: false }));
 });
 
 it('after a quiet hour it asks; Not today is the last one of this day', async () => {

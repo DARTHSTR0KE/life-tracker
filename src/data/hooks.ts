@@ -124,6 +124,11 @@ export function useActiveFocus() {
   return useKept('focus', [], undefined);
 }
 
+/** When a clock was last started, running or not. */
+export function useLastStart() {
+  return useKept('lastStart', [], null);
+}
+
 export function useBooks() {
   return useKept('books', [], []);
 }

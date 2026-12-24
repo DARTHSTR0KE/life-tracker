@@ -88,7 +88,7 @@ Right after he moves something that slipped, here and on "Still open today", one
 Three small steps, each skippable: sort new notes, pick up to three things that matter, give them times (gaps inside work hours are suggested).
 
 ### The little secrets
-Five in each world, fifteen in all, worked out from the date, the time and what you did (`src/rules/secrets.ts`). Found by tapping or holding them in the scene; Me counts them and gives a hint. They give no points and nothing ever needs them. Some are only in the street: in his free time Ro is outside while one of those is there that was never found.
+Five in each world, fifteen in all, worked out from the date, the time and what you did (`src/rules/secrets.ts`). Found by tapping them in the picture on Today (the secret station and scan mode by holding the car or the scale of the task that is on, the lasers while the shelf looks something up); You counts them and gives a hint. They give no points and nothing ever needs them. Every one has a place in every picture of an ordinary day (`src/scenes/secretSpots.ts`), indoors and outdoors.
 
 ## Laptop
 - Rail with the five places and Settings. **Add or find anything** (Ctrl K) finds tasks, books, games, days and settings, and adds tasks with the same quick-add text.

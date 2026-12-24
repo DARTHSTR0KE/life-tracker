@@ -12,3 +12,5 @@
 @media (max-height: 860px) { .page { padding-bottom: 28px; } }
 .day { padding: 0; border: none; background: none; color: inherit; font: inherit; letter-spacing: inherit; cursor: pointer; }
 @media (max-width: 1180px) { .habits > :last-child span:first-child { zoom: 0.84; } }
+.card { transition: opacity 0.4s; }
+:global(html[data-scan]) .card { opacity: 0.18; }

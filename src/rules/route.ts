@@ -174,17 +174,6 @@ export function hourRange(times: readonly string[], from = 8, to = 22, dayFrom =
   return [Math.min(from, ...hours.map(Math.floor)), Math.max(to, ...hours.map((h) => Math.min(24 + dayFrom / 60, Math.ceil(h + 0.01))))];
 }
 
-/** Rows for things on the day line so that close ones stack instead of overlapping. */
-export function stackRows(positions: readonly { x: number; w: number }[], gap = 8): number[] {
-  const ends: number[] = [];
-  return positions.map(({ x, w }) => {
-    let row = ends.findIndex((e) => e + gap <= x);
-    if (row < 0) row = ends.length;
-    ends[row] = x + w;
-    return row;
-  });
-}
-
 // ---------- quick checks on the day (secrets, the wrap up) ----------
 /** Everything for today done, the last one before 18:00 (`finished` are clock minutes). */
 export const clearedBySix = (left: number, finished: readonly number[]): boolean => left === 0 && finished.length > 0 && Math.max(...finished) < 18 * 60;

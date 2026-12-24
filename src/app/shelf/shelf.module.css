@@ -81,3 +81,8 @@
 .wideMood > * + p { margin-top: 14px; }
 .wideMood [role='radiogroup'] { margin-top: 8px; }
 .head h2 { font-size: 23px; }
+/* While something is looked up in First Light. */
+.lasers { position: relative; width: 100%; height: 84px; margin-top: 12px; padding: 0; overflow: hidden; border: none; border-radius: var(--rs); background: #17323a; cursor: pointer; }
+.lasers img:first-child { position: absolute; inset: 0; width: 100%; height: 64px; }
+.lasers img:last-child { position: absolute; left: 50%; bottom: -14px; width: 52px; transform: translateX(-50%) rotate(8deg); animation: under 2.4s linear; }
+@keyframes under { from { left: -8%; } to { left: 108%; } }

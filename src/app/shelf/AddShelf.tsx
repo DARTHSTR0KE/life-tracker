@@ -15,6 +15,7 @@ import { useFeedback } from '../feedback';
 import tasks from '../tasks/tasks.module.css';
 import { useSearch } from '../useSearch';
 import { Cover } from './Cover';
+import { Looking } from './Looking';
 import css from './shelf.module.css';
 
 const PROBLEM: Record<SearchProblem, string> = {
@@ -130,7 +131,7 @@ export function AddShelf() {
         ) : (
           <>
             <input className={cx(ui.input, css.what)} value={q} autoFocus onChange={(e) => setQ(e.target.value)} placeholder="A game or a book" aria-label="A game or a book" autoComplete="off" enterKeyHint="search" />
-            {looking && <p className={css.quiet}>Looking it up…</p>}
+            <Looking on={looking} />
             {note && <p className={css.quiet}>{note}</p>}
             {found.length > 0 && (
               <ul className={css.hits}>

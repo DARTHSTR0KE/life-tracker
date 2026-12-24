@@ -17,6 +17,7 @@ import { useOpenTask } from './tasks/useOneTask';
 import { useDeck, useDeckActions } from './useDeck';
 import { shortDay, useDay, type Day } from './useDay';
 import { usePictureNow } from './usePictureNow';
+import { useSecretsOut } from './useSecretsOut';
 import { WholeDaySheet } from './WholeDay';
 import { WideToday } from './wide/WideToday';
 import css from './today.module.css';
@@ -45,7 +46,7 @@ function PhoneToday({ d, sheets }: { d: Day; sheets: ReturnType<typeof useTodayS
   const { run, open, pointsOf } = useDeckActions(d, sheets);
   const [whole, setWhole] = useState(false);
   const below = useRef<HTMLDivElement>(null);
-  usePicture(usePictureNow(d), { cards: useRoom(below, CARDS) });
+  usePicture(usePictureNow(d), { cards: useRoom(below, CARDS), secrets: useSecretsOut(d) });
   return (
     <div className={css.page}>
       <PageHead title={shortDay(d.day)} sub={underDate(d)} points />

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aboutTime, clearedBySix, dayRoute, hourRange, minutesLeft, stackRows, suggestTimes, taskView, todayTasks, wrapUpTime, type RouteTask } from './route';
+import { aboutTime, clearedBySix, dayRoute, hourRange, minutesLeft, suggestTimes, taskView, todayTasks, wrapUpTime, type RouteTask } from './route';
 
 const today = '2026-12-22';
 const task = (id: string, p: Partial<RouteTask> = {}): RouteTask => ({
@@ -71,7 +71,6 @@ describe('planning the day', () => {
     expect(hourRange(['10:00', '18:30'])).toEqual([8, 22]);
     expect(hourRange(['06:30', '23:15'])).toEqual([6, 24]);
   });
-  it('stacks things that would overlap', () => expect(stackRows([{ x: 0, w: 100 }, { x: 50, w: 100 }, { x: 110, w: 100 }, { x: 120, w: 50 }])).toEqual([0, 1, 0, 2]));
   it('knows a day finished by six, and when to offer the wrap up', () => {
     expect(clearedBySix(0, [17 * 60])).toBe(true);
     expect(clearedBySix(0, [])).toBe(false);
