@@ -13,10 +13,12 @@ import { whenBack } from '../taskLabels';
 import type { ReactNode } from 'react';
 import { About, Next } from './parts';
 import css from './mentor.module.css';
+import { useTell } from './tell';
 import type { Mentor } from './useMentor';
 
 /** [28] "Something came up": when it comes back, and one line where he was. */
 export function CameUp({ m, task, quiet, onHeld, back }: { m: Mentor; task: Task; /** Nothing was going on yet ("Not now"). */ quiet?: boolean; onHeld: () => void; back?: () => void }) {
+  useTell('came', task.id);
   const [when, setWhen] = useState<string | null>(null);
   const [line, setLine] = useState(quiet ? '' : (task.hold_line ?? ''));
   const chosen = m.holdTimes.find((h) => h.key === when);

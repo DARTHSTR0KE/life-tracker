@@ -9,12 +9,11 @@ import { getCurrentWindow } from '@tauri-apps/api/window';
  * it freely. Window work (sizes, hiding, showing) is done by Rust commands in src-tauri/src/lib.rs.
  */
 
-export type PanelMode = 'expanded' | 'pill';
-
 /** Events sent by the Rust side (tray, global shortcut, timers) to the web windows. */
 export type DesktopEvent =
-  | 'panel:capture' // Ctrl+Shift+Space: show the panel and focus the brain dump input
-  | 'panel:pill' // the panel came back after × (30 min): show it as a pill
+  | 'panel:capture' // Ctrl+Shift+Space: show the pop-up with the field to jot something down
+  | 'panel:pill' // the pop-up came back after × (30 min): show it as a strip
+  | 'panel:shown' // the pop-up is on the screen again
   | 'nudges:pause' // tray "Pause nudges 1 h"
   | 'main:navigate'; // open a route in the main window (payload: hash path)
 
@@ -47,23 +46,24 @@ export function onDesktopEvent<T = unknown>(name: DesktopEvent, cb: (payload: T)
 }
 
 /**
- * Set the panel window to one of its fixed sizes (PANEL_SIZE in rules/panel.ts). Called once per
- * mode change, never from a size observer: following the content made Windows loop.
+ * Make the pop-up's window as big as what it shows (panelBox in rules/panel.ts). Called once per
+ * change, never from a size observer: following the content made Windows loop. True when what belongs
+ * above the strip has room there.
  */
-export async function setPanelWindowSize(size: { width: number; height: number }): Promise<void> {
-  if (isTauri()) await invoke('panel_resize', { width: size.width, height: size.height });
+export async function setPanelWindowSize(box: { width: number; height: number; above: number }): Promise<boolean> {
+  return isTauri() ? invoke<boolean>('panel_resize', { ...box }) : box.above > 0;
 }
 
 /**
- * Drag the frameless panel by its header (or the pill). Pressing alone does nothing, so double
- * click (expand / shrink) and the buttons keep working; once the pointer moves a few px with
- * the button held, Windows takes over the move. We call the window API ourselves rather than
+ * Drag the frameless pop-up by its picture, the strip or a card. Pressing alone does nothing, so taps
+ * and the buttons keep working (also on something with `data-drag`, which can be tapped and dragged);
+ * once the pointer moves a few px with the button held, Windows takes over the move. We call the window API ourselves rather than
  * rely on `data-tauri-drag-region`, which did not move the unfocused, always-on-top panel. The
  * position is remembered by the Rust side (window-state plugin, saved after each move).
  */
 export function startPanelDrag(e: { button: number; clientX: number; clientY: number; target: EventTarget | null }): void {
   if (!isTauri() || e.button !== 0) return;
-  if (e.target instanceof Element && e.target.closest('button, input, textarea, a, [role="checkbox"]')) return;
+  if (e.target instanceof Element && e.target.closest('button:not([data-drag]), input, textarea, a, [role="checkbox"]')) return;
   const x0 = e.clientX;
   const y0 = e.clientY;
   const stop = () => {
@@ -81,7 +81,7 @@ export function startPanelDrag(e: { button: number; clientX: number; clientY: nu
   window.addEventListener('pointercancel', stop);
 }
 
-/** × on the panel: hide it; the pill comes back after `minutes` (Rust timer, survives a sleeping webview). */
+/** × on the pop-up: hide it; the strip comes back after `minutes` (Rust timer, survives a sleeping webview). */
 export async function hidePanelFor(minutes: number): Promise<void> {
   if (isTauri()) await invoke('hide_panel_for', { minutes });
 }

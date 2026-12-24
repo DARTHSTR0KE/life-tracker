@@ -108,6 +108,11 @@ describe('when it asks', () => {
     expect(nextAsk({ now: 900, day: DAY, active: 800, asked: ASK.most })).toBeNull();
     expect(nextAsk({ now: 900, day: DAY, active: 800, asked: 3, most: 3 })).toBeNull();
   });
+  it('when his ten minutes off are over, once, also after six times', () => {
+    expect(nextAsk({ now: 900, day: DAY, active: 895, last: 895, asked: 6, also: [905] })).toEqual({ at: 905, why: 'quiet' });
+    expect(nextAsk({ now: 910, day: DAY, active: 895, last: 906, asked: 6, also: [905] })).toBeNull();
+    expect(nextAsk({ now: 900, day: DAY, active: 895, last: 895, asked: 6, also: [905], roundEnd: 915 })).toEqual({ at: 915, why: 'round' });
+  });
   it('never outside his hours, before his time, or when it is off', () => {
     expect(nextAsk({ now: 400, day: DAY })).toEqual({ at: 760, why: 'quiet' });
     expect(nextAsk({ now: 1381, day: DAY })).toBeNull();

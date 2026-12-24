@@ -1,51 +1,104 @@
+/* The Windows app: the window is as big as what it shows (rules/panel.ts), and see-through around it. */
 :global(html[data-window='panel']),
 :global(html[data-window='panel']) body { background: transparent !important; min-height: 0; overflow: hidden; }
-
-.stage { display: flex; justify-content: center; align-items: flex-start; }
-/* Windows app: the window is the panel. */
-:global(html[data-window='panel']) .stage { width: 100vw; height: 100vh; overflow: hidden; }
-:global(html[data-window='panel']) .panel,
-:global(html[data-window='panel']) .pill { width: 100%; }
-:global(html[data-window='panel']) .panel { max-height: 100%; }
+.stage { width: 390px; user-select: none; -webkit-user-select: none; }
+.stage input { user-select: text; -webkit-user-select: text; }
 /* In a normal browser tab (#/panel). */
-:global(html:not([data-window='panel'])) .stage { min-height: 100vh; padding-top: 24px; background: var(--fill); }
+:global(html:not([data-window='panel'])) .stage { margin: 24px auto; }
 
-.panel { width: 360px; display: flex; flex-direction: column; overflow: hidden; background: var(--pg); color: var(--ink); border: 1px solid var(--fill); border-radius: var(--panel-r); }
-.panel, .pill { --panel-r: 20px; }
-:global([data-theme='skyline']) :is(.panel, .pill) { --panel-r: 4px; }
-:global([data-theme='firstlight']) :is(.panel, .pill) { --panel-r: 3px; }
+/* ---- Open ---- */
+.open { position: relative; width: 390px; height: 622px; overflow: hidden; contain: paint; border-radius: 22px; background: var(--pg); color: var(--ink); --bar-room: 10px; }
+.open .picture { position: absolute; }
+.open .picture :is(img, video) { top: -97px !important; }
+.top { position: absolute; left: 14px; right: 12px; top: 11px; z-index: 4; height: 44px; display: flex; align-items: center; justify-content: space-between; cursor: grab; }
+.points { height: 44px; padding: 0; border: none; background: none; color: inherit; cursor: pointer; }
+.points > span { height: 35px; padding: 0 14px; display: flex; align-items: center; gap: 7px; border-radius: 99px; font-size: 15.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.points i { display: flex; color: var(--acc); }
+.back { width: 40px; height: 40px; border-radius: 99px; }
+.back::before { content: ''; position: absolute; inset: -4px; }
+.window { height: 35px; padding: 0 3px; display: flex; align-items: center; border-radius: 99px; }
+.window button { width: 34px; }
+.now, .then, .sheet { position: absolute; left: 13px; right: 13px; z-index: 1; border-radius: 16px; }
+:global([data-theme='skyline']) :is(.now, .then, .sheet), :global([data-theme='firstlight']) :is(.now, .then, .sheet) { border-radius: 12px; }
+.now { top: 344px; height: 181px; }
+.nowOpen { width: 100%; height: 118px; padding: 14px 20px 0; display: flex; flex-direction: column; justify-content: flex-start; align-items: stretch; border: none; background: none; color: inherit; text-align: left; cursor: pointer; }
+.sub { display: block; overflow: hidden; font-size: 16px; font-weight: 600; line-height: 1.3; color: var(--soft); text-overflow: ellipsis; white-space: nowrap; }
+.title { max-height: 54px; margin-top: 2px; display: block; overflow: hidden; font-size: 23.8px; font-weight: 700; line-height: 1.16; }
+.title > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.step { margin-top: 5px; display: block; font-size: 16px; font-weight: 600; line-height: 1.3; }
+.nowButtons { position: absolute; left: 17px; right: 17px; bottom: 15px; display: flex; align-items: center; gap: 9px; }
+.nowButtons > * { min-height: 45px; padding: 0 10px; font-size: 17px; }
+.nowButtons .square { flex: none; width: 50px; min-width: 50px; padding: 0; }
+.nowButtons .plus { flex: none; padding: 0 14px; font-size: 16.5px; }
+.then { top: 534px; height: 78px; padding: 0 20px; }
+.then button { position: relative; width: 100%; height: 39px; padding: 0; display: flex; align-items: center; gap: 10px; border: none; background: none; color: inherit; font-size: 18px; font-weight: 600; text-align: left; cursor: pointer; }
+.then button:first-child { align-items: flex-end; padding-bottom: 7px; }
+.then button:last-child { align-items: flex-start; padding-top: 3px; font-size: 16px; color: var(--soft); }
+.then button::after { content: ''; position: absolute; inset: -3px -20px; }
+.thenWord { flex: none; width: 58px; color: var(--soft); }
+.thenTitle { flex: 1; min-width: 0; }
+.then svg { flex: none; }
+.jot { flex: 1; }
 
-.scene { position: relative; flex: none; height: 150px; display: flex; justify-content: flex-end; overflow: hidden; cursor: grab; }
-.left { position: absolute; left: 14px; top: 12px; font-size: 14px; font-weight: 600; }
-.winBtn { position: relative; width: 36px; color: var(--ink); }
+/* A task, what else there is, a note: a card over the blurred picture. */
+.sheet { top: 66px; bottom: 13px; padding: 18px 20px 16px; display: flex; flex-direction: column; }
+.short { bottom: auto; max-height: 543px; }
+.sheetTitle { margin: 0 0 6px; flex: none; font-size: 21px; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.scroll { flex: 1; min-height: 0; margin: 0 -8px; padding: 0 8px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; -webkit-mask-image: linear-gradient(#000 calc(100% - 22px), transparent); mask-image: linear-gradient(#000 calc(100% - 22px), transparent); }
+.short .scroll { -webkit-mask-image: none; mask-image: none; }
+.first { margin: 6px 0 0 -8px; }
+.ask { margin: 14px 0 10px; font-size: 16px; font-weight: 600; color: var(--soft); }
+.sheetFoot { flex: none; margin-top: 14px; display: flex; gap: 9px; }
+.sheetFoot > * { flex: 1; padding: 0 10px; }
+.choice { width: 100%; min-height: 54px; padding: 6px 0; display: flex; flex-direction: column; justify-content: center; border: none; border-bottom: 1.3px solid var(--ln); background: none; color: inherit; font-size: 17px; font-weight: 600; text-align: left; cursor: pointer; }
+.choice > * { max-width: 100%; }
+.choice small { font-size: 15px; font-weight: 500; color: var(--soft); }
+.habits { flex: none; margin: 14px 0 0; }
+.yesterday { margin: 4px 0 0 -8px; }
+.quiet { flex: none; margin: 12px 0 0; font-size: 15px; font-weight: 500; line-height: 1.35; color: var(--soft); }
+.picker { padding-bottom: 2px; display: flex; flex-direction: column; gap: 12px; }
+.picker .sheetTitle { margin: 0; }
+.form { margin-top: 8px; display: flex; flex-direction: column; gap: 12px; }
 
-.scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 8px 16px 4px; scrollbar-width: thin; }
-.message { display: flex; gap: 12px; padding: 4px 0 12px; font-size: 14px; }
-.nowLabel { min-height: 28px; display: flex; align-items: center; font-size: 13px; font-weight: 600; color: var(--acc); }
-.title { margin: 0 0 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.buttons { display: flex; gap: 8px; margin-top: 14px; }
-.more { min-height: 44px; display: flex; align-items: center; gap: 20px; }
-.more > * { font-size: 13px; }
+/* The mentor's question over the open pop-up. */
+.over { position: absolute; inset: 0; z-index: 3; display: flex; align-items: flex-end; padding: 0 5px 10px; background: color-mix(in srgb, var(--pg) 46%, transparent); animation: come 0.24s var(--out); }
+@keyframes come { from { opacity: 0; } }
 
-.list { list-style: none; margin: 0; padding: 0 0 8px; }
-.step { height: 36px; display: flex; align-items: center; gap: 12px; font-size: 14px; }
-.step button { height: 36px; }
-.stepDone { color: var(--soft); }
-.current { font-weight: 600; }
-.next { height: 52px; display: flex; align-items: center; gap: 10px; }
-.choice { flex: 1; min-width: 0; width: 100%; min-height: 52px; padding: 0; display: flex; flex-direction: column; justify-content: center; background: none; border: none; color: var(--ink); text-align: left; font-size: 15px; font-weight: 500; cursor: pointer; }
-.choice[aria-current] { color: var(--acc); }
+/* ---- Small: the strip ---- */
+.small { position: relative; width: 390px; }
+.strip { position: relative; width: 360px; height: 98px; margin: 0 15px 16px; color: var(--ink); font-family: var(--font-body); cursor: grab; }
+.strip::before { content: ''; position: absolute; inset: 26px 0 0; border-radius: var(--r); background: var(--ground); box-shadow: 0 5px 12px #1a0f2a4d, inset 0 0 0 1.5px #ffffff2b; }
+.head { position: absolute; left: 8px; bottom: 0; height: 92px; pointer-events: none; }
+.stripOpen { position: absolute; left: 0; right: 62px; bottom: 0; height: 72px; padding: 9px 8px 0 104px; display: flex; flex-direction: column; justify-content: flex-start; align-items: stretch; border: none; background: none; color: inherit; font-family: inherit; text-align: left; cursor: pointer; }
+.stripSub { display: block; overflow: hidden; font-size: 14.4px; font-weight: 600; line-height: 1.25; color: var(--soft); text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.stripTitle { margin-top: 1px; display: block; font-size: 18.8px; font-weight: 700; line-height: 1.25; }
+.stripLine { position: absolute; left: 104px; right: 8px; bottom: 9px; height: 4px; display: block; overflow: hidden; border-radius: 9px; background: #ffffff33; }
+.stripLine i { display: block; width: 100%; height: 100%; border-radius: 9px; background: var(--acc); transform-origin: 0 50%; transition: transform 0.6s var(--out); }
+.stripAct { position: absolute; right: 12px; bottom: 14px; width: 44px; min-width: 44px; height: 44px; min-height: 44px; padding: 0; }
 
-.capture { flex: none; height: 48px; margin: 0 12px 8px; padding: 0 14px; display: flex; align-items: center; gap: 10px; background: var(--gl); color: var(--acc); border-radius: var(--rs); }
-.captureInput { flex: 1; min-width: 0; height: 100%; border: 0; outline: none; background: none; color: var(--ink); font-size: 15px; }
-.capture:focus-within { background: var(--fill); }
+/* ---- What Ro says above the strip ---- */
+.talk { position: relative; width: 360px; height: 134px; margin: 0 15px 22px; padding: 15px 18px 0; border-radius: var(--r); background: #fffaf3; color: #241433; box-shadow: 0 5px 14px #1a0f2a40; font-family: var(--font-body); animation: come 0.24s var(--out); }
+.talk p { height: 46px; margin: 0; overflow: hidden; font-size: 17px; font-weight: 600; line-height: 1.35; }
+.buttons { margin-top: 12px; display: flex; gap: 9px; }
+.buttons > * { padding: 0 18px; font-size: 16.5px; }
+.point { position: absolute; left: 44px; bottom: -9px; width: 20px; height: 20px; border-radius: 3px; background: inherit; transform: rotate(45deg); }
+.talkBelow { margin: 0 15px 16px; }
+.talkBelow .point { top: -9px; bottom: auto; }
+/* The strip then has no shadow room of its own below it. */
+.strip:has(+ .talkBelow) { margin-bottom: 22px; }
 
-.work { position: relative; flex: none; height: 30px; padding: 0 16px; display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: var(--soft); background: var(--gl); }
-.workFill { position: absolute; left: 0; top: 0; width: 100%; height: 2px; background: var(--acc); transform-origin: left; }
-
-.pill { width: 360px; height: 56px; padding: 0 8px 0 8px; display: flex; align-items: center; gap: 12px; background: var(--gl); color: var(--ink); border: 1px solid var(--fill); border-radius: var(--panel-r); cursor: grab; }
-:global([data-theme='vice']) .pill { border-radius: 99px; }
-.pillTitle { display: block; margin-bottom: 6px; font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pillTime { font-size: calc(20px * var(--fs)); font-variant-numeric: tabular-nums; }
-.pillBtn { width: 32px; }
-.noTick { width: 28px; flex: none; display: grid; place-items: center; color: var(--soft); }
+/* ---- The mentor ---- */
+.mentor { position: relative; width: 380px; margin: 0 5px 16px; padding: 16px 18px; border-radius: 22px; background: #fff6ee; color: var(--ink); box-shadow: 0 5px 14px #2a1c3a33, inset 0 0 0 1.3px #fff; font-family: var(--font-body); cursor: grab; animation: come 0.24s var(--out); }
+.mentor[data-preview='skyline'] { border-radius: 13px; background: #f7fafd; }
+.mentor[data-preview='firstlight'] { border-radius: 13px; background: #fbf5e6; }
+.inside { margin: 0; }
+.mentorRow { width: 100%; height: 66px; padding: 0; display: flex; align-items: center; gap: 14px; border: none; background: none; color: inherit; font-family: inherit; text-align: left; }
+button.mentorRow { cursor: pointer; }
+.face { flex: none; width: 78px; height: 78px; margin: -14px -4px -6px -12px; object-fit: contain; pointer-events: none; }
+.mentorWords { flex: 1; min-width: 0; display: block; }
+.mentorWords b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 18px; font-weight: 700; line-height: 1.2; }
+.mentorWords small { margin-top: 2px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 15.5px; font-weight: 500; line-height: 1.3; color: var(--soft); }
+.answers { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 8px; }
+.answer { height: 44px; padding: 0 16px; border: none; border-radius: var(--rb); background: color-mix(in srgb, var(--ink) 9%, transparent); color: var(--ink); font-family: inherit; font-size: 16px; font-weight: 700; cursor: pointer; transition: transform 0.16s var(--spring); }
+.answer:active { transform: scale(0.96); }
+.answerOn { background: var(--ink); color: var(--pg); }

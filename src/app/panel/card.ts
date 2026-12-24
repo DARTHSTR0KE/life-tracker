@@ -1,0 +1,64 @@
+// What the mentor's card on the pop-up says, [87] and [88], and which buttons it has. Pure.
+import { finishOf, said } from '../../content/mentor';
+import { dur, type Enough, type NextAsk } from '../../rules/mentor';
+
+export type CardAct = 'good' | 'stuck' | 'done' | 'came' | 'two' | 'later' | 'show' | 'notToday' | 'break';
+export interface MentorCard {
+  /** The question stands until he answers; the others only say what is going on. */
+  asks: boolean;
+  face: 'talk' | 'calm' | 'ring';
+  title: string;
+  small: string;
+  buttons: readonly { act: CardAct; label: string }[];
+}
+export interface CardInput {
+  stands: { why: NextAsk['why']; id: string | null } | null;
+  titleOf: (id: string) => string | null;
+  /** The clock: how long it was set, how long he has been at it in one go when that is long, what this round is for. */
+  clock: { id: string; planned: number; long: number | null; doing: string | null; enough: Enough | null; quick: boolean } | null;
+  /** What is held, the soonest first: "17:10" or "Tomorrow, 11:00". */
+  held: { id: string; back: string; line: string | null; today: boolean } | null;
+  /** The page of the mentor that is open in the big window. */
+  page: { what: 'plan' } | { what: 'came'; id: string } | null;
+  /** The day is closed: when the next one starts. */
+  closed: string | null;
+  /** Something else is on: a call, a plan, a task at its time. */
+  busy: boolean;
+}
+
+/** null: the strip shows what is on. */
+export function mentorCard(i: CardInput): MentorCard | null {
+  const ask = (title: string, small: string, buttons: MentorCard['buttons']): MentorCard => ({ asks: true, face: 'talk', title, small, buttons });
+  const calm = (title: string, small: string): MentorCard => ({ asks: false, face: 'calm', title, small, buttons: [] });
+  const { stands, clock, held, page } = i;
+  const on = stands?.id ? i.titleOf(stands.id) : null;
+  if (stands?.why === 'round' && clock)
+    return ask('How’s it going?', clock.long ? `${dur(clock.long)} in one go. Water, and a stretch?` : `${dur(clock.planned)}${on ? ` on ${said(on)}` : ''}`, [
+      ...(clock.long ? [{ act: 'break', label: 'Ten minutes off' } as const] : []),
+      { act: 'good', label: 'Good' },
+      { act: 'stuck', label: 'Stuck' },
+      { act: 'done', label: 'Done' },
+      { act: 'came', label: 'Came up' },
+    ]);
+  if (stands?.why === 'held' && on)
+    return ask(`Back into ${said(on)}?`, held?.id === stands.id && held.line ? `You were at: ${held.line}` : 'It is time, as you said', [
+      { act: 'two', label: 'Two minutes' },
+      { act: 'later', label: 'Later' },
+    ]);
+  if (stands?.why === 'quiet')
+    return ask('How’s it going?', 'Shall we pick one thing?', [
+      { act: 'show', label: 'Yes, show me' },
+      { act: 'notToday', label: 'Not today' },
+    ]);
+  if (page?.what === 'plan') return calm('Making the plan', 'The clock shows here once you start');
+  if (page?.what === 'came' && i.titleOf(page.id)) return calm(i.titleOf(page.id)!, 'Waiting for a time');
+  if (clock)
+    return clock.enough || clock.doing
+      ? { asks: false, face: 'ring', title: i.titleOf(clock.id) ?? 'The clock is on', small: clock.doing ?? `Enough today: ${finishOf(clock.enough!)}`, buttons: [{ act: 'done', label: clock.quick ? 'Done' : 'It’s done' }, { act: 'came', label: 'Something came up' }] }
+      : null;
+  if (i.closed) return calm('That was the day', i.closed);
+  if (held?.today && !i.busy && i.titleOf(held.id)) return calm(`I’m holding ${said(i.titleOf(held.id)!)}`, held.back);
+  return null;
+}
+/** Two rows of buttons only when there are five of them. */
+export const rowsOf = (c: Pick<MentorCard, 'buttons'>): 0 | 1 | 2 => (c.buttons.length > 4 ? 2 : c.buttons.length ? 1 : 0);

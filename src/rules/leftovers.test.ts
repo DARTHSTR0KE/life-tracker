@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { RULES } from './config';
-import { panelPlan, switchChoices } from './panel';
+import { switchChoices } from './panel';
 import { dayRoute, todayTasks, type RouteTask } from './route';
 import { canAddToBox, deskClearAward, isLeftover, leftoverSince, leftovers } from './tasks';
 
@@ -66,12 +66,7 @@ describe('they do not count today', () => {
   it('one you pick is what is now, and still is not one of today’s', () => {
     expect(route(old.id)).toMatchObject({ now: { title: 'old' }, left: 1, leftMin: 15 });
   });
-  it('the panel does not offer them by itself, but Switch has them, last', () => {
-    const at = new Date('2026-12-24T08:00:00Z');
-    const done = { walk: true, pushups: true, plank: true, read: true };
-    const p = { steps: [], habitsDone: done, now: at, workHours: { start: '09:00', end: '18:00', days: [1, 2, 3, 4, 5] }, today };
-    expect(panelPlan({ ...p, tasks: [old] }).now).toBeNull();
-    expect(panelPlan({ ...p, tasks: [old, mine] })).toMatchObject({ now: { task: { title: 'mine' } }, upNext: [] });
+  it('“What else” on the pop-up has them, last', () => {
     expect(switchChoices([old, mine], [], 'work', 8, today).map((c) => c.task.title)).toEqual(['mine', 'old']);
   });
 });

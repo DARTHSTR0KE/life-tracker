@@ -11,6 +11,8 @@ export interface AskNote {
   /** The task it is about. */
   id: string | null;
 }
+/** A question after a quiet hour stands this long; then it is gone, and the next one has its own time. */
+export const STANDS_MIN = 15;
 export const NO_ASKS: AskNote = { n: 0, at: '', open: false, why: 'quiet', id: null };
 
 export const askNoteOf = (a: AskNote): string => [a.n, a.at, a.open ? 'open' : 'closed', a.why, a.id ?? ''].join(' ').trim();

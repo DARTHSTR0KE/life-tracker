@@ -17,7 +17,7 @@ import { breakOf } from '../../data/settings';
 import { extendFocus, keepForLater } from '../../data/tasksRepo';
 import { addDays } from '../../rules/day';
 import { because, dur, finishAs, lead, MENTOR, quicks, real, type MTask } from '../../rules/mentor';
-import { continuousFocusMin, endedMsLeft } from '../../rules/panel';
+import { continuousFocusMin } from '../../rules/panel';
 import { isCallTask } from '../../rules/scene';
 import { dayAfter } from '../../rules/slips';
 import { useFeedback } from '../feedback';
@@ -28,6 +28,7 @@ import css from './mentor.module.css';
 import { useMorning } from './Morning';
 import { Next, Ring, TickRow, Ticks } from './parts';
 import { doingOf, useRun, type Run } from './run';
+import { useEnded } from './useEnded';
 import { useMentor, type Mentor } from './useMentor';
 
 const BREAK = 10;
@@ -41,19 +42,6 @@ interface Ctx {
   show: Show;
   leave: () => void;
   go: (to: string) => void;
-}
-
-/** True once the clock has run out. */
-export function useEnded(f: Pick<FocusSession, 'started_at' | 'planned_min'> | null): boolean {
-  const left = f ? endedMsLeft(f.started_at, f.planned_min, Date.now()) : 1;
-  const [, tick] = useState(0);
-  useEffect(() => {
-    if (!f || left <= 0) return;
-    const id = setTimeout(() => tick((n) => n + 1), Math.min(left + 50, 2 ** 31 - 1));
-    return () => clearTimeout(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [f?.started_at, f?.planned_min]);
-  return !!f && left <= 0;
 }
 
 export function ClockScreen() {

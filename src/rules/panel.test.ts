@@ -6,19 +6,16 @@ import {
   formatDuration,
   inClockWindow,
   isQuietHours,
-  nudgeAllowed,
-  PANEL_SIZE,
-  panelNext,
-  panelSteps,
-  panelPlan,
-  panelTransition,
+  panelBox,
+  windowSteps,
   pinnedTask,
+  sameBox,
   switchChoices,
   todayNow,
   parseHM,
   workDay,
+  type PanelShow,
 } from './panel';
-import { RULES } from './config';
 import type { StepLike } from './steps';
 import type { TaskLike } from './tasks';
 
@@ -26,16 +23,6 @@ import type { TaskLike } from './tasks';
 const ist = (hm: string) => new Date(`2026-12-18T${hm}:00+05:30`);
 const WORK = { start: '10:00', end: '19:00' };
 const QUIET = { start: '22:30', end: '07:30' };
-
-describe('panelNext: the two next things', () => {
-  const t = (id: string) => ({ id, title: id });
-  const stop = (id: string, time: string, task = true) => ({ id, title: id, time, task: task ? t(id) : null });
-  it('puts what has a time first, then the list, never Now and nothing twice', () => {
-    expect(panelNext([stop('bank', '16:00')], [t('bank'), t('photos'), t('more')], 'reel').map((x) => x.id)).toEqual(['bank', 'photos']);
-    expect(panelNext([stop('reel', '10:15'), stop('beach', '17:00', false)], [], 'reel')).toEqual([{ id: 'beach', title: 'beach', time: '17:00', task: null }]);
-    expect(panelNext([], [], null)).toEqual([]);
-  });
-});
 
 describe('clock helpers', () => {
   it('parses HH:MM and rejects junk', () => {
@@ -110,37 +97,7 @@ describe('break reminder', () => {
   });
 });
 
-describe('nudges', () => {
-  const base = { now: ist('11:00'), style: 'gentle' as const, sentToday: [] as string[], quiet: QUIET };
-  it('allows the first nudge of the day', () => {
-    expect(nudgeAllowed(base)).toBe(true);
-  });
-  it('never in quiet hours', () => {
-    expect(nudgeAllowed({ ...base, now: ist('23:00') })).toBe(false);
-  });
-  it('waits 90 minutes between nudges', () => {
-    expect(nudgeAllowed({ ...base, sentToday: [ist('10:00').toISOString()] })).toBe(false);
-    expect(nudgeAllowed({ ...base, sentToday: [ist('09:30').toISOString()] })).toBe(true);
-  });
-  it('caps per day by style: gentle 3, normal 6, persistent 10', () => {
-    const sent = (n: number) => Array<string>(n).fill(ist('01:00').toISOString());
-    expect(nudgeAllowed({ ...base, sentToday: sent(2) })).toBe(true);
-    expect(nudgeAllowed({ ...base, sentToday: sent(3) })).toBe(false);
-    expect(nudgeAllowed({ ...base, style: 'normal', sentToday: sent(5) })).toBe(true);
-    expect(nudgeAllowed({ ...base, style: 'normal', sentToday: sent(6) })).toBe(false);
-    expect(nudgeAllowed({ ...base, style: 'persistent', sentToday: sent(9) })).toBe(true);
-    expect(nudgeAllowed({ ...base, style: 'persistent', sentToday: sent(10) })).toBe(false);
-  });
-  it('pause from the tray holds nudges', () => {
-    expect(nudgeAllowed({ ...base, pausedUntil: ist('11:30').getTime() })).toBe(false);
-    expect(nudgeAllowed({ ...base, pausedUntil: ist('10:30').getTime() })).toBe(true);
-  });
-  it('× hides the panel for 30 minutes', () => {
-    expect(RULES.panel.hideMin).toBe(30);
-  });
-});
-
-describe('panel plan', () => {
+describe('what he picked, and what else there is', () => {
   type T = TaskLike & { title: string };
   let n = 0;
   const task = (p: Partial<T>): T => ({
@@ -154,8 +111,6 @@ describe('panel plan', () => {
     sort_order: n,
     ...p,
   });
-  const none = { walk: false, pushups: false, plank: false, read: false };
-  const all = { walk: true, pushups: true, plank: true, read: true };
 
   const proposal = task({ title: 'Send proposal draft', quadrant: 1 });
   const invoice = task({ title: 'Call back about invoice', quadrant: 3 });
@@ -169,76 +124,14 @@ describe('panel plan', () => {
     { id: 's3', task_id: proposal.id, title: 'Send it', done: false, sort_order: 2 },
   ];
 
-  it('during work hours: top work task with its first open step, then up next in box order', () => {
-    const plan = panelPlan({ tasks, steps, habitsDone: none, now: ist('11:00'), workHours: WORK });
-    expect(plan.list).toBe('work');
-    expect(plan.now).toMatchObject({ kind: 'task', task: { id: proposal.id }, step: { id: 's2' }, stepIndex: 1, stepTotal: 3 });
-    expect(plan.upNext.map((t) => t.title)).toEqual(['Review site copy', 'Call back about invoice']);
-  });
-
-  it('during work hours with no work tasks: the first open habit', () => {
-    const plan = panelPlan({ tasks: [home], steps, habitsDone: none, now: ist('11:00'), workHours: WORK });
-    expect(plan.now).toEqual({ kind: 'habit', habit: 'pushups' });
-  });
-
-  it('outside work hours: habits first, then personal tasks', () => {
-    expect(panelPlan({ tasks, steps, habitsDone: { ...none, pushups: true }, now: ist('20:00'), workHours: WORK }).now).toEqual({
-      kind: 'habit',
-      habit: 'plank',
-    });
-    const plan = panelPlan({ tasks, steps, habitsDone: all, now: ist('20:00'), workHours: WORK });
-    expect(plan.now).toMatchObject({ kind: 'task', task: { id: home.id }, step: null, stepIndex: -1, stepTotal: 0 });
-    expect(plan.list).toBe('personal');
-  });
-
-  it('nothing to do: no NOW item', () => {
-    expect(panelPlan({ tasks: [], steps: [], habitsDone: all, now: ist('11:00'), workHours: WORK }).now).toBeNull();
-  });
-
-  it('a running timer is NOW, also outside work hours and over a pick', () => {
-    const now = ist('20:00');
-    const at = { taskId: home.id, at: '2026-07-15T10:00:00Z' };
-    for (const pin of [null, at]) {
-      const plan = panelPlan({ tasks, steps, habitsDone: none, now, workHours: WORK, pin, focusTaskId: proposal.id });
-      expect(plan).toMatchObject({ now: { kind: 'task', task: proposal }, list: 'work', pinned: false });
-      expect(plan.upNext).not.toContain(proposal);
-    }
-    expect(panelPlan({ tasks, steps, habitsDone: none, now, workHours: WORK, focusTaskId: 'gone' }).now).toEqual({ kind: 'habit', habit: 'pushups' });
-  });
-  describe('pinned NOW (your pick)', () => {
+  describe('his pick', () => {
     const pin = (id: string) => ({ taskId: id, at: '2026-12-19T10:00:00.000Z' });
 
-    it('the pinned task is NOW; the old NOW goes back into Up next in the usual order', () => {
-      const plan = panelPlan({ tasks, steps, habitsDone: none, now: ist('11:00'), workHours: WORK, pin: pin(site.id) });
-      expect(plan.pinned).toBe(true);
-      expect(plan.now).toMatchObject({ kind: 'task', task: { id: site.id }, step: null });
-      expect(plan.upNext.map((t) => t.id)).toEqual([proposal.id, invoice.id]);
-    });
-
-    it('beats habits and work hours: a personal task pinned during work shows its own list', () => {
-      const plan = panelPlan({ tasks, steps, habitsDone: none, now: ist('11:00'), workHours: WORK, pin: pin(home.id) });
-      expect(plan.now).toMatchObject({ kind: 'task', task: { id: home.id } });
-      expect(plan.list).toBe('personal');
-      expect(plan.upNext).toEqual([]);
-    });
-
-    it('keeps the first open step of the pinned task', () => {
-      const plan = panelPlan({ tasks, steps, habitsDone: all, now: ist('20:00'), workHours: WORK, pin: pin(proposal.id) });
-      expect(plan.now).toMatchObject({ task: { id: proposal.id }, step: { id: 's2' } });
-    });
-
-    it('falls back to the usual order once the pinned task is done, parked, deleted or gone', () => {
-      const cases = [
-        tasks.map((t) => (t.id === site.id ? { ...t, status: 'done' as const } : t)),
-        tasks.map((t) => (t.id === site.id ? { ...t, status: 'parked' as const } : t)),
-        tasks.map((t) => (t.id === site.id ? { ...t, deleted_at: '2026-12-19T11:00:00.000Z' } : t)),
-        tasks.filter((t) => t.id !== site.id),
-      ];
-      for (const list of cases) {
-        const plan = panelPlan({ tasks: list, steps, habitsDone: none, now: ist('11:00'), workHours: WORK, pin: pin(site.id) });
-        expect(plan.pinned).toBe(false);
-        expect(plan.now).toMatchObject({ task: { id: proposal.id } });
-      }
+    it('counts while it is open: not once it is done, parked, deleted or gone', () => {
+      expect(pinnedTask(pin(site.id), tasks)).toBe(site);
+      for (const x of [{ status: 'done' as const }, { status: 'parked' as const }, { deleted_at: '2026-12-19T11:00:00.000Z' }]) expect(pinnedTask(pin(site.id), tasks.map((t) => (t.id === site.id ? { ...t, ...x } : t)))).toBeNull();
+      expect(pinnedTask(pin(site.id), tasks.filter((t) => t.id !== site.id))).toBeNull();
+      expect(pinnedTask(null, tasks)).toBeNull();
     });
 
     it('a parked task can never be pinned into NOW', () => {
@@ -276,74 +169,33 @@ describe('focus run start', () => {
   });
 });
 
-describe('panel mode change', () => {
-  const resizes = (steps: ReturnType<typeof panelTransition>) => steps.filter((s) => s.kind === 'resize');
+describe('the window of the pop-up', () => {
+  const shows: PanelShow[] = [{ kind: 'open' }, { kind: 'strip', talk: false }, { kind: 'strip', talk: true }, { kind: 'card', rows: 0 }, { kind: 'card', rows: 1 }, { kind: 'card', rows: 2 }];
 
-  it('has two fixed sizes', () => {
-    expect(PANEL_SIZE.expanded).toEqual({ width: 360, height: 640 });
-    expect(PANEL_SIZE.pill).toEqual({ width: 360, height: 56 });
+  it('is as big as the pages draw it', () => {
+    expect(panelBox({ kind: 'open' })).toEqual({ width: 390, height: 622, above: 0 });
+    expect(panelBox({ kind: 'strip', talk: false })).toEqual({ width: 390, height: 114, above: 0 });
+    expect(panelBox({ kind: 'card', rows: 1 })).toMatchObject({ width: 390, height: 172 });
   });
-
-  it('Ctrl+Shift+Space from the pill: grow once to expanded, draw expanded, then focus brain dump', () => {
-    expect(panelTransition('pill', 'pill', { capture: true })).toEqual([
-      { kind: 'resize', width: 360, height: 640 },
-      { kind: 'mode', mode: 'expanded' },
-      { kind: 'focusCapture' },
-    ]);
+  it('the strip stays where it is when Ro says something', () => {
+    const [quiet, talk] = [panelBox({ kind: 'strip', talk: false }), panelBox({ kind: 'strip', talk: true })];
+    expect(talk.height - talk.above).toBe(quiet.height);
   });
-
-  it('Ctrl+Shift+Space while expanded only focuses brain dump (no resize)', () => {
-    expect(panelTransition('expanded', 'expanded', { capture: true })).toEqual([{ kind: 'focusCapture' }]);
+  it('grows before the bigger view is drawn, and shrinks after the smaller one is', () => {
+    expect(windowSteps({ kind: 'strip', talk: false }, { kind: 'open' })).toEqual(['resize', 'draw']);
+    expect(windowSteps({ kind: 'open' }, { kind: 'strip', talk: false })).toEqual(['draw', 'resize']);
   });
-
-  it('shrinking draws the pill first, then shrinks the window once', () => {
-    expect(panelTransition('expanded', 'pill')).toEqual([
-      { kind: 'mode', mode: 'pill' },
-      { kind: 'resize', width: 360, height: 56 },
-    ]);
+  it('never more than one change of size, and none when it is as big already', () => {
+    for (const a of shows)
+      for (const b of shows) {
+        const n = windowSteps(a, b).filter((x) => x === 'resize').length;
+        expect(n).toBe(sameBox(panelBox(a), panelBox(b)) ? 0 : 1);
+      }
   });
-
-  it('expanding resizes once, before drawing', () => {
-    const steps = panelTransition('pill', 'expanded');
-    expect(steps.map((s) => s.kind)).toEqual(['resize', 'mode']);
-  });
-
-  it('no change, no resize', () => {
-    expect(panelTransition('pill', 'pill')).toEqual([]);
-    expect(panelTransition('expanded', 'expanded')).toEqual([]);
-  });
-
-  it('never more than one resize, and only to a fixed size', () => {
-    const modes = ['expanded', 'pill'] as const;
-    for (const from of modes)
-      for (const to of modes)
-        for (const capture of [false, true]) {
-          const r = resizes(panelTransition(from, to, { capture }));
-          expect(r.length).toBeLessThanOrEqual(1);
-          r.forEach((s) => expect([PANEL_SIZE.expanded, PANEL_SIZE.pill]).toContainEqual({ width: s.width, height: s.height }));
-        }
-  });
-});
-
-describe('panelSteps (steps of NOW on the panel)', () => {
-  const st = (i: number, done = false) => ({ id: `s${i}`, task_id: 't', title: `Step ${i}`, done, sort_order: i, deleted_at: null });
-
-  it('lists every step in order, done ones too, with progress', () => {
-    const r = panelSteps([st(2), st(0, true), st(1), { ...st(9), task_id: 'other' }, { ...st(3), deleted_at: 'x' }], 't');
-    expect(r.shown.map((s) => s.id)).toEqual(['s0', 's1', 's2']);
-    expect(r).toMatchObject({ done: 1, total: 3, more: 0 });
-  });
-
-  it('caps a long list and keeps the first open step in view', () => {
-    const steps = Array.from({ length: 12 }, (_, i) => st(i, i < 9));
-    const r = panelSteps(steps, 't', 8);
-    expect(r.shown).toHaveLength(8);
-    expect(r.shown.map((s) => s.id)).toContain('s9');
-    expect(r.more).toBe(4);
-  });
-
-  it('all done: shows the end of the list', () => {
-    const r = panelSteps(Array.from({ length: 10 }, (_, i) => st(i, true)), 't', 8);
-    expect(r.shown.at(-1)?.id).toBe('s9');
+  it('is inside what the Windows app allows', () => {
+    for (const s of shows) {
+      const { width, height } = panelBox(s);
+      expect(width >= 200 && width <= 480 && height >= 56 && height <= 960).toBe(true);
+    }
   });
 });

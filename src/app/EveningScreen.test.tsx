@@ -7,11 +7,10 @@ import { db } from '../data/db';
 import { addTask, planTask } from '../data/tasksRepo';
 import { routeFromDeepLink } from '../platform/native';
 import { EveningScreen } from './EveningScreen';
-import { WhyAsk } from './WhySlipped';
+import { useAsk, WhyAsk } from './WhySlipped';
 import { useFeedback } from './feedback';
-import { usePanelNudges } from './panel/usePanelNudges';
+import { useEveningToast } from './panel/useEveningToast';
 import { RemindersPage } from './settings/RemindersPage';
-import { DEFAULT_SETTINGS } from '../data/settings';
 
 const said: string[][] = [];
 vi.mock('../platform/desktop', async (real) => ({ ...(await real<object>()), isDesktop: () => true, notify: async (...a: string[]) => void said.push(a) }));
@@ -28,6 +27,9 @@ beforeEach(async () => {
   await Promise.all(db.tables.map((t) => t.clear()));
   at('2026-12-22T21:30');
   await ensureSeeded();
+  // Nothing is left over from the test before.
+  useFeedback.setState({ toast: null, scene: null });
+  useAsk.setState({ slip: null });
 });
 afterEach(() => {
   cleanup();
@@ -126,7 +128,7 @@ it('Settings: on at first, with its time', async () => {
 });
 
 function Panel({ time }: { time: string }) {
-  usePanelNudges({ now: new Date(`${time}:00+05:30`), day: '2026-12-22', settings: DEFAULT_SETTINGS, item: null, title: '', stepTitle: null, work: { phase: 'after' } as never, breakDue: false, contMin: 0, runStart: null });
+  useEveningToast(new Date(`${time}:00+05:30`), '2026-12-22');
   return null;
 }
 it('the laptop says it once, and stays quiet when nothing is open', async () => {

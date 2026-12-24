@@ -6,7 +6,7 @@ import { CardPage } from '../../components/Page';
 import { updateSettings } from '../../data/base';
 import { useBooks, useSettings } from '../../data/hooks';
 import { clockOf } from '../../data/settings';
-import { useEnded } from './Clock';
+import { useEnded } from './useEnded';
 import css from './mentor.module.css';
 import { Ring } from './parts';
 

@@ -39,7 +39,10 @@ GitHub's free allowance ran out on 23 December 2026: a round for a pull request 
 ## Progress
 - **Part A: built.** Facts of a day, slips, who goes along, the two switches of Start fresh, sleep from the watch, and the build minutes. `tries` and `travel_min` have a table and a column, and get their screens in parts C and D.
 - **Step 8: built.** Fonts, colours, cards, buttons, icons (`scripts/base-art.mjs`), the picture player and the turn, the rules for which picture when (`src/rules/scene.ts`, `sun.ts`), the card stack (`src/rules/deck.ts`), Today on the phone and the laptop, "See the whole day", the bar and the laptop's menu.
-- **Next: step 9**, all other screens of the phone, then the laptop, then the pop-up. Screens that are not rebuilt yet have the new letters and colours but their old layout.
+- **Step 9: nearly built.** All pages of the phone and the laptop, the first day (six screens), and the pop-up [85]-[88] (`src/app/panel/`, sizes in `src/rules/panel.ts`, the window in `src-tauri/src/lib.rs`). Still open: the fifteen little secrets in the new pictures, the laptop's app icon, a last comparison of the laptop pages [78]-[83].
+- **Step 10: built.** Plans for one, two or friends (`src/app/plans/`, `src/rules/planKinds.ts`, `planTime.ts`); migration `phase12_plans`.
+- **Step 11: built.** The mentor (`src/app/mentor/`, `src/rules/mentor.ts`, `mentorDay.ts`, words in `src/content/mentor.ts`); migration `phase12_mentor`; closing the day with the one question of `docs/FEATURE-WHY-THINGS-SLIP.md` § 1. When it asks: `useAsking.ts` says it for the pop-up; the watch and the phone get it in step 12 from the same place.
+- **Next:** the rest of step 9, then step 12 (widgets, notifications, watch).
 
 ### Where the old things are now (§ 10)
 | Before | Now |
@@ -54,3 +57,23 @@ GitHub's free allowance ran out on 23 December 2026: a round for a pull request 
 | Tab Me | the points at the top right |
 | Laptop: rail | menu at the top; Ctrl K as before, its button is gone |
 | Laptop: To sort, On the go, the date picture | Tasks, Shelf and Us, one key away (T, S and Ctrl K) |
+| Me: shop, achievements, time, settings on one page | the page behind the points: Treats, Badges, Your week, Settings |
+| New task sheet, quick add bar | "Add a task" behind the +; box, day, time, steps and repeat under "More" |
+| Task sheet | one task, one page; the rarer things under "More" |
+| Tasks: swipe to sort, "To sort" column | four answers on the page "To sort"; Someday on the laptop |
+| Shelf: tabs, book and game sheets, two add sheets, Pick one | "On the shelf", a page for each book and game, one line to add, "Find me one" |
+| Game: +1 hour | the game's page, More |
+| Us: date-day sheet, plan sheet, movie sheet | "Add a plan" and the plan's page; stops are suggested one by one |
+| Us: special day sheet | the day's page |
+| Us: past date days | "Been and done" |
+| Partner's name | Settings, Account |
+| First run: three screens | six; "Send me a code instead" under the sign-in |
+| Plan the day (sheet, laptop page) | the mentor's morning |
+| Focus screen: Pause, +10, Break it up, Keep for later | the clock, under "More" and "Something came up" |
+| Goodnight: Tomorrow, Someday, Leave it | the calendar sign at the end of each row of "Close the day" |
+| Small moments when a screen opens | gone, the moving pictures are there instead |
+| Pop-up: Switch, Up next | tap the line "Then" |
+| Pop-up: steps, other timer lengths, Break it up | tap the task |
+| Pop-up: habits, work day, break | under "Then" |
+| Pop-up: brain dump | "Jot something down", or Ctrl+Shift+Space |
+| Pop-up: nudges by style, break reminder | the mentor's questions, "Water, and a stretch?" |

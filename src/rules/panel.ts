@@ -1,13 +1,14 @@
 import { RULES, type Quadrant } from './config';
 import { istClock } from './day';
-import { isWorkDay, until, wakingDay } from './myDay';
 import type { HabitId } from './habits';
+import { isWorkDay, until, wakingDay } from './myDay';
 import { nowStepTask, orderedSteps, type StepLike } from './steps';
 import { isLeftover, leftovers, sortBoxTasks, type TaskLike, type TaskList } from './tasks';
 
 /**
- * Pure logic for the desktop floating panel and its nudges (Phase 3): what NOW is, the work-day
- * bar, the break reminder, quiet hours and the nudge caps. All clock times are India time.
+ * Pure logic of the pop-up on the laptop and of clocks everywhere: his work day, the pause after a
+ * long run, quiet hours, what he picked as Now, and how big the pop-up's window is. All clock times
+ * are India time.
  */
 
 const MIN = 60_000;
@@ -130,92 +131,16 @@ export function breakStatus(continuousMin: number, breakMin: number): { due: boo
 
 export type NudgeStyleId = keyof typeof RULES.nudges.maxPerDay;
 
-export interface NudgeCheck {
-  now: Date | number;
-  style: NudgeStyleId;
-  /** Times (ISO) of nudges already sent today (the app day). */
-  sentToday: readonly string[];
-  quiet: { start: string; end: string };
-  /** "Pause nudges 1 h" from the tray: no nudges until this moment. */
-  pausedUntil?: number | null;
-}
-
-/** May a nudge go out now? Outside quiet hours, not paused, under the daily cap, 90+ min since the last. */
-export function nudgeAllowed(c: NudgeCheck): boolean {
-  const t = typeof c.now === 'number' ? c.now : c.now.getTime();
-  if (c.pausedUntil && t < c.pausedUntil) return false;
-  if (isQuietHours(t, c.quiet)) return false;
-  if (c.sentToday.length >= RULES.nudges.maxPerDay[c.style]) return false;
-  const last = Math.max(...c.sentToday.map((s) => Date.parse(s)), -Infinity);
-  return t - last >= RULES.nudges.minGapMin * MIN;
-}
-
-/** Order the habits are suggested in on the panel (manual ones first, walk last). */
+/** Order the habits are suggested in (manual ones first, walk last). */
 export const PANEL_HABIT_ORDER: readonly HabitId[] = ['pushups', 'plank', 'read', 'walk'];
 
 /** Box order for picking what to do next: Do first, Plan it, Quick hit, Park it. */
 const NEXT_ORDER: readonly Quadrant[] = [1, 2, 3, 4];
 
-export type PanelNow<T, S> =
-  | { kind: 'task'; task: T; step: S | null; stepIndex: number; stepTotal: number }
-  | { kind: 'habit'; habit: HabitId };
-
-export interface PanelPlan<T, S> {
-  now: PanelNow<T, S> | null;
-  upNext: T[];
-  /** Which list the panel is drawing from right now. */
-  list: TaskList;
-  /** NOW is the task you picked (not the usual order). */
-  pinned: boolean;
-}
-
 /** Open tasks of one list, most important first (box order, then due date / manual order). With `today`, without leftovers. */
 export function tasksInNextOrder<T extends TaskLike>(tasks: readonly T[], list: TaskList, today?: string): T[] {
   const open = tasks.filter((t) => !t.deleted_at && t.status === 'open' && t.list === list && !(today && isLeftover(t, today)));
   return NEXT_ORDER.flatMap((q) => sortBoxTasks(open.filter((t) => t.quadrant === q)));
-}
-
-/**
- * The panel's NOW item and Up next. During work hours: the top work task (with its first open
- * step), falling back to the first open habit. Outside work hours: the first open habit, then the
- * top personal task. Up next: the following tasks of the same list.
- */
-export function panelPlan<T extends TaskLike & { title: string }, S extends StepLike>(input: {
-  tasks: readonly T[];
-  steps: readonly S[];
-  habitsDone: Record<HabitId, boolean>;
-  now: Date | number;
-  workHours: WorkHours;
-  upNextCount?: number;
-  /** The task you chose as NOW (settings.nowPin), if any. */
-  pin?: NowPin | null;
-  /** The task a focus timer is running on: that is what you are doing, whatever the hour. */
-  focusTaskId?: string | null;
-  today?: string;
-}): PanelPlan<T, S> {
-  const count = input.upNextCount ?? RULES.panel.upNextCount;
-  const asTask = (task: T): PanelNow<T, S> => {
-    const steps = orderedSteps(input.steps, task.id);
-    const stepIndex = steps.findIndex((s) => !s.done);
-    return { kind: 'task', task, step: stepIndex >= 0 ? steps[stepIndex] : null, stepIndex, stepTotal: steps.length };
-  };
-  // A running timer, then your pick, wins over work hours and habits; Up next is the rest of its list, in the usual order.
-  const pinned = pinnedTask(input.pin, input.tasks);
-  const chosen = input.tasks.find((t) => t.id === input.focusTaskId && t.status === 'open' && !t.deleted_at) ?? pinned;
-  if (chosen) {
-    const rest = tasksInNextOrder(input.tasks, chosen.list, input.today).filter((t) => t.id !== chosen.id);
-    return { now: asTask(chosen), upNext: rest.slice(0, count), list: chosen.list, pinned: chosen === pinned };
-  }
-  const during = workDay(input.now, input.workHours).phase === 'during';
-  const list: TaskList = during ? 'work' : 'personal';
-  const ordered = tasksInNextOrder(input.tasks, list, input.today);
-  const habit = PANEL_HABIT_ORDER.find((h) => !input.habitsDone[h]);
-  let now: PanelNow<T, S> | null = null;
-  if (during && ordered[0]) now = asTask(ordered[0]);
-  else if (habit) now = { kind: 'habit', habit };
-  else if (ordered[0]) now = asTask(ordered[0]);
-  const rest = now?.kind === 'task' ? ordered.slice(1) : ordered;
-  return { now, upNext: rest.slice(0, count), list, pinned: false };
 }
 
 /** The task you chose as NOW, on the panel and on Today. Synced in settings (profiles). */
@@ -255,7 +180,7 @@ export function todayNow<T extends TaskLike & { title: string }, S extends StepL
 }
 
 /**
- * The panel's Switch list: open tasks, the current list first, each in box order (Do first
+ * "What else" on the pop-up: open tasks, the current list first, each in box order (Do first
  * first), with the first open step of each. Leftovers come last. Capped so the list stays short.
  */
 export function switchChoices<T extends TaskLike & { title: string }, S extends StepLike>(
@@ -271,67 +196,42 @@ export function switchChoices<T extends TaskLike & { title: string }, S extends 
     .map((task) => ({ task, step: orderedSteps(steps, task.id).find((s) => !s.done) ?? null }));
 }
 
-/** The panel window's largest open size and its one-line size (logical px). */
-export const PANEL_SIZE = {
-  expanded: { width: 360, height: 640 },
-  pill: { width: 360, height: 56 },
-} as const;
+/* ---- The window of the pop-up, [85] to [88] ---- */
 
-/** How tall the open panel is for what it shows (logical px), up to its largest size. */
-export function panelHeight(p: { item: boolean; steps: number; more: boolean; next: number; message: boolean; buttons: boolean; open: boolean }): number {
-  if (p.open) return PANEL_SIZE.expanded.height;
-  const px = 150 + 12 + (p.item ? 186 : 44) + p.steps * 36 + (p.more ? 32 : 0) + (p.steps ? 8 : 0) + p.next * 52 + (p.message ? 76 : 0) + (p.buttons ? 32 : 0) + 56 + 30;
-  return Math.min(PANEL_SIZE.expanded.height, px);
+/** What the window shows: all of it, the strip (with something Ro says), or the mentor's card with so many rows of buttons. */
+export type PanelShow = { kind: 'open' } | { kind: 'strip'; talk: boolean } | { kind: 'card'; rows: 0 | 1 | 2 };
+export type PanelMode = 'expanded' | 'pill';
+
+export interface PanelBox {
+  width: number;
+  height: number;
+  /** So much of the height is above the strip, which stays where it is. */
+  above: number;
 }
-
+/** Room for the shadow under the strip and the cards. */
+const SHADOW = 16;
+const TALK = 156;
 /**
- * The two next things: what has a time today comes first (from any list, plans and dates too), then
- * the rest of the list you are on.
+ * How big the window is, in logical px, worked out from what it shows and never measured: following
+ * the content made Windows loop. The open size is also in src-tauri (tauri.conf.json, lib.rs).
  */
-export function panelNext<T extends { id: string; title: string }>(later: readonly { id: string; title: string; time: string | null; task: T | null }[], upNext: readonly T[], nowId: string | null, count = 2): { id: string; title: string; time: string | null; task: T | null }[] {
-  const timed = later.filter((s) => s.id !== nowId);
-  const rest = upNext.filter((t) => t.id !== nowId && !timed.some((s) => s.id === t.id)).map((t) => ({ id: t.id, title: t.title, time: null, task: t }));
-  return [...timed, ...rest].slice(0, count);
+export function panelBox(s: PanelShow): PanelBox {
+  const box = (height: number, above = 0): PanelBox => ({ width: 390, height, above });
+  if (s.kind === 'open') return box(622);
+  if (s.kind === 'strip') return s.talk ? box(98 + SHADOW + TALK, TALK) : box(98 + SHADOW);
+  return box([98, 156, 208][s.rows] + SHADOW);
 }
+export const sameBox = (a: PanelBox, b: PanelBox): boolean => a.height === b.height && a.width === b.width;
 
+export type PanelStep = 'resize' | 'draw';
 /**
- * The NOW task's steps as the panel lists them (Phase 4b): in order, done ones included so you
- * see progress, at most `max` shown; `more` is how many are left out.
+ * From one thing to the next, with one change of size at most: a bigger window first and then what
+ * is in it; something smaller is drawn first, and then the window shrinks around it.
  */
-export function panelSteps<S extends StepLike>(steps: readonly S[], taskId: string, max: number = RULES.panel.stepsShown): { shown: S[]; done: number; total: number; more: number } {
-  const all = orderedSteps(steps, taskId);
-  const done = all.filter((s) => s.done).length;
-  if (all.length <= max) return { shown: all, done, total: all.length, more: 0 };
-  // Keep the first open step in view: start the window a step before it when the list is long.
-  const open = all.findIndex((s) => !s.done);
-  const firstOpen = open < 0 ? all.length - 1 : open;
-  const start = Math.min(Math.max(0, firstOpen - 1), all.length - max);
-  return { shown: all.slice(start, start + max), done, total: all.length, more: all.length - max };
-}
-
-export type PanelMode = keyof typeof PANEL_SIZE;
-
-export type PanelStep =
-  | { kind: 'resize'; width: number; height: number }
-  | { kind: 'mode'; mode: PanelMode }
-  | { kind: 'focusCapture' };
-
-/**
- * What to do, in order, to move the panel from one mode to another. At most one resize per
- * change, and never an in-between size: growing resizes the window first and then draws the
- * bigger view; shrinking draws the pill first and then shrinks the window. `capture` (Ctrl+Shift+
- * Space) always ends expanded with the brain dump focused.
- */
-export function panelTransition(from: PanelMode, to: PanelMode, opts: { capture?: boolean } = {}): PanelStep[] {
-  const target: PanelMode = opts.capture ? 'expanded' : to;
-  const steps: PanelStep[] = [];
-  if (from !== target) {
-    const resize: PanelStep = { kind: 'resize', ...PANEL_SIZE[target] };
-    const mode: PanelStep = { kind: 'mode', mode: target };
-    steps.push(...(target === 'expanded' ? [resize, mode] : [mode, resize]));
-  }
-  if (opts.capture) steps.push({ kind: 'focusCapture' });
-  return steps;
+export function windowSteps(from: PanelShow, to: PanelShow): PanelStep[] {
+  const [a, b] = [panelBox(from), panelBox(to)];
+  if (sameBox(a, b)) return ['draw'];
+  return b.height > a.height ? ['resize', 'draw'] : ['draw', 'resize'];
 }
 
 /** Milliseconds left on a running timer; negative once it is over. */

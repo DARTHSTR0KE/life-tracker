@@ -1,15 +1,15 @@
 // What the mentor writes down (rules/mentor.ts): what happens if something waits, the finish line, and
 // what it holds for him until later. Nothing here touches points, XP or streaks.
-import { askNote, askNoteOf, type AskNote } from '../rules/asks';
+import { askNote, askNoteOf, STANDS_MIN, type AskNote } from '../rules/asks';
 import { dayKey, istClock } from '../rules/day';
-import type { Enough, Wait } from '../rules/mentor';
+import { MENTOR, type Enough, type Wait } from '../rules/mentor';
 import { getSettings, now, today, touched, updateSettings } from './base';
 import { db } from './db';
 import { factOf, setFact } from './factsRepo';
 import { stillNext, type NextTime } from '../rules/slips';
 import { ruleOf } from './settings';
 import { answerSlip, slipSince } from './slipsRepo';
-import { BoxFullError, finishFocus, keepForLater, planTask } from './tasksRepo';
+import { BoxFullError, finishFocus, keepForLater, planTask, startFocus } from './tasksRepo';
 
 export const setWait = async (id: string, wait: Wait | null, who: string | null = null): Promise<void> => void (await db.tasks.update(id, touched({ wait, wait_who: who?.trim() || null })));
 export const setEnough = async (id: string, enough: Enough | null): Promise<void> => void (await db.tasks.update(id, touched({ enough })));
@@ -53,6 +53,21 @@ export async function partDone(id: string, to: string): Promise<() => Promise<vo
   };
 }
 
+/**
+ * The clock for a task, or what was left of it after a pause. False when his last answer said it was
+ * too big: then the smallest part comes first, on its own page.
+ */
+export async function startOn(t: { id: string; estimate_min: number | null }, clock: number): Promise<boolean> {
+  const { focusPaused } = await getSettings();
+  if (focusPaused?.taskId === t.id) await startFocus(t.id, focusPaused.leftMin);
+  else {
+    const how = await nextStart(t.id);
+    if (how.piece) return false;
+    await startFocus(t.id, Math.min(how.ten ? 10 : clock, Math.max(MENTOR.quick, t.estimate_min ?? clock)));
+  }
+  await closeAsk();
+  return true;
+}
 /** Ten minutes off: the clock stops, and the next question comes when they are over. */
 export async function takeBreak(min: number): Promise<Date> {
   const f = await db.focus_sessions.filter((x) => x.actual_min === null && !x.deleted_at).first();
@@ -87,7 +102,8 @@ export const askedToday = async (day?: string): Promise<AskNote> => askNote(awai
 export async function noteAsk(why: AskNote['why'], id: string | null, at: Date = now()): Promise<void> {
   const day = await today();
   const n = await askedToday(day);
-  if (n.open) return;
+  // One that stands is not asked twice; one that was left alone is over.
+  if (n.open && at.getTime() - Date.parse(n.at) < STANDS_MIN * 60_000) return;
   await setFact(day, 'asks', askNoteOf({ n: n.n + 1, at: at.toISOString(), open: true, why, id }));
 }
 /** Answered on one device: closed on all of them. */
@@ -95,6 +111,12 @@ export async function closeAsk(): Promise<void> {
   const day = await today();
   const n = await askedToday(day);
   if (n.open) await setFact(day, 'asks', askNoteOf({ ...n, at: now().toISOString(), open: false }));
+}
+
+/** "Not today": it asks nothing by itself any more until tomorrow. His own clock still ends with a question. */
+export async function notToday(): Promise<void> {
+  await setFact(await today(), 'alone', '1');
+  await closeAsk();
 }
 
 /** Goodnight: the day is over, and he sleeps. */

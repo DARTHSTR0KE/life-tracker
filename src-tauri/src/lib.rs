@@ -2,7 +2,7 @@
 //!
 //! Two windows from `tauri.conf.json`:
 //! - `main`: the app (same web build as the phone browser). Closing it hides it to the tray.
-//! - `panel`: the always-on-top floating panel (`panel.html` → `#/panel`): frameless,
+//! - `panel`: the pop-up, always on top (`panel.html` → `#/panel`): frameless,
 //!   transparent, not in the taskbar, draggable, remembers its position.
 //!
 //! Plus: tray menu, global shortcut Ctrl+Shift+Space (show the panel, focus brain dump),
@@ -27,8 +27,8 @@ const PAUSE_NUDGES_MIN: u64 = 60;
 const STATE_FLAGS: StateFlags = StateFlags::POSITION.union(StateFlags::SIZE).union(StateFlags::MAXIMIZED);
 /// The app window's first size (logical px). Same as src-tauri/tauri.conf.json.
 const MAIN_SIZE: (f64, f64) = (1280.0, 820.0);
-/// The panel's expanded size (logical px). The pill is 360×56. Same as PANEL_SIZE in src/rules/panel.ts.
-const PANEL_EXPANDED: (f64, f64) = (360.0, 640.0);
+/// The pop-up's open size (logical px). Same as panelBox in src/rules/panel.ts and tauri.conf.json.
+const PANEL_OPEN: (f64, f64) = (390.0, 622.0);
 
 #[derive(Default)]
 struct PanelState {
@@ -38,6 +38,9 @@ struct PanelState {
     last_save: Mutex<Option<Instant>>,
     /// Bumped on every move; a short timer saves the final position once the moves stop.
     move_generation: AtomicU64,
+    /// Where the pop-up is (y) and how far up it was moved to get there, to fit on the screen or to
+    /// make room above the strip. The next change of size brings it back, unless he moved it since.
+    lifted: Mutex<Option<(f64, f64)>>,
 }
 
 fn panel(app: &AppHandle) -> Option<WebviewWindow> {
@@ -53,6 +56,7 @@ fn show_panel_window(app: &AppHandle) {
     if let Some(p) = panel(app) {
         let _ = p.show();
         let _ = p.set_always_on_top(true);
+        let _ = app.emit_to("panel", "panel:shown", ());
     }
 }
 
@@ -81,7 +85,7 @@ fn place_panel_first_time(app: &AppHandle) {
     if let (Some(p), Ok(Some(monitor))) = (panel(app), app.primary_monitor()) {
         let scale = monitor.scale_factor();
         let size = monitor.size().to_logical::<f64>(scale);
-        let _ = p.set_position(LogicalPosition::new((size.width - PANEL_EXPANDED.0 - 24.0).max(0.0), 72.0));
+        let _ = p.set_position(LogicalPosition::new((size.width - PANEL_OPEN.0 - 24.0).max(0.0), 72.0));
     }
 }
 
@@ -109,24 +113,56 @@ fn show_panel(app: AppHandle) {
     show_panel_window(&app);
 }
 
-/// The panel has two fixed sizes, set once per mode change: expanded 360×640, pill 360×56.
+/// Set once per change of what the pop-up shows (panelBox in src/rules/panel.ts says how big), never
+/// while its content changes. `above`: so much of the new height belongs above the strip, which stays
+/// where it is on the screen. Answers whether there was room for that.
 #[tauri::command]
-fn panel_resize(app: AppHandle, width: f64, height: f64) -> Result<(), String> {
-    let p = panel(&app).ok_or("no panel window")?;
-    set_panel_size(&p, width, height)
+fn panel_resize(app: AppHandle, width: f64, height: f64, above: f64) -> Result<bool, String> {
+    size_panel(&app, width, height, above)
 }
 
-fn set_panel_size(p: &WebviewWindow, width: f64, height: f64) -> Result<(), String> {
-    let size = LogicalSize::new(width.clamp(200.0, 480.0), height.clamp(56.0, 960.0));
-    // Skip a no-op resize, so a repeated request never makes Windows redraw.
-    let scale = p.scale_factor().map_err(|e| e.to_string())?;
-    if let Ok(current) = p.inner_size() {
-        let current = current.to_logical::<f64>(scale);
-        if (current.width - size.width).abs() < 0.5 && (current.height - size.height).abs() < 0.5 {
-            return Ok(());
-        }
+/// How far up the pop-up goes for its new height, and whether what belongs above the strip is there.
+/// Without room above it grows downwards. It never goes past the edges of the screen.
+fn lift_for(y: f64, height: f64, above: f64, top: f64, bottom: f64) -> (f64, bool) {
+    if above > 0.0 && y - above >= top {
+        return (above, true);
     }
-    p.set_size(size).map_err(|e| e.to_string())
+    ((y + height - bottom).max(0.0).min((y - top).max(0.0)), false)
+}
+
+fn size_panel(app: &AppHandle, width: f64, height: f64, above: f64) -> Result<bool, String> {
+    let p = panel(app).ok_or("no panel window")?;
+    let size = LogicalSize::new(width.clamp(200.0, 480.0), height.clamp(56.0, 960.0));
+    let scale = p.scale_factor().map_err(|e| e.to_string())?;
+    let at = p.outer_position().map_err(|e| e.to_string())?.to_logical::<f64>(scale);
+    let current = p.inner_size().map_err(|e| e.to_string())?.to_logical::<f64>(scale);
+    let (top, bottom) = match p.current_monitor() {
+        Ok(Some(m)) => {
+            let area = m.work_area();
+            let top = f64::from(area.position.y) / scale;
+            (top, top + f64::from(area.size.height) / scale)
+        }
+        _ => (f64::MIN, f64::MAX),
+    };
+    let state = app.state::<PanelState>();
+    let mut lifted = state.lifted.lock().unwrap_or_else(|e| e.into_inner());
+    // Where it belongs: back down from the last time, if it is still where that put it.
+    let home = match *lifted {
+        Some((y, by)) if (at.y - y).abs() < 2.0 => at.y + by,
+        _ => at.y,
+    };
+    let (by, over) = lift_for(home, size.height, above, top, bottom);
+    let y = home - by;
+    *lifted = if by > 0.0 { Some((y, by)) } else { None };
+    drop(lifted);
+    if (y - at.y).abs() >= 0.5 {
+        p.set_position(LogicalPosition::new(at.x, y)).map_err(|e| e.to_string())?;
+    }
+    // Skip a no-op resize, so a repeated request never makes Windows redraw.
+    if (current.width - size.width).abs() >= 0.5 || (current.height - size.height).abs() >= 0.5 {
+        p.set_size(size).map_err(|e| e.to_string())?;
+    }
+    Ok(over)
 }
 
 /// × on the panel: hide it, then bring it back as a pill after `minutes` (unless shown before that).
@@ -251,11 +287,9 @@ pub fn run() {
             tauri_plugin_global_shortcut::Builder::new()
                 .with_handler(|app, shortcut, event| {
                     if event.state() == ShortcutState::Pressed && shortcut == &capture_shortcut() {
-                        // Grow to expanded before showing, so there is no in-between size; the web
-                        // side then draws the expanded view and focuses brain dump.
-                        if let Some(p) = panel(app) {
-                            let _ = set_panel_size(&p, PANEL_EXPANDED.0, PANEL_EXPANDED.1);
-                        }
+                        // Open it before showing, so there is no in-between size; the web side
+                        // then draws the open view with the field to jot something down.
+                        let _ = size_panel(app, PANEL_OPEN.0, PANEL_OPEN.1, 0.0);
                         show_panel_window(app);
                         if let Some(p) = panel(app) {
                             let _ = p.set_focus();
@@ -281,10 +315,8 @@ pub fn run() {
             place_panel_first_time(&handle);
             widen_main_once(&handle);
             // Only the position is remembered for the panel; the size is always a fixed one
-            // (the web side shrinks it to the pill once on load if that was the last mode).
-            if let Some(p) = panel(&handle) {
-                let _ = set_panel_size(&p, PANEL_EXPANDED.0, PANEL_EXPANDED.1);
-            }
+            // (the web side shrinks it to the strip once on load if that was the last mode).
+            let _ = size_panel(&handle, PANEL_OPEN.0, PANEL_OPEN.1, 0.0);
             show_panel_window(&handle);
             // Started with Windows: only the panel. Started by hand: the app too.
             if !std::env::args().any(|a| a == AUTOSTART_ARG) {
@@ -321,4 +353,24 @@ pub fn run() {
         })
         .run(tauri::generate_context!())
         .expect("error while running Life Tracker");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::lift_for;
+
+    #[test]
+    fn the_strip_stays_when_something_is_said_above_it() {
+        assert_eq!(lift_for(700.0, 270.0, 156.0, 0.0, 1040.0), (156.0, true));
+    }
+    #[test]
+    fn at_the_top_of_the_screen_it_grows_downwards() {
+        assert_eq!(lift_for(72.0, 270.0, 156.0, 0.0, 1040.0), (0.0, false));
+    }
+    #[test]
+    fn opened_at_the_bottom_it_moves_up_as_far_as_it_must() {
+        assert_eq!(lift_for(900.0, 622.0, 0.0, 0.0, 1040.0), (482.0, false));
+        assert_eq!(lift_for(100.0, 622.0, 0.0, 0.0, 500.0), (100.0, false));
+        assert_eq!(lift_for(72.0, 622.0, 0.0, 0.0, 1040.0), (0.0, false));
+    }
 }

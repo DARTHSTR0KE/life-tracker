@@ -252,6 +252,8 @@ export interface AskInput {
   from?: number;
   /** It may ask in a meeting too. */
   inMeetings?: boolean;
+  /** Moments it asks at whatever else: the end of ten minutes off, one more after lunch. Not counted against `most`. */
+  also?: readonly number[];
 }
 export interface NextAsk {
   at: number;
@@ -278,6 +280,7 @@ export function nextAsk(i: AskInput): NextAsk | null {
   if (roundEnd !== null) all.push({ at: roundEnd, why: 'round' });
   for (const h of held) all.push({ at: free(Math.max(now, h.at)), why: 'held', id: h.id });
   if (roundEnd === null && asked < most) all.push({ at: free(Math.max(now, (active ?? day.start) + ASK.quiet, last === null ? 0 : last + ASK.apart, day.start + ASK.quiet)), why: 'quiet' });
+  if (roundEnd === null) for (const at of i.also ?? []) if (last === null || last < at) all.push({ at: free(Math.max(now, at)), why: 'quiet' });
   return all.filter((c) => c.at < day.end).sort((a, b) => a.at - b.at)[0] ?? null;
 }
 

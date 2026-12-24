@@ -125,7 +125,7 @@ export function lessonFor(m: Mentor, slip: Slip, a: Answer): Lesson {
 }
 
 /** The one he is asked about, over any screen. */
-const useAsk = create<{ slip: Slip | null }>()(() => ({ slip: null }));
+export const useAsk = create<{ slip: Slip | null }>()(() => ({ slip: null }));
 /** The day his answer belongs to: after midnight still the evening before. */
 async function whichDay(): Promise<{ day: string; evening: boolean }> {
   const { hour } = istClock(now());
