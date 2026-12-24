@@ -1,188 +1,497 @@
 {
-  "v": 1,
+  "v": 2,
   "updatedAt": "2026-12-18T05:30:00.000Z",
   "day": "2026-12-18",
   "theme": "vice",
-  "look": "soft",
   "palette": {
-    "bg": "#FF111222",
-    "card": "#FF18182D",
-    "card2": "#FF252644",
-    "text": "#FFFFF1DC",
-    "muted": "#FFF1B7BB",
-    "faint": "#FFB586C3",
-    "accent": "#FFE9639B",
-    "header": "#FFE9639B",
-    "points": "#FFFFA948",
-    "primary": "#FFE9639B",
-    "primaryInk": "#FF1D002E",
-    "primaryBorder": "#FFE9639B",
-    "rule": "#FF252644"
+    "bg": "#FF150F2B",
+    "card": "#FF231B45",
+    "card2": "#FF352A62",
+    "text": "#FFFFF4E6",
+    "muted": "#FFC6BCE3",
+    "accent": "#FFFF6AA2",
+    "ink": "#FF22002B",
+    "points": "#FFFFB14E",
+    "done": "#FF5BE3B4"
   },
-  "character": {
-    "id": "rio",
-    "pose": "idle"
-  },
-  "lines": [
-    "Just the first step: Send proposal draft. Nothing else yet.",
-    "Two more jobs and the streak's safe. Push-ups first?",
-    "Five minutes on Send proposal draft. If it sucks, stop after five.",
-    "Quick one: open it, look at it, that counts as starting.",
-    "The board's waiting. Pick the top card and roll."
-  ],
-  "date": "Fri 18 Dec",
-  "streak": 23,
-  "streakLabel": "days in a row",
-  "money": "1,840 pts",
-  "level": 8,
-  "levelLabel": "Level 8",
-  "xpProgress": 0.3,
-  "xpLine": "700 XP to level 9",
   "habits": [
     {
       "id": "walk",
       "label": "Steps",
+      "text": "6.4k",
       "done": false,
       "progress": 0.6412
     },
     {
       "id": "pushups",
       "label": "Push-ups",
+      "text": "",
       "done": false,
       "progress": 0
     },
     {
       "id": "plank",
       "label": "Plank",
+      "text": "60s",
       "done": true,
       "progress": 1
     },
     {
       "id": "read",
       "label": "Read",
+      "text": "4p",
       "done": false,
       "progress": 0.4
     }
   ],
-  "habitsDone": 1,
-  "habitsLine": "Today: 1 of 4",
   "steps": 6412,
   "stepsTarget": 10000,
-  "stepsLine": "3,588 steps to go",
-  "now": {
-    "kind": "task",
-    "id": "t1",
-    "title": "Send proposal draft",
-    "sub": "Next step: open last month’s proposal, 2 min",
-    "eyebrow": "Now, from Do first"
-  },
-  "upNext": [
+  "days": [
     {
-      "kind": "task",
-      "id": "t1",
-      "title": "Send proposal draft",
-      "sub": "Next step: open last month’s proposal, 2 min",
-      "eyebrow": "Now, from Do first"
+      "day": "2026-12-18",
+      "tasks": [
+        {
+          "id": "t1",
+          "title": "Send proposal draft",
+          "line": "Now, until 11:15",
+          "until": 1797572700000
+        },
+        {
+          "id": "t2",
+          "title": "Book the plumber",
+          "line": "Now",
+          "until": null
+        }
+      ],
+      "empty": {
+        "title": "Nothing planned yet",
+        "line": "Add something, or enjoy the walk"
+      }
     },
     {
-      "kind": "habit",
-      "id": "pushups",
-      "title": "Push-ups",
-      "sub": "Missions",
-      "eyebrow": "Missions"
-    },
-    {
-      "kind": "open",
-      "id": "books",
-      "title": "Read",
-      "sub": "6 more ticks the habit.",
-      "eyebrow": "Missions"
-    },
-    {
-      "kind": "task",
-      "id": "t2",
-      "title": "Book the plumber",
-      "sub": "Quick hit",
-      "eyebrow": "Now, from Quick hit"
+      "day": "2026-12-19",
+      "tasks": [
+        {
+          "id": "t1",
+          "title": "Send proposal draft",
+          "line": "Now, step 1 of 1",
+          "until": null
+        },
+        {
+          "id": "t3",
+          "title": "Buy the cake",
+          "line": "Now",
+          "until": null
+        },
+        {
+          "id": "t2",
+          "title": "Book the plumber",
+          "line": "Now",
+          "until": null
+        }
+      ],
+      "empty": {
+        "title": "Nothing planned yet",
+        "line": "Add something, or enjoy the walk"
+      }
     }
   ],
-  "doFirst": {
-    "label": "Do first",
-    "line": "1 of 1 open, next: Send proposal draft"
-  },
   "book": {
-    "label": "Reading",
     "title": "The Long Walk Home",
-    "line": "p. 142 of 320",
-    "progress": 0.44375
+    "line": "Page 142",
+    "progress": 0.44375,
+    "look": 2,
+    "cover": null,
+    "coverUrl": null
   },
   "game": {
-    "label": "Playing",
     "title": "Harbour Lights",
-    "line": "71%",
-    "progress": 0.7100000000000001
+    "line": "21.3 hrs",
+    "progress": 0.7100000000000001,
+    "look": 3,
+    "cover": null,
+    "coverUrl": null
   },
-  "week": [
+  "scene": [
     {
-      "label": "M",
-      "mark": "full",
-      "today": false
+      "from": 1797571800000,
+      "art": "work"
     },
     {
-      "label": "T",
-      "mark": "full",
-      "today": false
+      "from": 1797572700000,
+      "art": "street"
     },
     {
-      "label": "W",
-      "mark": "kept",
-      "today": false
+      "from": 1797613200000,
+      "art": "sleep"
     },
     {
-      "label": "T",
-      "mark": "full",
-      "today": false
+      "from": 1797645600000,
+      "art": "street"
     },
     {
-      "label": "F",
-      "mark": "open",
-      "today": true
+      "from": 1797699600000,
+      "art": "sleep"
     },
     {
-      "label": "S",
-      "mark": "future",
-      "today": false
+      "from": 1797732000000,
+      "art": "booked"
     },
     {
-      "label": "S",
-      "mark": "future",
-      "today": false
+      "from": 1797786000000,
+      "art": "sleep"
+    },
+    {
+      "from": 1797818400000,
+      "art": "street"
+    },
+    {
+      "from": 1797872400000,
+      "art": "sleep"
+    },
+    {
+      "from": 1797904800000,
+      "art": "street"
+    },
+    {
+      "from": 1797958800000,
+      "art": "sleep"
+    },
+    {
+      "from": 1797991200000,
+      "art": "street"
+    },
+    {
+      "from": 1798045200000,
+      "art": "sleep"
+    },
+    {
+      "from": 1798077600000,
+      "art": "street"
+    },
+    {
+      "from": 1798131600000,
+      "art": "sleep"
+    },
+    {
+      "from": 1798164000000,
+      "art": "street"
+    },
+    {
+      "from": 1798218000000,
+      "art": "sleep"
+    },
+    {
+      "from": 1798250400000,
+      "art": "street"
+    },
+    {
+      "from": 1798304400000,
+      "art": "sleep"
+    },
+    {
+      "from": 1798336800000,
+      "art": "street"
+    },
+    {
+      "from": 1798390800000,
+      "art": "sleep"
+    },
+    {
+      "from": 1798423200000,
+      "art": "street"
+    },
+    {
+      "from": 1798477200000,
+      "art": "sleep"
+    },
+    {
+      "from": 1798509600000,
+      "art": "street"
+    },
+    {
+      "from": 1798563600000,
+      "art": "sleep"
+    },
+    {
+      "from": 1798596000000,
+      "art": "street"
+    },
+    {
+      "from": 1798650000000,
+      "art": "sleep"
+    },
+    {
+      "from": 1798682400000,
+      "art": "street"
+    },
+    {
+      "from": 1798736400000,
+      "art": "sleep"
+    },
+    {
+      "from": 1798768800000,
+      "art": "street"
+    },
+    {
+      "from": 1798822800000,
+      "art": "sleep"
+    },
+    {
+      "from": 1798855200000,
+      "art": "street"
+    },
+    {
+      "from": 1798909200000,
+      "art": "sleep"
+    },
+    {
+      "from": 1798941600000,
+      "art": "street"
+    },
+    {
+      "from": 1798995600000,
+      "art": "sleep"
+    },
+    {
+      "from": 1799028000000,
+      "art": "street"
+    },
+    {
+      "from": 1799082000000,
+      "art": "sleep"
+    },
+    {
+      "from": 1799114400000,
+      "art": "street"
+    },
+    {
+      "from": 1799168400000,
+      "art": "sleep"
+    },
+    {
+      "from": 1799200800000,
+      "art": "street"
+    },
+    {
+      "from": 1799254800000,
+      "art": "sleep"
+    },
+    {
+      "from": 1799287200000,
+      "art": "street"
+    },
+    {
+      "from": 1799341200000,
+      "art": "sleep"
+    },
+    {
+      "from": 1799373600000,
+      "art": "street"
+    },
+    {
+      "from": 1799427600000,
+      "art": "sleep"
+    },
+    {
+      "from": 1799460000000,
+      "art": "street"
+    },
+    {
+      "from": 1799514000000,
+      "art": "sleep"
+    },
+    {
+      "from": 1799546400000,
+      "art": "street"
+    },
+    {
+      "from": 1799600400000,
+      "art": "sleep"
+    },
+    {
+      "from": 1799632800000,
+      "art": "street"
+    },
+    {
+      "from": 1799686800000,
+      "art": "sleep"
+    },
+    {
+      "from": 1799719200000,
+      "art": "street"
+    },
+    {
+      "from": 1799773200000,
+      "art": "sleep"
+    },
+    {
+      "from": 1799805600000,
+      "art": "street"
+    },
+    {
+      "from": 1799859600000,
+      "art": "sleep"
+    },
+    {
+      "from": 1799892000000,
+      "art": "street"
+    },
+    {
+      "from": 1799946000000,
+      "art": "sleep"
+    },
+    {
+      "from": 1799978400000,
+      "art": "street"
+    },
+    {
+      "from": 1800032400000,
+      "art": "sleep"
+    },
+    {
+      "from": 1800064800000,
+      "art": "street"
+    },
+    {
+      "from": 1800118800000,
+      "art": "sleep"
     }
   ],
-  "timer": {
-    "endsAt": 1797572700000,
-    "title": "Send proposal draft",
-    "label": "Focus run",
-    "sessionId": "f1"
+  "date": [
+    {
+      "from": 1797571800000,
+      "art": "date",
+      "title": "Movie night\ntoday",
+      "line": "21:00",
+      "route": "us/days"
+    },
+    {
+      "from": 1797618600000,
+      "art": "date",
+      "title": "Date day\ntomorrow",
+      "line": "Sunday, 17:00",
+      "route": "us/days/dd/plan"
+    },
+    {
+      "from": 1797705000000,
+      "art": "date",
+      "title": "Date day\ntoday",
+      "line": "17:00",
+      "route": "us/days/dd/plan"
+    },
+    {
+      "from": 1797791400000,
+      "art": "street",
+      "title": "{days}",
+      "line": "together",
+      "route": "us",
+      "ask": true
+    }
+  ],
+  "since": "2026-05-17",
+  "watch": {
+    "theme": "vice",
+    "days": [
+      {
+        "from": 1797532200000,
+        "to": 1797618600000,
+        "plans": [
+          {
+            "id": "mn",
+            "title": "Coony",
+            "at": 1797607800000,
+            "doneAt": 1797618600000,
+            "until": 1797618600000,
+            "route": "us/days"
+          }
+        ]
+      },
+      {
+        "from": 1797618600000,
+        "to": 1797705000000,
+        "plans": []
+      }
+    ],
+    "faces": [
+      {
+        "from": 1797571800000,
+        "kind": ""
+      },
+      {
+        "from": 1797607800000,
+        "kind": "movie"
+      },
+      {
+        "from": 1797618600000,
+        "kind": ""
+      },
+      {
+        "from": 1797766200000,
+        "kind": "date"
+      },
+      {
+        "from": 1797791400000,
+        "kind": ""
+      }
+    ],
+    "road": {
+      "from": 9,
+      "to": 26,
+      "angle": 210,
+      "sweep": 300,
+      "sleep": 2,
+      "wake": 9
+    },
+    "counts": [
+      {
+        "from": 1797532200000,
+        "open": [
+          "t1",
+          "t2"
+        ],
+        "done": false
+      },
+      {
+        "from": 1797618600000,
+        "open": [
+          "t1",
+          "t3",
+          "t2"
+        ],
+        "done": false
+      },
+      {
+        "from": 1797705000000,
+        "open": [],
+        "done": false
+      }
+    ],
+    "say": {
+      "todo": "{n} to do",
+      "left": "{n} left",
+      "done": "All done",
+      "free": "Free day"
+    },
+    "words": {
+      "done": "All done",
+      "free": "Free day",
+      "night": "Goodnight"
+    }
+  },
+  "evening": [],
+  "calendar": {
+    "busy": null,
+    "skip": []
   },
   "words": {
-    "done": "Done",
-    "later": "Later",
-    "stop": "Stop",
-    "startFocus": "Start focus",
-    "idle": "No timer running",
-    "yourDay": "Your day",
-    "habitsTitle": "Today's jobs",
-    "thisWeek": "This week",
-    "todayOf": "Today: 1 of 4",
-    "weekNote": "Filled: all four. Outline: three, streak kept.",
-    "upNextLabel": "Up next",
-    "upNextOf": "Up next, {i} of {n}",
-    "brainDump": "Brain dump",
-    "dumpLine": "Got a thought? Drop it, sort it later.",
-    "tapToLog": "Tap to log pages or time",
-    "ofTarget": "of 10k",
-    "focusLeft": "{t} left",
-    "allClear": "All clear"
+    "now": "Now",
+    "stale": "A new day",
+    "staleLine": "Open the app to plan it",
+    "noBook": "No book yet",
+    "noGame": "No game yet",
+    "ask": "Free on Sunday?",
+    "noSince": "The two of you",
+    "noSinceLine": "Pick a date day"
   }
 }

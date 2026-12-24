@@ -1,5 +1,6 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { Remote, RemoteRow } from './remote';
+import type { FreshAlso, FreshMap } from './fresh';
 import type { SyncedTable } from './tables';
 
 let client: SupabaseClient | null | undefined;
@@ -12,6 +13,8 @@ export function getSupabase(): SupabaseClient | null {
   client = url && key ? createClient(url, key, { auth: { persistSession: true, autoRefreshToken: true } }) : null;
   return client;
 }
+
+const toMap = (rows: { table_name: string; since: string }[] | null): FreshMap => Object.fromEntries((rows ?? []).map((r) => [r.table_name, new Date(r.since).toISOString()]));
 
 export class SupabaseRemote implements Remote {
   constructor(private readonly sb: SupabaseClient) {}
@@ -29,5 +32,17 @@ export class SupabaseRemote implements Remote {
     const { data, error } = await q;
     if (error) throw new Error(`pull ${table}: ${error.message}`);
     return (data ?? []) as RemoteRow[];
+  }
+
+  async fresh(): Promise<FreshMap> {
+    const { data, error } = await this.sb.from('fresh_starts').select('table_name,since');
+    if (error) throw new Error(`fresh: ${error.message}`);
+    return toMap(data);
+  }
+
+  async startFresh(also: readonly FreshAlso[]): Promise<FreshMap> {
+    const { data, error } = await this.sb.rpc('lt_start_fresh', { also });
+    if (error) throw new Error(`start fresh: ${error.message}`);
+    return toMap(data as { table_name: string; since: string }[]);
   }
 }

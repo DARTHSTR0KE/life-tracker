@@ -4,9 +4,9 @@
 
     <application
         android:allowBackup="true"
-        android:icon="@mipmap/ic_launcher"
+        android:icon="@mipmap/appicon_vice"
         android:label="@string/app_name"
-        android:roundIcon="@mipmap/ic_launcher_round"
+        android:roundIcon="@mipmap/appicon_vice"
         android:supportsRtl="true"
         android:theme="@style/AppTheme">
 
@@ -31,16 +31,16 @@
         </activity>
 
         <!--
-          App icons (docs/FEATURE-APP-ICONS.md): one launcher alias per icon, written by
-          npm run icons:art. AppIconPlugin enables one and disables the rest. Long-press any of
+          App icons (docs/DESIGN.md "App icons"): one launcher alias per icon, written by
+          npm run icons:art. AppIconSwitcher turns one on and the rest off. Long-press any of
           them for "Quick note" (res/xml/shortcuts.xml).
         -->
         <!-- app-icons:start -->
         <activity-alias
             android:name=".icon.RingVice"
             android:targetActivity=".MainActivity"
-            android:icon="@mipmap/appicon_ring_vice"
-            android:roundIcon="@mipmap/appicon_ring_vice"
+            android:icon="@mipmap/appicon_vice"
+            android:roundIcon="@mipmap/appicon_vice"
             android:label="@string/app_name"
             android:enabled="true"
             android:exported="true">
@@ -51,262 +51,10 @@
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity-alias>
         <activity-alias
-            android:name=".icon.RingFirstlight"
-            android:targetActivity=".MainActivity"
-            android:icon="@mipmap/appicon_ring_firstlight"
-            android:roundIcon="@mipmap/appicon_ring_firstlight"
-            android:label="@string/app_name"
-            android:enabled="false"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
-        </activity-alias>
-        <activity-alias
-            android:name=".icon.RingSkyline"
-            android:targetActivity=".MainActivity"
-            android:icon="@mipmap/appicon_ring_skyline"
-            android:roundIcon="@mipmap/appicon_ring_skyline"
-            android:label="@string/app_name"
-            android:enabled="false"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
-        </activity-alias>
-        <activity-alias
-            android:name=".icon.RingFrontier"
-            android:targetActivity=".MainActivity"
-            android:icon="@mipmap/appicon_ring_frontier"
-            android:roundIcon="@mipmap/appicon_ring_frontier"
-            android:label="@string/app_name"
-            android:enabled="false"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
-        </activity-alias>
-        <activity-alias
-            android:name=".icon.CompanionVice"
-            android:targetActivity=".MainActivity"
-            android:icon="@mipmap/appicon_companion_vice"
-            android:roundIcon="@mipmap/appicon_companion_vice"
-            android:label="@string/app_name"
-            android:enabled="false"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
-        </activity-alias>
-        <activity-alias
-            android:name=".icon.CompanionFirstlight"
-            android:targetActivity=".MainActivity"
-            android:icon="@mipmap/appicon_companion_firstlight"
-            android:roundIcon="@mipmap/appicon_companion_firstlight"
-            android:label="@string/app_name"
-            android:enabled="false"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
-        </activity-alias>
-        <activity-alias
-            android:name=".icon.CompanionSkyline"
-            android:targetActivity=".MainActivity"
-            android:icon="@mipmap/appicon_companion_skyline"
-            android:roundIcon="@mipmap/appicon_companion_skyline"
-            android:label="@string/app_name"
-            android:enabled="false"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
-        </activity-alias>
-        <activity-alias
-            android:name=".icon.CompanionFrontier"
-            android:targetActivity=".MainActivity"
-            android:icon="@mipmap/appicon_companion_frontier"
-            android:roundIcon="@mipmap/appicon_companion_frontier"
-            android:label="@string/app_name"
-            android:enabled="false"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
-        </activity-alias>
-        <activity-alias
-            android:name=".icon.MonogramVice"
-            android:targetActivity=".MainActivity"
-            android:icon="@mipmap/appicon_monogram_vice"
-            android:roundIcon="@mipmap/appicon_monogram_vice"
-            android:label="@string/app_name"
-            android:enabled="false"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
-        </activity-alias>
-        <activity-alias
-            android:name=".icon.MonogramFirstlight"
-            android:targetActivity=".MainActivity"
-            android:icon="@mipmap/appicon_monogram_firstlight"
-            android:roundIcon="@mipmap/appicon_monogram_firstlight"
-            android:label="@string/app_name"
-            android:enabled="false"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
-        </activity-alias>
-        <activity-alias
-            android:name=".icon.MonogramSkyline"
-            android:targetActivity=".MainActivity"
-            android:icon="@mipmap/appicon_monogram_skyline"
-            android:roundIcon="@mipmap/appicon_monogram_skyline"
-            android:label="@string/app_name"
-            android:enabled="false"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
-        </activity-alias>
-        <activity-alias
-            android:name=".icon.MonogramFrontier"
-            android:targetActivity=".MainActivity"
-            android:icon="@mipmap/appicon_monogram_frontier"
-            android:roundIcon="@mipmap/appicon_monogram_frontier"
-            android:label="@string/app_name"
-            android:enabled="false"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
-        </activity-alias>
-        <activity-alias
             android:name=".icon.DateVice"
             android:targetActivity=".MainActivity"
-            android:icon="@mipmap/appicon_date_vice"
-            android:roundIcon="@mipmap/appicon_date_vice"
-            android:label="@string/app_name"
-            android:enabled="false"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
-        </activity-alias>
-        <activity-alias
-            android:name=".icon.DateFirstlight"
-            android:targetActivity=".MainActivity"
-            android:icon="@mipmap/appicon_date_firstlight"
-            android:roundIcon="@mipmap/appicon_date_firstlight"
-            android:label="@string/app_name"
-            android:enabled="false"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
-        </activity-alias>
-        <activity-alias
-            android:name=".icon.DateSkyline"
-            android:targetActivity=".MainActivity"
-            android:icon="@mipmap/appicon_date_skyline"
-            android:roundIcon="@mipmap/appicon_date_skyline"
-            android:label="@string/app_name"
-            android:enabled="false"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
-        </activity-alias>
-        <activity-alias
-            android:name=".icon.DateFrontier"
-            android:targetActivity=".MainActivity"
-            android:icon="@mipmap/appicon_date_frontier"
-            android:roundIcon="@mipmap/appicon_date_frontier"
-            android:label="@string/app_name"
-            android:enabled="false"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
-        </activity-alias>
-        <activity-alias
-            android:name=".icon.CoupleVice"
-            android:targetActivity=".MainActivity"
-            android:icon="@mipmap/appicon_couple_vice"
-            android:roundIcon="@mipmap/appicon_couple_vice"
-            android:label="@string/app_name"
-            android:enabled="false"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
-        </activity-alias>
-        <activity-alias
-            android:name=".icon.CoupleFirstlight"
-            android:targetActivity=".MainActivity"
-            android:icon="@mipmap/appicon_couple_firstlight"
-            android:roundIcon="@mipmap/appicon_couple_firstlight"
-            android:label="@string/app_name"
-            android:enabled="false"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
-        </activity-alias>
-        <activity-alias
-            android:name=".icon.CoupleSkyline"
-            android:targetActivity=".MainActivity"
-            android:icon="@mipmap/appicon_couple_skyline"
-            android:roundIcon="@mipmap/appicon_couple_skyline"
-            android:label="@string/app_name"
-            android:enabled="false"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
-        </activity-alias>
-        <activity-alias
-            android:name=".icon.CoupleFrontier"
-            android:targetActivity=".MainActivity"
-            android:icon="@mipmap/appicon_couple_frontier"
-            android:roundIcon="@mipmap/appicon_couple_frontier"
+            android:icon="@mipmap/appicon_vice_date"
+            android:roundIcon="@mipmap/appicon_vice_date"
             android:label="@string/app_name"
             android:enabled="false"
             android:exported="true">
@@ -319,50 +67,8 @@
         <activity-alias
             android:name=".icon.MovieVice"
             android:targetActivity=".MainActivity"
-            android:icon="@mipmap/appicon_movie_vice"
-            android:roundIcon="@mipmap/appicon_movie_vice"
-            android:label="@string/app_name"
-            android:enabled="false"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
-        </activity-alias>
-        <activity-alias
-            android:name=".icon.MovieFirstlight"
-            android:targetActivity=".MainActivity"
-            android:icon="@mipmap/appicon_movie_firstlight"
-            android:roundIcon="@mipmap/appicon_movie_firstlight"
-            android:label="@string/app_name"
-            android:enabled="false"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
-        </activity-alias>
-        <activity-alias
-            android:name=".icon.MovieSkyline"
-            android:targetActivity=".MainActivity"
-            android:icon="@mipmap/appicon_movie_skyline"
-            android:roundIcon="@mipmap/appicon_movie_skyline"
-            android:label="@string/app_name"
-            android:enabled="false"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
-        </activity-alias>
-        <activity-alias
-            android:name=".icon.MovieFrontier"
-            android:targetActivity=".MainActivity"
-            android:icon="@mipmap/appicon_movie_frontier"
-            android:roundIcon="@mipmap/appicon_movie_frontier"
+            android:icon="@mipmap/appicon_vice_movie"
+            android:roundIcon="@mipmap/appicon_vice_movie"
             android:label="@string/app_name"
             android:enabled="false"
             android:exported="true">
@@ -375,162 +81,8 @@
         <activity-alias
             android:name=".icon.BdayVice"
             android:targetActivity=".MainActivity"
-            android:icon="@mipmap/appicon_bday_vice"
-            android:roundIcon="@mipmap/appicon_bday_vice"
-            android:label="@string/app_name"
-            android:enabled="false"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
-        </activity-alias>
-        <activity-alias
-            android:name=".icon.BdayFirstlight"
-            android:targetActivity=".MainActivity"
-            android:icon="@mipmap/appicon_bday_firstlight"
-            android:roundIcon="@mipmap/appicon_bday_firstlight"
-            android:label="@string/app_name"
-            android:enabled="false"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
-        </activity-alias>
-        <activity-alias
-            android:name=".icon.BdaySkyline"
-            android:targetActivity=".MainActivity"
-            android:icon="@mipmap/appicon_bday_skyline"
-            android:roundIcon="@mipmap/appicon_bday_skyline"
-            android:label="@string/app_name"
-            android:enabled="false"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
-        </activity-alias>
-        <activity-alias
-            android:name=".icon.BdayFrontier"
-            android:targetActivity=".MainActivity"
-            android:icon="@mipmap/appicon_bday_frontier"
-            android:roundIcon="@mipmap/appicon_bday_frontier"
-            android:label="@string/app_name"
-            android:enabled="false"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
-        </activity-alias>
-        <activity-alias
-            android:name=".icon.FriendVice"
-            android:targetActivity=".MainActivity"
-            android:icon="@mipmap/appicon_friend_vice"
-            android:roundIcon="@mipmap/appicon_friend_vice"
-            android:label="@string/app_name"
-            android:enabled="false"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
-        </activity-alias>
-        <activity-alias
-            android:name=".icon.FriendFirstlight"
-            android:targetActivity=".MainActivity"
-            android:icon="@mipmap/appicon_friend_firstlight"
-            android:roundIcon="@mipmap/appicon_friend_firstlight"
-            android:label="@string/app_name"
-            android:enabled="false"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
-        </activity-alias>
-        <activity-alias
-            android:name=".icon.FriendSkyline"
-            android:targetActivity=".MainActivity"
-            android:icon="@mipmap/appicon_friend_skyline"
-            android:roundIcon="@mipmap/appicon_friend_skyline"
-            android:label="@string/app_name"
-            android:enabled="false"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
-        </activity-alias>
-        <activity-alias
-            android:name=".icon.FriendFrontier"
-            android:targetActivity=".MainActivity"
-            android:icon="@mipmap/appicon_friend_frontier"
-            android:roundIcon="@mipmap/appicon_friend_frontier"
-            android:label="@string/app_name"
-            android:enabled="false"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
-        </activity-alias>
-        <activity-alias
-            android:name=".icon.AnnivVice"
-            android:targetActivity=".MainActivity"
-            android:icon="@mipmap/appicon_anniv_vice"
-            android:roundIcon="@mipmap/appicon_anniv_vice"
-            android:label="@string/app_name"
-            android:enabled="false"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
-        </activity-alias>
-        <activity-alias
-            android:name=".icon.AnnivFirstlight"
-            android:targetActivity=".MainActivity"
-            android:icon="@mipmap/appicon_anniv_firstlight"
-            android:roundIcon="@mipmap/appicon_anniv_firstlight"
-            android:label="@string/app_name"
-            android:enabled="false"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
-        </activity-alias>
-        <activity-alias
-            android:name=".icon.AnnivSkyline"
-            android:targetActivity=".MainActivity"
-            android:icon="@mipmap/appicon_anniv_skyline"
-            android:roundIcon="@mipmap/appicon_anniv_skyline"
-            android:label="@string/app_name"
-            android:enabled="false"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
-        </activity-alias>
-        <activity-alias
-            android:name=".icon.AnnivFrontier"
-            android:targetActivity=".MainActivity"
-            android:icon="@mipmap/appicon_anniv_frontier"
-            android:roundIcon="@mipmap/appicon_anniv_frontier"
+            android:icon="@mipmap/appicon_vice_birthday"
+            android:roundIcon="@mipmap/appicon_vice_birthday"
             android:label="@string/app_name"
             android:enabled="false"
             android:exported="true">
@@ -543,50 +95,8 @@
         <activity-alias
             android:name=".icon.StreakVice"
             android:targetActivity=".MainActivity"
-            android:icon="@mipmap/appicon_streak_vice"
-            android:roundIcon="@mipmap/appicon_streak_vice"
-            android:label="@string/app_name"
-            android:enabled="false"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
-        </activity-alias>
-        <activity-alias
-            android:name=".icon.StreakFirstlight"
-            android:targetActivity=".MainActivity"
-            android:icon="@mipmap/appicon_streak_firstlight"
-            android:roundIcon="@mipmap/appicon_streak_firstlight"
-            android:label="@string/app_name"
-            android:enabled="false"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
-        </activity-alias>
-        <activity-alias
-            android:name=".icon.StreakSkyline"
-            android:targetActivity=".MainActivity"
-            android:icon="@mipmap/appicon_streak_skyline"
-            android:roundIcon="@mipmap/appicon_streak_skyline"
-            android:label="@string/app_name"
-            android:enabled="false"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
-        </activity-alias>
-        <activity-alias
-            android:name=".icon.StreakFrontier"
-            android:targetActivity=".MainActivity"
-            android:icon="@mipmap/appicon_streak_frontier"
-            android:roundIcon="@mipmap/appicon_streak_frontier"
+            android:icon="@mipmap/appicon_vice_milestone"
+            android:roundIcon="@mipmap/appicon_vice_milestone"
             android:label="@string/app_name"
             android:enabled="false"
             android:exported="true">
@@ -599,50 +109,8 @@
         <activity-alias
             android:name=".icon.DiwaliVice"
             android:targetActivity=".MainActivity"
-            android:icon="@mipmap/appicon_diwali_vice"
-            android:roundIcon="@mipmap/appicon_diwali_vice"
-            android:label="@string/app_name"
-            android:enabled="false"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
-        </activity-alias>
-        <activity-alias
-            android:name=".icon.DiwaliFirstlight"
-            android:targetActivity=".MainActivity"
-            android:icon="@mipmap/appicon_diwali_firstlight"
-            android:roundIcon="@mipmap/appicon_diwali_firstlight"
-            android:label="@string/app_name"
-            android:enabled="false"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
-        </activity-alias>
-        <activity-alias
-            android:name=".icon.DiwaliSkyline"
-            android:targetActivity=".MainActivity"
-            android:icon="@mipmap/appicon_diwali_skyline"
-            android:roundIcon="@mipmap/appicon_diwali_skyline"
-            android:label="@string/app_name"
-            android:enabled="false"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
-        </activity-alias>
-        <activity-alias
-            android:name=".icon.DiwaliFrontier"
-            android:targetActivity=".MainActivity"
-            android:icon="@mipmap/appicon_diwali_frontier"
-            android:roundIcon="@mipmap/appicon_diwali_frontier"
+            android:icon="@mipmap/appicon_vice_diwali"
+            android:roundIcon="@mipmap/appicon_vice_diwali"
             android:label="@string/app_name"
             android:enabled="false"
             android:exported="true">
@@ -655,50 +123,8 @@
         <activity-alias
             android:name=".icon.HoliVice"
             android:targetActivity=".MainActivity"
-            android:icon="@mipmap/appicon_holi_vice"
-            android:roundIcon="@mipmap/appicon_holi_vice"
-            android:label="@string/app_name"
-            android:enabled="false"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
-        </activity-alias>
-        <activity-alias
-            android:name=".icon.HoliFirstlight"
-            android:targetActivity=".MainActivity"
-            android:icon="@mipmap/appicon_holi_firstlight"
-            android:roundIcon="@mipmap/appicon_holi_firstlight"
-            android:label="@string/app_name"
-            android:enabled="false"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
-        </activity-alias>
-        <activity-alias
-            android:name=".icon.HoliSkyline"
-            android:targetActivity=".MainActivity"
-            android:icon="@mipmap/appicon_holi_skyline"
-            android:roundIcon="@mipmap/appicon_holi_skyline"
-            android:label="@string/app_name"
-            android:enabled="false"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
-        </activity-alias>
-        <activity-alias
-            android:name=".icon.HoliFrontier"
-            android:targetActivity=".MainActivity"
-            android:icon="@mipmap/appicon_holi_frontier"
-            android:roundIcon="@mipmap/appicon_holi_frontier"
+            android:icon="@mipmap/appicon_vice_holi"
+            android:roundIcon="@mipmap/appicon_vice_holi"
             android:label="@string/app_name"
             android:enabled="false"
             android:exported="true">
@@ -711,50 +137,8 @@
         <activity-alias
             android:name=".icon.XmasVice"
             android:targetActivity=".MainActivity"
-            android:icon="@mipmap/appicon_xmas_vice"
-            android:roundIcon="@mipmap/appicon_xmas_vice"
-            android:label="@string/app_name"
-            android:enabled="false"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
-        </activity-alias>
-        <activity-alias
-            android:name=".icon.XmasFirstlight"
-            android:targetActivity=".MainActivity"
-            android:icon="@mipmap/appicon_xmas_firstlight"
-            android:roundIcon="@mipmap/appicon_xmas_firstlight"
-            android:label="@string/app_name"
-            android:enabled="false"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
-        </activity-alias>
-        <activity-alias
-            android:name=".icon.XmasSkyline"
-            android:targetActivity=".MainActivity"
-            android:icon="@mipmap/appicon_xmas_skyline"
-            android:roundIcon="@mipmap/appicon_xmas_skyline"
-            android:label="@string/app_name"
-            android:enabled="false"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
-        </activity-alias>
-        <activity-alias
-            android:name=".icon.XmasFrontier"
-            android:targetActivity=".MainActivity"
-            android:icon="@mipmap/appicon_xmas_frontier"
-            android:roundIcon="@mipmap/appicon_xmas_frontier"
+            android:icon="@mipmap/appicon_vice_christmas"
+            android:roundIcon="@mipmap/appicon_vice_christmas"
             android:label="@string/app_name"
             android:enabled="false"
             android:exported="true">
@@ -767,8 +151,120 @@
         <activity-alias
             android:name=".icon.NewyearVice"
             android:targetActivity=".MainActivity"
-            android:icon="@mipmap/appicon_newyear_vice"
-            android:roundIcon="@mipmap/appicon_newyear_vice"
+            android:icon="@mipmap/appicon_vice_newyear"
+            android:roundIcon="@mipmap/appicon_vice_newyear"
+            android:label="@string/app_name"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.RingFirstlight"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/appicon_firstlight"
+            android:roundIcon="@mipmap/appicon_firstlight"
+            android:label="@string/app_name"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.DateFirstlight"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/appicon_firstlight_date"
+            android:roundIcon="@mipmap/appicon_firstlight_date"
+            android:label="@string/app_name"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.MovieFirstlight"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/appicon_firstlight_movie"
+            android:roundIcon="@mipmap/appicon_firstlight_movie"
+            android:label="@string/app_name"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.BdayFirstlight"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/appicon_firstlight_birthday"
+            android:roundIcon="@mipmap/appicon_firstlight_birthday"
+            android:label="@string/app_name"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.StreakFirstlight"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/appicon_firstlight_milestone"
+            android:roundIcon="@mipmap/appicon_firstlight_milestone"
+            android:label="@string/app_name"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.DiwaliFirstlight"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/appicon_firstlight_diwali"
+            android:roundIcon="@mipmap/appicon_firstlight_diwali"
+            android:label="@string/app_name"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.HoliFirstlight"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/appicon_firstlight_holi"
+            android:roundIcon="@mipmap/appicon_firstlight_holi"
+            android:label="@string/app_name"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.XmasFirstlight"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/appicon_firstlight_christmas"
+            android:roundIcon="@mipmap/appicon_firstlight_christmas"
             android:label="@string/app_name"
             android:enabled="false"
             android:exported="true">
@@ -781,8 +277,120 @@
         <activity-alias
             android:name=".icon.NewyearFirstlight"
             android:targetActivity=".MainActivity"
-            android:icon="@mipmap/appicon_newyear_firstlight"
-            android:roundIcon="@mipmap/appicon_newyear_firstlight"
+            android:icon="@mipmap/appicon_firstlight_newyear"
+            android:roundIcon="@mipmap/appicon_firstlight_newyear"
+            android:label="@string/app_name"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.RingSkyline"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/appicon_skyline"
+            android:roundIcon="@mipmap/appicon_skyline"
+            android:label="@string/app_name"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.DateSkyline"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/appicon_skyline_date"
+            android:roundIcon="@mipmap/appicon_skyline_date"
+            android:label="@string/app_name"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.MovieSkyline"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/appicon_skyline_movie"
+            android:roundIcon="@mipmap/appicon_skyline_movie"
+            android:label="@string/app_name"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.BdaySkyline"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/appicon_skyline_birthday"
+            android:roundIcon="@mipmap/appicon_skyline_birthday"
+            android:label="@string/app_name"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.StreakSkyline"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/appicon_skyline_milestone"
+            android:roundIcon="@mipmap/appicon_skyline_milestone"
+            android:label="@string/app_name"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.DiwaliSkyline"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/appicon_skyline_diwali"
+            android:roundIcon="@mipmap/appicon_skyline_diwali"
+            android:label="@string/app_name"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.HoliSkyline"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/appicon_skyline_holi"
+            android:roundIcon="@mipmap/appicon_skyline_holi"
+            android:label="@string/app_name"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.XmasSkyline"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/appicon_skyline_christmas"
+            android:roundIcon="@mipmap/appicon_skyline_christmas"
             android:label="@string/app_name"
             android:enabled="false"
             android:exported="true">
@@ -795,8 +403,8 @@
         <activity-alias
             android:name=".icon.NewyearSkyline"
             android:targetActivity=".MainActivity"
-            android:icon="@mipmap/appicon_newyear_skyline"
-            android:roundIcon="@mipmap/appicon_newyear_skyline"
+            android:icon="@mipmap/appicon_skyline_newyear"
+            android:roundIcon="@mipmap/appicon_skyline_newyear"
             android:label="@string/app_name"
             android:enabled="false"
             android:exported="true">
@@ -807,10 +415,668 @@
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity-alias>
         <activity-alias
-            android:name=".icon.NewyearFrontier"
+            android:name=".icon.CompanionVice"
             android:targetActivity=".MainActivity"
-            android:icon="@mipmap/appicon_newyear_frontier"
-            android:roundIcon="@mipmap/appicon_newyear_frontier"
+            android:icon="@mipmap/appicon_vice"
+            android:roundIcon="@mipmap/appicon_vice"
+            android:label="@string/app_name"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.CompanionFirstlight"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/appicon_firstlight"
+            android:roundIcon="@mipmap/appicon_firstlight"
+            android:label="@string/app_name"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.CompanionSkyline"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/appicon_skyline"
+            android:roundIcon="@mipmap/appicon_skyline"
+            android:label="@string/app_name"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.MonogramVice"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/appicon_vice"
+            android:roundIcon="@mipmap/appicon_vice"
+            android:label="@string/app_name"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.MonogramFirstlight"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/appicon_firstlight"
+            android:roundIcon="@mipmap/appicon_firstlight"
+            android:label="@string/app_name"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.MonogramSkyline"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/appicon_skyline"
+            android:roundIcon="@mipmap/appicon_skyline"
+            android:label="@string/app_name"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.CoupleVice"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/appicon_vice"
+            android:roundIcon="@mipmap/appicon_vice"
+            android:label="@string/app_name"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.CoupleFirstlight"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/appicon_firstlight"
+            android:roundIcon="@mipmap/appicon_firstlight"
+            android:label="@string/app_name"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.CoupleSkyline"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/appicon_skyline"
+            android:roundIcon="@mipmap/appicon_skyline"
+            android:label="@string/app_name"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.FriendVice"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/appicon_vice"
+            android:roundIcon="@mipmap/appicon_vice"
+            android:label="@string/app_name"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.FriendFirstlight"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/appicon_firstlight"
+            android:roundIcon="@mipmap/appicon_firstlight"
+            android:label="@string/app_name"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.FriendSkyline"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/appicon_skyline"
+            android:roundIcon="@mipmap/appicon_skyline"
+            android:label="@string/app_name"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.AnnivVice"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/appicon_vice"
+            android:roundIcon="@mipmap/appicon_vice"
+            android:label="@string/app_name"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.AnnivFirstlight"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/appicon_firstlight"
+            android:roundIcon="@mipmap/appicon_firstlight"
+            android:label="@string/app_name"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.AnnivSkyline"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/appicon_skyline"
+            android:roundIcon="@mipmap/appicon_skyline"
+            android:label="@string/app_name"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.NewyearVice2027"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/appicon_vice"
+            android:roundIcon="@mipmap/appicon_vice"
+            android:label="@string/app_name"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.NewyearFirstlight2027"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/appicon_firstlight"
+            android:roundIcon="@mipmap/appicon_firstlight"
+            android:label="@string/app_name"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.NewyearSkyline2027"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/appicon_skyline"
+            android:roundIcon="@mipmap/appicon_skyline"
+            android:label="@string/app_name"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.NewyearVice2028"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/appicon_vice"
+            android:roundIcon="@mipmap/appicon_vice"
+            android:label="@string/app_name"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.NewyearFirstlight2028"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/appicon_firstlight"
+            android:roundIcon="@mipmap/appicon_firstlight"
+            android:label="@string/app_name"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.NewyearSkyline2028"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/appicon_skyline"
+            android:roundIcon="@mipmap/appicon_skyline"
+            android:label="@string/app_name"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.NewyearVice2029"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/appicon_vice"
+            android:roundIcon="@mipmap/appicon_vice"
+            android:label="@string/app_name"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.NewyearFirstlight2029"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/appicon_firstlight"
+            android:roundIcon="@mipmap/appicon_firstlight"
+            android:label="@string/app_name"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.NewyearSkyline2029"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/appicon_skyline"
+            android:roundIcon="@mipmap/appicon_skyline"
+            android:label="@string/app_name"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.NewyearVice2030"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/appicon_vice"
+            android:roundIcon="@mipmap/appicon_vice"
+            android:label="@string/app_name"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.NewyearFirstlight2030"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/appicon_firstlight"
+            android:roundIcon="@mipmap/appicon_firstlight"
+            android:label="@string/app_name"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.NewyearSkyline2030"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/appicon_skyline"
+            android:roundIcon="@mipmap/appicon_skyline"
+            android:label="@string/app_name"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.NewyearVice2031"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/appicon_vice"
+            android:roundIcon="@mipmap/appicon_vice"
+            android:label="@string/app_name"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.NewyearFirstlight2031"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/appicon_firstlight"
+            android:roundIcon="@mipmap/appicon_firstlight"
+            android:label="@string/app_name"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.NewyearSkyline2031"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/appicon_skyline"
+            android:roundIcon="@mipmap/appicon_skyline"
+            android:label="@string/app_name"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.RingFrontier"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/appicon_vice"
+            android:roundIcon="@mipmap/appicon_vice"
+            android:label="@string/app_name"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.CompanionFrontier"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/appicon_vice"
+            android:roundIcon="@mipmap/appicon_vice"
+            android:label="@string/app_name"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.MonogramFrontier"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/appicon_vice"
+            android:roundIcon="@mipmap/appicon_vice"
+            android:label="@string/app_name"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.DateFrontier"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/appicon_vice"
+            android:roundIcon="@mipmap/appicon_vice"
+            android:label="@string/app_name"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.CoupleFrontier"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/appicon_vice"
+            android:roundIcon="@mipmap/appicon_vice"
+            android:label="@string/app_name"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.MovieFrontier"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/appicon_vice"
+            android:roundIcon="@mipmap/appicon_vice"
+            android:label="@string/app_name"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.BdayFrontier"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/appicon_vice"
+            android:roundIcon="@mipmap/appicon_vice"
+            android:label="@string/app_name"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.FriendFrontier"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/appicon_vice"
+            android:roundIcon="@mipmap/appicon_vice"
+            android:label="@string/app_name"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.AnnivFrontier"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/appicon_vice"
+            android:roundIcon="@mipmap/appicon_vice"
+            android:label="@string/app_name"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.StreakFrontier"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/appicon_vice"
+            android:roundIcon="@mipmap/appicon_vice"
+            android:label="@string/app_name"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.DiwaliFrontier"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/appicon_vice"
+            android:roundIcon="@mipmap/appicon_vice"
+            android:label="@string/app_name"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.HoliFrontier"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/appicon_vice"
+            android:roundIcon="@mipmap/appicon_vice"
+            android:label="@string/app_name"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.XmasFrontier"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/appicon_vice"
+            android:roundIcon="@mipmap/appicon_vice"
+            android:label="@string/app_name"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.NewyearFrontier2027"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/appicon_vice"
+            android:roundIcon="@mipmap/appicon_vice"
+            android:label="@string/app_name"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.NewyearFrontier2028"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/appicon_vice"
+            android:roundIcon="@mipmap/appicon_vice"
+            android:label="@string/app_name"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.NewyearFrontier2029"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/appicon_vice"
+            android:roundIcon="@mipmap/appicon_vice"
+            android:label="@string/app_name"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.NewyearFrontier2030"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/appicon_vice"
+            android:roundIcon="@mipmap/appicon_vice"
+            android:label="@string/app_name"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.NewyearFrontier2031"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/appicon_vice"
+            android:roundIcon="@mipmap/appicon_vice"
             android:label="@string/app_name"
             android:enabled="false"
             android:exported="true">
@@ -850,48 +1116,26 @@
 
         <!-- Home-screen widgets (Phase 5): java/com/lifetracker/app/widgets/ -->
         <receiver
-            android:name=".widgets.LargeWidgetReceiver"
-            android:label="@string/widget_large_label"
+            android:name=".widgets.DateDayWidgetReceiver"
+            android:label="@string/widget_dateday_label"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/widget_large" />
+                android:resource="@xml/widget_dateday" />
         </receiver>
         <receiver
-            android:name=".widgets.StepsWidgetReceiver"
-            android:label="@string/widget_steps_label"
+            android:name=".widgets.TogetherWidgetReceiver"
+            android:label="@string/widget_together_label"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/widget_steps" />
-        </receiver>
-        <receiver
-            android:name=".widgets.DumpWidgetReceiver"
-            android:label="@string/widget_dump_label"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_dump" />
-        </receiver>
-        <receiver
-            android:name=".widgets.TimerWidgetReceiver"
-            android:label="@string/widget_timer_label"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_timer" />
+                android:resource="@xml/widget_together" />
         </receiver>
         <receiver
             android:name=".widgets.DayWidgetReceiver"
@@ -904,83 +1148,9 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_day" />
         </receiver>
-        <receiver
-            android:name=".widgets.ListWidgetReceiver"
-            android:label="@string/widget_list_label"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_list" />
-        </receiver>
-        <receiver
-            android:name=".widgets.UpNextWidgetReceiver"
-            android:label="@string/widget_upnext_label"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_upnext" />
-        </receiver>
-        <receiver
-            android:name=".widgets.WeekWidgetReceiver"
-            android:label="@string/widget_week_label"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_week" />
-        </receiver>
-        <receiver
-            android:name=".widgets.LevelWidgetReceiver"
-            android:label="@string/widget_level_label"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_level" />
-        </receiver>
-        <receiver
-            android:name=".widgets.MediaWidgetReceiver"
-            android:label="@string/widget_media_label"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_media" />
-        </receiver>
-        <receiver
-            android:name=".widgets.StreakWidgetReceiver"
-            android:label="@string/widget_streak_label"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_streak" />
-        </receiver>
-        <receiver
-            android:name=".widgets.QuickAddWidgetReceiver"
-            android:label="@string/widget_quickadd_label"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_quickadd" />
-        </receiver>
+
+        <!-- The alarm of the evening reminder (Evening.kt). -->
+        <receiver android:name=".EveningReceiver" android:exported="false" />
 
         <provider
             android:name="androidx.core.content.FileProvider"
@@ -991,10 +1161,25 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/file_paths"></meta-data>
         </provider>
+
+        <!-- The watch: says which face it has, so the phone sends what is missing. -->
+        <service android:name=".watch.WatchListener" android:exported="true">
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.DATA_CHANGED" />
+                <data android:scheme="wear" android:host="*" android:pathPrefix="/watch-state" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.CAPABILITY_CHANGED" />
+                <data android:scheme="wear" android:host="*" android:path="/life_tracker_watch" />
+            </intent-filter>
+        </service>
     </application>
 
     <!-- Permissions -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Google Calendar through the phone (PhoneCalendars.kt): asked only from Settings > Calendar, or the first time a plan is to go there. -->
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
+    <uses-permission android:name="android.permission.WRITE_CALENDAR" />
 
     <!-- Health Connect: read Steps only (in the foreground and in the background). -->
     <uses-permission android:name="android.permission.health.READ_STEPS" />

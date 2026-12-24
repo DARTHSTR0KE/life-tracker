@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { ScanLine } from 'lucide-react';
+import { Icon } from '../components/Icon';
 import { Sheet } from '../components/Sheet';
 import ui from '../components/ui.module.css';
 import { addBook, type NewBook } from '../data/booksRepo';
@@ -7,6 +7,7 @@ import { canScan, scanIsbn } from '../platform/barcode';
 import { lookupIsbn, searchBooks, type BookHit } from '../platform/bookSearch';
 import { useVocab } from '../theme/themeStore';
 import { useSearch } from './useSearch';
+import { Searching } from './Searching';
 import a from './add.module.css';
 
 const toNew = (h: BookHit): NewBook => ({ title: h.title, author: h.author, pages_total: h.pages, isbn: h.isbn, ol_key: h.olKey, cover_url: h.coverUrl });
@@ -63,12 +64,12 @@ export function AddBookSheet({ open, onClose }: { open: boolean; onClose: () => 
             <input className={ui.input} value={q} autoFocus placeholder="Title or author" aria-label="Search books by title or author" onChange={(e) => setQ(e.target.value)} autoComplete="off" />
             {canScan() && (
               <button type="button" className={`${ui.btn} ${ui.ghost}`} onClick={scan} aria-label="Scan the barcode">
-                <ScanLine size={20} aria-hidden />
+                <Icon name="scan" size={20} />
               </button>
             )}
           </div>
           {note && <p className={a.note}>{note}</p>}
-          {found.loading && <p className={a.note}>Searching Open Library…</p>}
+          <Searching on={found.loading}>Searching Open Library…</Searching>
           {found.failed && <p className={a.note}>Search isn’t reachable right now. You can type the book in.</p>}
           {found.data && found.data.length === 0 && <p className={a.note}>Nothing found. Try fewer words, or type it in.</p>}
           {found.data && found.data.length > 0 && (
@@ -79,7 +80,7 @@ export function AddBookSheet({ open, onClose }: { open: boolean; onClose: () => 
                     {h.coverUrl ? <img className={a.thumb} src={h.coverUrl} alt="" loading="lazy" /> : <span className={a.thumb} aria-hidden />}
                     <span className={a.hitText}>
                       <span className={a.hitTitle}>{h.title}</span>
-                      <span className={a.hitSub}>{[h.author, h.year, h.pages ? `${h.pages} pages` : null].filter(Boolean).join(' · ')}</span>
+                      <span className={a.hitSub}>{[h.author, h.year, h.pages ? `${h.pages} pages` : null].filter(Boolean).join(', ')}</span>
                     </span>
                   </button>
                 </li>

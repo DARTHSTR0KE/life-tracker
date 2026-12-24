@@ -23,7 +23,17 @@ over the app on the phone. You would have to uninstall it first, and anything th
 the phone (not synced) would be lost.
 
 `android/.gitignore` ignores other `*.jks` / `*.keystore` files but makes an exception for this
-one, so it stays in the repository. Treat any pull request that touches it as a mistake.
+one (and the watch faces' key), so it stays in the repository. Treat any pull request that touches it as a mistake.
+
+## The watch faces have their own key
+
+- `android/keystore/watchface.jks`, alias `watchface`, made once in December 2026. Its password is in `android.yml` ("Make the watch
+  faces") and `watch.yml` (`WATCHFACE_KEY_PASSWORD`).
+- Google asks for this: the twelve faces (`com.lifetracker.app.watchfacepush.…`) must not be signed with the app's key. The **watch
+  app** is signed with `release.jks`, like the phone app; otherwise the two can't talk.
+- SHA-256: `3F:A3:BE:87:54:FF:D4:6C:FD:E9:C2:01:56:8C:F2:49:9A:04:87:7A:09:65:EB:DE:56:6A:B3:69:A9:F7:26:30`
+- Don't replace this one either. If it ever changed, the watch would need its Life Tracker app removed and put on again; nothing on
+  the phone would be lost.
 
 ## Good to know
 

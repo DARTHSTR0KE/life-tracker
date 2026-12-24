@@ -1,300 +1,205 @@
-import { CAST } from '../characters/cast';
+import { coverLook } from '../scenes/coverLooks';
 import type { WidgetPalette } from '../theme/widgetPalette';
-import { fill, type ThemeId, type Vocabulary } from '../theme/vocabulary';
-import { istClock } from './day';
+import type { ThemeId, Vocabulary } from '../theme/vocabulary';
+import { addDays, dayFrom, dayStart, istClock, minuteOfDay, type DayRule } from './day';
+import type { CalEvent, EventPlan } from './calendar';
+import { dayOff, shortName, type TimedPlan } from './planTime';
+import type { MyDay } from './myDay';
+import type { EveningDay } from './evening';
 import { habitCompletion, HABITS, type HabitId, type HabitState, type HabitTargets } from './habits';
-import { levelProgress } from './levels';
-import { isQuietHours, pinnedTask, tasksInNextOrder, todayNow } from './panel';
-import { firstOpenStep, type StepLike } from './steps';
-import type { TaskLike } from './tasks';
-import { weekDays } from './time';
+import { playProgress } from './media';
+import { dayRoute, minToHm, type RouteTask } from './route';
+import { officialDay } from './specialDays';
+import { orderedSteps, type StepLike } from './steps';
+import { BUSY, buildWatchPart, type Ended, type WatchPart } from './watch';
+import { dateMoments, sceneMoments, type DateMoment, type SceneMoment, type WidgetDay } from './widgetMoments';
 
 /**
- * The Android home-screen widgets (Phase 5) are drawn by Glance from one JSON snapshot that the
- * app writes whenever its data changes (src/platform/widgets.ts → WidgetBridge). This file builds
- * that snapshot. It is pure: every word, colour and number is worked out here, so the Kotlin side
- * only lays things out.
+ * The Android home-screen widgets (docs/DESIGN.md "Widgets") are drawn from one JSON snapshot
+ * that the app writes whenever its data changes (src/platform/widgets.ts → WidgetBridge). This
+ * file builds that snapshot. It is pure: every word, colour and number is worked out here, so
+ * the Kotlin side only picks what is due and lays it out.
  */
+export const WIDGET_SNAPSHOT_VERSION = 2;
 
-export const WIDGET_SNAPSHOT_VERSION = 1;
-
-/** Poses the widgets can show (pre-rendered PNGs: scripts/widget-art.mjs). */
-export const WIDGET_POSES = ['idle', 'wave', 'cheer', 'sleep'] as const;
-export type WidgetPose = (typeof WIDGET_POSES)[number];
-
-/** Something a widget can show with a Done button (or a link when it can't be ticked there). */
-export interface WidgetItem {
-  kind: 'habit' | 'task' | 'open';
-  /** Habit id (pushups, plank), task id, or for 'open' the route to open. */
-  id: string;
-  title: string;
-  sub: string;
-  /** Small label above the title ("Up next, Do first"). */
-  eyebrow: string;
-}
+/** Habits a widget can tick by itself (steps come from the watch; pages are counted in the app). */
+export const WIDGET_TICKABLE: readonly HabitId[] = ['pushups', 'plank'];
 
 export interface WidgetHabit {
   id: HabitId;
   label: string;
+  /** In the ring: "6.2k", "60s". */
+  text: string;
   done: boolean;
   /** 0..1, for the ring. */
   progress: number;
 }
+export interface WidgetTask {
+  id: string;
+  title: string;
+  /** "Now, step 3 of 4". */
+  line: string;
+  /** The line is only true until then (a timer); after it, just "Now". */
+  until: number | null;
+}
+/** What one day has to do. The snapshot holds today and tomorrow, so nothing old shows after midnight. */
+export interface WidgetTasks {
+  day: string;
+  /** The first few in order: a tick on the widget moves on to the next. */
+  tasks: WidgetTask[];
+  /** Said when there are none. */
+  empty: { title: string; line: string };
+}
+/**
+ * A book or game. cover: the file name the phone saves the cover under (the widget can't load a
+ * web image); coverUrl: where the phone downloads it from. Both null without a cover: then the
+ * drawn one (wcover_<look>).
+ */
+export interface WidgetMedia {
+  title: string;
+  line: string;
+  progress: number;
+  look: number;
+  cover: string | null;
+  coverUrl: string | null;
+}
 
-export type WeekMark = 'full' | 'kept' | 'missed' | 'open' | 'future';
+/** A short, stable file name for a cover URL: cover-<base36 hash>.png. */
+export function coverFile(url: string): string {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < url.length; i++) {
+    h ^= url.charCodeAt(i);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return `cover-${h.toString(36)}.png`;
+}
+function coverFields(title: string, url: string | null | undefined): Pick<WidgetMedia, 'look' | 'cover' | 'coverUrl'> {
+  // Only https covers (Open Library, IGDB); anything else shows the drawn one.
+  return { look: coverLook(title), ...(url && url.startsWith('https://') ? { cover: coverFile(url), coverUrl: url } : { cover: null, coverUrl: null }) };
+}
 
 export interface WidgetSnapshot {
   v: number;
   updatedAt: string;
   day: string;
   theme: ThemeId;
-  look: 'soft' | 'sharp';
   palette: WidgetPalette;
-  /** The theme's character (the couple waits for Phase 7) and its pose right now. */
-  character: { id: string; pose: WidgetPose };
-  /** A few lines; the widget shows one per 15 minutes. */
-  lines: string[];
-  date: string;
-  streak: number;
-  streakLabel: string;
-  money: string;
-  level: number;
-  levelLabel: string;
-  xpProgress: number;
-  xpLine: string;
   habits: WidgetHabit[];
-  habitsDone: number;
-  habitsLine: string;
   steps: number;
   stepsTarget: number;
-  stepsLine: string;
-  now: WidgetItem | null;
-  upNext: WidgetItem[];
-  doFirst: { label: string; line: string };
-  book: { label: string; title: string; line: string; progress: number } | null;
-  game: { label: string; title: string; line: string; progress: number } | null;
-  week: { label: string; mark: WeekMark; today: boolean }[];
-  timer: { endsAt: number; title: string; label: string; sessionId: string } | null;
-  words: {
-    done: string;
-    later: string;
-    stop: string;
-    startFocus: string;
-    idle: string;
-    yourDay: string;
-    habitsTitle: string;
-    thisWeek: string;
-    todayOf: string;
-    weekNote: string;
-    upNextLabel: string;
-    upNextOf: string;
-    brainDump: string;
-    dumpLine: string;
-    tapToLog: string;
-    ofTarget: string;
-    focusLeft: string;
-    allClear: string;
-  };
+  days: WidgetTasks[];
+  book: WidgetMedia | null;
+  game: WidgetMedia | null;
+  /** What Ro does on the Today widget, from now on. */
+  scene: SceneMoment[];
+  /** What the Date day widget says, from now on. */
+  date: DateMoment[];
+  /** The first day of "days together" (YYYY-MM-DD). */
+  since: string | null;
+  /** For the watch face (docs/FEATURE-WATCH-FACE.md). */
+  watch: WatchPart;
+  /** The evening reminders ahead: the phone puts the words together when one is due (Evening.kt). */
+  evening: EveningDay[];
+  /** For the 15-minute job, which reads the calendar by itself. busy: the word instead of every title, or null. */
+  calendar: { busy: string | null; skip: string[] };
+  words: { now: string; stale: string; staleLine: string; noBook: string; noGame: string; ask: string; noSince: string; noSinceLine: string };
 }
 
 export interface WidgetInput {
   theme: ThemeId;
-  look: 'soft' | 'sharp';
   palette: WidgetPalette;
   v: Vocabulary;
   now: Date;
   day: string;
+  rolloverMin?: DayRule;
   targets: HabitTargets;
   quietHours: { start: string; end: string };
-  nowPin?: { taskId: string; at: string } | null;
-  habits: HabitState & { steps_source?: 'health_connect' | 'manual' };
-  streak: number;
-  xp: number;
-  pts: number;
-  tasks: readonly (TaskLike & { title: string })[];
+  myDay?: MyDay | null;
+  goodnightDay: string | null;
+  nowPin?: { taskId: string } | null;
+  habits: HabitState;
+  tasks: readonly (RouteTask & { title: string })[];
   steps: readonly StepLike[];
-  book: { title: string; current_page: number; pages_total: number | null } | null;
-  game: { title: string; hours_logged: number; hltb_main_hours: number | null; est_hours: number | null } | null;
-  /** Settled days (status other than open), any range; the week strip picks this week's. */
-  records: readonly { day: string; status: string }[];
-  focus: { id: string; started_at: string; planned_min: number; title: string } | null;
-  lines: { morning: readonly string[]; nudge: readonly string[]; full: readonly string[]; quiet: readonly string[] };
+  book: { title: string; current_page: number; pages_total: number | null; cover_url?: string | null } | null;
+  game: { title: string; hours_logged: number; hltb_main_hours: number | null; est_hours: number | null; cover_url?: string | null } | null;
+  focus: { id: string; task_id: string | null; started_at: string; planned_min: number } | null;
+  gameRunning: boolean;
+  lastPagesAt: string | null;
+  specialDays: readonly WidgetDay[];
+  plans?: readonly TimedPlan[];
+  /** From the phone's calendar: only their scene, while they are on. */
+  events?: readonly EventPlan[];
+  hideTitles?: boolean;
+  /** The same events, for the watch, and the ones that are a plan or task ("event@begin"). */
+  calendar?: readonly CalEvent[];
+  calendarSkip?: readonly string[];
+  evening?: readonly EveningDay[];
+  /** A date day or film ended by hand. */
+  ended?: Ended | null;
+  partner: string;
 }
 
-const DATE = new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', weekday: 'short', day: 'numeric', month: 'short' });
-const n = (x: number) => x.toLocaleString('en-IN');
 const clamp01 = (x: number) => (Number.isFinite(x) ? Math.max(0, Math.min(1, x)) : 0);
+const clockOf = (ms: number) => {
+  const c = istClock(ms);
+  return c.hour * 60 + c.minute;
+};
+/** "6.2k" */
+export const shortSteps = (n: number): string => (n >= 1000 ? `${(Math.floor(n / 100) / 10).toFixed(1)}k` : String(n));
 
-/** Habits a widget can tick by itself (steps come from the watch; pages are counted in the app). */
-export const WIDGET_TICKABLE: readonly HabitId[] = ['pushups', 'plank'];
+/** How many tasks a day carries: enough to tick a few in a row with the app closed. */
+const QUEUE = 5;
 
-export function widgetPose(input: { now: Date; quietHours: { start: string; end: string }; habitsDone: number }): WidgetPose {
-  if (isQuietHours(input.now, input.quietHours)) return 'sleep';
-  if (input.habitsDone >= 4) return 'cheer';
-  if (input.habitsDone === 0 && istClock(input.now).hour < 12) return 'wave';
-  return 'idle';
-}
-
-function habitItems(i: WidgetInput, done: Record<HabitId, boolean>): WidgetItem[] {
-  const out: WidgetItem[] = [];
-  for (const h of ['pushups', 'plank'] as const) {
-    if (!done[h]) out.push({ kind: 'habit', id: h, title: i.v.habitShort[h], sub: i.v.habits, eyebrow: '' });
-  }
-  if (!done.read) {
-    const left = Math.max(0, i.targets.pages - i.habits.pages_read);
-    out.push({ kind: 'open', id: 'books', title: i.v.habitShort.read, sub: fill(i.v.books.habitLeft, { n: left }), eyebrow: '' });
-  }
-  return out;
-}
-
-function taskItem(i: WidgetInput, t: TaskLike & { title: string }): WidgetItem {
-  const step = firstOpenStep(i.steps, t.id);
+function tasksOf(i: WidgetInput, day: string): WidgetTasks {
+  const today = day === i.day;
+  if (i.specialDays.some((d) => !d.deleted_at && d.kind === 'date_day' && d.date === day)) return { day, tasks: [], empty: { title: 'Date day', line: 'Everything else can wait' } };
+  const plan = dayOff(i.plans ?? [], today ? i.now : dayStart(day, i.rolloverMin), i.rolloverMin);
+  if (plan) return { day, tasks: [], empty: { title: shortName(plan), line: 'The rest can wait' } };
+  const from = dayFrom(day, i.rolloverMin);
+  const nowMin = today ? clockOf(i.now.getTime()) : undefined;
+  const r = dayRoute({ tasks: i.tasks, steps: i.steps, events: [], today: day, nowId: (today ? i.focus?.task_id : null) ?? i.nowPin?.taskId ?? null, doneToday: [], nowMin, from });
+  const list = [r.now, ...r.whenever.map((s) => s.task), ...r.later.map((s) => s.task)].filter((t) => !!t).slice(0, QUEUE);
   return {
-    kind: 'task',
-    id: t.id,
-    title: t.title,
-    sub: step ? `${i.v.nextStep}: ${step.title}${step.est_min ? `, ${step.est_min} min` : ''}` : i.v.boxes[t.quadrant - 1],
-    eyebrow: '',
+    day,
+    tasks: list.map((t) => {
+      const steps = orderedSteps(i.steps, t.id);
+      const done = steps.filter((s) => s.done).length;
+      const ends = today && i.focus?.task_id === t.id ? Date.parse(i.focus.started_at) + i.focus.planned_min * 60_000 : 0;
+      const timer = ends > i.now.getTime();
+      const planned = t.plan_day === day && t.plan_time && (nowMin === undefined || minuteOfDay(nowMin, from) < minuteOfDay(t.plan_time, from)) ? t.plan_time : null;
+      const line = timer ? `Now, until ${minToHm(clockOf(ends))}` : planned ? `At ${planned}` : done < steps.length ? `Now, step ${done + 1} of ${steps.length}` : 'Now';
+      return { id: t.id, title: t.title, line, until: timer ? ends : null };
+    }),
+    empty: today && i.tasks.some((t) => t.status === 'done' && t.completed_at && t.completed_at >= new Date(i.now.getTime() - 12 * 3_600_000).toISOString()) ? { title: 'All done for today', line: 'The evening is yours' } : { title: 'Nothing planned yet', line: 'Add something, or enjoy the walk' },
   };
-}
-
-/** Up to four things to do next: the NOW task first, then open habits and the next tasks. */
-export function widgetQueue(i: WidgetInput): WidgetItem[] {
-  const done = habitCompletion(i.habits, i.targets);
-  const open = i.tasks.filter((t) => t.status === 'open' && !t.deleted_at);
-  const now = todayNow(open, i.steps, i.nowPin);
-  const tasks: WidgetItem[] = [];
-  const seen = new Set<string>();
-  const push = (t: TaskLike & { title: string }) => {
-    if (seen.has(t.id)) return;
-    seen.add(t.id);
-    tasks.push(taskItem(i, t));
-  };
-  if (now) push(now.task);
-  const pinned = pinnedTask(i.nowPin, open);
-  const list = pinned?.list ?? 'work';
-  for (const t of tasksInNextOrder(open, list)) push(t);
-  for (const t of tasksInNextOrder(open, list === 'work' ? 'personal' : 'work')) push(t);
-  const habits = habitItems(i, done);
-  // The NOW task leads; habits come right after it so they're never buried.
-  const queue = [...tasks.slice(0, 1), ...habits, ...tasks.slice(1)].slice(0, 4);
-  return queue.map((x) => ({
-    ...x,
-    eyebrow: x.kind === 'task' ? fill(i.v.nowFrom, { box: i.v.boxes[(open.find((t) => t.id === x.id)?.quadrant ?? 1) - 1] }) : i.v.habits,
-  }));
-}
-
-function weekStrip(i: WidgetInput): WidgetSnapshot['week'] {
-  const byDay = new Map(i.records.map((r) => [r.day, r.status]));
-  const todayDone = Object.values(habitCompletion(i.habits, i.targets)).filter(Boolean).length;
-  const letters = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
-  return weekDays(i.day).map((d, k) => {
-    let mark: WeekMark;
-    if (d > i.day) mark = 'future';
-    else if (d === i.day) mark = todayDone >= 4 ? 'full' : todayDone >= 3 ? 'kept' : 'open';
-    else {
-      const s = byDay.get(d);
-      mark = s === 'full' ? 'full' : s === 'done' || s === 'frozen' || s === 'repaired' ? 'kept' : 'missed';
-    }
-    return { label: letters[k], mark, today: d === i.day };
-  });
-}
-
-/** The lines the widgets rotate through, filled in ({streak}, {task}). */
-export function widgetLines(i: WidgetInput, pose: WidgetPose, next: WidgetItem | null): string[] {
-  const source = pose === 'sleep' ? i.lines.quiet : pose === 'cheer' ? i.lines.full : pose === 'wave' ? [...i.lines.morning, ...i.lines.nudge] : i.lines.nudge;
-  const task = next?.title ?? i.v.habitShort.pushups;
-  const out = source.map((l) => fill(l, { streak: i.streak, task, n: i.streak }));
-  return out.length ? out.slice(0, 8) : [i.v.ruleLine];
 }
 
 export function buildWidgetSnapshot(i: WidgetInput): WidgetSnapshot {
-  const v = i.v;
-  const w = v.widgets;
   const done = habitCompletion(i.habits, i.targets);
-  const habitsDone = HABITS.filter((h) => done[h]).length;
-  const pose = widgetPose({ now: i.now, quietHours: i.quietHours, habitsDone });
-  const queue = widgetQueue(i);
-  const level = levelProgress(i.xp);
-  const open = i.tasks.filter((t) => t.status === 'open' && !t.deleted_at);
-  const doFirst = tasksInNextOrder(open, 'work').filter((t) => t.quadrant === 1);
-  const doFirstAll = i.tasks.filter((t) => t.quadrant === 1 && t.list === 'work' && !t.deleted_at && t.status !== 'parked');
-  const stepsLeft = Math.max(0, i.targets.steps - i.habits.steps);
+  const text: Record<HabitId, string> = { walk: shortSteps(i.habits.steps), pushups: '', plank: '60s', read: `${i.habits.pages_read}p` };
+  const part: Record<HabitId, number> = { walk: i.habits.steps / i.targets.steps, pushups: 0, plank: 0, read: i.habits.pages_read / i.targets.pages };
   const gameHours = i.game ? (i.game.hltb_main_hours ?? i.game.est_hours ?? 0) : 0;
-  const focusEnds = i.focus ? new Date(i.focus.started_at).getTime() + i.focus.planned_min * 60_000 : 0;
-  const cast = CAST[i.theme];
-
+  const official = officialDay(i.specialDays);
+  const now = i.now.getTime();
+  const shared = { now, rolloverMin: i.rolloverMin, myDay: i.myDay, specialDays: i.specialDays, plans: i.plans };
   return {
     v: WIDGET_SNAPSHOT_VERSION,
     updatedAt: i.now.toISOString(),
     day: i.day,
     theme: i.theme,
-    look: i.look,
     palette: i.palette,
-    character: { id: cast.companion, pose },
-    lines: widgetLines(i, pose, queue[0] ?? null),
-    date: DATE.format(i.now).replace(',', ''),
-    streak: i.streak,
-    streakLabel: v.streakDays,
-    money: fill(v.pointsAmount, { n: n(i.pts) }),
-    level: level.level,
-    levelLabel: `${v.level} ${level.level}`,
-    xpProgress: clamp01(level.needed ? level.into / level.needed : 1),
-    xpLine: fill(w.xpToNext, { n: n(Math.max(0, level.needed - level.into)), next: level.level + 1 }),
-    habits: HABITS.map((h) => ({
-      id: h,
-      label: v.habitShort[h],
-      done: done[h],
-      progress: done[h] ? 1 : h === 'walk' ? clamp01(i.habits.steps / i.targets.steps) : h === 'read' ? clamp01(i.habits.pages_read / i.targets.pages) : 0,
-    })),
-    habitsDone,
-    habitsLine: fill(w.todayOf, { n: habitsDone }),
+    habits: HABITS.map((h) => ({ id: h, label: i.v.habitShort[h], text: text[h], done: done[h], progress: done[h] ? 1 : clamp01(part[h]) })),
     steps: i.habits.steps,
     stepsTarget: i.targets.steps,
-    stepsLine: stepsLeft > 0 ? fill(w.stepsToGo, { n: n(stepsLeft) }) : w.stepsDone,
-    now: queue[0] ?? null,
-    upNext: queue,
-    doFirst: {
-      label: v.boxes[0],
-      line: doFirst.length ? fill(w.openSome, { n: doFirst.length, total: doFirstAll.length, title: doFirst[0].title }) : w.allClear,
-    },
-    book: i.book
-      ? {
-          label: w.reading,
-          title: i.book.title,
-          line: i.book.pages_total ? `p. ${n(i.book.current_page)} of ${n(i.book.pages_total)}` : `p. ${n(i.book.current_page)}`,
-          progress: clamp01(i.book.pages_total ? i.book.current_page / i.book.pages_total : 0),
-        }
-      : null,
-    game: i.game
-      ? {
-          label: w.playing,
-          title: i.game.title,
-          line: gameHours ? `${Math.round(clamp01(i.game.hours_logged / gameHours) * 100)}%` : `${Math.round(i.game.hours_logged)} h`,
-          progress: clamp01(gameHours ? i.game.hours_logged / gameHours : 0),
-        }
-      : null,
-    week: weekStrip(i),
-    timer: i.focus && focusEnds > i.now.getTime() ? { endsAt: focusEnds, title: i.focus.title, label: w.focusRun, sessionId: i.focus.id } : null,
-    words: {
-      done: v.doneState,
-      later: w.later,
-      stop: w.stop,
-      startFocus: v.startFocus,
-      idle: w.idle,
-      yourDay: w.yourDay,
-      habitsTitle: v.ringsTitle,
-      thisWeek: w.thisWeek,
-      todayOf: fill(w.todayOf, { n: habitsDone }),
-      weekNote: w.weekNote,
-      upNextLabel: w.upNextLabel,
-      upNextOf: w.upNextOf,
-      brainDump: v.brainDump,
-      dumpLine: w.dumpLine,
-      tapToLog: w.tapToLog,
-      ofTarget: fill(w.ofTarget, { n: i.targets.steps >= 1000 ? `${Math.round(i.targets.steps / 1000)}k` : n(i.targets.steps) }),
-      focusLeft: w.focusLeft,
-      allClear: w.allClear,
-    },
+    days: [tasksOf(i, i.day), tasksOf(i, addDays(i.day, 1))],
+    book: i.book ? { title: i.book.title, line: `Page ${i.book.current_page.toLocaleString('en-IN')}`, progress: clamp01(i.book.pages_total ? i.book.current_page / i.book.pages_total : 0), ...coverFields(i.book.title, i.book.cover_url) } : null,
+    game: i.game ? { title: i.game.title, line: `${Number(i.game.hours_logged.toFixed(1))} hr${i.game.hours_logged === 1 ? '' : 's'}`, progress: playProgress(i.game.hours_logged, gameHours).pct, ...coverFields(i.game.title, i.game.cover_url) } : null,
+    scene: sceneMoments({ ...shared, plans: [...(i.plans ?? []), ...(i.events ?? [])], hideTitles: i.hideTitles, quiet: i.quietHours, goodnightDay: i.goodnightDay, focusEndsAt: i.focus ? Date.parse(i.focus.started_at) + i.focus.planned_min * 60_000 : null, gameRunning: i.gameRunning, lastPagesAt: i.lastPagesAt }),
+    date: dateMoments({ ...shared, partner: i.partner }),
+    since: official ? `${official.since_year}-${String(official.month).padStart(2, '0')}-${String(official.day).padStart(2, '0')}` : null,
+    watch: buildWatchPart({ now: i.now, day: i.day, rolloverMin: i.rolloverMin, myDay: i.myDay, theme: i.theme, tasks: i.tasks, plans: i.plans ?? [], specialDays: i.specialDays, events: i.calendar, hideTitles: i.hideTitles, ended: i.ended, partner: i.partner }),
+    evening: [...(i.evening ?? [])],
+    calendar: { busy: i.hideTitles ? BUSY : null, skip: [...(i.calendarSkip ?? [])] },
+    words: { now: 'Now', stale: 'A new day', staleLine: 'Open the app to plan it', noBook: 'No book yet', noGame: 'No game yet', ask: 'Free on Sunday?', noSince: 'The two of you', noSinceLine: 'Pick a date day' },
   };
 }

@@ -1,15 +1,18 @@
 import type { Quadrant } from '../rules/config';
-import { dayKey } from '../rules/day';
+import { followEvent, type CalEvent } from '../rules/calendar';
+import { addDays, dayKey } from '../rules/day';
 import { baseRefId, grantOnce, reconcileAwards } from '../rules/ledger';
 import { xpMultiplier } from '../rules/levels';
 import { orderedSteps, sortOrdersFor, type StepLike } from '../rules/steps';
 import { captureTarget, cleanCapture, type CaptureChoice, type CaptureResult } from '../rules/capture';
+import { endedMsLeft } from '../rules/panel';
 import { stoppedMinutes } from '../rules/time';
-import { canAddToBox, deskClearAward, stepAward, taskAward, type TaskLike, type TaskList } from '../rules/tasks';
+import { canAddToBox, deskClearAward, isLeftover, leftovers, stepAward, taskAward, type TaskLike, type TaskList } from '../rules/tasks';
 import { checkAchievements } from './achievementsRepo';
 import { appendLedger, getInventory, getSettings, newRow, now, today, touched, updateSettings } from './base';
 import { db, type Task } from './db';
 import { NOTHING, type Outcome } from './outcome';
+import { ruleOf } from './settings';
 
 const TABLES = [db.tasks, db.task_steps, db.ledger, db.inventory, db.achievements, db.habit_days, db.profiles, db.books, db.games, db.game_sessions, db.focus_sessions, db.brain_dump];
 
@@ -23,14 +26,23 @@ export class BoxFullError extends Error {
 }
 
 async function asLike(): Promise<TaskLike[]> {
-  const { rolloverMin } = await getSettings();
+  const rule = ruleOf(await getSettings());
   const tasks = await db.tasks.toArray();
-  return tasks.map((t) => ({ ...t, completed_day: t.completed_at ? dayKey(t.completed_at, rolloverMin) : null }));
+  return tasks.map((t) => ({ ...t, completed_day: t.completed_at ? dayKey(t.completed_at, rule) : null }));
 }
 
 export async function boxHasRoom(list: TaskList, quadrant: Quadrant, ignoreId?: string): Promise<boolean> {
-  return canAddToBox(await asLike(), list, quadrant, ignoreId);
+  return canAddToBox(await asLike(), list, quadrant, ignoreId, await today());
 }
+
+/** Moved to Today without a day of its own: it is for today, not from the day it was once added. */
+const forToday = (t: Task, day: string): Partial<Task> => (isLeftover(t, day) ? { plan_day: day, plan_time: null } : {});
+
+/**
+ * The sheet used to write the same day in both fields, so then the "done by" day goes along when the
+ * day does. A date you set apart from the day stays.
+ */
+const dueAlong = (t: Task, day: string, to: string | null): Partial<Task> => (t.due_date && t.due_date <= day && (!t.plan_day || t.plan_day === t.due_date) ? { due_date: to } : {});
 
 export interface NewStep {
   title: string;
@@ -46,6 +58,11 @@ export interface NewTask {
   /** Steps typed by hand, in order. A plain string is a step without a time. */
   steps: readonly (string | NewStep)[];
   fromNoteId?: string;
+  /** The day and time on the route (Plan the day, Quick add), if known. */
+  plan_day?: string | null;
+  plan_time?: string | null;
+  /** The calendar event it is made from. */
+  event?: { link: string; at: string } | null;
 }
 
 export async function addTask(input: NewTask): Promise<Task> {
@@ -62,6 +79,10 @@ export async function addTask(input: NewTask): Promise<Task> {
       sort_order: Date.now(),
       completed_at: null,
       actual_min: null,
+      plan_day: input.plan_day ?? null,
+      plan_time: input.plan_time ?? null,
+      calendar_event: input.event?.link ?? null,
+      calendar_event_at: input.event?.at ?? null,
     };
     await db.tasks.add(task);
     const steps = input.steps
@@ -74,7 +95,7 @@ export async function addTask(input: NewTask): Promise<Task> {
   });
 }
 
-export async function updateTask(id: string, patch: Partial<Pick<Task, 'title' | 'estimate_min' | 'due_date' | 'list'>>): Promise<void> {
+export async function updateTask(id: string, patch: Partial<Pick<Task, 'title' | 'estimate_min' | 'due_date' | 'list' | 'plan_day' | 'plan_time'>>): Promise<void> {
   await db.tasks.update(id, touched(patch));
 }
 
@@ -83,9 +104,113 @@ export async function moveTask(id: string, quadrant: Quadrant): Promise<void> {
     const t = await db.tasks.get(id);
     if (!t) return;
     if (t.status === 'open' && !(await boxHasRoom(t.list, quadrant, id))) throw new BoxFullError(t.list, quadrant);
-    await db.tasks.update(id, touched({ quadrant }));
+    const day = await today();
+    // One from before stays one until you give it a day.
+    await db.tasks.update(id, touched({ quadrant, ...(isLeftover(t, day) ? {} : forToday({ ...t, quadrant }, day)) }));
   });
 }
+
+/** `today` and `tomorrow` keep the box and only give a day. */
+export type Place = 'matters' | 'quick' | 'week' | 'someday' | 'today' | 'tomorrow';
+export type BoxPlace = Exclude<Place, 'today' | 'tomorrow'>;
+const BOX_OF = { matters: 1, quick: 3, week: 2, someday: 4 } as const satisfies Record<BoxPlace, Quadrant>;
+
+/**
+ * Move a task by when it is for (the Tasks tab, the laptop's columns and keys, Goodnight). The box
+ * gives the points and keeps its cap: a full box throws BoxFullError, except Someday, where
+ * the task is parked instead. Returns a function that puts everything back.
+ */
+export async function placeTask(id: string, place: Place): Promise<() => Promise<void>> {
+  return db.transaction('rw', TABLES, async () => {
+    const t = await db.tasks.get(id);
+    if (!t) return async () => {};
+    const day = await today();
+    const dueNow = !!t.due_date && t.due_date <= day;
+    let patch: Partial<Task>;
+    if (place === 'today' || place === 'tomorrow') {
+      const to = place === 'today' ? day : addDays(day, 1);
+      await roomFor(t, day);
+      patch = { plan_day: to, plan_time: null, ...dueAlong(t, day, to) };
+    } else {
+      const quadrant = BOX_OF[place];
+      const now = place === 'matters' || place === 'quick';
+      patch = {
+        quadrant,
+        status: 'open',
+        ...(now ? (t.plan_day && t.plan_day > day ? { plan_day: day, plan_time: null } : forToday({ ...t, quadrant, status: 'open' }, day)) : { plan_day: null, plan_time: null, ...(dueNow ? { due_date: null } : {}) }),
+      };
+      if (!(await boxHasRoom(t.list, quadrant, id))) {
+        if (place !== 'someday') throw new BoxFullError(t.list, quadrant);
+        patch = { ...patch, quadrant: t.quadrant, status: 'parked' };
+      }
+    }
+    await db.tasks.update(id, touched(patch));
+    if (place === 'week' || place === 'someday' || place === 'tomorrow') await unpinIf(id);
+    const { quadrant, status, plan_day, plan_time, due_date } = t;
+    return async () => {
+      await db.tasks.update(id, touched({ quadrant, status, plan_day, plan_time, due_date }));
+    };
+  });
+}
+
+/** One from before starts to count again when it gets a day: is there a place for it? */
+async function roomFor(t: Task, day: string, box = t.quadrant): Promise<void> {
+  if ((box !== t.quadrant || isLeftover(t, day)) && !(await boxHasRoom(t.list, box, t.id))) throw new BoxFullError(t.list, box);
+}
+
+/** Pick it up on this day (at this time), in another box if you like. A leftover needs a place in its box: BoxFullError. Returns Undo. */
+export async function planTask(id: string, plan_day: string | null, plan_time: string | null, box?: Quadrant): Promise<() => Promise<void>> {
+  return db.transaction('rw', TABLES, async () => {
+    const t = await db.tasks.get(id);
+    if (!t) return async () => {};
+    const quadrant = box ?? t.quadrant;
+    const day = await today();
+    await roomFor(t, day, quadrant);
+    await db.tasks.update(id, touched({ quadrant, plan_day, plan_time: plan_day ? plan_time : null, ...dueAlong(t, day, plan_day) }));
+    return async () => {
+      await db.tasks.update(id, touched({ quadrant: t.quadrant, plan_day: t.plan_day, plan_time: t.plan_time, due_date: t.due_date }));
+    };
+  });
+}
+
+/** Calendar events moved: their open tasks go along, unless he gave them a time of his own. */
+export async function followEvents(events: readonly CalEvent[]): Promise<void> {
+  for (const t of await db.tasks.filter((x) => !!x.calendar_event).toArray()) {
+    const patch = followEvent(t, events);
+    if (patch) await db.tasks.update(t.id, touched(patch));
+  }
+}
+
+/** What happened to all of them, with one Undo. `stayed`: their box is full. */
+export interface MovedAll {
+  moved: number;
+  stayed: number;
+  undo: () => Promise<void>;
+}
+async function moveAll(place: 'today' | 'someday'): Promise<MovedAll> {
+  const undos: (() => Promise<void>)[] = [];
+  let stayed = 0;
+  // One by one: a full box refuses its own and stops none of the others.
+  for (const t of leftovers(await db.tasks.toArray(), await today())) {
+    try {
+      undos.push(await placeTask(t.id, place));
+    } catch (e) {
+      if (!(e instanceof BoxFullError)) throw e;
+      stayed++;
+    }
+  }
+  return {
+    moved: undos.length,
+    stayed,
+    undo: async () => {
+      for (const u of undos) await u();
+    },
+  };
+}
+/** "Bring all to today": the oldest first, as many as fit. */
+export const allToToday = () => moveAll('today');
+/** "Move all to Someday". */
+export const allToSomeday = () => moveAll('someday');
 
 /**
  * Pin a task as NOW on the panel and on Today (null: back to the usual order). Stays until the
@@ -110,13 +235,18 @@ export async function unparkTask(id: string): Promise<void> {
     const t = await db.tasks.get(id);
     if (!t) return;
     if (!(await boxHasRoom(t.list, t.quadrant))) throw new BoxFullError(t.list, t.quadrant);
-    await db.tasks.update(id, touched({ status: 'open' as const }));
+    await db.tasks.update(id, touched({ status: 'open' as const, ...forToday({ ...t, status: 'open' }, await today()) }));
   });
 }
 
 export async function deleteTask(id: string): Promise<void> {
   await db.tasks.update(id, touched({ deleted_at: now().toISOString() }));
   await unpinIf(id);
+}
+
+/** Undo for deleteTask. */
+export async function restoreTask(id: string): Promise<void> {
+  await db.tasks.update(id, touched({ deleted_at: null }));
 }
 
 /** Mark done: box points, then clean desk / clear home if the list is now clear for today. */
@@ -128,6 +258,8 @@ export async function completeTask(id: string): Promise<Outcome> {
     const ts = now().toISOString();
     await db.tasks.update(id, touched({ status: 'done' as const, completed_at: ts }));
     await unpinIf(id);
+    // Its focus timer ends with it (the minutes are kept).
+    for (const f of await db.focus_sessions.filter((x) => x.task_id === id && x.actual_min === null && !x.deleted_at).toArray()) await finishFocus(f.id, true);
     const inv = await getInventory();
     const mult = xpMultiplier(now(), inv.double_xp_until);
     const existing = await db.ledger.where('day').equals(day).toArray();
@@ -204,7 +336,24 @@ export async function startFocus(taskId: string | null, plannedMin: number): Pro
   for (const f of open) await finishFocus(f.id, false);
   const row = { ...newRow(), task_id: taskId, started_at: now().toISOString(), planned_min: plannedMin, actual_min: null, completed: false };
   await db.focus_sessions.add(row);
+  if ((await getSettings()).focusPaused) await updateSettings({ focusPaused: null });
   return row.id;
+}
+
+/** Pause: the minutes so far are saved, and "Go on" starts a timer with what was left. */
+export async function pauseFocus(sessionId: string): Promise<void> {
+  const f = await db.focus_sessions.get(sessionId);
+  if (!f?.task_id || f.actual_min !== null) return;
+  const leftMin = Math.max(1, Math.round(endedMsLeft(f.started_at, f.planned_min, now()) / 60_000));
+  await finishFocus(sessionId, false);
+  await updateSettings({ focusPaused: { taskId: f.task_id, leftMin } });
+}
+
+/** Leave it for later: the timer stops, the minutes are saved, the task stays open. */
+export async function keepForLater(taskId: string): Promise<void> {
+  const f = await db.focus_sessions.filter((x) => x.task_id === taskId && x.actual_min === null && !x.deleted_at).first();
+  if (f) await finishFocus(f.id, false);
+  if ((await getSettings()).focusPaused?.taskId === taskId) await updateSettings({ focusPaused: null });
 }
 
 export async function finishFocus(sessionId: string, completed: boolean): Promise<void> {
@@ -235,6 +384,20 @@ export async function deleteNote(id: string): Promise<void> {
   await db.brain_dump.update(id, touched({ deleted_at: now().toISOString() }));
 }
 
+/** Undo for deleteNote. */
+export async function restoreNote(id: string): Promise<void> {
+  await db.brain_dump.update(id, touched({ deleted_at: null }));
+}
+
+/** When you will pick it up; no day: not sure yet. */
+export interface PickUp {
+  day: string | null;
+  time: string | null;
+}
+const asPlan = (p?: PickUp) => ({ plan_day: p?.day ?? null, plan_time: p?.day ? p.time : null });
+/** Is there a place in that box today? */
+export const placeHasRoom = (list: TaskList, place: BoxPlace) => boxHasRoom(list, BOX_OF[place]);
+
 /**
  * Save a line typed into the brain dump (panel, phone) or Quick note as a task, after the box
  * picker. `picked.quadrant` null = skipped: Park it. If the box you picked is full nothing is
@@ -245,12 +408,28 @@ export async function captureTask(
   text: string,
   picked: { quadrant: Quadrant | null; list: TaskList | null },
   defaults: CaptureChoice,
+  plan?: PickUp,
 ): Promise<CaptureResult | null> {
   const title = cleanCapture(text);
   if (!title) return null;
   const like = await asLike();
-  const target = captureTarget(picked, defaults, (list, q) => canAddToBox(like, list, q));
-  if (target.kind === 'task') await addTask({ title, list: target.list, quadrant: target.quadrant, estimate_min: null, due_date: null, steps: [] });
+  const day = await today();
+  const target = captureTarget(picked, defaults, (list, q) => canAddToBox(like, list, q, undefined, day));
+  if (target.kind === 'task') await addTask({ title, list: target.list, quadrant: target.quadrant, estimate_min: null, due_date: null, steps: [], ...asPlan(plan) });
   else if (target.kind === 'note') await addNote(title);
   return target;
+}
+
+/**
+ * Sort a quick note into a task by when it is for. A full box throws BoxFullError and the note
+ * stays where it is. Returns a function that puts it back in the notes.
+ */
+export async function sortNote(noteId: string, place: BoxPlace, list: TaskList, plan?: PickUp): Promise<() => Promise<void>> {
+  const note = await db.brain_dump.get(noteId);
+  if (!note) return async () => {};
+  const task = await addTask({ title: note.text, list, quadrant: BOX_OF[place], estimate_min: null, due_date: null, steps: [], fromNoteId: noteId, ...asPlan(plan) });
+  return async () => {
+    await deleteTask(task.id);
+    await db.brain_dump.update(noteId, touched({ sorted_at: null }));
+  };
 }

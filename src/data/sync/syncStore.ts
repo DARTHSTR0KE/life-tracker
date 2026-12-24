@@ -1,9 +1,12 @@
+import Dexie from 'dexie';
 import type { RealtimeChannel, SupabaseClient } from '@supabase/supabase-js';
 import { create } from 'zustand';
 import { useThemeStore } from '../../theme/themeStore';
-import type { ThemeId } from '../../theme/vocabulary';
+import { toTheme } from '../../theme/vocabulary';
+import { receiveCalendar } from '../calendarSync';
 import { db } from '../db';
 import { SyncEngine } from './engine';
+import type { FreshAlso } from './fresh';
 import { getSupabase, SupabaseRemote } from './supabase';
 import { SYNCED_TABLES, type SyncedTable } from './tables';
 import { setLocalWriteListener } from './track';
@@ -29,6 +32,10 @@ export const useSync = create<SyncState>(() => ({
 const PUSH_DEBOUNCE_MS = 1500;
 const PULL_DEBOUNCE_MS = 300;
 const HEARTBEAT_MS = 60_000;
+
+let signedInAs: string | null = null;
+/** Who is signed in, for what doesn't go through the sync engine (calendarSync.ts). */
+export const signedIn = (): string | null => signedInAs;
 
 let engine: SyncEngine | null = null;
 let channel: RealtimeChannel | null = null;
@@ -62,8 +69,7 @@ export function syncNow(tables?: readonly SyncedTable[]): Promise<void> {
     }
     useSync.setState({ status: 'syncing' });
     try {
-      await e.push();
-      await e.pull(tables);
+      await e.syncNow(tables);
       useSync.setState({ status: 'synced', lastSyncedAt: new Date().toISOString(), error: null });
     } catch (err) {
       useSync.setState({ status: online() ? 'error' : 'offline', error: err instanceof Error ? err.message : String(err) });
@@ -79,9 +85,27 @@ export function syncNow(tables?: readonly SyncedTable[]): Promise<void> {
   return running;
 }
 
+/** Start fresh in his account and here. Waits for a sync that is under way; throws when it didn't happen. */
+export async function freshOnline(also: readonly FreshAlso[]): Promise<void> {
+  while (running) await running;
+  const e = engine;
+  if (!e) throw new Error('Not signed in');
+  const job = e.startFresh(also);
+  running = job
+    .catch(() => undefined)
+    .finally(() => {
+      running = null;
+    });
+  await job;
+  again = false;
+  useSync.setState({ status: 'synced', lastSyncedAt: new Date().toISOString(), error: null });
+  await refreshPending();
+}
+
 function schedulePush(): void {
   if (!engine) return;
-  void refreshPending();
+  // Called from inside the write's own transaction, which may be over before the count starts.
+  void Dexie.ignoreTransaction(refreshPending).catch(() => undefined);
   clearTimeout(pushTimer);
   pushTimer = setTimeout(() => void syncNow([]), PUSH_DEBOUNCE_MS);
 }
@@ -101,16 +125,24 @@ function subscribe(sb: SupabaseClient, userId: string): void {
   for (const table of SYNCED_TABLES) {
     channel.on('postgres_changes', { event: '*', schema: 'public', table, filter: `user_id=eq.${userId}` }, () => schedulePull(table));
   }
+  // He started fresh on another device.
+  channel.on('postgres_changes', { event: '*', schema: 'public', table: 'fresh_starts', filter: `user_id=eq.${userId}` }, () => schedulePull('profiles'));
+  // The phone sent its calendar.
+  channel.on('postgres_changes', { event: '*', schema: 'public', table: 'calendar_state', filter: `user_id=eq.${userId}` }, () => void receiveCalendar());
   channel.subscribe((state) => {
     // After a reconnect, catch up on anything Realtime missed.
-    if (state === 'SUBSCRIBED') void syncNow();
+    if (state === 'SUBSCRIBED') {
+      void syncNow();
+      void receiveCalendar();
+    }
   });
 }
 
-/** A theme switched on another device: apply it when that newer profile arrives. */
-function followSyncedTheme(table: SyncedTable, rows: Record<string, unknown>[]): void {
+/** A theme switched on another device (or saved before this install): apply it when that profile arrives. */
+export function followSyncedTheme(table: SyncedTable, rows: Record<string, unknown>[]): void {
   if (table !== 'profiles') return;
-  const theme = (rows[rows.length - 1]?.settings as { theme?: ThemeId } | undefined)?.theme;
+  const raw = (rows[rows.length - 1]?.settings as { theme?: string } | undefined)?.theme;
+  const theme = raw ? toTheme(raw) : undefined;
   const store = useThemeStore.getState();
   if (theme && theme !== store.theme) store.setTheme(theme);
 }
@@ -121,6 +153,8 @@ async function start(sb: SupabaseClient, userId: string, email: string | null): 
   useSync.setState({ email, status: 'syncing' });
   setLocalWriteListener(schedulePush);
   subscribe(sb, userId);
+  signedInAs = userId;
+  void receiveCalendar();
   await syncNow();
 }
 
@@ -129,6 +163,7 @@ async function stop(): Promise<void> {
   if (channel) await getSupabase()?.removeChannel(channel);
   channel = null;
   engine = null;
+  signedInAs = null;
   useSync.setState({ status: getSupabase() ? 'signed-out' : 'off', email: null, pending: 0, error: null });
 }
 
@@ -168,7 +203,9 @@ export function bootSync(): void {
   window.addEventListener('online', () => void syncNow());
   window.addEventListener('offline', () => useSync.setState({ status: 'offline' }));
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') void syncNow();
+    if (document.visibilityState !== 'visible') return;
+    void syncNow();
+    void receiveCalendar();
   });
   setInterval(() => void syncNow(), HEARTBEAT_MS);
 }

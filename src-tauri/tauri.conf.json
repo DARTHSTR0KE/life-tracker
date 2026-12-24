@@ -15,10 +15,10 @@
         "label": "main",
         "title": "Life Tracker",
         "url": "index.html",
-        "width": 440,
-        "height": 880,
-        "minWidth": 360,
-        "minHeight": 560,
+        "width": 1280,
+        "height": 820,
+        "minWidth": 380,
+        "minHeight": 640,
         "center": true,
         "visible": false,
         "additionalBrowserArgs": "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --disable-background-timer-throttling --disable-renderer-backgrounding --disable-backgrounding-occluded-windows"
@@ -53,9 +53,14 @@
     "shortDescription": "Life Tracker",
     "copyright": "Personal, non-commercial project.",
     "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"],
+    "resources": {
+      "icons/icon.ico": "ro-face-e8e06616.ico"
+    },
     "windows": {
       "nsis": {
-        "installMode": "currentUser"
+        "installMode": "currentUser",
+        "installerIcon": "icons/icon.ico",
+        "installerHooks": "windows/hooks.nsh"
       }
     }
   }

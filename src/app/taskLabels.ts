@@ -15,6 +15,13 @@ export function dueLabel(due: string | null, today: string): string {
   return short.format(date);
 }
 
+const longDay = new Intl.DateTimeFormat('en-IN', { weekday: 'long', timeZone: 'UTC' });
+/** For something due later: "By tomorrow", "Before Friday", "Before 12 Jan". */
+export function beforeLabel(due: string, today: string): string {
+  const d = daysBetween(today, due);
+  return d === 1 ? 'By tomorrow' : `Before ${d < 7 ? longDay.format(new Date(`${due}T00:00:00Z`)) : dueLabel(due, today)}`;
+}
+
 export function estimateLabel(min: number | null): string {
   if (!min) return '';
   return min >= 60 ? '~1 h+' : `~${min} min`;

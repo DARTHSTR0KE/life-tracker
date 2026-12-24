@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { minutesByTask, sessionMinutes, stoppedMinutes, taskMinutes, timeReport, weekDays, weekStart, type TimedSession } from './time';
+import { estimateAccuracy, minutesByTask, sessionMinutes, stoppedMinutes, taskMinutes, timeReport, weekDays, weekStart, type TimedSession } from './time';
 
 const at = (iso: string) => new Date(iso);
 // 10:00 India time on 21 Dec 2026 (a Monday) is 04:30 UTC.
@@ -101,5 +101,25 @@ describe('timeReport', () => {
   it('includes a running session and focus without a task', () => {
     const r = timeReport({ sessions: [s({ task_id: null, started_at: '2026-12-23T11:30:00Z' })], now, range: 'day', day: '2026-12-23' });
     expect(r.rows).toEqual([{ taskId: null, minutes: 30, sessions: 1 }]);
+  });
+});
+
+describe('estimate accuracy', () => {
+  const t = (id: string, est: number | null, actual: number | null, day = '2026-12-10', status = 'done') => ({
+    id, status, completed_at: `${day}T10:00:00Z`, estimate_min: est, actual_min: actual,
+  });
+  it('compares estimates with what it really took, typed or timed', () => {
+    const a = estimateAccuracy([t('a', 10, 12), t('b', 20, null), t('c', 30, 60), t('d', null, 5), t('e', 15, 15, '2026-12-11', 'open')], new Map([['b', 20]]))!;
+    expect(a).toMatchObject({ tasks: 3, aboutRight: 2, estimated: 60, actual: 92, ratio: 1.5, line: 'Tasks take about 1.5× your estimate' });
+  });
+  it('says so when estimates are about right or generous', () => {
+    expect(estimateAccuracy([t('a', 30, 31)], new Map())!.line).toBe('Your estimates are about right');
+    expect(estimateAccuracy([t('a', 40, 20)], new Map())!.line).toBe('Tasks take about 50% of your estimate');
+  });
+  it('looks at the last 30 only, and nothing without data', () => {
+    const many = Array.from({ length: 40 }, (_, i) => ({ ...t(`x${i}`, 10, i < 10 ? 100 : 10), completed_at: new Date(Date.UTC(2026, 10, 1, i)).toISOString() }));
+    // The 10 oldest took 10× as long; they fall outside the last 30.
+    expect(estimateAccuracy(many, new Map())).toMatchObject({ tasks: 30, aboutRight: 30, line: 'Your estimates are about right' });
+    expect(estimateAccuracy([t('a', null, 10)], new Map())).toBeNull();
   });
 });

@@ -1,10 +1,12 @@
 import { grantOnce } from '../rules/ledger';
 import { xpMultiplier } from '../rules/levels';
-import { addPlayHours, gameFinishAward, hoursToBeat, sessionMinutes } from '../rules/media';
+import { RULES } from '../rules/config';
+import { addedSessionTimes, addPlayHours, gameFinishAward, hoursToBeat, removePlayHours, sessionMinutes } from '../rules/media';
 import { checkAchievements } from './achievementsRepo';
 import { appendLedger, getInventory, newRow, now, today, touched } from './base';
 import { db, type Game, type GameSession } from './db';
 import { NOTHING, type Outcome } from './outcome';
+import { byAdded } from '../rules/order';
 
 export interface NewGame {
   title: string;
@@ -20,8 +22,10 @@ export interface NewGame {
 const live = <T extends { deleted_at: string | null }>(r: T) => !r.deleted_at;
 const hours = (n: number | null | undefined) => (n && n > 0 ? Math.round(n * 2) / 2 : null);
 
-export async function currentGame(): Promise<Game | undefined> {
-  return db.games.where('status').equals('playing').filter(live).first();
+
+/** The games marked Playing (up to RULES.game.maxPlaying), oldest first. */
+export async function playingGames(): Promise<Game[]> {
+  return (await db.games.where('status').equals('playing').filter(live).toArray()).sort(byAdded);
 }
 
 /** Hours-to-beat for a game: HowLongToBeat main story, else the user's estimate (0 = unknown). */
@@ -29,10 +33,10 @@ export function gameHours(g: Pick<Game, 'hltb_main_hours' | 'est_hours'>): numbe
   return hoursToBeat(g.hltb_main_hours, g.est_hours);
 }
 
-/** Add a game. It becomes the one being played if nothing is, otherwise it joins Up next. */
+/** Add a game. It is Playing while fewer than 3 are, otherwise it joins Up next. */
 export async function addGame(input: NewGame): Promise<Game> {
   return db.transaction('rw', db.games, async () => {
-    const playing = await currentGame();
+    const playing = (await playingGames()).length >= RULES.game.maxPlaying;
     const game: Game = {
       ...newRow(),
       igdb_id: input.igdb_id ?? null,
@@ -50,12 +54,25 @@ export async function addGame(input: NewGame): Promise<Game> {
   });
 }
 
-/** Make a game the one being played; the current one goes back to Up next, keeping its hours. */
-export async function startPlaying(id: string): Promise<void> {
-  await db.transaction('rw', db.games, async () => {
-    const playing = await currentGame();
-    if (playing && playing.id !== id) await db.games.update(playing.id, touched({ status: 'backlog' as const }));
+/**
+ * Mark a game Playing. Up to 3 can be; the others stay as they are. Returns false (and changes
+ * nothing) when 3 are already Playing: move one back to Up next first.
+ */
+export async function startPlaying(id: string): Promise<boolean> {
+  return db.transaction('rw', db.games, async () => {
+    const others = (await playingGames()).filter((g) => g.id !== id);
+    if (others.length >= RULES.game.maxPlaying) return false;
     await db.games.update(id, touched({ status: 'playing' as const }));
+    return true;
+  });
+}
+
+/** Back to Up next, keeping its hours (stops its timer if it is running). */
+export async function moveToUpNext(id: string): Promise<void> {
+  await db.transaction('rw', db.games, db.game_sessions, async () => {
+    const open = await runningSession();
+    if (open?.game_id === id) await endSession(open);
+    await db.games.update(id, touched({ status: 'backlog' as const }));
   });
 }
 
@@ -122,6 +139,45 @@ export async function stopSession(): Promise<number> {
   return db.transaction('rw', db.game_sessions, db.games, async () => {
     const open = await runningSession();
     return open ? endSession(open) : 0;
+  });
+}
+
+/**
+ * "Add time": play you didn't time, on today or an earlier day. Saved as a session (so it can be
+ * edited and undone) and added to the game's hours. Like timed play it pays no points, and it
+ * never touches a day's habits or streak.
+ */
+export async function addPlayTime(gameId: string, minutes: number, day: string): Promise<GameSession> {
+  return db.transaction('rw', db.game_sessions, db.games, async () => {
+    const t = addedSessionTimes(day, minutes);
+    const s: GameSession = { ...newRow(), game_id: gameId, ...t };
+    await db.game_sessions.add(s);
+    const g = await db.games.get(gameId);
+    if (g) await db.games.update(g.id, touched({ hours_logged: addPlayHours(g.hours_logged, t.minutes) }));
+    return s;
+  });
+}
+
+/** Change a finished session's length and day; the game's hours move by the difference. */
+export async function editPlayTime(sessionId: string, minutes: number, day: string): Promise<void> {
+  await db.transaction('rw', db.game_sessions, db.games, async () => {
+    const s = await db.game_sessions.get(sessionId);
+    if (!s || s.deleted_at || !s.ended_at) return;
+    const t = addedSessionTimes(day, minutes);
+    await db.game_sessions.update(s.id, touched(t));
+    const g = await db.games.get(s.game_id);
+    if (g) await db.games.update(g.id, touched({ hours_logged: addPlayHours(removePlayHours(g.hours_logged, s.minutes ?? 0), t.minutes) }));
+  });
+}
+
+/** Remove a session (also Undo for Add time); its minutes come off the game's hours. */
+export async function deletePlayTime(sessionId: string): Promise<void> {
+  await db.transaction('rw', db.game_sessions, db.games, async () => {
+    const s = await db.game_sessions.get(sessionId);
+    if (!s || s.deleted_at || !s.ended_at) return;
+    await db.game_sessions.update(s.id, touched({ deleted_at: now().toISOString() }));
+    const g = await db.games.get(s.game_id);
+    if (g) await db.games.update(g.id, touched({ hours_logged: removePlayHours(g.hours_logged, s.minutes ?? 0) }));
   });
 }
 

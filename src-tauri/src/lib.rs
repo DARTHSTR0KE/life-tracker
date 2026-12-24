@@ -25,6 +25,8 @@ const AUTOSTART_ARG: &str = "--autostart";
 const PAUSE_NUDGES_MIN: u64 = 60;
 /// Window state the app remembers between runs (never "visible": the panel decides that itself).
 const STATE_FLAGS: StateFlags = StateFlags::POSITION.union(StateFlags::SIZE).union(StateFlags::MAXIMIZED);
+/// The app window's first size (logical px). Same as src-tauri/tauri.conf.json.
+const MAIN_SIZE: (f64, f64) = (1280.0, 820.0);
 /// The panel's expanded size (logical px). The pill is 360×56. Same as PANEL_SIZE in src/rules/panel.ts.
 const PANEL_EXPANDED: (f64, f64) = (360.0, 640.0);
 
@@ -83,6 +85,25 @@ fn place_panel_first_time(app: &AppHandle) {
     }
 }
 
+/// The app window opens wide (1280×820, or what fits the screen). Once per machine: older versions
+/// remembered a phone-sized window, which would hide the laptop layout. After that your own size
+/// is remembered.
+fn widen_main_once(app: &AppHandle) {
+    let Ok(dir) = app.path().app_config_dir() else { return };
+    let marker = dir.join("main-window-wide");
+    if marker.exists() {
+        return;
+    }
+    if let (Some(w), Ok(Some(monitor))) = (main_window(app), app.primary_monitor()) {
+        let screen = monitor.size().to_logical::<f64>(monitor.scale_factor());
+        let size = LogicalSize::new(MAIN_SIZE.0.min(screen.width - 40.0).max(380.0), MAIN_SIZE.1.min(screen.height - 90.0).max(640.0));
+        let _ = w.set_size(size);
+        let _ = w.center();
+    }
+    let _ = std::fs::create_dir_all(&dir);
+    let _ = std::fs::write(marker, b"");
+}
+
 #[tauri::command]
 fn show_panel(app: AppHandle) {
     show_panel_window(&app);
@@ -127,20 +148,6 @@ fn hide_panel_for(app: AppHandle, minutes: u64) -> Result<(), String> {
 }
 
 /// Open a route in the main window (the panel's "Break it up" opens the task's steps editor).
-/// Settings → App icon on Windows: the windows (title bar and taskbar) and the tray follow the
-/// chosen icon. The installer and shortcut icon stay the everyday ring (docs/FEATURE-APP-ICONS.md).
-#[tauri::command]
-fn set_app_icon(app: AppHandle, png: Vec<u8>) -> Result<(), String> {
-    let icon = tauri::image::Image::from_bytes(&png).map_err(|e| e.to_string())?;
-    for w in app.webview_windows().values() {
-        let _ = w.set_icon(icon.clone());
-    }
-    if let Some(tray) = app.tray_by_id("main") {
-        let _ = tray.set_icon(Some(icon.clone()));
-    }
-    Ok(())
-}
-
 #[tauri::command]
 fn open_main(app: AppHandle, path: String) -> Result<(), String> {
     show_main_window(&app);
@@ -149,6 +156,46 @@ fn open_main(app: AppHandle, path: String) -> Result<(), String> {
 
 fn capture_shortcut() -> Shortcut {
     Shortcut::new(Some(Modifiers::CONTROL | Modifiers::SHIFT), Code::Space)
+}
+
+/// Ro's face at the size Windows draws small icons (title bar, tray) on this screen, so it is
+/// never shrunk from a bigger picture. The taskbar has its own (set_taskbar_icon), and the
+/// shortcuts use the versioned copy of icons/icon.ico (windows/hooks.nsh).
+fn small_icon(app: &AppHandle) -> Option<tauri::image::Image<'static>> {
+    let scale = app.primary_monitor().ok().flatten().map_or(1.0, |m| m.scale_factor());
+    let png: &[u8] = if scale < 1.2 {
+        include_bytes!("../icons/tray-16.png")
+    } else if scale < 1.45 {
+        include_bytes!("../icons/tray-20.png")
+    } else if scale < 1.9 {
+        include_bytes!("../icons/tray-24.png")
+    } else {
+        include_bytes!("../icons/tray-32.png")
+    };
+    tauri::image::Image::from_bytes(png).ok()
+}
+
+/// The taskbar's icon. Tauri only sets the small one (title bar); without a big one Windows falls
+/// back to its own cached copy of the exe's icon, which can be an old one or none at all. Taken
+/// from the exe (icons/icon.ico, resource 32512) in the size this screen needs. The handle is
+/// never freed: the window uses it until the app quits.
+#[cfg(windows)]
+fn set_taskbar_icon(w: &WebviewWindow) -> Result<(), String> {
+    use windows::core::PCWSTR;
+    use windows::Win32::Foundation::{LPARAM, WPARAM};
+    use windows::Win32::System::LibraryLoader::GetModuleHandleW;
+    use windows::Win32::UI::HiDpi::{GetDpiForWindow, GetSystemMetricsForDpi};
+    use windows::Win32::UI::WindowsAndMessaging::{LoadImageW, SendMessageW, ICON_BIG, IMAGE_ICON, LR_DEFAULTCOLOR, SM_CXICON, WM_SETICON};
+
+    let hwnd = w.hwnd().map_err(|e| e.to_string())?;
+    // SAFETY: plain Win32 calls on our own live window and module; errors are returned.
+    unsafe {
+        let exe = GetModuleHandleW(None).map_err(|e| e.to_string())?;
+        let size = GetSystemMetricsForDpi(SM_CXICON, GetDpiForWindow(hwnd));
+        let icon = LoadImageW(Some(exe.into()), PCWSTR(32512 as *const u16), IMAGE_ICON, size, size, LR_DEFAULTCOLOR).map_err(|e| e.to_string())?;
+        SendMessageW(hwnd, WM_SETICON, Some(WPARAM(ICON_BIG as usize)), Some(LPARAM(icon.0 as isize)));
+    }
+    Ok(())
 }
 
 fn build_tray(app: &AppHandle) -> tauri::Result<()> {
@@ -180,8 +227,11 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
                 show_panel_window(tray.app_handle());
             }
         });
-    if let Some(icon) = app.default_window_icon() {
-        tray = tray.icon(icon.clone());
+    if let Some(icon) = small_icon(app) {
+        if let Some(w) = main_window(app) {
+            let _ = w.set_icon(icon.clone());
+        }
+        tray = tray.icon(icon);
     }
     tray.build(app)?;
     Ok(())
@@ -194,6 +244,8 @@ pub fn run() {
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| show_main_window(app)))
         .plugin(tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, Some(vec![AUTOSTART_ARG])))
         .plugin(tauri_plugin_notification::init())
+        // "Open in Calendar": Google Calendar in the browser, and nothing else (capabilities/default.json).
+        .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_window_state::Builder::default().with_state_flags(STATE_FLAGS).build())
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()
@@ -214,7 +266,7 @@ pub fn run() {
                 .build(),
         )
         .manage(PanelState::default())
-        .invoke_handler(tauri::generate_handler![show_panel, panel_resize, hide_panel_for, open_main, set_app_icon])
+        .invoke_handler(tauri::generate_handler![show_panel, panel_resize, hide_panel_for, open_main])
         .setup(|app| {
             let handle = app.handle().clone();
             // Another app may own the shortcut; the panel still works without it.
@@ -222,7 +274,12 @@ pub fn run() {
                 eprintln!("Ctrl+Shift+Space is not available: {e}");
             }
             build_tray(&handle)?;
+            #[cfg(windows)]
+            if let Some(Err(e)) = main_window(&handle).map(|w| set_taskbar_icon(&w)) {
+                eprintln!("The taskbar icon could not be set: {e}");
+            }
             place_panel_first_time(&handle);
+            widen_main_once(&handle);
             // Only the position is remembered for the panel; the size is always a fixed one
             // (the web side shrinks it to the pill once on load if that was the last mode).
             if let Some(p) = panel(&handle) {

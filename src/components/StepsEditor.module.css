@@ -22,52 +22,28 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  border: 1.5px solid var(--accent);
-  border-radius: 22px;
+  border: none;
   background: transparent;
-  color: var(--text);
-  font-family: var(--font-ui);
+  color: var(--accent);
+  font-family: var(--font-body);
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;
 }
 
-:global([data-look='sharp']) .addBtn {
-  border-width: 1px;
-  border-radius: 0;
-  font-size: 15px;
-  letter-spacing: 0.08em;
-}
-
-.addIcon {
-  color: var(--accent);
-}
-
-/* Vice: the character's speech bubble holds the list. First Light: a ruled box. */
 .bubble {
   display: flex;
   flex-direction: column;
   gap: 8px;
   padding: 10px 12px;
-  background: var(--surface-2);
-  border-radius: 4px 18px 18px 18px;
-}
-
-:global([data-look='sharp']) .bubble {
-  background: #111113;
-  border: 1px solid var(--border);
-  border-radius: 0;
-  padding: 12px;
+  background: var(--surface);
+  border-radius: var(--r-big);
 }
 
 .prompt {
   margin: 0;
   font-size: 14px;
   line-height: 1.35;
-}
-
-:global([data-look='sharp']) .prompt {
-  color: #cfc8bb;
 }
 
 .list {
@@ -90,27 +66,15 @@
   align-items: center;
   gap: 4px;
   padding-left: 10px;
-  border-radius: 12px;
-  background: var(--field-bg);
+  border-radius: var(--r-small);
+  background: var(--surface-2);
   touch-action: pan-y;
   user-select: none;
   transition: transform 150ms ease, opacity 150ms ease;
 }
 
-:global([data-look='sharp']) .row {
-  background: transparent;
-  border: 1px solid var(--border);
-  border-radius: 0;
-}
-
 .on {
-  background: var(--step-on-bg);
-  color: var(--step-on-ink);
-}
-
-:global([data-look='sharp']) .on {
-  background: var(--step-on-bg);
-  border-color: var(--step-on-bg);
+  box-shadow: inset 3px 0 0 var(--accent);
 }
 
 .done .title {
@@ -127,19 +91,9 @@
 .num {
   width: 18px;
   flex: none;
-  font-family: var(--font-display);
+  font-family: var(--font-head);
   font-size: 16px;
-  color: var(--text-faint);
-}
-
-:global([data-look='sharp']) .num {
-  font-weight: 700;
-  font-size: 17px;
-}
-
-.on .num,
-.on .time {
-  color: inherit;
+  color: var(--text-muted);
 }
 
 .tick {
@@ -162,20 +116,15 @@
   place-items: center;
   border: 1.5px solid currentColor;
   border-radius: 50%;
-  font-family: var(--font-display);
+  font-family: var(--font-head);
   font-size: 13px;
   opacity: 0.85;
 }
 
-:global([data-look='sharp']) .tickBox {
-  border-radius: 0;
-  font-weight: 700;
-}
-
 .done .tickBox {
-  background: var(--ring-done);
-  border-color: var(--ring-done);
-  color: var(--ring-done-ink);
+  background: var(--done);
+  border-color: var(--done);
+  color: var(--ink);
 }
 
 .text {
@@ -206,21 +155,11 @@
   font-weight: 700;
 }
 
-:global([data-look='sharp']) .title {
-  font-family: var(--font-ui);
-  font-size: 16px;
-}
-
 .time {
   flex: none;
   font-size: 12px;
   font-weight: 700;
   color: var(--text-muted);
-}
-
-:global([data-look='sharp']) .time {
-  font-family: var(--font-ui);
-  font-size: 14px;
 }
 
 .grip {
@@ -241,13 +180,8 @@
   align-items: center;
   gap: 10px;
   padding: 0 10px;
-  border: 1.5px dashed var(--field-border);
-  border-radius: 12px;
-}
-
-:global([data-look='sharp']) .newRow {
-  border-width: 1px;
-  border-radius: 0;
+  border: 1.5px dashed var(--surface-2);
+  border-radius: var(--r-small);
 }
 
 .newInput {
@@ -279,15 +213,10 @@
   min-height: 44px;
   padding: 0 12px;
   border: 1.5px solid var(--accent);
-  border-radius: 12px;
-  background: var(--field-bg);
+  border-radius: var(--r-small);
+  background: var(--surface-2);
   color: var(--text);
   font-size: 16px;
-}
-
-:global([data-look='sharp']) .editInput {
-  border-width: 1px;
-  border-radius: 0;
 }
 
 .chips {
@@ -300,25 +229,19 @@
   min-height: 44px;
   min-width: 44px;
   padding: 0 10px;
-  border: 1px solid var(--pill-border);
-  border-radius: 22px;
-  background: var(--pill-bg);
-  color: var(--pill-ink);
+  border: 1px solid var(--surface-2);
+  border-radius: var(--btn-radius);
+  background: var(--surface-2);
+  color: var(--text-muted);
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
 }
 
-:global([data-look='sharp']) .chip {
-  border-radius: 0;
-  font-family: var(--font-ui);
-  font-size: 14px;
-}
-
 .chipOn {
-  background: var(--pill-on-bg);
-  border-color: var(--pill-on-bg);
-  color: var(--pill-on-ink);
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--ink);
   font-weight: 700;
 }
 
@@ -337,15 +260,11 @@
   height: 44px;
   display: grid;
   place-items: center;
-  border: 1px solid var(--pill-border);
+  border: 1px solid var(--surface-2);
   border-radius: 50%;
-  background: var(--pill-bg);
+  background: var(--surface-2);
   color: var(--text-muted);
   cursor: pointer;
-}
-
-:global([data-look='sharp']) .iconBtn {
-  border-radius: 0;
 }
 
 .iconBtn:disabled {

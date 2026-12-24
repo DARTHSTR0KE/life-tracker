@@ -8,17 +8,17 @@ import {
   isQuietHours,
   nudgeAllowed,
   PANEL_SIZE,
+  panelNext,
   panelSteps,
   panelPlan,
   panelTransition,
-  pinIsStale,
   pinnedTask,
   switchChoices,
   todayNow,
   parseHM,
-  pillReturnAt,
   workDay,
 } from './panel';
+import { RULES } from './config';
 import type { StepLike } from './steps';
 import type { TaskLike } from './tasks';
 
@@ -26,6 +26,16 @@ import type { TaskLike } from './tasks';
 const ist = (hm: string) => new Date(`2026-12-18T${hm}:00+05:30`);
 const WORK = { start: '10:00', end: '19:00' };
 const QUIET = { start: '22:30', end: '07:30' };
+
+describe('panelNext: the two next things', () => {
+  const t = (id: string) => ({ id, title: id });
+  const stop = (id: string, time: string, task = true) => ({ id, title: id, time, task: task ? t(id) : null });
+  it('puts what has a time first, then the list, never Now and nothing twice', () => {
+    expect(panelNext([stop('bank', '16:00')], [t('bank'), t('photos'), t('more')], 'reel').map((x) => x.id)).toEqual(['bank', 'photos']);
+    expect(panelNext([stop('reel', '10:15'), stop('beach', '17:00', false)], [], 'reel')).toEqual([{ id: 'beach', title: 'beach', time: '17:00', task: null }]);
+    expect(panelNext([], [], null)).toEqual([]);
+  });
+});
 
 describe('clock helpers', () => {
   it('parses HH:MM and rejects junk', () => {
@@ -126,7 +136,7 @@ describe('nudges', () => {
     expect(nudgeAllowed({ ...base, pausedUntil: ist('10:30').getTime() })).toBe(true);
   });
   it('× hides the panel for 30 minutes', () => {
-    expect(pillReturnAt(0)).toBe(30 * 60_000);
+    expect(RULES.panel.hideMin).toBe(30);
   });
 });
 
@@ -184,6 +194,17 @@ describe('panel plan', () => {
   it('nothing to do: no NOW item', () => {
     expect(panelPlan({ tasks: [], steps: [], habitsDone: all, now: ist('11:00'), workHours: WORK }).now).toBeNull();
   });
+
+  it('a running timer is NOW, also outside work hours and over a pick', () => {
+    const now = ist('20:00');
+    const at = { taskId: home.id, at: '2026-07-15T10:00:00Z' };
+    for (const pin of [null, at]) {
+      const plan = panelPlan({ tasks, steps, habitsDone: none, now, workHours: WORK, pin, focusTaskId: proposal.id });
+      expect(plan).toMatchObject({ now: { kind: 'task', task: proposal }, list: 'work', pinned: false });
+      expect(plan.upNext).not.toContain(proposal);
+    }
+    expect(panelPlan({ tasks, steps, habitsDone: none, now, workHours: WORK, focusTaskId: 'gone' }).now).toEqual({ kind: 'habit', habit: 'pushups' });
+  });
   describe('pinned NOW (your pick)', () => {
     const pin = (id: string) => ({ taskId: id, at: '2026-12-19T10:00:00.000Z' });
 
@@ -217,10 +238,7 @@ describe('panel plan', () => {
         const plan = panelPlan({ tasks: list, steps, habitsDone: none, now: ist('11:00'), workHours: WORK, pin: pin(site.id) });
         expect(plan.pinned).toBe(false);
         expect(plan.now).toMatchObject({ task: { id: proposal.id } });
-        expect(pinIsStale(pin(site.id), list)).toBe(true);
       }
-      expect(pinIsStale(pin(site.id), tasks)).toBe(false);
-      expect(pinIsStale(null, tasks)).toBe(false);
     });
 
     it('a parked task can never be pinned into NOW', () => {

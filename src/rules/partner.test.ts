@@ -14,8 +14,8 @@ describe('partnerName', () => {
 describe('groupPartnerNotes', () => {
   const n = (id: string, category: string, created_at: string, deleted_at: string | null = null) => ({ id, category, text: id, created_at, deleted_at });
 
-  it('has every group in order: Likes, Loves, Enjoys, Gift ideas, Notes', () => {
-    expect(PARTNER_GROUPS).toEqual(['likes', 'loves', 'enjoys', 'gifts', 'notes']);
+  it('has every group in order: Likes, Loves, Enjoys, Gift ideas, Notes, Ideas for a day', () => {
+    expect(PARTNER_GROUPS).toEqual(['likes', 'loves', 'enjoys', 'gifts', 'notes', 'ideas']);
     const g = groupPartnerNotes([]);
     expect(Object.keys(g)).toEqual([...PARTNER_GROUPS]);
     expect(g.gifts).toEqual([]);

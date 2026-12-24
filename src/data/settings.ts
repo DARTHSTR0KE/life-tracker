@@ -1,29 +1,62 @@
 import { DEFAULT_APP_ICON, withIconDefaults, type AppIconSettings } from '../rules/appIcon';
 import { RULES } from '../rules/config';
-import type { NowPin } from '../rules/panel';
+import type { DayRule, RolloverPast } from '../rules/day';
+import { bedtimeOf, type MyDay } from '../rules/myDay';
+import type { NowPin, WorkHours } from '../rules/panel';
 import { DEFAULT_PARTNER_NAME } from '../rules/partner';
-import type { ThemeId } from '../theme/vocabulary';
+import { toTheme, type ThemeId } from '../theme/vocabulary';
 
 export type NudgeStyle = 'gentle' | 'normal' | 'persistent';
+
+export interface CalendarSettings {
+  /** What he switched on or off, by the calendar's key; the others are as they came. */
+  show: Record<string, boolean>;
+  /** Where new plans go: a calendar's key, 'ask', or null for his first own one. */
+  newPlans: string | null;
+  /** "Flight to Delhi" gets the plane. */
+  scene: boolean;
+  /** No event titles on the widgets and the lock screen. */
+  hideTitles: boolean;
+}
 
 export interface Settings {
   theme: ThemeId;
   targets: { steps: number; pages: number };
   nudgeStyle: NudgeStyle;
+  /** No reminders in here. Follows My day: sleep to wake, or never (00:00 to 00:00). */
   quietHours: { start: string; end: string };
   focusMin: number;
   breakMin: number;
   workHours: { start: string; end: string };
+  /** When a new day starts, in minutes after midnight: 0 since round 2. Read it with `ruleOf`. */
   rolloverMin: number;
+  /** Day starts that held before, so nothing already done moves to another day. */
+  rolloverPast: RolloverPast[];
+  /** His hours; null until "Is this your day?" was answered. */
+  myDay: MyDay | null;
+  /** "Quiet while I sleep". */
+  quietAsleep: boolean;
+  /** Which reminders the phone sends. */
+  remind: { bedtime: boolean; plans: boolean; special: boolean; /** What is still open today, at `eveningAt`. */ evening: boolean; eveningAt: string };
   reduceMotion: boolean;
   sounds: boolean;
+  /** Random cute moments with the couple on Today. */
+  cuteMoments: boolean;
   treatFactor: number;
   yearBookGoal: number;
   /** The task you chose as NOW (panel and Today). Lives here so it syncs with the profile. */
   nowPin: NowPin | null;
+  /** The day "Goodnight" was said for: Ro sleeps until the next day starts. */
+  goodnightDay: string | null;
+  /** A date day or film you ended yourself: the watch goes back to its everyday face and stays there. */
+  liveEnded: { id: string; day: string } | null;
+  /** A focus timer you paused: which task, and the minutes that were left. */
+  focusPaused: { taskId: string; leftMin: number } | null;
   /** Partner's name, used for notes, special days and notifications (blank → Coony). */
   partnerName: string;
-  /** App icon: follow the theme, keep one, or surprise me daily; occasion icons (FEATURE-APP-ICONS). */
+  /** The phone's calendars (docs/SPEC.md "Calendar"). */
+  calendar: CalendarSettings;
+  /** App icon on the phone: follow the theme, change on special days. */
   appIcon: AppIconSettings;
 }
 
@@ -36,12 +69,21 @@ export const DEFAULT_SETTINGS: Settings = {
   breakMin: 50,
   workHours: { start: '10:00', end: '19:00' },
   rolloverMin: RULES.defaultRolloverMin,
+  rolloverPast: [],
+  myDay: null,
+  quietAsleep: true,
+  remind: { bedtime: true, plans: true, special: true, evening: true, eveningAt: RULES.notifications.evening },
   reduceMotion: false,
   sounds: true,
+  cuteMoments: true,
   treatFactor: RULES.treatFactor,
   yearBookGoal: 12,
   nowPin: null,
+  goodnightDay: null,
+  liveEnded: null,
+  focusPaused: null,
   partnerName: DEFAULT_PARTNER_NAME,
+  calendar: { show: {}, newPlans: null, scene: true, hideTitles: false },
   appIcon: DEFAULT_APP_ICON,
 };
 
@@ -49,9 +91,31 @@ export function withDefaults(s: Partial<Settings> | undefined): Settings {
   return {
     ...DEFAULT_SETTINGS,
     ...s,
+    theme: toTheme(s?.theme),
     targets: { ...DEFAULT_SETTINGS.targets, ...s?.targets },
     quietHours: { ...DEFAULT_SETTINGS.quietHours, ...s?.quietHours },
     workHours: { ...DEFAULT_SETTINGS.workHours, ...s?.workHours },
+    remind: { ...DEFAULT_SETTINGS.remind, ...s?.remind },
+    calendar: { ...DEFAULT_SETTINGS.calendar, ...s?.calendar },
     appIcon: withIconDefaults(s?.appIcon),
   };
+}
+
+const rules = new WeakMap<object, { min: number; past: readonly RolloverPast[] }>();
+/** When days start, with what held before. The same object as long as nothing changed. */
+export function ruleOf(s: Pick<Settings, 'rolloverMin' | 'rolloverPast'>): DayRule {
+  if (!s.rolloverPast.length) return s.rolloverMin;
+  let rule = rules.get(s.rolloverPast);
+  if (rule?.min !== s.rolloverMin) rules.set(s.rolloverPast, (rule = { min: s.rolloverMin, past: s.rolloverPast }));
+  return rule!;
+}
+
+/** His hours. Until he has answered, what the old quiet and work hours say, every day alike. */
+export function hoursOf(s: Pick<Settings, 'myDay' | 'quietHours' | 'workHours'>): MyDay {
+  return s.myDay ?? { wake: s.quietHours.end, sleep: s.quietHours.start, work: s.workHours, workDays: [0, 1, 2, 3, 4, 5, 6], weekend: 'out' };
+}
+export const bedtimeAt = (s: Settings): string => (s.myDay ? bedtimeOf(s.myDay) : RULES.notifications.bedtime);
+export function workOf(s: Settings): WorkHours {
+  const my = hoursOf(s);
+  return { ...my.work, wake: my.wake, sleep: my.sleep, days: my.workDays };
 }

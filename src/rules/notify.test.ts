@@ -86,6 +86,16 @@ describe('planDay', () => {
     ...over,
   });
 
+  it('a date day has no nudges and no bedtime nudge, but keeps the morning line', () => {
+    const plan = planDay(input({ quietDay: true }));
+    expect(plan.map((p) => p.kind)).toEqual(['morning']);
+  });
+
+  it('a movie night pause skips the bedtime nudge inside it', () => {
+    const plan = planDay(input({ now: istAt('2026-12-19', '21:00'), pausedUntil: istAt('2026-12-20', '00:00') }));
+    expect(plan.some((p) => p.kind === 'bedtime')).toBe(false);
+  });
+
   it('schedules tomorrow morning at 08:30 once today’s has passed', () => {
     const plan = planDay(input());
     const morning = plan.filter((p) => p.kind === 'morning');
@@ -187,5 +197,76 @@ describe('special-day reminders', () => {
 
   it('skips deleted days', () => {
     expect(planReminders({ now: istAt('2027-01-01', '12:00'), days: [{ ...bday, deleted_at: 'x' }], quiet, text })).toEqual([]);
+  });
+
+  it('a started movie night pauses reminders, except the birthday-eve one', () => {
+    const movie: SpecialDayLike = { id: 'm', kind: 'movie_night', date: '2027-01-10', title: 'Movie night' };
+    const all = planReminders({ now: istAt('2027-01-09', '12:00'), days: [bday, movie], quiet, text, pausedUntil: istAt('2027-01-10', '18:00') });
+    // 23:30 birthday eve still rings; the 09:00 birthday and 17:00 movie reminders are paused.
+    expect(all.map((p) => hm(p.at))).toEqual(['23:30']);
+  });
+
+  it('a date day’s day-before reminder opens its plan', () => {
+    const date: SpecialDayLike = { id: 'd', kind: 'date_day', date: '2026-12-27', title: 'Date day' };
+    const plan = planReminders({ now: istAt('2026-12-19', '12:00'), days: [date], quiet, text });
+    expect(plan[0].route).toBe('/special/d/plan');
+    expect(plan[2].route).toBe('/');
+  });
+
+  it('uses the per-occurrence title when given', () => {
+    const plan = planReminders({ now: istAt('2027-01-01', '12:00'), days: [bday], quiet, text: { ...text, title: (_d, date) => `T ${date}` } });
+    expect(plan[0].title).toBe('T 2027-01-10');
+  });
+});
+
+describe('with My day (awake 9:00 to 2:00, work 11:00 to 23:00)', () => {
+  const asleep = { start: '02:00', end: '09:00' };
+  const hours = { start: '11:00', end: '23:00', wake: '09:00', sleep: '02:00', days: [1, 2, 3, 4, 5] };
+  const plan = (now: number, day: string, over: Partial<DayPlanInput> = {}) =>
+    planDay({
+      now, day, rolloverMin: 0, style: 'persistent', workHours: hours, quiet: asleep, bedtime: '01:30', habitsDone: 0, topWorkTask: 'Deck', nextHabit: 'Plank', gameRunning: false,
+      text: { appName: 'Ro', morning: 'Morning', nudge: () => '{task}', bedtime: 'Bed' }, ...over,
+    });
+  const says = (p: ReturnType<typeof plan>) => p.map((x) => [x.kind, new Date(x.at + 330 * 60_000).toISOString().slice(5, 16).replace('T', ' ')]);
+  // 22 December 2026 is a Tuesday.
+  const noon = istAt('2026-12-22', '12:30');
+
+  it('bedtime comes at 1:30 that night, and the morning line when he wakes', () => {
+    const p = plan(noon, '2026-12-22', { style: 'gentle' });
+    expect(says(p).filter(([k]) => k !== 'nudge')).toEqual([['bedtime', '12-23 01:30'], ['morning', '12-23 09:00']]);
+  });
+  it('at 00:30 the bedtime of tonight is still ahead, whenever days start', () => {
+    const late = istAt('2026-12-23', '00:30');
+    expect(says(plan(late, '2026-12-22')).find(([k]) => k === 'bedtime')).toEqual(['bedtime', '12-23 01:30']);
+    expect(says(plan(late, '2026-12-23', { rolloverMin: 0 })).find(([k]) => k === 'bedtime')).toEqual(['bedtime', '12-23 01:30']);
+  });
+  it('after midnight last night still has its reminders, about its own habits', () => {
+    const night = { day: '2026-12-26', habitsDone: 4, nextHabit: null };
+    // A quarter past midnight on Sunday, everything done on Saturday: nothing more tonight.
+    const late = istAt('2026-12-27', '00:15');
+    const tonight = (p: ReturnType<typeof plan>) => p.filter((x) => x.at < istAt('2026-12-27', '02:00')).map((x) => [x.kind, x.body]);
+    expect(tonight(plan(late, '2026-12-27', { night }))).toEqual([]);
+    expect(tonight(plan(late, '2026-12-27', { night: { ...night, habitsDone: 1, nextHabit: 'Read' } })).at(-1)).toEqual(['bedtime', 'Bed']);
+    expect(tonight(plan(late, '2026-12-27', { night: { ...night, habitsDone: 1, nextHabit: 'Read', quietDay: true } }))).toEqual([]);
+  });
+  it('nothing nudges while he sleeps, also with quiet hours off', () => {
+    for (const day of ['2026-12-22', '2026-12-26'])
+      for (const quiet of [asleep, { start: '00:00', end: '00:00' }])
+        for (const s of nudgeSlots({ day, style: 'persistent', workHours: hours, quiet, rolloverMin: 0 })) {
+          const m = istClock(s.at).hour;
+          expect(m < 2 || m >= 9).toBe(true);
+        }
+  });
+  it('a working day nudges in work hours; a day off is all habits, from an hour after waking', () => {
+    expect(nudgeSlots({ day: '2026-12-22', style: 'gentle', workHours: hours, quiet: asleep, rolloverMin: 0 }).map((s) => [hm(s.at), s.window])).toEqual([['12:00', 'work'], ['13:30', 'work'], ['15:00', 'work']]);
+    expect(nudgeSlots({ day: '2026-12-26', style: 'gentle', workHours: hours, quiet: asleep, rolloverMin: 0 }).map((s) => [hm(s.at), s.window])).toEqual([['10:00', 'evening'], ['11:30', 'evening'], ['13:00', 'evening']]);
+  });
+  it('the bedtime reminder can be switched off', () => {
+    expect(plan(noon, '2026-12-22', { bedtime: null }).some((p) => p.kind === 'bedtime')).toBe(false);
+  });
+  it('a reminder for before he is up waits until he is; the birthday eve stays 23:30', () => {
+    const bday: SpecialDayLike = { id: 'b', kind: 'birthday', month: 12, day: 25, repeat_yearly: true, title: 'x', reminders: [{ daysBefore: 1, time: '23:30' }, { daysBefore: 0, time: '08:00' }] };
+    const p = planReminders({ now: noon, days: [bday], quiet: asleep, text: { partnerName: 'Coony', when: () => '' } });
+    expect(says(p)).toEqual([['reminder', '12-24 23:30'], ['reminder', '12-25 09:00']]);
   });
 });

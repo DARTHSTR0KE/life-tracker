@@ -1,0 +1,8 @@
+.title { font-size: calc(20px * var(--fs)); }
+.note { margin-top: 12px; padding: 12px 8px 12px 16px; display: flex; align-items: center; gap: 8px; background: var(--surface-2); transform: rotate(-1.4deg); transition: transform 180ms ease; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+.text { display: block; font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
+.row { margin-top: 14px; display: flex; gap: 8px; }
+.row > * { flex: 1; padding: 0 8px; }
+.lists { display: flex; justify-content: center; gap: 4px; margin: 4px 0 -8px; }
+.list { min-height: 44px; min-width: 80px; border: none; background: none; color: var(--text-muted); font-size: 13px; font-weight: 500; cursor: pointer; }
+.listOn { color: var(--accent); font-weight: 600; }

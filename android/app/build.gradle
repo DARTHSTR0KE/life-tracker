@@ -33,6 +33,14 @@ android {
             }
         }
     }
+    // What the phone and the watch app both know (watch-shared/).
+    sourceSets {
+        main.java.srcDirs += '../watch-shared/src'
+    }
+    // The watch faces go to the watch exactly as they were signed.
+    androidResources {
+        noCompress 'apk'
+    }
     // Glance (the home-screen widgets) is written with Compose.
     buildFeatures {
         compose = true
@@ -65,6 +73,8 @@ dependencies {
     implementation "androidx.health.connect:connect-client:$healthConnectVersion"
     implementation "androidx.work:work-runtime-ktx:$workVersion"
     implementation "org.jetbrains.kotlinx:kotlinx-coroutines-android:$coroutinesVersion"
+    implementation "com.google.android.gms:play-services-wearable:$playServicesWearableVersion"
+    implementation "org.jetbrains.kotlinx:kotlinx-coroutines-play-services:$coroutinesVersion"
     implementation "androidx.glance:glance-appwidget:$glanceVersion"
     testImplementation "junit:junit:$junitVersion"
     // The real org.json for JVM unit tests (Android's copy is a stub off the device).

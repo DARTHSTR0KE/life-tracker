@@ -8,6 +8,9 @@ import { buyPowerUp, claimReward } from '../shopRepo';
 import { addNote, finishFocus, startFocus, completeTask } from '../tasksRepo';
 import { finishBook } from '../booksRepo';
 import { addPartnerNote } from '../partnerRepo';
+import { addSpecialDay, seedSpecialDays, startLive } from '../specialDaysRepo';
+import { addPlan } from '../plansRepo';
+import { findSecret } from '../secretsRepo';
 import { ids } from './ids';
 import { toRemote } from './engine';
 import { SYNCED_TABLES } from './tables';
@@ -26,13 +29,16 @@ const REMOTE_COLUMNS: Record<string, string> = {
   habit_days: 'created_at,day,deleted_at,field_at,id,pages_read,plank_done,pushups_done,server_at,status,steps,steps_source,steps_synced_at,updated_at,user_id',
   inventory: 'created_at,deleted_at,double_xp_until,freeze_slots,freezes_held,id,server_at,updated_at,user_id',
   partner_notes: 'category,created_at,deleted_at,id,server_at,text,updated_at,user_id',
+  secrets: 'code,created_at,deleted_at,found_at,id,server_at,updated_at,user_id',
+  special_days: 'all_day,apart,created_at,date,day,deleted_at,film,group,id,kind,month,plan,plan_final,reminders,repeat_yearly,server_at,since_year,started_at,time,title,updated_at,user_id,with_name',
+  plans: 'bag,calendar,calendar_event,created_at,deleted_at,end_date,end_time,going_by,id,kind,leave_at,left_at,place,repeat_weekly,server_at,start_date,time,title,updated_at,user_id,with_name',
   ledger: 'created_at,day,deleted_at,id,kind,note,pts_delta,ref_id,ref_type,server_at,ts,updated_at,user_id,xp_delta',
   profiles: 'created_at,deleted_at,id,server_at,settings,updated_at,user_id',
   reading_logs: 'book_id,created_at,day,deleted_at,id,pages,server_at,updated_at,user_id',
   redemptions: 'claimed_at,cost,created_at,deleted_at,id,reward_id,server_at,updated_at,user_id',
   rewards: 'active,cost,created_at,deleted_at,id,name,server_at,sort_order,updated_at,user_id',
   task_steps: 'created_at,deleted_at,done,est_min,id,server_at,sort_order,task_id,title,updated_at,user_id',
-  tasks: 'actual_min,completed_at,created_at,deleted_at,due_date,estimate_min,id,list,quadrant,server_at,sort_order,status,title,updated_at,user_id',
+  tasks: 'actual_min,calendar_event,calendar_event_at,completed_at,created_at,deleted_at,due_date,estimate_min,id,list,plan_day,plan_time,quadrant,server_at,sort_order,status,title,updated_at,user_id',
 };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -48,6 +54,11 @@ describe('rows sent to Supabase match its tables', () => {
     await claimReward(ids.reward('Good food order'));
     await addNote('Call the plumber');
     await addPartnerNote('gifts', 'Polaroid camera');
+    await seedSpecialDays();
+    await addSpecialDay({ kind: 'date_day', title: 'Date day', date: '2026-12-27' });
+    await startLive((await addSpecialDay({ kind: 'movie_night', title: 'Movie', date: '2026-12-29', film: 'Film' })).id);
+    await addPlan({ title: 'Goa trip', start_date: '2027-03-22', end_date: '2027-03-24', time: null, place: 'Goa' });
+    await findSecret('painted_egg');
     const task = (await db.tasks.toArray())[0];
     await finishFocus(await startFocus(task.id, 25), true);
     await completeTask(task.id);

@@ -1,0 +1,14 @@
+.page { min-height: 100dvh; display: grid; grid-template-columns: minmax(0, 560fr) minmax(0, 792fr); }
+.scene { position: sticky; top: 0; height: 100dvh; overflow: hidden; }
+.fade { position: absolute; inset: 0 0 auto; height: 300px; background: linear-gradient(to bottom, rgba(6, 5, 16, 0.6), rgba(6, 5, 16, 0)); }
+.hello { position: absolute; left: 40px; right: 24px; top: 56px; }
+.hello h2 { font-size: calc(48px * var(--fs)); }
+.hello p { margin-top: 8px; font-size: 18px; font-weight: 500; color: #fff; }
+.side { max-width: 772px; padding: 56px 56px 0; display: flex; flex-direction: column; }
+.top { min-height: 20px; margin-right: 0; display: flex; align-items: center; justify-content: space-between; }
+.stepNo { font-size: 14px; font-weight: 600; color: var(--accent); }
+.title { margin: 6px 0 8px; font-size: calc(36px * var(--fs)); }
+.sub { font-size: 16px; color: var(--text-muted); }
+.body { margin-top: 32px; }
+.foot { position: sticky; bottom: 0; margin-top: 12px; padding: 24px 0 32px; background: linear-gradient(to bottom, transparent, var(--bg) 20px); --bar-h: 12px; }
+@media (max-width: 1240px) { .side { padding: 40px 32px 0; } }

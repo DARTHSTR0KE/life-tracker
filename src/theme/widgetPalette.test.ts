@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { androidColour, PALETTE_ROLES, themeTokens, widgetPalette } from './widgetPalette';
 import { THEMES } from './vocabulary';
@@ -14,23 +13,13 @@ describe('widget palette', () => {
 
   it.each([...THEMES])('%s: every role is a solid colour taken from the theme tokens', (theme) => {
     const p = widgetPalette(theme);
-    const tokens = themeTokens(readFileSync(`src/theme/${theme}.css`, 'utf8'));
-    for (const role of PALETTE_ROLES) expect(p[role], role).toMatch(/^#[0-9A-F]{8}$/);
-    expect(p.bg).toBe(androidColour(tokens.get('--bg-solid')!));
-    expect(p.text).toBe(androidColour(tokens.get('--text')!));
+    const tokens = themeTokens(theme);
+    for (const role of PALETTE_ROLES) expect(p[role], role).toMatch(/^#FF[0-9A-F]{6}$/);
+    expect(p.bg).toBe(androidColour(tokens.get('--bg')!));
     expect(p.accent).toBe(androidColour(tokens.get('--accent')!));
-    expect(p.primary).toBe(androidColour(tokens.get('--primary-bg')!));
-    expect(p.bg.startsWith('#FF')).toBe(true);
   });
 
-  it('uses each theme’s own header colour', () => {
-    expect(widgetPalette('skyline').header).toBe('#FFD3283F');
-    expect(widgetPalette('frontier').header).toBe('#FFF2EFE9');
-    expect(widgetPalette('firstlight').header).toBe('#FFE7A85A');
-    expect(widgetPalette('vice').header).toBe('#FFE9639B');
-  });
-
-  it('Vice rows still get a visible rule', () => {
-    expect(widgetPalette('vice').rule.startsWith('#00')).toBe(false);
+  it('is different in each world', () => {
+    expect(new Set(THEMES.map((t) => widgetPalette(t).accent)).size).toBe(3);
   });
 });

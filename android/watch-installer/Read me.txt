@@ -1,0 +1,33 @@
+LIFE TRACKER ON YOUR WATCH
+==========================
+
+You do this once. After that, new faces and pictures come through the phone app.
+You need: the watch, this Windows laptop, both on the same Wi-Fi, and about five minutes.
+
+BEFORE YOU START
+1. Unpack this zip: right-click it, choose "Extract All".
+2. Install the newest Life Tracker on your phone and open it once.
+
+ON THE WATCH
+3. Settings, About watch, Software information. Tap "Software version" 5 times.
+   It says that developer mode is on.
+4. Back in Settings, at the very bottom: Developer options.
+5. Turn on "ADB debugging". Then open "Wireless debugging" and turn it on.
+6. Tap "Pair new device". You see a code of 6 numbers, and an address with a port,
+   for example 192.168.1.20:37123. Leave this screen open.
+
+ON THE LAPTOP
+7. Open "Install on watch". If Windows asks, choose "More info", then "Run anyway".
+8. Type the address, the port and the code from the watch.
+9. The window says when it is done.
+
+ON THE WATCH AGAIN
+10. Life Tracker is open. Tap "Show it", then "Allow".
+    If you said no: hold your watch face, swipe to "Round trip" and tap it.
+11. In Settings, turn "Wireless debugging" off again. It saves battery.
+
+IF SOMETHING DOES NOT WORK
+- The code changes each time you open "Pair new device". Use the newest one.
+- "The watch did not answer": check that both are on the same Wi-Fi, and that the
+  watch is not only connected through the phone (Settings, Connections, Wi-Fi).
+- Restart the watch and start "Install on watch" again. You can do it as often as you like.

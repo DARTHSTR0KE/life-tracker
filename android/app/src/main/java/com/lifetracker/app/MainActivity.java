@@ -11,6 +11,9 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(StepsBackgroundPlugin.class);
         registerPlugin(com.lifetracker.app.widgets.WidgetBridgePlugin.class);
         registerPlugin(com.lifetracker.app.icons.AppIconPlugin.class);
+        registerPlugin(PhoneCalendarPlugin.class);
+        registerPlugin(PhonePlugin.class);
+        registerPlugin(com.lifetracker.app.watch.WatchPlugin.class);
         super.onCreate(savedInstanceState);
     }
 
@@ -29,7 +32,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onStop() {
         super.onStop();
-        // The icon only changes once the app has left the screen (docs/FEATURE-APP-ICONS.md).
-        AppIconSwitcher.INSTANCE.applyIfDue(getApplicationContext(), System.currentTimeMillis());
+        // The icon only changes once the app has been closed for a little while.
+        AppIconSwitcher.INSTANCE.checkSoon(getApplicationContext());
     }
 }

@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { ChevronRight, Pencil, Plus, Settings, Trophy } from 'lucide-react';
-import { List, ListRow, RowIcon } from '../components/ListRow';
-import { LockHero } from '../components/LockHero';
-import { SectionTitle } from '../components/ScreenHeader';
+import { Icon } from '../components/Icon';
+import { Heading } from '../components/kit';
+import { List, ListRow } from '../components/ListRow';
+import { ScreenHeader, SectionTitle } from '../components/ScreenHeader';
 import { Sheet } from '../components/Sheet';
 import ui from '../components/ui.module.css';
 import type { Reward } from '../data/db';
@@ -68,30 +68,25 @@ export function ShopScreen() {
 
   return (
     <>
-      <LockHero compact>
-        <h1 className={s.heroEyebrow}>{v.titles.shop}</h1>
-        <span className={s.heroValue}>
-          {v.pointsAmount.startsWith('{n}') ? (
-            <>
-              {nf(pts)} <small>{v.pointsAmount.slice(3).trim()}</small>
-            </>
-          ) : (
-            money(v, pts)
-          )}
-        </span>
-        <span className={s.heroSub}>
-          +{moneyShort(v, weekPts)} this week · ≈ ₹{nf(treatBudget(pts, settings.treatFactor))} treat budget
-        </span>
-      </LockHero>
+      <ScreenHeader title={v.titles.shop} backTo="/me" />
+      <div className={s.lead}>
+        <Heading as="p" size="hero" className={s.big}>
+          {nf(pts)}
+        </Heading>
+        <p>points to spend</p>
+        <p className={ui.faint}>
+          +{moneyShort(v, weekPts)} this week, about ₹{nf(treatBudget(pts, settings.treatFactor))} of treats
+        </p>
+      </div>
 
       <section className={s.section}>
-        <SectionTitle title={v.rewardsTitle} note={v.shopEyebrow} />
+        <SectionTitle title={v.rewardsTitle} />
         <List label={v.rewardsTitle}>
           {rewards.map((r) => (
             <ListRow
               key={r.id}
               title={r.name}
-              sub={pts >= r.cost ? `${money(v, r.cost)} · ready` : `${money(v, r.cost)} · ${nf(r.cost - pts)} to go`}
+              sub={pts >= r.cost ? `${money(v, r.cost)}, ready` : `${money(v, r.cost)}, ${nf(r.cost - pts)} to go`}
               progress={pts >= r.cost ? undefined : pts / r.cost}
               onClick={() => setEditing(r)}
               label={`Edit ${r.name}`}
@@ -105,14 +100,14 @@ export function ShopScreen() {
         </List>
         {next && (
           <p className={s.note}>
-            Next: {next.name} · {nf(pts)} / {nf(next.cost)}
+            Next: {next.name}, {nf(pts)} / {nf(next.cost)}
           </p>
         )}
         <button type="button" className={s.addRow} onClick={() => setEditing({ name: '', cost: 500 })}>
-          <Plus size={18} aria-hidden /> Add your own reward
+          <Icon name="plus" size={18} /> Add your own treat
         </button>
         <p className={`${ui.faint} ${s.hint}`}>
-          <Pencil size={12} aria-hidden /> Tap a reward to edit it.
+          <Icon name="edit" size={12} /> Tap a treat to edit it.
         </p>
       </section>
 
@@ -123,7 +118,7 @@ export function ShopScreen() {
             <ListRow
               key={p.id}
               title={<span className={s.capFirst}>{p.name}</span>}
-              sub={`${p.desc}${p.note ? ` · ${p.note}` : ''}`}
+              sub={`${p.desc}${p.note ? `, ${p.note}` : ''}`}
               trailing={
                 <button type="button" className={ui.btn} disabled={!p.enabled} onClick={() => buy(p.id)} aria-label={`Buy ${p.name} for ${RULES.shop[p.id]}`}>
                   {nf(RULES.shop[p.id])}
@@ -135,28 +130,11 @@ export function ShopScreen() {
         {msg && <p className={ui.error}>{msg}</p>}
       </section>
 
-      {last && <p className={s.footer}>Last claimed: {last.name} · {dateFmt.format(new Date(last.claimed_at))}</p>}
-
-      <section className={s.section}>
-        <List>
-          <ListRow
-            to="/achievements"
-            leading={<RowIcon tone="warm"><Trophy size={18} aria-hidden /></RowIcon>}
-            title={v.titles.achievements}
-            trailing={<ChevronRight size={20} strokeWidth={1.6} aria-hidden className={s.chev} />}
-          />
-          <ListRow
-            to="/settings"
-            leading={<RowIcon tone="muted"><Settings size={18} aria-hidden /></RowIcon>}
-            title={v.titles.settings}
-            trailing={<ChevronRight size={20} strokeWidth={1.6} aria-hidden className={s.chev} />}
-          />
-        </List>
-      </section>
+      {last && <p className={s.footer}>Last claimed: {last.name}, {dateFmt.format(new Date(last.claimed_at))}</p>}
 
       <Sheet open={!!confirm} title={`${v.claim}: ${confirm?.name ?? ''}`} onClose={() => setConfirm(null)}>
         <p className={ui.muted}>
-          This spends {money(v, confirm?.cost ?? 0)}. You place the order or buy it yourself — the app just logs it. Enjoy it.
+          This spends {money(v, confirm?.cost ?? 0)}. You place the order or buy it yourself. The app just logs it. Enjoy it.
         </p>
         <button
           type="button"
@@ -166,7 +144,7 @@ export function ShopScreen() {
             setConfirm(null);
           }}
         >
-          {v.claim} · {money(v, confirm?.cost ?? 0)}
+          {v.claim}, {money(v, confirm?.cost ?? 0)}
         </button>
       </Sheet>
 
@@ -186,7 +164,7 @@ function RewardEditor({ reward, onClose }: { reward: Partial<Reward> | null; onC
     setCost(String(reward?.cost ?? ''));
   }
   return (
-    <Sheet open={!!reward} title={reward?.id ? 'Edit reward' : 'Your own reward'} onClose={onClose}>
+    <Sheet open={!!reward} title={reward?.id ? 'Edit treat' : 'Your own treat'} onClose={onClose}>
       <form
         className={ui.stack}
         onSubmit={async (e) => {

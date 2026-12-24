@@ -1,0 +1,109 @@
+name: Watch
+
+# Checks of the watch part (docs/FEATURE-WATCH-FACE.md § 6), apart from the build in android.yml:
+# - look: every face drawn from its own XML; more than 15% lit with the wrist down fails
+# - installer: "Install on watch" on a clean Windows, with a pretend watch
+# - emulator: a Wear OS 6 watch. It may fail without stopping anything: look at its pictures.
+# The pictures go to the branch screenshots/watch/<branch>.
+
+on:
+  pull_request:
+    paths: ['android/wear/**', 'android/watch-*/**', 'android/variables.gradle', 'design/watch/**', 'scripts/watch*/**', 'scripts/watch*', 'src/rules/watch*', '.github/workflows/watch.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: watch-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  WATCHFACE_KEY_PASSWORD: wf-6cff91c0ffe3c21eca4ddad4
+
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 21, cache: gradle }
+      - run: npm ci
+      - run: node scripts/watch-faces.mjs
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/watch-preview.mjs watch-pictures
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: watch-look, path: watch-pictures }
+      - run: mkdir -p dist && touch dist/index.html && npx cap sync android
+      - name: Build the watch app for the emulator
+        working-directory: android
+        run: chmod +x gradlew && ./gradlew :wear:testDebugUnitTest :wear:assembleDebug --no-daemon
+      - run: scripts/watch-zip.sh android/wear/build/outputs/apk/debug/wear-debug.apk life-tracker-watch-test.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: watch-build
+          path: |
+            life-tracker-watch-test.zip
+            android/wear/build/outputs/apk/debug/wear-debug.apk
+            android/app/src/main/assets/watch
+
+  installer:
+    needs: look
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: watch-build, path: build }
+      - shell: powershell
+        run: |
+          Expand-Archive build\life-tracker-watch-test.zip unpacked
+          scripts\watch-test\installer.ps1 "$PWD\unpacked"
+
+  emulator:
+    needs: look
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    continue-on-error: true
+    permissions:
+      contents: write # only for the branch with the pictures
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/download-artifact@v4
+        with: { name: watch-build, path: build }
+      - run: mkdir -p android/app/src/main/assets && cp -r build/android/app/src/main/assets/watch android/app/src/main/assets/
+      - run: printf '%s\n' "$ANDROID_HOME/platform-tools" "$ANDROID_HOME/cmdline-tools/latest/bin" "$ANDROID_HOME/emulator" >> "$GITHUB_PATH"
+      - name: Start a Wear OS 6 watch
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          IMAGE='system-images;android-36;android-wear-signed;x86_64'
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager --install emulator platform-tools "$IMAGE" | tail -2
+          export ANDROID_AVD_HOME=$HOME/.android/avd; mkdir -p "$ANDROID_AVD_HOME"
+          echo no | avdmanager create avd -n watch -k "$IMAGE" -d wearos_large_round --force
+          nohup emulator -avd watch -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -timezone Asia/Kolkata -memory 3072 > emulator.log 2>&1 &
+          emulator -accel-check || true; nproc; free -m | sed -n 2p
+          for i in $(seq 90); do
+            [ "$(timeout 10 adb shell getprop sys.boot_completed 2>/dev/null < /dev/null | tr -d '\r')" = 1 ] && break
+            [ $((i % 6)) = 0 ] && { echo "$((i * 10)) s: $(adb devices | sed -n 2p)"; tail -2 emulator.log; }
+            pgrep -f 'avd watch' > /dev/null || break
+            sleep 10
+          done
+          [ "$(timeout 10 adb shell getprop sys.boot_completed < /dev/null | tr -d '\r')" = 1 ] || { tail -60 emulator.log; exit 1; }
+          sleep 40
+      - run: scripts/watch-test/emulator.sh build/android/wear/build/outputs/apk/debug/wear-debug.apk watch-emulator
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: watch-emulator, path: "watch-emulator\nemulator.log" }
+      - name: Put the pictures on a branch
+        if: always()
+        env:
+          BRANCH: screenshots/watch/${{ github.head_ref || github.ref_name }}
+        run: |
+          [ -d watch-emulator ] || exit 0
+          cd watch-emulator && git init -q && git checkout -q -b pictures
+          git add . && git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -qm 'Watch pictures from the emulator'
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" "pictures:$BRANCH"

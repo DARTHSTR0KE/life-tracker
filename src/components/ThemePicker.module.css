@@ -1,0 +1,6 @@
+.picker { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+/* data-preview: each tile uses that theme's own tokens. */
+.option { min-height: 148px; padding: 10px 6px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 6px; border: none; border-radius: var(--r-small); clip-path: var(--cut-small); background: var(--surface-2); color: var(--text); cursor: pointer; }
+.name { font-family: var(--font-head); font-weight: var(--head-weight); font-size: calc(16px * var(--fs)); line-height: 1.1; text-align: center; }
+.mark { width: 26px; height: 26px; display: grid; place-items: center; border: 2px solid var(--text-muted); border-radius: var(--check-radius); }
+.option[aria-checked='true'] .mark { border: none; background: var(--accent); color: var(--ink); }

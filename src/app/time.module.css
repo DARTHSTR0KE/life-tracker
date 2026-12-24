@@ -44,7 +44,7 @@
   display: flex;
   align-items: flex-end;
   border-radius: 6px;
-  background: var(--pill-bg);
+  background: var(--surface);
   overflow: hidden;
 }
 
@@ -83,5 +83,25 @@
 }
 
 .page {
-  padding: 12px var(--side-pad) 24px;
+  padding: 0 var(--side-pad) 24px;
+}
+
+.accuracy {
+  margin-top: 26px;
+  padding-top: 16px;
+}
+
+.accTitle {
+  margin: 0 0 6px;
+  font-family: var(--font-head);
+  font-weight: var(--head-weight);
+  font-size: calc(19px * var(--fs));
+  line-height: 1.1;
+  color: var(--text);
+}
+
+.accLine {
+  margin: 0 0 4px;
+  font-size: 18px;
+  font-weight: 600;
 }

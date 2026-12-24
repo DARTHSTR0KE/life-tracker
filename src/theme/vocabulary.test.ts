@@ -24,31 +24,16 @@ describe('vocabulary', () => {
     for (const word of strings(vocabulary[theme])) expect(word.trim()).not.toBe('');
   });
 
-  it('uses different words for the themes', () => {
-    expect(vocabulary.vice.nav.tasks).toBe('Tasks');
-    expect(vocabulary.firstlight.nav.tasks).toBe('Desk');
-    expect(vocabulary.vice.points).toBe('pts');
-    expect(vocabulary.firstlight.points).toBe('CR');
+  it('uses the same plain words for the places in every world', () => {
+    for (const t of THEMES) {
+      expect(vocabulary[t].nav).toEqual(vocabulary.vice.nav);
+      expect(vocabulary[t].boxes).toEqual(['Matters today', 'This week', 'Quick ones', 'Someday']);
+    }
   });
 
-  it('uses the Skyline and Frontier words from docs/DESIGN-THEMES-V2.md', () => {
-    const sky = vocabulary.skyline;
-    expect([sky.titles.today, sky.habits, sky.nav.tasks, sky.titles.tasks, sky.titles.shop, sky.titles.achievements]).toEqual(['Patrol', 'Rounds', 'Cases', 'Case file', 'Gear lab', 'Headlines']);
-    expect([sky.points, sky.streakDays, sky.level, sky.newTask]).toEqual(['tokens', 'nights on patrol', 'Rank', 'New case']);
-    expect(sky.boxes).toEqual(['Emergency', 'Big case', 'Quick save', 'Cold case']);
-    const fro = vocabulary.frontier;
-    expect([fro.titles.today, fro.habits, fro.titles.tasks, fro.titles.books, fro.titles.games, fro.titles.shop, fro.titles.achievements, fro.titles.settings]).toEqual([
-      'Journal',
-      'Chores',
-      'Ledger',
-      'Library',
-      'Saloon',
-      'General store',
-      'Honours',
-      'Camp',
-    ]);
-    expect([fro.pointsAmount, fro.streakDays, fro.level, fro.newTask, fro.chapter]).toEqual(['${n}', 'days on the trail', 'Honour', 'New entry', 'Chapter {n}']);
-    expect(fro.boxes).toEqual(['Today’s job', 'Long ride', 'Odd job', 'Saddlebag']);
+  it('calls the two people Ro and Ar everywhere', () => {
+    const all = THEMES.flatMap((t) => strings(vocabulary[t])).join(' | ');
+    expect(all).not.toMatch(/\b(Rio|Ash|Kai|Cole|Mia|Noor|Zara|Rose|Frontier)\b/);
   });
 
   it('names no game, game character or publisher in any theme', () => {

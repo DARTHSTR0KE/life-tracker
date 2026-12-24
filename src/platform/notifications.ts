@@ -10,21 +10,22 @@ import { isAndroid } from './native';
 
 const CHANNEL = 'life-tracker';
 
-async function ln() {
-  return (await import('@capacitor/local-notifications')).LocalNotifications;
-}
+/** The module, never the plugin itself: awaiting a Capacitor plugin never ends (see health.ts). */
+const ln = () => import('@capacitor/local-notifications');
 
 export type NotifyPermission = 'granted' | 'denied' | 'prompt' | 'unsupported';
 
 export async function notificationPermission(): Promise<NotifyPermission> {
   if (!isAndroid()) return 'unsupported';
-  const p = await (await ln()).checkPermissions();
+  const { LocalNotifications } = await ln();
+  const p = await LocalNotifications.checkPermissions();
   return p.display === 'granted' ? 'granted' : p.display === 'denied' ? 'denied' : 'prompt';
 }
 
 export async function requestNotificationPermission(): Promise<NotifyPermission> {
   if (!isAndroid()) return 'unsupported';
-  const p = await (await ln()).requestPermissions();
+  const { LocalNotifications } = await ln();
+  const p = await LocalNotifications.requestPermissions();
   return p.display === 'granted' ? 'granted' : p.display === 'denied' ? 'denied' : 'prompt';
 }
 
@@ -32,7 +33,8 @@ let channelReady = false;
 
 async function ensureChannel(): Promise<void> {
   if (channelReady) return;
-  await (await ln()).createChannel({
+  const { LocalNotifications } = await ln();
+  await LocalNotifications.createChannel({
     id: CHANNEL,
     name: 'Nudges and reminders',
     description: 'Morning line, nudges, bedtime and special days',
@@ -59,7 +61,7 @@ export async function reschedule(plan: readonly PlannedNotification[]): Promise<
   if ((await notificationPermission()) !== 'granted') return;
   const sig = signature(plan);
   if (sig === lastSignature) return;
-  const n = await ln();
+  const { LocalNotifications: n } = await ln();
   await ensureChannel();
   const pending = await n.getPending();
   if (pending.notifications.length) await n.cancel({ notifications: pending.notifications.map((p) => ({ id: p.id })) });
@@ -84,8 +86,8 @@ export function onNotificationTap(open: (route: string) => void): () => void {
   if (!isAndroid()) return () => {};
   let off: (() => void) | null = null;
   let cancelled = false;
-  void ln().then((n) =>
-    n
+  void ln().then(({ LocalNotifications }) =>
+    LocalNotifications
       .addListener('localNotificationActionPerformed', (a) => {
         const route = (a.notification.extra as { route?: string } | undefined)?.route;
         if (route) open(route);

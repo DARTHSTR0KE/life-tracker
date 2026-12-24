@@ -1,5 +1,5 @@
 import { RULES, type Quadrant } from './config';
-import { workDay } from './panel';
+import { workDay, type WorkHours } from './panel';
 import type { TaskList } from './tasks';
 
 /**
@@ -15,7 +15,7 @@ export interface CaptureChoice {
 }
 
 /** What the picker starts on: Park it, Work during work hours, else Personal. */
-export function captureDefaults(now: Date | number, workHours: { start: string; end: string }): CaptureChoice {
+export function captureDefaults(now: Date | number, workHours: WorkHours): CaptureChoice {
   return {
     quadrant: RULES.capture.defaultQuadrant,
     list: workDay(now, workHours).phase === 'during' ? 'work' : 'personal',

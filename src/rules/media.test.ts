@@ -62,3 +62,15 @@ describe('play sessions', () => {
     expect(lateSessionDay('2026-12-18T16:30:00Z', null)).toBeNull();
   });
 });
+
+describe('a late game session with My day (asleep 2:00 to 9:00)', () => {
+  const my = { wake: '09:00', sleep: '02:00' };
+  const ist = (s: string) => new Date(`${s}:00+05:30`).toISOString();
+  it.each([
+    ['2026-12-22T23:00', '2026-12-23T01:30', null],
+    ['2026-12-22T23:00', '2026-12-23T02:10', '2026-12-22'],
+    ['2026-12-23T00:30', '2026-12-23T01:59', null],
+    ['2026-12-23T03:00', '2026-12-23T04:00', '2026-12-22'],
+    ['2026-12-23T09:00', '2026-12-23T10:00', null],
+  ])('%s to %s: %s', (a, b, day) => expect(lateSessionDay(ist(a), ist(b), my)).toBe(day));
+});

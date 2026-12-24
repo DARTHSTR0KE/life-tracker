@@ -5,6 +5,8 @@ This project is built mostly in **Claude Code cloud sessions** (claude.ai/code o
 - Android APKs and the Windows installer are built by **GitHub Actions**, not on the user's machine. Each phase that touches them adds or updates the workflow.
 - Never commit secrets. Cloud sessions read keys from the cloud environment's variables; GitHub Actions read them from repository secrets.
 
+This is the history of how it was built; how things are today is in `SPEC.md`, `DESIGN.md` and `DATA-MODEL.md`. The briefs that older phases name are in `history/`, and their mockups in `design/` outside `design/final/`.
+
 Build one phase at a time. At the start of a phase, restate its goal and "Done when" list, propose a plan, wait for "go". At the end, give a manual test list and commit.
 
 ## Phase 0 — Project skeleton
@@ -76,7 +78,7 @@ Goal: the four widgets from DESIGN.md.
 - Done buttons on widgets apply through the rules engine on next app open/resume.
 Done when: all four widgets can be added from the home screen; they follow the theme; ticking Done on the widget updates points after opening the app; brain dump + opens capture.
 
-Built (Dec 2026): 12 Glance widgets in all four themes with the v2 characters: the original four plus Day at a glance 4×4, Your day 4×3, Up next 4×2, Week strip 4×2, Level 2×2, Book and game 2×2, Streak 1×1 and Quick add 1×1 (`android/app/src/main/java/com/lifetracker/app/widgets/`). The app writes one snapshot (`src/rules/widgets.ts`, colours read from the theme tokens by `src/theme/widgetPalette.ts`) whenever data changes (`src/app/useWidgets.ts`); a WorkManager job redraws every 15 min to rotate lines. Done taps are queued and applied through the rules engine on open/resume (`src/data/widgetActions.ts`). Character PNGs come from `npm run widgets:art`. The Timer widget counts down live (a Chronometer) with Stop. Kotlin unit tests (`app/src/test`) run in `android.yml`. Couple and special-day widgets: Phase 7.
+Built (Dec 2026): 12 Glance widgets in all four themes with the v2 characters: the original four plus Day at a glance 4×4, Your day 4×3, Up next 4×2, Week strip 4×2, Level 2×2, Book and game 2×2, Streak 1×1 and Quick add 1×1 (`android/app/src/main/java/com/lifetracker/app/widgets/`). The app writes one snapshot (`src/rules/widgets.ts`, colours read from the theme tokens by `src/theme/widgetPalette.ts`) whenever data changes (`src/app/useWidgets.ts`); a WorkManager job redraws every 15 min to rotate lines. Done taps are queued and applied through the rules engine on open/resume (`src/data/widgetActions.ts`). Character PNGs come from `npm run widgets:art`. The Timer widget counts down live (a Chronometer) with Stop. Kotlin unit tests (`app/src/test`) run in `android.yml`. Couple and special-day widgets: Phase 7. **Phase 7 fix:** twelve of these widgets were removed; Day at a glance (with book and game covers), Date day and Days together remain (`docs/SPEC.md` §9).
 Also in this phase: the day starts at 00:00 by default (was 04:00; still changeable in Settings) and steps are read from midnight to match Samsung Health; Settings has a Steps check (permission, last read, raw Health Connect number, a direct second read, the background job and any error).
 
 ## Phase 6 — Books and games data
@@ -94,3 +96,27 @@ Goal: the finished feel.
 - Estimate-vs-actual stats, sounds toggle, reduce motion everywhere, empty states, error states, onboarding (3 screens: theme, habits, permissions).
 - Performance pass, accessibility pass (contrast, 44 px targets, screen reader labels).
 Done when: a full day of real use feels smooth on both devices; all "Done when" items from earlier phases still pass.
+
+**Built (Dec 2026):** Special days with the couple (`docs/FEATURE-SPECIAL-DAYS.md` "Built so far"), occasion app icons for date days, movie nights and birthdays, estimate vs actual on the Time screen, the Sounds switch (soft Web Audio tones for points and unlocks, `src/platform/sounds.ts`), Reduce motion everywhere (the global rule plus still couple scenes), an error card when a screen breaks (`src/components/ErrorBoundary.tsx`), empty states on the new screens, first-run onboarding in three screens (theme, habits, permissions; once per device, never with existing data), lazy-loaded screens (Today loads first), and an accessibility pass (axe, WCAG 2.2 AA, clean on the main screens in all four themes; contrast fixes on Skyline's red hero and Frontier's covers). The "character image slots" item was dropped: the v2 characters replace it. Widgets use the system font.
+
+Phase 7 fixes (PR #11, Dec 2026): onboarding drawn on a solid background in every theme (and the quick note and panel), with screenshot tests of all 3 steps in all 4 themes; the first-run permission pop-ups wait until onboarding is done; a widget launch link is used once per app start (no more being sent back to Today); steps: "no records" told apart from 0 with a "Samsung Health isn't sharing steps yet" card, 20 s time limit per read, the widget updated from background reads, and the Steps check lists which apps wrote steps; games: up to 3 Playing and Add time; Today: Next date day and Plans (day list, month view, add to phone calendar); widgets cut to three with covers; one fixed app icon.
+
+## Phase 8 — The final look (Dec 2026)
+Goal: every screen on phone and laptop, the characters, icons and widgets in one final look, with nothing lost and no change to points.
+Built: three worlds (Frontier is gone; a phone on it opens in Vice Nights); five plain tabs (Today, Tasks, Shelf, Us, Me); the day as a route; Focus, Goodnight, live Date day and Movie night, Plan the day; quick add that understands plain text; wide layouts with Ctrl K and keys; the new floating panel; Ro and Ar and moving scenes drawn by the app; 27 phone icons and Ro's face on the laptop; three moving widgets; fifteen little secrets. Database: `plan_day`, `plan_time`, `apart`, `ideas`, `secrets`.
+Done when: the screens match `design/final` in all three themes; every old feature has a place (table in the pull request); points, streaks and rules tests are unchanged.
+
+## Phase 9 — Plans, Google Calendar, My day and a cleaner Settings
+Build `docs/FEATURE-PLANS-CALENDAR-SETTINGS.md` with the drawings in `design/plans/`. Its "Done when" list is this phase's list. Built together with Phase 10, on top of Phase 8.
+
+**Built (Dec 2026):** My day (`src/rules/myDay.ts`) is the one place for his hours; changing the day start waits until the old and the new rule agree, so nothing is lost or counted twice. Settings is a front page and small pages (`src/app/settings/`). 14 trip and outing scenes in three worlds, alone and with Ar (`src/scenes/plans.ts`), on Today, the live screens and the widgets. Plans: the sheet, the bag list, the day before, the day itself, Coming up. Google Calendar through Android's own calendar (`PhoneCalendars.kt`, `src/rules/calendarLink.ts`); the laptop gets the events from the phone when the app is opened there. Database: only added columns and tables.
+
+## Phase 10 — Watch face
+Build `docs/FEATURE-WATCH-FACE.md` with the artwork in `design/watch/`. Its "Done when" list is this phase's list. Built together with Phase 9.
+
+**Built (Dec 2026):** the watch app (`android/wear`), twelve faces from one template (`scripts/watch-faces.mjs`), the phone side (`android/app/.../watch/`), Settings, Watch, and `life-tracker-watch.zip` with a Windows installer in the same release as the phone app. Checks in `.github/workflows/watch.yml`, with a real Wear OS 6 system in an emulator (`scripts/watch-test/emulator.sh`); its pictures go to the branch `screenshots/watch/<branch>`. How it fits together: `DATA-MODEL.md` "The watch".
+
+## Phase 11 — Round 2, after testing on real devices
+Build `docs/FEATURE-ROUND-2.md`. Its "Done when" list is this phase's list.
+
+**Built (Dec 2026):** the date changes at midnight, with "Count for yesterday" on habits until he sleeps; seven tasks per box, and what is from earlier days in its own group, "From before", outside every number; New task asks "When will you pick it up?"; every calendar shows its address and is there once, and "Make it a task" on events; the watch shows calendar events, how many are left and its battery with the wrist down; one reminder at 21:30 with what is still open; Start fresh on all devices; cute moments wait while a plan or date has the scene; one-offs in the laptop's street are there once. Database: three columns on `tasks` and `calendar_events`, `fresh_starts` and `lt_start_fresh`, only additions. The watch app changed, so it has to be installed once more from the laptop.

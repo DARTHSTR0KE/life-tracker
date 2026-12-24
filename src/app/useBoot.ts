@@ -1,8 +1,12 @@
 import { useEffect } from 'react';
 import { dayKey, istClock } from '../rules/day';
-import { ensureSeeded, getSettings, now, updateSettings } from '../data/base';
+import { eveningOf } from '../rules/myDay';
+import { startAtMidnight } from '../data/myDayRepo';
+import { seedSpecialDays } from '../data/specialDaysRepo';
+import { ensureSeeded, getSettings, now } from '../data/base';
 import { settleDays } from '../data/habitsRepo';
-import { useThemeStore } from '../theme/themeStore';
+import { ruleOf } from '../data/settings';
+import { followSavedTheme } from '../data/theme';
 import { useSettings } from '../data/hooks';
 import { useFeedback } from './feedback';
 
@@ -33,16 +37,20 @@ export function useBoot(): void {
     let cancelled = false;
     const run = async (firstOpenCheck: boolean) => {
       await ensureSeeded();
+      if (firstOpenCheck) await followSavedTheme();
+      await seedSpecialDays();
+      await startAtMidnight();
       const out = await settleDays();
       if (cancelled) return;
       report({ ...out, moment: null });
       if (!firstOpenCheck) return;
-      const { rolloverMin } = await getSettings();
-      const today = dayKey(now(), rolloverMin);
-      if (lastOpenDay() === today) return;
-      setLastOpenDay(today);
+      const s = await getSettings();
+      // The new date has begun at 00:10, but his morning has not.
+      const evening = eveningOf(now(), ruleOf(s), s.myDay);
+      if (lastOpenDay() === evening) return;
+      setLastOpenDay(evening);
       const { hour, minute } = istClock(now());
-      const late = hour * 60 + minute >= 22 * 60 + 30 || hour * 60 + minute < rolloverMin;
+      const late = hour * 60 + minute >= 22 * 60 + 30 || evening < dayKey(now(), ruleOf(s));
       showMoment(out.moment === 'miss' ? 'miss' : late ? 'late' : 'morning');
     };
     void run(true);
@@ -56,15 +64,9 @@ export function useBoot(): void {
     };
   }, [report, showMoment]);
 
-  // Keep the saved settings in step with the theme and apply Reduce motion.
-  // (A theme switched on another device is applied by sync, see data/sync/syncStore.ts.)
-  const theme = useThemeStore((s) => s.theme);
+  // The theme is saved when you pick one (data/theme.ts), never from here: a new install must not
+  // stamp its own look as your latest choice. One switched on another device arrives by sync.
   const settings = useSettings();
-  useEffect(() => {
-    void getSettings().then(async (s) => {
-      if (s.theme !== theme) await updateSettings({ theme });
-    });
-  }, [theme]);
   useEffect(() => {
     document.documentElement.dataset.reduceMotion = settings.reduceMotion ? 'true' : 'false';
   }, [settings.reduceMotion]);

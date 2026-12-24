@@ -1,13 +1,6 @@
 import type { HabitDay } from '../db';
 import { HABIT_FIELDS } from './tables';
 
-type Stamped = { updated_at: string };
-
-/** Last write wins by updated_at. Ties keep the incoming (server) row. */
-export function newerWins<T extends Stamped>(local: T, incoming: T): T {
-  return local.updated_at > incoming.updated_at ? local : incoming;
-}
-
 /**
  * Field-by-field merge of one day's habits. For each habit the side with the later change
  * (field_at) wins, so a tick on either device counts and an untick only wins if it is the later

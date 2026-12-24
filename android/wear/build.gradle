@@ -1,0 +1,72 @@
+// The watch app (docs/FEATURE-WATCH-FACE.md): puts the watch face on the watch and feeds it with the
+// plans the phone sends. Same package name and signing key as the phone app, or the two can't talk.
+apply plugin: 'com.android.application'
+apply plugin: 'org.jetbrains.kotlin.android'
+
+android {
+    namespace = "com.lifetracker.app.wear"
+    compileSdk = rootProject.ext.compileSdkVersion
+    defaultConfig {
+        applicationId "com.lifetracker.app"
+        // Watch Face Push needs Wear OS 6.
+        minSdkVersion 36
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        versionCode((project.findProperty('ltVersionCode') ?: '1') as Integer)
+        versionName "1.0.${project.findProperty('ltVersionCode') ?: '0'}"
+    }
+    signingConfigs {
+        release {
+            def ks = System.getenv('ANDROID_KEYSTORE_FILE')
+            if (ks) {
+                storeFile file(ks)
+                storePassword System.getenv('ANDROID_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('ANDROID_KEY_ALIAS')
+                keyPassword System.getenv('ANDROID_KEY_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            if (System.getenv('ANDROID_KEYSTORE_FILE')) signingConfig signingConfigs.release
+            minifyEnabled false
+        }
+    }
+    sourceSets {
+        main.java.srcDirs += '../watch-shared/src'
+    }
+    buildFeatures {
+        buildConfig = true
+    }
+    // The face must stay as it was signed.
+    androidResources {
+        noCompress 'apk'
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_21
+        targetCompatibility JavaVersion.VERSION_21
+    }
+}
+
+// Without scripts/watch-faces.mjs there is no first face: the app still builds, and waits for the phone.
+def token = file('src/main/res/values/watchface_token.xml')
+if (!token.exists()) {
+    android.defaultConfig.resValue 'string', 'default_wf_token', ''
+    android.defaultConfig.resValue 'string', 'default_wf_hash', ''
+}
+
+dependencies {
+    implementation "androidx.core:core-ktx:$androidxCoreVersion"
+    implementation "androidx.wear.watchfacepush:watchfacepush:$watchFacePushVersion"
+    implementation "androidx.wear.watchface:watchface-complications-data-source-ktx:$complicationsVersion"
+    implementation "androidx.wear:wear-remote-interactions:$wearRemoteVersion"
+    implementation "androidx.concurrent:concurrent-futures-ktx:$concurrentVersion"
+    implementation "com.google.android.gms:play-services-wearable:$playServicesWearableVersion"
+    implementation "org.jetbrains.kotlinx:kotlinx-coroutines-android:$coroutinesVersion"
+    implementation "org.jetbrains.kotlinx:kotlinx-coroutines-play-services:$coroutinesVersion"
+    testImplementation "junit:junit:$junitVersion"
+    testImplementation "org.json:json:$orgJsonVersion"
+}
+
+kotlin {
+    jvmToolchain(21)
+}

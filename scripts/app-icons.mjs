@@ -1,77 +1,89 @@
-// Renders every app icon in design/app-icons/svg/ to PNG (the monogram and some occasion icons
-// draw text in the theme fonts, which an SVG shown as an image can't load), and writes:
-//   public/app-icons/<id>.png                         128 px: Settings grid, web favicon, Windows
-//   android/.../res/drawable-nodpi/appicon_<id>.png   288 px: the adaptive icon's picture
-//   android/.../res/drawable/appicon_<id>_fg.xml      the picture inset into the 108 dp layer
-//   android/.../res/mipmap-anydpi-v26/appicon_<id>.xml adaptive icon with the monochrome layer
+// Draws every app icon from design/final/icons (docs/DESIGN.md "App icons"):
+//   phone: 27 adaptive icons, res/drawable-nodpi/appicon_*.webp (108 dp layers at 4x) and
+//          res/mipmap-anydpi-v26/appicon_*.xml, plus the monochrome layer for themed icons
 //   the <activity-alias> list in AndroidManifest.xml (between app-icons:start and :end)
-//   src/rules/appIconArt.json                          a hash of each SVG, checked by a test
+//   laptop: src-tauri/icons (icon.ico with every size, PNGs, icon.icns, tray-*.png)
+//   web: public/favicon.svg and public/apple-touch-icon.png
+//   src/rules/appIconArt.json: a hash of each SVG, checked by a test
 // Run after changing the SVGs:   npm run icons:art
 import { createHash } from 'node:crypto';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { chromium } from '@playwright/test';
 
-const SRC = 'design/app-icons/svg';
+const SRC = 'design/final/icons';
 const RES = 'android/app/src/main/res';
-const WEB = 'public/app-icons';
-const THEMES = ['vice', 'firstlight', 'skyline', 'frontier'];
-const STYLES = ['ring', 'companion', 'monogram', 'date', 'couple', 'movie', 'bday', 'friend', 'anniv', 'streak', 'diwali', 'holi', 'xmas', 'newyear'];
-const DEFAULT = 'ring-vice';
-const ids = STYLES.flatMap((s) => THEMES.map((t) => `${s}-${t}`));
+const TAURI = 'src-tauri/icons';
+const THEMES = ['vice', 'firstlight', 'skyline'];
+/** Occasion → the word its launcher alias has always used, so a phone keeps the icon it is on. */
+const ALIAS_WORD = { '': 'Ring', date: 'Date', movie: 'Movie', birthday: 'Bday', milestone: 'Streak', diwali: 'Diwali', holi: 'Holi', christmas: 'Xmas', newyear: 'Newyear' };
+/**
+ * Alias names only older versions used. They stay in the manifest, off, drawn as their theme's
+ * everyday icon: a phone that is on one keeps an icon through the update, and AppIconSwitcher
+ * then moves it to a current one. Never delete a name here while a phone might still be on it.
+ */
+const RETIRED = [
+  ...['Companion', 'Monogram', 'Couple', 'Friend', 'Anniv'].flatMap((s) => THEMES.map((t) => [`${s}${cap(t)}`, t])),
+  ...[2027, 2028, 2029, 2030, 2031].flatMap((y) => THEMES.map((t) => [`Newyear${cap(t)}${y}`, t])),
+  ...['Ring', 'Companion', 'Monogram', 'Date', 'Couple', 'Movie', 'Bday', 'Friend', 'Anniv', 'Streak', 'Diwali', 'Holi', 'Xmas'].map((s) => [`${s}Frontier`, 'vice']),
+  ...[2027, 2028, 2029, 2030, 2031].map((y) => [`NewyearFrontier${y}`, 'vice']),
+];
+const DEFAULT = 'vice';
+
+function cap(s) {
+  return s[0].toUpperCase() + s.slice(1);
+}
+const icons = THEMES.flatMap((t) => Object.keys(ALIAS_WORD).map((o) => ({ id: o ? `${t}-${o}` : t, theme: t, alias: `${ALIAS_WORD[o]}${cap(t)}` })));
 const res = (id) => `appicon_${id.replace(/-/g, '_')}`;
-const alias = (id) => `.icon.${id.replace(/-(\w)/g, (_, c) => c.toUpperCase()).replace(/^\w/, (c) => c.toUpperCase())}`;
+const hashes = {};
+const read = (f) => {
+  const s = readFileSync(`${SRC}/${f}`, 'utf8');
+  hashes[f] = createHash('sha256').update(s).digest('hex').slice(0, 16);
+  return s;
+};
 
-const font = (family, file, weight, style) =>
-  `@font-face{font-family:'${family}';font-weight:${weight};font-style:${style};src:url(data:font/woff2;base64,${readFileSync(`node_modules/@fontsource/${file}`).toString('base64')}) format('woff2')}`;
-const FONTS = [
-  font('Anton', 'anton/files/anton-latin-400-normal.woff2', 400, 'normal'),
-  font('Rajdhani', 'rajdhani/files/rajdhani-latin-700-normal.woff2', 700, 'normal'),
-  font('Saira', 'saira/files/saira-latin-700-italic.woff2', 700, 'italic'),
-  font('Zilla Slab', 'zilla-slab/files/zilla-slab-latin-700-normal.woff2', 700, 'normal'),
-].join('');
-
-for (const d of [WEB, `${RES}/drawable-nodpi`, `${RES}/drawable`, `${RES}/mipmap-anydpi-v26`]) mkdirSync(d, { recursive: true });
 const browser = await chromium.launch();
-const page = await browser.newPage({ deviceScaleFactor: 1 });
-
-async function shoot(svg, size, path) {
-  await page.setViewportSize({ width: size, height: size });
-  const sized = svg.replace(/width="\d+" height="\d+"/, `width="${size}" height="${size}"`);
-  await page.setContent(`<html><head><style>${FONTS}body{margin:0;background:transparent}</style></head><body>${sized}</body></html>`);
-  await page.evaluate(() => document.fonts.ready);
-  await page.locator('body > svg').screenshot({ path, omitBackground: true });
+const page = await browser.newPage();
+/** An SVG drawn at `size` px, as PNG or WebP bytes. */
+async function draw(svg, size, type = 'image/png') {
+  const url = await page.evaluate(
+    async ({ svg, size, type }) => {
+      const img = new Image();
+      img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg.replace(/<svg([^>]*?) width="[^"]*" height="[^"]*"/, `<svg$1 width="${size}" height="${size}"`))}`;
+      await img.decode();
+      const c = Object.assign(document.createElement('canvas'), { width: size, height: size });
+      c.getContext('2d').drawImage(img, 0, 0, size, size);
+      return c.toDataURL(type, 0.94);
+    },
+    { svg, size, type },
+  );
+  return Buffer.from(url.split(',')[1], 'base64');
 }
 
-const inset = (drawable) =>
-  `<?xml version="1.0" encoding="utf-8"?>\n<!-- Generated by npm run icons:art. The icon fills the 72 dp centre of the 108 dp layer. -->\n<inset xmlns:android="http://schemas.android.com/apk/res/android"\n    android:drawable="@drawable/${drawable}"\n    android:inset="16.667%" />\n`;
-
-const hashes = {};
-for (const id of ids) {
-  const svg = readFileSync(`${SRC}/${id}.svg`, 'utf8');
-  hashes[id] = createHash('sha256').update(svg).digest('hex').slice(0, 16);
-  await shoot(svg, 128, `${WEB}/${id}.png`);
-  await shoot(svg, 288, `${RES}/drawable-nodpi/${res(id)}.png`);
-  writeFileSync(`${RES}/drawable/${res(id)}_fg.xml`, inset(res(id)));
+// Phone. Everything named appicon_* is written by this script.
+for (const d of ['drawable-nodpi', 'mipmap-anydpi-v26', 'drawable']) {
+  mkdirSync(`${RES}/${d}`, { recursive: true });
+  for (const f of readdirSync(`${RES}/${d}`)) if (f.startsWith('appicon_')) rmSync(`${RES}/${d}/${f}`);
+}
+const LAYER = 432;
+const layer = async (name, file) => writeFileSync(`${RES}/drawable-nodpi/${name}.webp`, await draw(read(`phone/${file}.svg`), LAYER, 'image/webp'));
+await layer('appicon_mono', 'monochrome');
+for (const t of THEMES) await layer(`${res(t)}_bg`, `background-${t}`);
+for (const { id, theme } of icons) {
+  await layer(`${res(id)}_fg`, `foreground-${id}`);
   writeFileSync(
     `${RES}/mipmap-anydpi-v26/${res(id)}.xml`,
-    `<?xml version="1.0" encoding="utf-8"?>\n<!-- Generated by npm run icons:art. -->\n<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n    <background android:drawable="@color/appicon_background" />\n    <foreground android:drawable="@drawable/${res(id)}_fg" />\n    <monochrome android:drawable="@drawable/appicon_mono_fg" />\n</adaptive-icon>\n`,
+    `<?xml version="1.0" encoding="utf-8"?>\n<!-- Generated by npm run icons:art. Both layers fill the whole 108 dp, so there is no inset. -->\n<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n    <background android:drawable="@drawable/${res(theme)}_bg" />\n    <foreground android:drawable="@drawable/${res(id)}_fg" />\n    <monochrome android:drawable="@drawable/appicon_mono" />\n</adaptive-icon>\n`,
   );
 }
-const mono = readFileSync(`${SRC}/monochrome.svg`, 'utf8');
-hashes.monochrome = createHash('sha256').update(mono).digest('hex').slice(0, 16);
-await shoot(mono, 288, `${RES}/drawable-nodpi/appicon_mono.png`);
-writeFileSync(`${RES}/drawable/appicon_mono_fg.xml`, inset('appicon_mono'));
-await browser.close();
 
-const aliases = ids
-  .map(
-    (id) => `        <activity-alias
-            android:name="${alias(id)}"
+const aliases = [...icons.map((i) => [i.alias, i.id]), ...RETIRED].map(
+  ([name, id]) => `        <activity-alias
+            android:name=".icon.${name}"
             android:targetActivity=".MainActivity"
             android:icon="@mipmap/${res(id)}"
             android:roundIcon="@mipmap/${res(id)}"
             android:label="@string/app_name"
-            android:enabled="${id === DEFAULT}"
+            android:enabled="${id === DEFAULT && name === ALIAS_WORD[''] + cap(DEFAULT)}"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -79,13 +91,55 @@ const aliases = ids
             </intent-filter>
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity-alias>`,
-  )
-  .join('\n');
-const manifestPath = 'android/app/src/main/AndroidManifest.xml';
-const manifest = readFileSync(manifestPath, 'utf8').replace(
-  /( *<!-- app-icons:start -->)[\s\S]*?( *<!-- app-icons:end -->)/,
-  (_, a, b) => `${a}\n${aliases}\n${b}`,
 );
-writeFileSync(manifestPath, manifest);
+const manifestPath = 'android/app/src/main/AndroidManifest.xml';
+writeFileSync(
+  manifestPath,
+  readFileSync(manifestPath, 'utf8').replace(/( *<!-- app-icons:start -->)[\s\S]*?( *<!-- app-icons:end -->)/, (_, a, b) => `${a}\n${aliases.join('\n')}\n${b}`),
+);
+
+// Laptop and web: always Ro's face. The small drawing has fewer details, for 16 to 24 px.
+const big = read('laptop/icon.svg');
+const small = read('laptop/icon-small.svg');
+const face = (size) => draw(size <= 24 ? small : big, size);
+// The first picture in the file is the one Tauri uses at runtime, so 32 px leads.
+const ICO = [32, 16, 20, 24, 40, 48, 64, 128, 256];
+const pics = await Promise.all(ICO.map(face));
+const head = Buffer.alloc(6 + 16 * ICO.length);
+head.writeUInt16LE(1, 2);
+head.writeUInt16LE(ICO.length, 4);
+let at = head.length;
+ICO.forEach((s, i) => {
+  const o = 6 + 16 * i;
+  head.writeUInt8(s % 256, o);
+  head.writeUInt8(s % 256, o + 1);
+  head.writeUInt16LE(1, o + 4);
+  head.writeUInt16LE(32, o + 6);
+  head.writeUInt32LE(pics[i].length, o + 8);
+  head.writeUInt32LE(at, o + 12);
+  at += pics[i].length;
+});
+const ico = Buffer.concat([head, ...pics]);
+writeFileSync(`${TAURI}/icon.ico`, ico);
+// Windows remembers icons by file name, so the installed copy gets a new name with every new picture.
+const icoName = `ro-face-${createHash('sha256').update(ico).digest('hex').slice(0, 8)}.ico`;
+for (const f of ['src-tauri/windows/hooks.nsh', 'src-tauri/tauri.conf.json']) writeFileSync(f, readFileSync(f, 'utf8').replace(/ro-face-[0-9a-f]{8}\.ico/g, icoName));
+for (const [name, size] of [['32x32', 32], ['64x64', 64], ['128x128', 128], ['128x128@2x', 256], ['icon', 512], ['tray-16', 16], ['tray-20', 20], ['tray-24', 24], ['tray-32', 32]]) writeFileSync(`${TAURI}/${name}.png`, await face(size));
+const chunk = async (type, size) => {
+  const png = await face(size);
+  const h = Buffer.alloc(8);
+  h.write(type, 0, 'latin1');
+  h.writeUInt32BE(png.length + 8, 4);
+  return Buffer.concat([h, png]);
+};
+const body = Buffer.concat([await chunk('ic07', 128), await chunk('ic08', 256), await chunk('ic09', 512)]);
+const icns = Buffer.alloc(8);
+icns.write('icns', 0, 'latin1');
+icns.writeUInt32BE(body.length + 8, 4);
+writeFileSync(`${TAURI}/icon.icns`, Buffer.concat([icns, body]));
+copyFileSync(`${SRC}/laptop/icon-small.svg`, 'public/favicon.svg');
+writeFileSync('public/apple-touch-icon.png', await face(180));
+await browser.close();
+
 writeFileSync('src/rules/appIconArt.json', JSON.stringify(hashes, null, 2) + '\n');
-console.log(`Wrote ${ids.length} icons, the monochrome layer and ${ids.length} launcher aliases.`);
+console.log(`Wrote ${icons.length} phone icons, ${aliases.length} launcher aliases (${RETIRED.length} kept from older versions) and the laptop face.`);

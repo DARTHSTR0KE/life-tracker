@@ -1,10 +1,18 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { momentLines, linesFor } from '../content/messages';
-import { LAYOUT } from '../theme/layout';
 import { THEMES, vocabulary, type ThemeId } from '../theme/vocabulary';
 import { widgetPalette } from '../theme/widgetPalette';
 import { buildWidgetSnapshot } from './widgets';
+import { seedRows } from './specialDays';
+import seed from '../../seed/special-days.json';
+
+const SPECIAL = [
+  ...seedRows(seed as never).map((r, i) => ({ ...r, id: `s${i}` })),
+  { id: 'mn', kind: 'movie_night' as const, group: null, date: '2026-12-18', month: null, day: null, since_year: null, repeat_yearly: false, title: 'Movie night with {partner}', reminders: null, time: '21:00', film: 'Past Lives', started_at: null },
+  { id: 'dd', kind: 'date_day' as const, group: null, date: '2026-12-20', month: null, day: null, since_year: null, repeat_yearly: false, title: 'Date day with {partner}', time: '17:00', reminders: null, started_at: null, plan: [], plan_final: false },
+];
+
+const TASK = { status: 'open' as const, due_date: null, completed_at: null, sort_order: 0, plan_day: null, plan_time: null, estimate_min: null, deleted_at: null };
 
 /**
  * One real snapshot per theme, shared with the Android unit tests
@@ -17,33 +25,28 @@ function fixture(theme: ThemeId): string {
   const now = new Date('2026-12-18T05:30:00Z'); // Fri 11:00 IST
   const snap = buildWidgetSnapshot({
     theme,
-    look: LAYOUT[theme].look,
     palette: widgetPalette(theme),
     v: vocabulary[theme],
     now,
     day: '2026-12-18',
     targets: { steps: 10_000, pages: 10 },
     quietHours: { start: '22:30', end: '07:30' },
+    goodnightDay: null,
     nowPin: null,
     habits: { steps: 6412, pushups_done: false, plank_done: true, pages_read: 4 },
-    streak: 23,
-    xp: 7300,
-    pts: 1840,
     tasks: [
-      { id: 't1', title: 'Send proposal draft', list: 'work', quadrant: 1, status: 'open', due_date: null, completed_at: null, sort_order: 0 },
-      { id: 't2', title: 'Book the plumber', list: 'personal', quadrant: 3, status: 'open', due_date: null, completed_at: null, sort_order: 0 },
+      { ...TASK, id: 't1', title: 'Send proposal draft', list: 'work', quadrant: 1 },
+      { ...TASK, id: 't2', title: 'Book the plumber', list: 'personal', quadrant: 3 },
+      { ...TASK, id: 't3', title: 'Buy the cake', list: 'personal', quadrant: 2, due_date: '2026-12-19' },
     ],
     steps: [{ id: 's1', task_id: 't1', title: 'open last month’s proposal', done: false, sort_order: 0, est_min: 2 }],
     book: { title: 'The Long Walk Home', current_page: 142, pages_total: 320 },
     game: { title: 'Harbour Lights', hours_logged: 21.3, hltb_main_hours: 30, est_hours: null },
-    records: [
-      { day: '2026-12-14', status: 'full' },
-      { day: '2026-12-15', status: 'full' },
-      { day: '2026-12-16', status: 'done' },
-      { day: '2026-12-17', status: 'full' },
-    ],
-    focus: { id: 'f1', started_at: '2026-12-18T05:20:00Z', planned_min: 25, title: 'Send proposal draft' },
-    lines: { morning: linesFor(theme, 'morning'), nudge: linesFor(theme, 'nudge'), full: linesFor(theme, 'full_day'), quiet: momentLines(theme, 'quiet') },
+    focus: { id: 'f1', task_id: 't1', started_at: '2026-12-18T05:20:00Z', planned_min: 25 },
+    gameRunning: false,
+    lastPagesAt: null,
+    specialDays: SPECIAL,
+    partner: 'Coony',
   });
   return JSON.stringify({ ...snap, updatedAt: '2026-12-18T05:30:00.000Z' }, null, 2) + '\n';
 }

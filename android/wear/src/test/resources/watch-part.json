@@ -1,0 +1,162 @@
+{
+  "part": {
+    "theme": "vice",
+    "days": [
+      {
+        "from": 1797885000000,
+        "to": 1797971400000,
+        "plans": [
+          {
+            "id": "reel",
+            "title": "Edit the reel",
+            "at": 1797912000000,
+            "doneAt": 1797914100000,
+            "until": null,
+            "route": "tasks?task=reel"
+          },
+          {
+            "id": "mail",
+            "title": "Mail the bank",
+            "at": 1797913800000,
+            "doneAt": null,
+            "until": null,
+            "route": "tasks?task=mail"
+          },
+          {
+            "id": "lunch",
+            "title": "Lunch",
+            "at": 1797924600000,
+            "doneAt": null,
+            "until": null,
+            "route": "tasks?task=lunch"
+          },
+          {
+            "id": "cal:7@1797931800000",
+            "title": "Client review",
+            "at": 1797931800000,
+            "doneAt": 1797935400000,
+            "until": null,
+            "route": "today"
+          },
+          {
+            "id": "dinner",
+            "title": "Dinner at Oasis",
+            "at": 1797949800000,
+            "doneAt": 1797957000000,
+            "until": null,
+            "route": "us/plans?open=dinner"
+          },
+          {
+            "id": "late",
+            "title": "Upload",
+            "at": 1797966000000,
+            "doneAt": null,
+            "until": null,
+            "route": "tasks?task=late"
+          }
+        ]
+      },
+      {
+        "from": 1797971400000,
+        "to": 1798057800000,
+        "plans": [
+          {
+            "id": "dd",
+            "title": "Coony",
+            "at": 1798025400000,
+            "doneAt": 1798057800000,
+            "until": 1798057800000,
+            "route": "us/days/dd/plan"
+          }
+        ]
+      }
+    ],
+    "faces": [
+      {
+        "from": 1797915240000,
+        "kind": ""
+      },
+      {
+        "from": 1798025400000,
+        "kind": "date"
+      },
+      {
+        "from": 1798057800000,
+        "kind": ""
+      }
+    ],
+    "road": {
+      "from": 9,
+      "to": 26,
+      "angle": 210,
+      "sweep": 300,
+      "sleep": 2,
+      "wake": 9
+    },
+    "counts": [
+      {
+        "from": 1797877800000,
+        "open": [
+          "mail",
+          "lunch"
+        ],
+        "done": true
+      },
+      {
+        "from": 1797964200000,
+        "open": [],
+        "done": false
+      },
+      {
+        "from": 1798050600000,
+        "open": [],
+        "done": false
+      }
+    ],
+    "say": {
+      "todo": "{n} to do",
+      "left": "{n} left",
+      "done": "All done",
+      "free": "Free day"
+    },
+    "words": {
+      "done": "All done",
+      "free": "Free day",
+      "night": "Goodnight"
+    }
+  },
+  "angles": [
+    [
+      540,
+      210
+    ],
+    [
+      624,
+      234.7058823529412
+    ],
+    [
+      1439,
+      474.4117647058824
+    ],
+    [
+      0,
+      474.70588235294116
+    ],
+    [
+      40,
+      486.47058823529414
+    ],
+    [
+      119,
+      509.70588235294116
+    ],
+    [
+      120,
+      210
+    ],
+    [
+      500,
+      210
+    ]
+  ]
+}

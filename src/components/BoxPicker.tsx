@@ -1,49 +1,26 @@
-import { Check } from 'lucide-react';
 import type { Quadrant } from '../rules/config';
-import { BOX_DISPLAY_ORDER } from '../rules/tasks';
 import { useVocab } from '../theme/themeStore';
-import styles from './BoxPicker.module.css';
+import { Icon } from './Icon';
+import { cx } from './kit';
+import css from './BoxPicker.module.css';
 
-interface Props {
-  value: Quadrant | null;
-  onChange: (q: Quadrant) => void;
-  label: string;
-  /** Number shown on the right of each tile (board) … */
-  counts?: Partial<Record<Quadrant, number>>;
-  /** … or extra text after the chosen box's name ("2 of 5" on the New task sheet). */
-  detail?: (q: Quadrant) => string | null;
-  size?: 'board' | 'sheet';
-}
+/** The four boxes in the order of time. */
+export const BOXES_BY_TIME: readonly Quadrant[] = [1, 3, 2, 4];
 
-/**
- * The four boxes as a small 2×2 (Phone in hand rule 6), always in the box layout:
- * Plan it | Do first on top, Park it | Quick hit below (BOX_DISPLAY_ORDER).
- */
-export function BoxPicker({ value, onChange, label, counts, detail, size = 'board' }: Props) {
+/** Which box a task goes in: today (matters or quick), this week, or someday. */
+export function BoxPicker({ value, onChange, label, detail }: { value: Quadrant | null; onChange: (q: Quadrant) => void; label: string; /** A small second line ("2 of 5"). */ detail?: (q: Quadrant) => string | null }) {
   const v = useVocab();
   return (
-    <div className={`${styles.grid} ${size === 'sheet' ? styles.sheet : ''}`} role="radiogroup" aria-label={label}>
-      {BOX_DISPLAY_ORDER.map((q) => {
-        const extra = value === q ? detail?.(q) : null;
+    <div className={css.grid} role="radiogroup" aria-label={label}>
+      {BOXES_BY_TIME.map((q) => {
+        const extra = detail?.(q);
         return (
-          <button
-            key={q}
-            type="button"
-            role="radio"
-            aria-checked={value === q}
-            aria-label={v.boxes[q - 1]}
-            className={`${styles.tile} ${styles[`q${q}`]} ${value === q ? styles.on : ''}`}
-            onClick={() => onChange(q)}
-          >
-            <span className={styles.name}>
+          <button key={q} type="button" role="radio" aria-checked={value === q} aria-label={v.boxes[q - 1]} className={cx(css.tile, value === q && css.on)} onClick={() => onChange(q)}>
+            <span>
               {v.boxes[q - 1]}
-              {extra ? `, ${extra}` : ''}
+              {extra && <span className={css.extra}>{extra}</span>}
             </span>
-            {counts ? (
-              <span className={styles.count}>{counts[q] ?? 0}</span>
-            ) : (
-              value === q && <Check size={18} strokeWidth={2.6} aria-hidden className={styles.tick} />
-            )}
+            {value === q && <Icon name="tick" size={18} weight={2.8} />}
           </button>
         );
       })}

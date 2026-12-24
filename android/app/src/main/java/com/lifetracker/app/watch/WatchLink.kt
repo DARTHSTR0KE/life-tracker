@@ -1,0 +1,137 @@
+package com.lifetracker.app.watch
+
+import android.content.Context
+import android.util.Log
+import com.google.android.gms.common.api.ApiException
+import com.google.android.gms.wearable.CapabilityClient
+import com.google.android.gms.wearable.DataMapItem
+import com.google.android.gms.wearable.PutDataMapRequest
+import com.google.android.gms.wearable.Wearable
+import com.google.android.gms.wearable.WearableStatusCodes
+import com.lifetracker.app.widgets.WidgetStore
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runInterruptible
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withTimeout
+import org.json.JSONObject
+import java.io.DataOutputStream
+
+/**
+ * The phone's side of the watch (docs/FEATURE-WATCH-FACE.md): sends the plans whenever the snapshot
+ * changes, and a face when the watch needs one it doesn't have. Everything here may fail (no watch,
+ * no Google services, out of reach): then nothing happens, and it is tried again within 15 minutes.
+ */
+object WatchLink {
+    private const val TAG = "LifeTracker"
+    private const val PREFS = "lt-watch"
+    private val lock = Mutex()
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    /** For Settings, Watch. face: the one the watch shows. */
+    data class Status(val watch: String?, val near: Boolean, val app: Boolean, val state: WatchModel.State?, val sentAt: Long, val faces: Boolean)
+
+    private fun prefs(c: Context) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    private fun part(c: Context): String? = try {
+        WidgetStore.snapshotJson(c)?.let { JSONObject(it).optJSONObject("watch")?.toString() }?.let { WatchModel.withWords(it, System.currentTimeMillis()) }
+    } catch (e: Exception) {
+        null
+    }
+    private fun files(c: Context): List<FaceFile> = try {
+        WatchModel.parseFaces(c.assets.open("watch/faces.json").bufferedReader().use { it.readText() })
+    } catch (e: Exception) {
+        // This build has no faces in it. The plans still go.
+        emptyList()
+    }
+
+    /** From anywhere, without waiting. */
+    fun soon(c: Context) {
+        val app = c.applicationContext
+        scope.launch { sync(app) }
+    }
+
+    /** Sends what changed. again: also what the watch already has ("Send to my watch"). Returns false when the watch app can't be reached. */
+    suspend fun sync(c: Context, again: Boolean = false): Boolean = lock.withLock {
+        quietly(false) {
+            withTimeout(90_000) {
+                val json = part(c) ?: return@withTimeout false
+                val item = PutDataMapRequest.create(WatchModel.PLANS).apply {
+                    dataMap.putString("json", json)
+                    // The same plans again are not a change, unless he asks.
+                    if (again) dataMap.putLong("again", System.currentTimeMillis())
+                }.asPutDataRequest().setUrgent()
+                Wearable.getDataClient(c).putDataItem(item).await()
+                val watch = watchApp(c) ?: return@withTimeout false
+                prefs(c).edit().putLong("sentAt", System.currentTimeMillis()).apply()
+                val plans = WatchModel.parse(json) ?: return@withTimeout false
+                val state = if (again) null else state(c)
+                for (face in WatchModel.missing(plans, System.currentTimeMillis(), files(c), state)) send(c, watch, face)
+                true
+            }
+        }
+    }
+
+    /** The watch that has our app and can be reached now. */
+    private suspend fun watchApp(c: Context): String? =
+        Wearable.getCapabilityClient(c).getCapability(WatchModel.WATCH_APP, CapabilityClient.FILTER_REACHABLE).await().nodes.let { nodes -> (nodes.firstOrNull { it.isNearby } ?: nodes.firstOrNull())?.id }
+
+    private suspend fun state(c: Context): WatchModel.State? {
+        val items = Wearable.getDataClient(c).dataItems.await()
+        return try {
+            items.filter { it.uri.path == WatchModel.STATE }.firstNotNullOfOrNull { WatchModel.parseState(DataMapItem.fromDataItem(it).dataMap.getString("json")) }
+        } finally {
+            items.release()
+        }
+    }
+
+    /** "/face/<name>/<hash>": the token, the size, the APK. */
+    private suspend fun send(c: Context, node: String, face: FaceFile) {
+        val apk = c.assets.open("watch/${face.file}").use { it.readBytes() }
+        val channels = Wearable.getChannelClient(c)
+        val channel = channels.openChannel(node, "${WatchModel.FACE}/${face.name}/${face.hash}").await()
+        try {
+            val stream = channels.getOutputStream(channel).await()
+            runInterruptible(Dispatchers.IO) {
+                DataOutputStream(stream).use {
+                    it.writeUTF(face.token)
+                    it.writeInt(apk.size)
+                    it.write(apk)
+                }
+            }
+        } catch (e: Exception) {
+            quietly(Unit) { channels.close(channel).await() }
+            throw e
+        }
+        // Not closed here: that would cut off what is still on its way. The watch closes it when it has everything.
+    }
+
+    suspend fun status(c: Context): Status {
+        val none = Status(null, false, false, null, prefs(c).getLong("sentAt", 0), files(c).isNotEmpty())
+        return quietly(none) {
+            withTimeout(15_000) {
+                val near = Wearable.getNodeClient(c).connectedNodes.await()
+                val withApp = Wearable.getCapabilityClient(c).getCapability(WatchModel.WATCH_APP, CapabilityClient.FILTER_ALL).await().nodes
+                val watch = withApp.firstOrNull { a -> near.any { it.id == a.id } } ?: near.firstOrNull() ?: withApp.firstOrNull()
+                none.copy(watch = watch?.displayName, near = near.any { it.id == watch?.id }, app = withApp.any { it.id == watch?.id }, state = state(c))
+            }
+        }
+    }
+
+    /** A watch problem never reaches the rest of the app. */
+    private suspend fun <T> quietly(otherwise: T, f: suspend () -> T): T = try {
+        f()
+    } catch (e: kotlinx.coroutines.TimeoutCancellationException) {
+        otherwise
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        // No Wear OS on this phone is not worth a word in the log.
+        if ((e as? ApiException)?.statusCode != WearableStatusCodes.API_NOT_CONNECTED) Log.w(TAG, "The watch could not be reached", e)
+        otherwise
+    }
+}
