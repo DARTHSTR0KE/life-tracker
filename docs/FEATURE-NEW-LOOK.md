@@ -134,7 +134,7 @@ The picture fills the window. Menu at the top in the middle (Today, Tasks, Us, S
 ## 6. Pop-up, widgets, notifications, watch
 **Pop-up** [85] to [88]: open 390 px wide, or the small strip. Now and then Ro says something: after an hour, "Water, and a stretch?" with "Ten minutes off" and "Keep going". The mentor asks and holds things here (§ 8). Place, size, shortcut and tray menu stay.
 
-**Widgets** [74]: Now with a tick (4 × 2), the next plan (2 × 2), the four habits (2 × 2), quick note (4 × 1). The pictures are cut from the still pictures; the widgets for work, reading, gaming and sleeping may move with the eight frames in `art/widgets/`. The widgets he has on his home screen now must turn into the closest new one by themselves: keep the receivers' names. Rules for ticks, midnight and battery saver stay.
+**Widgets** [74]: Now with a tick (4 × 2), the next plan (2 × 2), the four habits (2 × 2), quick note (4 × 1). The pictures are cut from the still pictures; the widgets for work, reading, gaming and sleeping may move with the eight frames in `art/widgets/<world>/<name>-<day|night>-1.webp` to `-8.webp` (780 × 494). The widgets he has on his home screen now must turn into the closest new one by themselves: keep the receivers' names. Rules for ticks, midnight and battery saver stay.
 
 **Notifications** [75]. Each one names the thing, says why now, and can be answered there. Nothing useful to say: nothing is sent. Not more than six a day (his number in [66]; reminders of plans and birthdays don't count), never before 9:30, never in a meeting, while he sleeps, or while something for both of them is on.
 
@@ -199,7 +199,7 @@ No AI. The rules are `design/new-look/planner/engine.js`; move them to `src/rule
 Indian English. Short sentences, plain verbs, he is spoken to directly. The pages have the words; new ones follow them. Nothing is called failed, overdue or late. No long dashes, no exclamation marks except where a page has one. "Ar" is the character's name in every text about her; the partner's name from Settings is used only in notes, birthdays and reminders, as today.
 
 ## 10. What has to go on working
-Sync, offline use, backup and import from every older version, points, XP, badges, freezes, the fifteen little secrets (their drawings: tower, ufo, jet, gator, flamingo, spider, swing, mini, polas, pizza, case, lasers, bow, coupe in `art/ui/`; same codes, same rules, put where the picture has room for them, found by tapping), calendars and "Make it a task", "Count for yesterday", From before, special days, app icons, the watch, Start fresh, Report a problem, screen readers, large text.
+Sync, offline use, backup and import from every older version, points, XP, badges, freezes, the fifteen little secrets (their drawings: tower, ufo, jet, gator, flamingo, spider, swing, mini, polas, pizza, case, lasers, bow, coupe in `art/ui/`; same codes, same rules, found by tapping. Some are already part of a picture, like the egg tower in the Vice Nights street or the visitor behind the bedroom window: there a tap area is enough. The others are laid on where the picture has room), calendars and "Make it a task", "Count for yesterday", From before, special days, app icons, the watch, Start fresh, Report a problem, screen readers, large text.
 
 **App icons:** the 27 little worlds on the phone stay. The laptop's face becomes the new Ro (`art/icons/ro-face-vice.png`, on the ground it has now), with a new file name, so Windows shows it.
 
