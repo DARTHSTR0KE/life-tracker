@@ -1,5 +1,5 @@
 import { achievementAward, isEarlyBird, newlyEarned, nightOwlRun, type AchievementStats } from '../rules/achievements';
-import { lateSessionDay } from '../rules/media';
+import { isQuickPlay, lateSessionDay } from '../rules/media';
 import { habitsDoneCount } from '../rules/habits';
 import { baseRefId, grantOnce, UNDO_SUFFIX } from '../rules/ledger';
 import { lastNight } from '../rules/myDay';
@@ -44,7 +44,7 @@ export async function computeStats(): Promise<AchievementStats> {
   let earlyBirdDays = 0;
   for (const [d, g] of lastGrant) if (g.active > 0 && isEarlyBird(g.ts, d, ruleOf(settings))) earlyBirdDays += 1;
 
-  const sessions = await db.game_sessions.filter((s) => !s.deleted_at).toArray();
+  const sessions = await db.game_sessions.filter((s) => !s.deleted_at && !isQuickPlay(s.started_at)).toArray();
   const lateDays = new Set(sessions.map((s) => lateSessionDay(s.started_at, s.ended_at, settings.myDay ?? undefined)).filter((d): d is string => !!d));
   const tracked = records.map((r) => r.day).sort();
 

@@ -1,7 +1,7 @@
 import { grantOnce } from '../rules/ledger';
 import { xpMultiplier } from '../rules/levels';
 import { RULES } from '../rules/config';
-import { addedSessionTimes, addPlayHours, gameFinishAward, hoursToBeat, removePlayHours, sessionMinutes } from '../rules/media';
+import { addedSessionTimes, addPlayHours, gameFinishAward, hoursToBeat, isQuickPlay, removePlayHours, sessionMinutes } from '../rules/media';
 import { checkAchievements } from './achievementsRepo';
 import { appendLedger, getInventory, newRow, now, today, touched } from './base';
 import { db, type Game, type GameSession } from './db';
@@ -95,16 +95,12 @@ export async function removeGame(id: string): Promise<void> {
   });
 }
 
-/** +30 min / +1 h. Play time fills the bar only: no points (RULES: don't reward more gaming). */
-export async function logPlay(id: string, minutes: number): Promise<void> {
-  const g = await db.games.get(id);
-  if (!g) return;
-  await db.games.update(id, touched({ hours_logged: addPlayHours(g.hours_logged, minutes) }));
-}
-
-/** Undo for +30 min / +1 h: put the hours back exactly. */
-export async function restoreHours(id: string, hoursLogged: number): Promise<void> {
-  await db.games.update(id, touched({ hours_logged: hoursLogged }));
+/**
+ * +30 min / +1 h: a play session for today, like "Add time" (Undo: deletePlayTime). Play time fills
+ * the bar only: no points (RULES: don't reward more gaming).
+ */
+export async function logPlay(id: string, minutes: number): Promise<GameSession | null> {
+  return (await db.games.get(id)) ? addPlayTime(id, minutes, await today(), true) : null;
 }
 
 export async function runningSession(): Promise<GameSession | undefined> {
@@ -147,9 +143,9 @@ export async function stopSession(): Promise<number> {
  * edited and undone) and added to the game's hours. Like timed play it pays no points, and it
  * never touches a day's habits or streak.
  */
-export async function addPlayTime(gameId: string, minutes: number, day: string): Promise<GameSession> {
+export async function addPlayTime(gameId: string, minutes: number, day: string, quick = false): Promise<GameSession> {
   return db.transaction('rw', db.game_sessions, db.games, async () => {
-    const t = addedSessionTimes(day, minutes);
+    const t = addedSessionTimes(day, minutes, quick);
     const s: GameSession = { ...newRow(), game_id: gameId, ...t };
     await db.game_sessions.add(s);
     const g = await db.games.get(gameId);
@@ -163,7 +159,7 @@ export async function editPlayTime(sessionId: string, minutes: number, day: stri
   await db.transaction('rw', db.game_sessions, db.games, async () => {
     const s = await db.game_sessions.get(sessionId);
     if (!s || s.deleted_at || !s.ended_at) return;
-    const t = addedSessionTimes(day, minutes);
+    const t = addedSessionTimes(day, minutes, isQuickPlay(s.started_at));
     await db.game_sessions.update(s.id, touched(t));
     const g = await db.games.get(s.game_id);
     if (g) await db.games.update(g.id, touched({ hours_logged: addPlayHours(removePlayHours(g.hours_logged, s.minutes ?? 0), t.minutes) }));

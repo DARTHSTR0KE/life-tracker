@@ -1,6 +1,6 @@
 // Books and games together: what is on the go, what is next, and the quick buttons.
 import { finishBook, readPages, restorePages, setPage } from '../../data/booksRepo';
-import { finishGame, gameHours, logPlay, restoreHours } from '../../data/gamesRepo';
+import { deletePlayTime, finishGame, gameHours, logPlay } from '../../data/gamesRepo';
 import type { Book, Game } from '../../data/db';
 import { useBooks, useGames, useHabitDay, useRunningSession, useSettings, useTodayKey } from '../../data/hooks';
 import { NOTHING, type Outcome } from '../../data/outcome';
@@ -66,8 +66,8 @@ export function useShelf() {
     addPages: (b: Book, n: number) => pages(b, (on) => readPages(b.id, n, on), b.pages_total ? Math.min(n, b.pages_total - b.current_page) : n),
     toPage: (b: Book, p: number) => pages(b, (on) => setPage(b.id, p, on), p - b.current_page),
     addTime: async (g: Game, minutes: number) => {
-      await logPlay(g.id, minutes);
-      report(NOTHING, { undo: () => restoreHours(g.id, g.hours_logged) });
+      const added = await logPlay(g.id, minutes);
+      if (added) report(NOTHING, { undo: () => deletePlayTime(added.id) });
     },
     finish: async (x: Item) => report(await (x.kind === 'book' ? finishBook(x.it.id) : finishGame(x.it.id))),
   };
