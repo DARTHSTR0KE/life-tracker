@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Your watch as a remote</title>
+<meta name="claude:search" content="A clickable mock-up of a round smartwatch with a turning bezel that works as a remote for a personal life tracker. Pick a moment of the day, choose a task from the calendar, press the top button, turn the bezel and tap, and a phone next to it shows what changes. Hand-drawn pictures in three looks: Vice Nights, Skyline and First Light. An interactive prototype, also called a smartwatch simulator.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="vice">
+<main>
+  <header>
+    <h1>Your watch as a remote</h1>
+    <div class="worlds" id="worlds" role="group" aria-label="Look"></div>
+  </header>
+
+  <nav class="moments" id="moments" aria-label="Pick a moment of the day"></nav>
+
+  <section class="stage">
+    <div class="story">
+      <p id="narr"></p>
+      <p id="hint" aria-live="polite"></p>
+    </div>
+
+    <div class="wcol">
+      <div class="watch" id="watch">
+        <i class="strap up"></i><i class="strap down"></i>
+        <button class="key k1" id="k1" aria-label="Top button of the watch"></button>
+        <button class="key k2" id="k2" aria-label="Lower button of the watch, back"></button>
+        <div class="case">
+          <div class="bezel" id="bezel" tabindex="0" role="slider" aria-label="Bezel. Drag it round, or use the arrow keys" aria-valuenow="0"></div>
+          <div class="screen"><div class="px" id="px"><div class="bg" id="wbg"></div><div class="fg" id="fg"></div></div></div>
+        </div>
+      </div>
+      <div class="ctrl">
+        <button id="left" aria-label="Turn the bezel left"></button>
+        <button id="top2">Top button</button>
+        <button id="right" aria-label="Turn the bezel right"></button>
+      </div>
+      <button class="skip" id="skip" hidden></button>
+    </div>
+
+    <div class="pcol">
+      <h2>Your phone, at the same moment</h2>
+      <div class="phone"><div class="bg" id="pbg"></div><div class="pt" id="pt"></div><div class="card" id="card"></div></div>
+      <ul class="log" id="log"></ul>
+    </div>
+  </section>
+
+  <section class="know">
+    <h2>How it behaves</h2>
+    <dl>
+      <div><dt>It guesses first</dt><dd>The thing you most likely want is already on top: your game in the evening, your book in bed, good night after midnight. Often it’s press, press, tap.</dd></div>
+      <div><dt>The bezel does one thing at a time</dt><dd>On the first screen it picks what to start. After that it sets a number: a page, push-ups, or a time.</dd></div>
+      <div><dt>Your day comes from your phone</dt><dd>Your tasks and your calendar are both on the watch. Making a task from a calendar entry never changes the calendar.</dd></div>
+      <div><dt>Five minutes is enough</dt><dd>When they’re over you choose: carry on, or stop. Both count.</dd></div>
+      <div><dt>Keep this</dt><dd>It’s on top on days with Ar. What you keep comes back in your yearly wrap.</dd></div>
+      <div><dt>It asks only when it knows</dt><dd>If a film is in your plans, it asks “Film starting?” by itself. For everything else you start it. It can’t see that the PS5 is on.</dd></div>
+      <div><dt>Forgot to stop?</dt><dd>After a few hours it buzzes and asks when you finished. Your hours stay honest.</dd></div>
+      <div><dt>Your phone can be in another room</dt><dd>The watch keeps everything and hands it over once your phone is near again.</dd></div>
+      <div><dt>A wrong tap costs nothing</dt><dd>Every “saved” screen has an undo.</dd></div>
+    </dl>
+    <p class="small">The game, book, times and numbers are made up. Time runs faster here than on your wrist.</p>
+  </section>
+</main>
+<script src="icons.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
