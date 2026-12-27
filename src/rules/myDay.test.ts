@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { asleepAt, bedtimeOf, between, fitDay, dayPart, lineHours, MY_DAY, plainTime, shift, usualActivity, wakingDay, workDaysText, wrapUpNow, type MyDay } from './myDay';
+import { asleepAt, bedtimeOf, between, fitDay, dayPart, lineHours, MY_DAY, plainTime, shift, wakingDay, workDaysText, wrapUpNow, type MyDay } from './myDay';
 
 const at = (s: string) => Date.parse(`${s}:00+05:30`);
 // 21 Dec 2026 is a Monday; 26 and 27 are the weekend.
-const does = (s: string, my: MyDay = MY_DAY) => usualActivity(at(s), my);
+const part = (s: string, my: MyDay = MY_DAY) => dayPart(at(s), my);
 
 describe('clock windows', () => {
   it.each([
@@ -24,35 +24,30 @@ describe('clock windows', () => {
   });
 });
 
-describe('what Ro does when nothing else is on', () => {
+describe('the parts of his day', () => {
   it.each([
     ['2026-12-22T08:59', 'sleep'],
-    ['2026-12-22T09:00', 'walk'],
-    ['2026-12-22T10:59', 'walk'],
+    ['2026-12-22T09:00', 'before'],
+    ['2026-12-22T10:59', 'before'],
     ['2026-12-22T11:00', 'work'],
     ['2026-12-22T22:59', 'work'],
-    ['2026-12-22T23:00', 'game'],
-    ['2026-12-23T00:30', 'game'],
-    ['2026-12-23T01:59', 'game'],
+    ['2026-12-22T23:00', 'after'],
+    ['2026-12-23T00:30', 'after'],
+    ['2026-12-23T01:59', 'after'],
     ['2026-12-23T02:00', 'sleep'],
     // Friday night runs into Saturday; Sunday night into Monday.
-    ['2026-12-26T01:00', 'game'],
-    ['2026-12-26T12:00', 'game'],
-    ['2026-12-28T00:30', 'game'],
+    ['2026-12-26T01:00', 'after'],
+    ['2026-12-26T12:00', 'weekend'],
+    ['2026-12-28T00:30', 'weekend'],
     ['2026-12-28T12:00', 'work'],
-  ])('%s: %s', (t, a) => expect(does(t)).toBe(a));
-  it('weekends follow the choice', () => {
-    expect(does('2026-12-26T15:00', { ...MY_DAY, weekend: 'out' })).toBe('walk');
-    expect(does('2026-12-26T15:00', { ...MY_DAY, weekend: 'read' })).toBe('read');
-    expect(does('2026-12-26T03:00', { ...MY_DAY, weekend: 'read' })).toBe('sleep');
-  });
+  ])('%s: %s', (t, a) => expect(part(t)).toBe(a));
   it('work may cross midnight', () => {
     const night: MyDay = { ...MY_DAY, wake: '14:00', sleep: '06:00', work: { start: '18:00', end: '02:00' } };
-    expect(does('2026-12-22T15:00', night)).toBe('walk');
-    expect(does('2026-12-23T01:00', night)).toBe('work');
-    expect(does('2026-12-23T03:00', night)).toBe('game');
+    expect(part('2026-12-22T15:00', night)).toBe('before');
+    expect(part('2026-12-23T01:00', night)).toBe('work');
+    expect(part('2026-12-23T03:00', night)).toBe('after');
     // Friday's shift still counts after midnight on Saturday.
-    expect(does('2026-12-26T01:00', night)).toBe('work');
+    expect(part('2026-12-26T01:00', night)).toBe('work');
   });
   it('knows whose day a night belongs to', () => {
     expect(wakingDay(at('2026-12-26T01:00'), MY_DAY)).toBe('2026-12-25');

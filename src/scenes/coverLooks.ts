@@ -15,8 +15,6 @@ export const COVER_LOOKS: readonly CoverLook[] = [
   { back: '#b93a2c', ink: '#fff', art: '<circle cx="66" cy="62" r="11" fill="#ffcf4a"/><path d="M0 106 26 68l18 24 14-16 34 40v12H0Z" fill="#7c2019"/><path d="M0 118l24-20 26 20 20-14 22 18v6H0Z" fill="#4f120f"/><path d="M26 68l7 9-7 5-6-5Z" fill="#fff3dc"/>' },
   { back: '#ffcf4a', ink: '#241b2e', art: '<path d="M46 118V78" stroke="#1d5f3c" stroke-width="5" stroke-linecap="round"/><path d="M46 96q-26 2-28-24q26-2 28 24Z" fill="#2f8f5f"/><path d="M46 88q24 0 28-26q-26 0-28 26Z" fill="#1d5f3c"/><path d="M28 128l4-14h28l4 14Z" fill="#e8624a"/>' },
 ];
-/** The drawing alone; the title is written over it. */
-export const coverArt = (i: number): string => COVER_LOOKS[i].art;
 /** The same title always gets the same look. */
 export const coverLook = (title: string): number => [...title].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7) % COVER_LOOKS.length;
 

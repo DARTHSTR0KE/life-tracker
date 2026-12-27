@@ -58,4 +58,3 @@ export function useTaskLists(filter: ListFilter) {
     };
   }, [all, steps, day, rule, filter]);
 }
-export type TaskLists = ReturnType<typeof useTaskLists>;

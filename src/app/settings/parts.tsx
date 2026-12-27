@@ -8,7 +8,6 @@ import { End, Row as BaseRow, SmallBtn, Stepper, Switch } from '../../components
 import { plainTime, shift } from '../../rules/myDay';
 import css from './settings.module.css';
 
-export { SmallBtn } from '../../components/rows';
 
 export const Row = ({ label, hint, children }: { label: ReactNode; hint?: ReactNode; children?: ReactNode }) => (
   <BaseRow title={label} small={hint}>

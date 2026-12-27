@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Icon, type IconName } from '../../components/Icon';
+import { Icon } from '../../components/Icon';
 import { Btn, cx, TextLink } from '../../components/kit';
 import { Sheet } from '../../components/Sheet';
 import ui from '../../components/ui.module.css';
@@ -12,11 +12,8 @@ import { mins, until } from '../../rules/myDay';
 import { AddTask } from '../tasks/AddTask';
 import { manyDays } from '../../rules/planTime';
 import { CalendarName } from './CalendarName';
-import { dateRange, planIcon, shortDate } from './planText';
+import { dateRange, shortDate } from './planText';
 import css from './plans.module.css';
-
-/** The picture for an event without a scene. */
-export const eventIcon = (p: EventPlan): IconName => (p.kind !== 'other' ? planIcon(p) : /\b(lunch|breakfast|coffee|tea|birthday|drinks)\b/i.test(p.title) ? 'party' : looksWork(p.cal) ? 'work' : 'cal');
 
 /** "Wed 23 Dec, 15:00 to 16:00" */
 export const eventWhen = (p: EventPlan): string => {

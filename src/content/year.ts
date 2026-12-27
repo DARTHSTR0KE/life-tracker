@@ -4,7 +4,7 @@ import { cap1 } from './mentor';
 import { dayMonth, DAYS } from '../rules/slipWeeks';
 import type { Picture } from '../rules/scene';
 import { SLIP_REASONS, type SlipReason } from '../rules/slips';
-import { cardsOf, kmOf, litDays, nameOf, walkTo, WRAP_CARDS, type BigDay, type WrapCard, type Year } from '../rules/year';
+import { cardsOf, kmOf, litDays, nameOf, walkTo, type BigDay, type WrapCard, type Year } from '../rules/year';
 import { ideaOf, titleOf } from '../rules/tries';
 import { count, spelled } from '../rules/words';
 import type { ThemeId } from '../theme/vocabulary';
@@ -198,7 +198,6 @@ export function wrapOf(y: Year, tap: 'Tap' | 'Click' = 'Tap'): CardWords[] {
     return { id, ...w, all };
   });
 }
-export const partsOf = WRAP_CARDS;
 
 /* ---- The pictures to keep ---- */
 export interface PosterWords {

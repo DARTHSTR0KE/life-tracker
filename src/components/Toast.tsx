@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from 'react';
 import { useFeedback } from '../app/feedback';
-import { momentLines, pickLine } from '../content/messages';
+import { linesFor, pickLine } from '../content/messages';
 import { TOAST_MS } from '../rules/moments';
 import { worldArt } from '../scenes/pictures';
 import { money, useThemeStore, useVocab } from '../theme/themeStore';
@@ -30,7 +30,7 @@ export function Toast() {
   }, [id]);
   const line = useMemo(() => {
     if (!scene) return '';
-    return pickLine(momentLines(theme, scene.kind), [], { ...scene.vars, task: scene.vars.task ?? '' }, () => (scene.id % 7) / 7)?.line ?? '';
+    return pickLine(linesFor(theme, scene.kind), { ...scene.vars, task: scene.vars.task ?? '' }, (scene.id % 7) / 7);
   }, [scene, theme]);
   if (!toast && !scene) return null;
 

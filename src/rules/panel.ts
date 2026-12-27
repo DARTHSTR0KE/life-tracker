@@ -194,7 +194,6 @@ export function switchChoices<T extends TaskLike & { title: string }, S extends 
 
 /** What the window shows: all of it, the strip (with something Ro says), or the mentor's card with so many rows of buttons. */
 export type PanelShow = { kind: 'open' } | { kind: 'strip'; talk: boolean } | { kind: 'card'; rows: 0 | 1 | 2 };
-export type PanelMode = 'expanded' | 'pill';
 
 export interface PanelBox {
   width: number;

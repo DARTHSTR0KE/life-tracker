@@ -162,7 +162,7 @@ describe('games', () => {
   it('finishing pays hours-to-beat × 40 (HowLongToBeat first), once', async () => {
     const g = await addGame({ title: 'A', hltb_main_hours: 25, est_hours: 60 });
     const out = await finishGame(g.id);
-    expect(out).toMatchObject({ pts: 1000, xp: 1000, moment: 'win' });
+    expect(out).toMatchObject({ pts: 1000, xp: 1000 });
     expect(await finishGame(g.id)).toMatchObject({ pts: 0 });
     expect(await pointsBalance()).toBe(1000);
     const row = (await db.ledger.where('kind').equals('game_finished').toArray())[0];

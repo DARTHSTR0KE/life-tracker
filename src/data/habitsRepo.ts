@@ -6,7 +6,7 @@ import { xpMultiplier } from '../rules/levels';
 import { doubleXpUntil } from '../rules/shop';
 import { lastNight, settlesAt } from '../rules/myDay';
 import { resettle, settleStatus } from '../rules/streak';
-import { checkAchievements, streakNow } from './achievementsRepo';
+import { checkAchievements } from './achievementsRepo';
 import { appendLedger, getInventory, getSettings, newRow, now, today, touched } from './base';
 import { db, ME, type HabitDay } from './db';
 import { noteHabits } from './factsRepo';
@@ -15,7 +15,7 @@ import { targetsOn } from './targets';
 import { isRestDay } from '../rules/again';
 import { firstDay, knownFresh } from './sync/fresh';
 import { ids } from './sync/ids';
-import { NOTHING, type Moment, type Outcome } from './outcome';
+import { NOTHING, type Outcome } from './outcome';
 
 const HABIT_TABLES = [db.habit_days, db.ledger, db.inventory, db.achievements, db.profiles, db.tasks, db.books, db.games, db.game_sessions, db.reading_logs, db.meta, db.day_facts];
 
@@ -101,7 +101,6 @@ export async function updateHabits(patch: HabitPatch, { day: wanted, from = { so
       patch = { ...patch, steps: next };
     }
     const targets = await targetsOn(day, settings);
-    const before = habitsDoneCount(row, targets);
     const clean: HabitPatch = { ...patch };
     if (clean.steps !== undefined) clean.steps = Math.max(0, Math.round(clean.steps));
     if (clean.pages_read !== undefined) clean.pages_read = Math.max(0, Math.round(clean.pages_read));
@@ -131,11 +130,7 @@ export async function updateHabits(patch: HabitPatch, { day: wanted, from = { so
     await resettleDay(row, after);
     const ach = await checkAchievements();
 
-    let moment: Moment | null = null;
-    if (after > before) {
-      moment = after === 4 ? 'full_day' : before < 3 && day === current && (await streakNow()).comeback ? 'comeback' : 'win';
-    }
-    return { xp: delta.xp, pts: delta.pts + ach.pts, unlocked: ach.unlocked, moment };
+    return { xp: delta.xp, pts: delta.pts + ach.pts, unlocked: ach.unlocked };
   });
 }
 
@@ -196,12 +191,10 @@ export async function settleDays(): Promise<Outcome> {
 
     const inv = await getInventory();
     let freezes = inv.freezes_held;
-    let softDay = false;
     for (const d of [...toClose.keys()].sort()) {
       const row = toClose.get(d)!;
       const { status, freezeUsed } = settleStatus(habitsDoneCount(row, await targetsOn(d, settings)), freezes, isRestDay(d, settings.restDay));
       if (freezeUsed) freezes -= 1;
-      if (status === 'missed' || status === 'frozen') softDay = true;
       const exists = await db.habit_days.get(row.id);
       if (exists) await db.habit_days.update(row.id, touched({ status }));
       else await db.habit_days.add({ ...row, status });
@@ -209,7 +202,7 @@ export async function settleDays(): Promise<Outcome> {
     if (freezes !== inv.freezes_held) await db.inventory.update(ME, touched({ freezes_held: freezes }));
     await getOrCreateDay(day);
     const ach = await checkAchievements();
-    return { xp: 0, pts: ach.pts, unlocked: ach.unlocked, moment: softDay ? 'miss' : null };
+    return { xp: 0, pts: ach.pts, unlocked: ach.unlocked };
   });
 }
 

@@ -4,21 +4,10 @@ import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, expect, it } from 'vitest';
 import { getSettings, updateSettings } from '../../data/base';
 import { MY_DAY } from '../../rules/myDay';
-import { MyDayAsk } from './MyDayAsk';
 import { MyDayPage } from './MyDayPage';
 
 const show = (el: React.ReactNode) => render(<MemoryRouter>{el}</MemoryRouter>);
 beforeEach(() => updateSettings({ myDay: null, rolloverMin: 0, rolloverPast: [], nudgeStyle: 'gentle' }));
-
-it('asks once: nothing is saved before Yes, and the other settings stay', async () => {
-  show(<MyDayAsk />);
-  await screen.findByText('9:00 to 2:00');
-  expect(screen.getByText('11:00 to 23:00, Mon to Fri')).toBeTruthy();
-  expect((await getSettings()).myDay).toBeNull();
-  await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Yes' })));
-  await waitFor(() => expect(screen.queryByText('Is this your day?')).toBeNull());
-  expect(await getSettings()).toMatchObject({ myDay: MY_DAY, rolloverMin: 0, nudgeStyle: 'gentle', quietHours: { start: '02:00', end: '09:00' } });
-});
 
 it('Change: the page saves only once he says yes, with what he changed', async () => {
   show(<MyDayPage />);

@@ -2,9 +2,8 @@ import { describe, expect, it } from 'vitest';
 import seed from '../../seed/special-days.json';
 import {
   clearedTo,
-  clock12,
-  reminderSummary,
-  currentStop,
+  
+  
   daysTogether,
   flagsFor,
   jobsDueOn,
@@ -29,10 +28,6 @@ describe('the seed', () => {
       { daysBefore: 1, time: '23:30' },
       { daysBefore: 0, time: '08:00', note: undefined },
     ]);
-    const friend = rows.find((r) => r.id === 'bday_pritika')!;
-    expect(friend.group).toBe('friend');
-    expect(friend.reminders?.map((r) => `${r.daysBefore} ${r.time}`)).toEqual(['1 23:30', '0 09:00']);
-    expect(rows.find((r) => r.id === 'partner_mum')!.reminders?.map((r) => r.daysBefore)).toEqual([3, 1]);
   });
 
   it('lists in date order from today, yearly ones repeating', () => {
@@ -112,27 +107,5 @@ describe('the plan', () => {
   it('sorts by time with untimed stops last', () => {
     expect(sortPlan(plan).map((s) => s.title)).toEqual(['Brunch', 'Movie', 'Dinner', 'Gift']);
   });
-  it('highlights the stop under way', () => {
-    const sorted = sortPlan(plan);
-    expect(currentStop(sorted, '09:00')).toBe(0);
-    expect(currentStop(sorted, '15:00')).toBe(1);
-    expect(currentStop(sorted, '22:00')).toBe(2);
-    expect(currentStop([], '10:00')).toBe(-1);
-  });
 });
 
-describe('words', () => {
-  it('reads reminders like the mockup', () => {
-    expect(clock12('18:00')).toBe('6 pm');
-    expect(clock12('23:30')).toBe('11:30 pm');
-    expect(clock12('00:15')).toBe('12:15 am');
-    expect(clock12('12:00')).toBe('12 pm');
-    const friend = rows.find((r) => r.id === 'bday_pritika')!.reminders!;
-    expect(reminderSummary(friend)).toBe('Evening before 11:30 pm, on the day 9 am');
-    const partner = rows.find((r) => r.id === 'partner_birthday')!.reminders!;
-    expect(reminderSummary(partner)).toBe('A week before, evening before 11:30 pm, on the day 8 am');
-    expect(reminderSummary(rows.find((r) => r.id === 'partner_dad')!.reminders!)).toBe('3 days before, evening before 11:30 pm');
-    expect(reminderSummary([{ daysBefore: 1, time: '18:00' }])).toBe('Day before 6 pm');
-    expect(reminderSummary([])).toBe('No reminders');
-  });
-});

@@ -1,14 +1,13 @@
 // The kinds of plans, and plain words that say which one it is ("flight to Goa", "movie with
 // Coony"). Word matching only; it also gives calendar events their scene.
-import type { PlanScene } from '../scenes/plans';
 import type { DayRule } from './day';
 import { parseQuickAdd } from './quickAdd';
 
 export type PlanKind = 'day_out' | 'trip' | 'movie' | 'show' | 'dinner' | 'friends' | 'gym' | 'wedding' | 'comic_con' | 'other';
+/** Which picture stands for it. */
+export type PlanScene = 'flight' | 'train' | 'bus' | 'car' | 'ferry' | 'two-wheeler' | 'cinema' | 'show' | 'dinner' | 'friends' | 'gym' | 'wedding' | 'comic-con' | 'packing';
 export type GoingBy = 'flight' | 'train' | 'bus' | 'car' | 'ferry' | 'two_wheeler';
 
-export const PLAN_KINDS: readonly PlanKind[] = ['day_out', 'trip', 'movie', 'show', 'dinner', 'friends', 'gym', 'wedding', 'comic_con', 'other'];
-export const KIND_NAME: Record<PlanKind, string> = { day_out: 'Day out', trip: 'Trip', movie: 'Movie', show: 'Show', dinner: 'Dinner', friends: 'Friends', gym: 'Gym', wedding: 'Wedding', comic_con: 'Comic con', other: 'Other' };
 export const WAYS: readonly GoingBy[] = ['flight', 'train', 'bus', 'car', 'ferry', 'two_wheeler'];
 export const WAY_NAME: Record<GoingBy, string> = { flight: 'Flight', train: 'Train', bus: 'Bus', car: 'Car', ferry: 'Ferry', two_wheeler: 'Two-wheeler' };
 export const WAY_SCENE: Record<GoingBy, PlanScene> = { flight: 'flight', train: 'train', bus: 'bus', car: 'car', ferry: 'ferry', two_wheeler: 'two-wheeler' };
@@ -75,8 +74,6 @@ export function sceneOf(p: KindLike): PlanScene | null {
 export const PARTNER = '{partner}';
 export const FRIENDS = 'friends';
 export const withPartner = (p: { with_name?: string | null }): boolean => p.with_name === PARTNER;
-/** "Coony", "Friends", "Vicky", or null for just me. */
-export const withText = (p: { with_name?: string | null }, partner: string): string | null => (!p.with_name ? null : withPartner(p) ? partner : p.with_name === FRIENDS ? 'Friends' : p.with_name);
 
 /** Where a trip goes, for "Goa in 4 days" and "In Goa until Monday": from "Flight to Goa", "Goa trip", "Goa with Coony". */
 export function placeOf(p: { title: string; place?: string | null }): string {

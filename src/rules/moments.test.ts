@@ -1,30 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { MOMENT_LINES, newlyDone, openingMoment } from './moments';
+import { newlyDone } from './moments';
 
-const quiet = { start: '22:30', end: '07:30' };
-const base = { today: '2026-12-18', quiet, yesterday: 'done' as const };
-const morning = new Date('2026-12-18T09:00:00+05:30');
-
-describe('openingMoment', () => {
-  it('greets on the first open of the day', () => {
-    expect(openingMoment({ ...base, lastOpenDay: '2026-12-17', now: morning })).toBe('greeting');
-    expect(openingMoment({ ...base, lastOpenDay: null, now: morning })).toBe('greeting');
-  });
-  it('shows nothing on later opens the same day', () => {
-    expect(openingMoment({ ...base, lastOpenDay: '2026-12-18', now: morning })).toBeNull();
-  });
-  it('welcomes back after a missed day, never on a first install', () => {
-    expect(openingMoment({ ...base, yesterday: 'missed', lastOpenDay: '2026-12-15', now: morning })).toBe('welcome_back');
-    expect(openingMoment({ ...base, yesterday: 'missed', lastOpenDay: null, now: morning })).toBe('greeting');
-    // A frozen day is covered: plain greeting.
-    expect(openingMoment({ ...base, yesterday: 'frozen', lastOpenDay: '2026-12-16', now: morning })).toBe('greeting');
-  });
-  it('shows the sleeping companion during quiet hours, on every open', () => {
-    const late = new Date('2026-12-18T23:10:00+05:30');
-    expect(openingMoment({ ...base, lastOpenDay: '2026-12-18', now: late })).toBe('quiet');
-    expect(openingMoment({ ...base, lastOpenDay: '2026-12-17', now: new Date('2026-12-18T06:00:00+05:30') })).toBe('quiet');
-  });
-});
 
 describe('newlyDone', () => {
   const targets = { steps: 8000, pages: 10 };
@@ -39,8 +15,3 @@ describe('newlyDone', () => {
   });
 });
 
-describe('moment lines', () => {
-  it('every moment speaks from a group of lines', () => {
-    expect(Object.keys(MOMENT_LINES)).toHaveLength(8);
-  });
-});

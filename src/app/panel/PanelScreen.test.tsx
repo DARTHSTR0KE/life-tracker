@@ -42,7 +42,7 @@ beforeEach(async () => {
   vi.useFakeTimers({ toFake: ['Date'] });
   localStorage.clear();
   opened.length = 0;
-  useFeedback.setState({ toast: null, scene: null, moment: null });
+  useFeedback.setState({ toast: null, scene: null });
   await Promise.all(db.tables.map((t) => t.clear()));
   at('2026-12-22T15:00');
   await ensureSeeded();

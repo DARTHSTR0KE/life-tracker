@@ -32,4 +32,3 @@ export function startsSmall(records: readonly DayRecord[], day: string, from: st
 
 /** Half of each, rounded up. Extra pages still pay from the usual number, so the points stay the same. */
 export const smallTargets = (t: HabitTargets): HabitTargets => ({ steps: Math.ceil(t.steps / 2), pages: Math.ceil(t.pages / 2), extraFrom: t.pages });
-export const halfOf = (n: number): number => Math.ceil(n / 2);

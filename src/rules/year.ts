@@ -391,5 +391,3 @@ export function wrapOpens(i: { now: number; opened: boolean; both: readonly { fr
 /** "212 days in": how many days of a year are over, today included. */
 export const daysIn = (year: number, today: string): number => (today < firstOf(year) ? 0 : daysBetween(firstOf(year), today > lastOf(year) ? lastOf(year) : today) + 1);
 export const daysOfMonth = (year: number, month: number): number => Number(new Date(Date.UTC(year, month, 0)).getUTCDate());
-/** 'YYYY-MM-DD' of a window. */
-export const dateOf = (year: number, month: number, day: number): string => `${year}-${pad(month)}-${pad(day)}`;

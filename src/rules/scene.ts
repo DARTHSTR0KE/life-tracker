@@ -1,20 +1,16 @@
 // What Ro is doing right now: one pure function, used by every screen, the widgets, the panel and
 // the notifications (docs/DESIGN.md "Ro and Ar"). The first match wins.
 import { addDays, dayKey, istClock, type DayRule } from './day';
-import { asleepAt, dayPart, eveningOf, mins, MY_DAY, until, usualActivity, type MyDay } from './myDay';
+import { asleepAt, dayPart, eveningOf, mins, MY_DAY, until, type MyDay } from './myDay';
 import type { SpecialKind } from './notify';
 import { isQuietHours } from './panel';
 import { kindOf, USUAL_LENGTH, wayOf } from './planKinds';
-import { manyDays, planMoment, planPhase, planSpan, spellOut, type PlanMoment, type TimedPlan } from './planTime';
+import { manyDays, planPhase, planSpan, spellOut, type TimedPlan } from './planTime';
 import type { Light } from './sun';
 import { whoOfPlan, whoOfSpecial, type Who } from './who';
 
-export type Activity = 'date' | 'movie' | 'movie_apart' | 'sleep' | 'work' | 'game' | 'read' | 'ready' | 'plan' | 'walk';
-
 /** A movie night left running counts as over after this long. */
 export const MOVIE_MAX_MIN = 6 * 60;
-/** Pages logged this recently: he is still reading. */
-export const READING_MIN = 30;
 
 export interface LiveDay {
   id: string;
@@ -36,71 +32,6 @@ export function liveDay<T extends LiveDay>(days: readonly T[], now: Date | numbe
     null
   );
 }
-
-export interface SceneInput {
-  now: Date | number;
-  rolloverMin?: DayRule;
-  specialDays: readonly LiveDay[];
-  /** The evening "Goodnight" was said for, if any (rules/myDay.ts eveningOf). */
-  goodnightDay: string | null;
-  quiet: { start: string; end: string };
-  /** His hours, once he has said them: when he sleeps and what he does when nothing else is on. */
-  myDay?: MyDay | null;
-  focusRunning: boolean;
-  gameRunning: boolean;
-  /** When pages were last logged. */
-  lastPagesAt: string | null;
-  plans?: readonly TimedPlan[];
-  /** The widgets also show a film or a dinner the day before. */
-  anyEve?: boolean;
-}
-
-export interface NowScene {
-  activity: Activity;
-  /** Nothing else is on: this is what he usually does now. */
-  usual: boolean;
-  /** The plan that has the day, with what is drawn for it ('plan'), or why he walks ("In Goa until Monday"). */
-  plan: PlanMoment<TimedPlan> | null;
-}
-export const activityNow = (i: SceneInput): Activity => nowScene(i).activity;
-
-/**
- * In this order: a date day or film going on, a plan going on, sleep, what he is doing in the app,
- * a date day or plan later today (or packing for tomorrow), then his usual day.
- */
-export function nowScene(i: SceneInput): NowScene {
-  const plan = i.plans?.length ? planMoment(i.plans, i.now, i.rolloverMin, i.anyEve) : null;
-  const doing = activityWith(i, plan);
-  return { activity: doing ?? (i.myDay ? usualActivity(i.now, i.myDay) : 'walk'), usual: !doing, plan };
-}
-
-/** These are only in the street, at an hour when he is at work or at home. */
-const STREET_SECRETS = ['painted_egg', 'jet_ski_dog', 'ledge_pizza', 'dressed_up', 'upside_down', 'getaway_car'];
-/** Free time at home: while a street secret is out that was never found, he is outside, so it can be found. */
-export const outForSecret = ({ activity, usual }: NowScene, out: ReadonlySet<string>, found: ReadonlySet<string>): boolean =>
-  usual && (activity === 'game' || activity === 'read') && STREET_SECRETS.some((c) => out.has(c) && !found.has(c));
-
-function activityWith(i: SceneInput, plan: PlanMoment<TimedPlan> | null): Activity | null {
-  const t = typeof i.now === 'number' ? i.now : i.now.getTime();
-  const today = dayKey(t, i.rolloverMin);
-  const live = liveDay(i.specialDays, t, i.rolloverMin, i.myDay ?? null);
-  if (live?.kind === 'date_day') return 'date';
-  if (live) return live.apart ? 'movie_apart' : 'movie';
-  if (plan?.phase === 'now') return plan.scene ? 'plan' : 'walk';
-  if (i.goodnightDay === eveningOf(t, i.rolloverMin ?? 0, i.myDay ?? null) || (i.myDay ? asleepAt(t, i.myDay) : isQuietHours(t, i.quiet))) return 'sleep';
-  if (i.focusRunning) return 'work';
-  if (i.gameRunning) return 'game';
-  if (i.lastPagesAt) {
-    const ago = t - Date.parse(i.lastPagesAt);
-    if (ago >= 0 && ago < READING_MIN * 60_000) return 'read';
-  }
-  if (i.specialDays.some((d) => !d.deleted_at && d.kind === 'date_day' && d.date === today)) return 'ready';
-  if (plan) return plan.scene ? 'plan' : 'walk';
-  return null;
-}
-
-/** Is it dark outside in the scene (Vice Nights and First Light)? */
-export const isNightOutside = (clockMin: number): boolean => clockMin >= 19 * 60 || clockMin < 6 * 60;
 
 /* ------------------------------------------------------------------------------------------------
  * Which picture (docs/FEATURE-NEW-LOOK.md § 3). The names are the files in art/phone and art/laptop.
@@ -152,7 +83,20 @@ export const isCall = (title: string): boolean => CALL_WORDS.test(title);
 /** "Call Naveed": the clock of a task that is a call. */
 export const isCallTask = (title: string): boolean => /^calls?\b/i.test(title.trim());
 
-export interface PictureInput extends Omit<SceneInput, 'focusRunning' | 'specialDays' | 'plans' | 'anyEve'> {
+/** Pages logged this recently: he is still reading. */
+export const READING_MIN = 30;
+
+export interface PictureInput {
+  now: Date | number;
+  rolloverMin?: DayRule;
+  /** The evening "Goodnight" was said for, if any (rules/myDay.ts eveningOf). */
+  goodnightDay: string | null;
+  quiet: { start: string; end: string };
+  /** His hours, once he has said them: when he sleeps and what he does when nothing else is on. */
+  myDay?: MyDay | null;
+  gameRunning: boolean;
+  /** When pages were last logged. */
+  lastPagesAt: string | null;
   specialDays: readonly (LiveDay & { who?: Who | null; with_name?: string | null })[];
   plans?: readonly (TimedPlan & { who?: Who | null; bag?: readonly { done: boolean }[] | null })[];
   partner: string;

@@ -9,13 +9,12 @@ import {
   clearTheDay,
   deleteSpecialDay,
   endLive,
-  removeStop,
+  
   seedSpecialDays,
   setPlanFinal,
   specialDayId,
   startLive,
   updateSpecialDay,
-  updateStop,
 } from './specialDaysRepo';
 
 let current = new Date('2026-12-22T06:30:00Z');
@@ -69,10 +68,7 @@ describe('special days', () => {
     await addStop(d.id, { time: '09:30', title: 'Coffee', place: 'Kala Ghoda' });
     const first = (await db.special_days.get(d.id))!.plan[0];
     expect(first.title).toBe('Coffee');
-    await updateStop(d.id, first.id, { time: '21:00' });
-    expect((await db.special_days.get(d.id))!.plan.at(-1)!.title).toBe('Coffee');
-    await removeStop(d.id, first.id);
-    expect((await db.special_days.get(d.id))!.plan).toHaveLength(4);
+    expect((await db.special_days.get(d.id))!.plan).toHaveLength(5);
     await setPlanFinal(d.id, true);
     expect((await db.special_days.get(d.id))!.plan_final).toBe(true);
   });

@@ -64,4 +64,3 @@ export const NUMERIC_COLUMNS: Partial<Record<SyncedTable, readonly string[]>> = 
 
 /** Habit fields merged one by one (see merge.ts and the lt_habit_merge trigger). */
 export const HABIT_FIELDS = ['steps', 'pushups_done', 'plank_done', 'pages_read'] as const;
-export type HabitField = (typeof HABIT_FIELDS)[number];

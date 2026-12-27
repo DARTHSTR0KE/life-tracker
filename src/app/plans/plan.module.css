@@ -123,5 +123,4 @@ button.stop:active { opacity: 0.6; }
 .ready > [aria-pressed='true'] > span { color: var(--ink); }
 .onOne { margin-top: 10px; font-size: 17.5px; line-height: 1.42; text-align: center; }
 .count { margin: 0; font-family: var(--font-head); font-weight: var(--head-weight); font-size: calc(96px * var(--fs)); line-height: 1; text-align: center; color: var(--acc); font-variant-numeric: tabular-nums; }
-.centre { text-align: center; }
 .meter { margin-top: 16px; }

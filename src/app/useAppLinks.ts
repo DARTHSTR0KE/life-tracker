@@ -4,11 +4,6 @@ import { routeFromDeepLink } from '../platform/native';
 /** The launch link (the widget or shortcut that opened the app) is used once per app start. */
 let launchUsed = false;
 
-/** For tests: as if the app had just started. */
-export function resetLaunchLink() {
-  launchUsed = false;
-}
-
 /**
  * Links of widgets, notifications and shortcuts (`lifetracker://…`), and the back button.
  *

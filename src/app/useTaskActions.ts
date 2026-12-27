@@ -64,7 +64,7 @@ export function useTaskActions() {
       },
       done: async (t: Pick<Task, 'id' | 'title'>) => {
         const out = await completeTask(t.id);
-        report(out, { vars: { task: t.title } });
+        report(out);
         void celebrateTask(t.id, t.title, out);
         void offerTreat(t.id);
       },

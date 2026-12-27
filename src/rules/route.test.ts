@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aboutTime, clearedBySix, dayRoute, hourRange, minutesLeft, suggestTimes, taskView, todayTasks, wrapUpTime, type RouteTask } from './route';
+import { clearedBySix, dayRoute, hourRange, minutesLeft, suggestTimes, taskView, todayTasks, wrapUpTime, type RouteTask } from './route';
 
 const today = '2026-12-22';
 const task = (id: string, p: Partial<RouteTask> = {}): RouteTask => ({
@@ -53,7 +53,6 @@ describe('the route', () => {
     expect(minutesLeft(task('a', { estimate_min: 60 }), steps)).toBe(20);
     expect(minutesLeft(task('a', { estimate_min: 60 }), [{ ...steps[1], est_min: null }])).toBe(60);
   });
-  it('says about how long', () => expect([null, 12, 45, 55, 90, 120, 130].map(aboutTime)).toEqual(['', 'about 10 min', 'about 45 min', 'about 1 hour', 'about 1½ hours', 'about 2 hours', 'about 2 hours']));
 });
 
 describe('planning the day', () => {

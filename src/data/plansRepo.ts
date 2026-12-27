@@ -73,7 +73,6 @@ async function changeBag(id: string, change: (bag: BagItem[]) => BagItem[]): Pro
     if (p) await db.plans.update(id, touched({ bag: change(p.bag ?? []) }));
   });
 }
-export const startBag = (id: string) => changeBag(id, (b) => b);
 export const addToBag = (id: string, title: string) => {
   const t = title.replace(/\s+/g, ' ').trim().slice(0, 80);
   return t ? changeBag(id, (b) => [...b, { id: crypto.randomUUID(), title: t, done: false }]) : Promise.resolve();

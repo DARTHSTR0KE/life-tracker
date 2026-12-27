@@ -4,7 +4,7 @@ import { askNote, askNoteOf, STANDS_MIN, type AskNote } from '../rules/asks';
 import { dayKey, istClock } from '../rules/day';
 import { MENTOR, type Enough, type Wait } from '../rules/mentor';
 import { helpsOf, TRY, type Helps } from '../rules/tries';
-import { getSettings, now, today, touched, updateSettings } from './base';
+import { getSettings, now, today, touched } from './base';
 import { db } from './db';
 import { factOf, setFact } from './factsRepo';
 import { stillNext, type NextTime } from '../rules/slips';
@@ -134,7 +134,3 @@ export async function notToday(): Promise<void> {
   await closeAsk();
 }
 
-/** Goodnight: the day is over, and he sleeps. */
-export async function sayGoodnight(evening: string): Promise<void> {
-  if ((await getSettings()).goodnightDay !== evening) await updateSettings({ goodnightDay: evening });
-}

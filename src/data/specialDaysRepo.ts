@@ -128,16 +128,6 @@ export async function addStop(id: string, stop: Omit<PlanStop, 'id'>): Promise<v
   if (d) await savePlan(id, [...d.plan, { ...stop, id: uuid() }]);
 }
 
-export async function updateStop(id: string, stopId: string, patch: Partial<Omit<PlanStop, 'id'>>): Promise<void> {
-  const d = await db.special_days.get(id);
-  if (d) await savePlan(id, d.plan.map((s) => (s.id === stopId ? { ...s, ...patch } : s)));
-}
-
-export async function removeStop(id: string, stopId: string): Promise<void> {
-  const d = await db.special_days.get(id);
-  if (d) await savePlan(id, d.plan.filter((s) => s.id !== stopId));
-}
-
 /** "Plan's final": the 21:00 "only if the plan isn't final" reminder no longer fires. */
 export async function setPlanFinal(id: string, final: boolean): Promise<void> {
   await db.special_days.update(id, touched({ plan_final: final }));

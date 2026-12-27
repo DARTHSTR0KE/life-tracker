@@ -56,13 +56,6 @@ export function dayPart(ts: Date | number, my: MyDay): DayPart {
   if (between(m, my.work.start, my.work.end)) return 'work';
   return until(mins(my.wake), m) < until(mins(my.wake), mins(my.work.start)) ? 'before' : 'after';
 }
-const WEEKEND_DOES = { game: 'game', out: 'walk', read: 'read' } as const;
-/** What Ro does when nothing else is on. */
-export function usualActivity(ts: Date | number, my: MyDay): 'sleep' | 'walk' | 'work' | 'game' | 'read' {
-  const part = dayPart(ts, my);
-  if (part === 'weekend') return WEEKEND_DOES[my.weekend];
-  return { sleep: 'sleep', before: 'walk', work: 'work', after: 'game' } [part] as 'sleep' | 'walk' | 'work' | 'game';
-}
 /** The clock times at which that can change. */
 export const changesAt = (my: MyDay): string[] => [my.wake, my.work.start, my.work.end, my.sleep];
 

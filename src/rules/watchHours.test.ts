@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { addDays, daysBetween } from './day';
 import { sunTimes } from './sun';
-import { BRIGHT, isNight, parked, roadAngle, roadHour, sunsetOn, watchScene } from './watchHours';
+import { isNight, roadAngle, roadHour, sunsetOn, watchScene } from './watchHours';
 
 describe('the road round the watch', () => {
   it('runs from 09:00 at the lower left to 02:00 at the lower right', () => {
@@ -17,9 +17,6 @@ describe('the road round the watch', () => {
     expect(roadAngle(roadHour(1, 59))).toBeLessThan(510);
     expect(roadAngle(roadHour(7))).toBe(210);
     expect(roadAngle(27)).toBe(510);
-  });
-  it('is parked while he sleeps', () => {
-    expect([0, 1, 2, 5, 8, 9, 23].map(parked)).toEqual([false, false, true, true, true, false, false]);
   });
 });
 
@@ -37,9 +34,6 @@ describe('what Ro does on the watch', () => {
   it('works with the lamp on after sunset, and nothing else changes with it', () => {
     expect([10, 14, 19, 22, 23].map((h) => watchScene(h, 3, h >= 18))).toEqual(['walk', 'work', 'evening', 'evening', 'game']);
     expect([12, 19].map((h) => watchScene(h, 7, true))).toEqual(['read', 'game']);
-  });
-  it('has dark words on the bright pictures only', () => {
-    expect(BRIGHT).toEqual(['walk', 'work', 'read', 'date']);
   });
 });
 

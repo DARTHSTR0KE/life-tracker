@@ -18,7 +18,6 @@ const LAPTOP = [['today', '#/'], ['tasks', '#/tasks'], ['shelf', '#/shelf'], ['u
 async function start(page: Page, theme: string, demo: { timer?: boolean } | null) {
   await page.addInitScript((t) => {
     localStorage.setItem('lt-theme', JSON.stringify({ state: { theme: t }, version: 0 }));
-    localStorage.setItem('lt-last-open-day', '2026-12-22');
   }, theme);
   if (!demo) return void (await page.goto('/'));
   await page.goto('/');

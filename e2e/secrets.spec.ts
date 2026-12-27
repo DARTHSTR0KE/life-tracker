@@ -87,7 +87,6 @@ for (const [wide, c] of [false, true].flatMap((w) => CASES.map((x) => [w, x] as 
     await page.clock.setFixedTime(new Date(`${at}:20+05:30`));
     await page.addInitScript(([t, day]) => {
       localStorage.setItem('lt-theme', JSON.stringify({ state: { theme: t }, version: 0 }));
-      localStorage.setItem('lt-last-open-day', day);
     }, [c.theme, at.slice(0, 10)]);
     await page.goto('/');
     await page.waitForFunction(() => !!(window as unknown as { __lt?: { seedDemo: unknown } }).__lt?.seedDemo);

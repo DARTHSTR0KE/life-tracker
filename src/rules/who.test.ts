@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { FRIENDS, PARTNER } from './planKinds';
-import { whoOfPlan, whoOfSpecial, withNameFor } from './who';
+import { whoOfPlan, whoOfSpecial } from './who';
 
 const plan = (o: object = {}) => ({ title: 'Dinner', kind: 'dinner' as const, ...o });
 it('what he said counts', () => {
@@ -21,10 +21,4 @@ it('not said on a plan: the partner’s name, the kind friends, else just him', 
   expect(whoOfPlan(plan({ kind: 'friends' }), 'Coony')).toBe('friends');
   expect(whoOfPlan(plan({ kind: 'friends', with_name: PARTNER }), 'Coony')).toBe('both');
   expect(whoOfPlan(plan(), 'Coony')).toBe('me');
-});
-it('picking one keeps a name he typed', () => {
-  expect(withNameFor('both', null)).toBe(PARTNER);
-  expect(withNameFor('friends', PARTNER)).toBe(FRIENDS);
-  expect(withNameFor('me', PARTNER)).toBeNull();
-  expect(withNameFor('both', 'Vicky')).toBe('Vicky');
 });

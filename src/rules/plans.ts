@@ -2,7 +2,7 @@
 // helpers for Today, the day list, the month view and "Also add to my phone's calendar".
 // Plans change no points, streaks or caps.
 import { addDays, daysBetween } from './day';
-import { clock12, nextCoupleDay, titleOn, type SpecialDayData } from './specialDays';
+import { nextCoupleDay, titleOn, type SpecialDayData } from './specialDays';
 
 export interface PlanLike {
   id: string;
@@ -18,34 +18,6 @@ export interface PlanLike {
 }
 
 const lastDay = (p: PlanLike) => (p.end_date && p.end_date > p.start_date ? p.end_date : p.start_date);
-
-/** Plans that cover a day (start to end, inclusive), by time. */
-export function plansOn<T extends PlanLike>(plans: readonly T[], day: string): T[] {
-  return plans
-    .filter((p) => !p.deleted_at && p.start_date <= day && lastDay(p) >= day)
-    .sort((a, b) => (a.time ?? '').localeCompare(b.time ?? '') || a.title.localeCompare(b.title));
-}
-
-/** Plans not over yet: ones already running first, then by start day and time. */
-export function upcomingPlans<T extends PlanLike>(plans: readonly T[], today: string): T[] {
-  return plans
-    .filter((p) => !p.deleted_at && lastDay(p) >= today)
-    .sort((a, b) => a.start_date.localeCompare(b.start_date) || (a.time ?? '').localeCompare(b.time ?? '') || a.title.localeCompare(b.title));
-}
-
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const dm = (key: string) => ({ d: Number(key.slice(8, 10)), m: MONTHS[Number(key.slice(5, 7)) - 1] });
-
-/** "22–24 Mar · 9 am · Goa", "30 Mar – 2 Apr", "22 Mar · 7:30 pm". */
-export function planWhen(p: PlanLike): string {
-  const a = dm(p.start_date);
-  let when = `${a.d} ${a.m}`;
-  if (p.end_date && p.end_date > p.start_date) {
-    const b = dm(p.end_date);
-    when = a.m === b.m && p.start_date.slice(0, 4) === p.end_date.slice(0, 4) ? `${a.d}–${b.d} ${a.m}` : `${a.d} ${a.m} – ${b.d} ${b.m}`;
-  }
-  return [when, p.time ? clock12(p.time) : null, p.place?.trim() || null].filter(Boolean).join(', ');
-}
 
 /** The weeks of a month ('YYYY-MM'), Monday first; days outside the month are null. */
 export function monthGrid(month: string): (string | null)[][] {

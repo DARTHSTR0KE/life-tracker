@@ -6,7 +6,7 @@
   margin: 10px 0;
   padding: 12px 14px;
   border: 1px solid var(--fill);
-  border-radius: var(--r-small, 12px);
+  border-radius: 12px;
   color: var(--ink);
 }
 .card p {

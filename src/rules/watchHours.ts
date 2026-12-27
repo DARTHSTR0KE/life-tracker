@@ -19,8 +19,6 @@ export type WatchScene = 'walk' | 'work' | 'evening' | 'read' | 'game' | 'sleep'
 /** The special faces; '' is every day. */
 export type WatchKind = '' | 'date' | 'movie' | 'apart';
 export const WATCH_KINDS: readonly WatchKind[] = ['', 'date', 'movie', 'apart'];
-/** Bright pictures: the words on them are dark. On the others they are light. */
-export const BRIGHT: readonly WatchScene[] = ['walk', 'work', 'read', 'date'];
 
 /**
  * Sunset in Mumbai in minutes after midnight, from the day of the year alone: `at[0] + at[1] cos x +
@@ -39,7 +37,6 @@ export const isNight = (hour: number, minute: number, dayOfYear: number): boolea
 
 /** The hour on the road: 00:30 is 24.5, while it is still last night. */
 export const roadHour = (hour: number, minute = 0): number => (hour < ROAD.to - 24 ? hour + 24 : hour) + minute / 60;
-export const parked = (hour: number): boolean => hour >= ROAD.to - 24 && hour < ROAD.from;
 /** Clock angle, 0 at the top. Before the road starts: its start; after it: its end. */
 export const roadAngle = (h: number): number => ROAD.angle + ((Math.min(ROAD.to, Math.max(ROAD.from, h)) - ROAD.from) / (ROAD.to - ROAD.from)) * ROAD.sweep;
 

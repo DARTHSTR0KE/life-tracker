@@ -1,6 +1,6 @@
 import { useFeedback } from '../app/feedback';
 import { achievementPoints, BADGES, STREAK_MILESTONES } from '../rules/achievements';
-import { momentLines } from '../content/messages';
+import { linesFor } from '../content/messages';
 import { useThemeStore, useVocab } from '../theme/themeStore';
 import type { Vocabulary } from '../theme/vocabulary';
 import { badgeIcon } from './badgeIcons';
@@ -24,7 +24,8 @@ export function UnlockMoment() {
   const next = useFeedback((s) => s.nextUnlock);
   if (!code) return null;
   const desc = BADGES.find((b) => b.code === code);
-  const line = momentLines(theme, 'achievement')[code.length % Math.max(1, momentLines(theme, 'achievement').length)] ?? '';
+  const lines = linesFor(theme, 'achievement');
+  const line = lines[code.length % Math.max(1, lines.length)] ?? '';
   return (
     <Sheet open title={achievementName(code, v)} onClose={next}>
       <div className={styles.unlock}>

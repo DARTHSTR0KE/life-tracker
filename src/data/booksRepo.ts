@@ -114,6 +114,6 @@ export async function finishBook(bookId: string): Promise<Outcome> {
     const inv = await getInventory();
     const delta = await appendLedger([grantOnce(bookFinishAward(bookId, day), existing, ts, xpMultiplier(now(), inv.double_xp_until))]);
     const ach = await checkAchievements();
-    return { xp: delta.xp, pts: delta.pts + ach.pts, unlocked: ach.unlocked, moment: 'win' };
+    return { xp: delta.xp, pts: delta.pts + ach.pts, unlocked: ach.unlocked };
   });
 }

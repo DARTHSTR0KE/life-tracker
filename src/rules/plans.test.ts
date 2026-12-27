@@ -1,31 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { calendarEvent, icsText, monthGrid, nextDateDayCard, nextSunday, planWhen, plansOn, upcomingPlans, type PlanLike } from './plans';
+import { calendarEvent, icsText, monthGrid, nextDateDayCard, nextSunday, type PlanLike } from './plans';
 
 const plan = (o: Partial<PlanLike>): PlanLike => ({ id: 'p', title: 'Goa trip', start_date: '2027-03-22', end_date: null, time: null, place: null, deleted_at: null, ...o });
 
 describe('plans', () => {
-  it('a plan covers its start day, every day to its end, and no other', () => {
-    const trip = plan({ end_date: '2027-03-24' });
-    expect(plansOn([trip], '2027-03-21')).toEqual([]);
-    expect(plansOn([trip], '2027-03-22')).toEqual([trip]);
-    expect(plansOn([trip], '2027-03-24')).toEqual([trip]);
-    expect(plansOn([trip], '2027-03-25')).toEqual([]);
-    expect(plansOn([plan({ deleted_at: 'x' })], '2027-03-22')).toEqual([]);
-  });
-
-  it('upcoming: still-running plans first, then by start; finished ones drop off', () => {
-    const a = plan({ id: 'a', title: 'Trip', start_date: '2027-03-20', end_date: '2027-03-23' });
-    const b = plan({ id: 'b', title: 'Concert', start_date: '2027-03-22', time: '19:30' });
-    const c = plan({ id: 'c', title: 'Old', start_date: '2027-03-01' });
-    expect(upcomingPlans([b, c, a], '2027-03-21').map((p) => p.id)).toEqual(['a', 'b']);
-  });
-
-  it('when words', () => {
-    expect(planWhen(plan({ end_date: '2027-03-24', time: '09:00', place: 'Goa' }))).toBe('22–24 Mar, 9 am, Goa');
-    expect(planWhen(plan({ start_date: '2027-03-30', end_date: '2027-04-02' }))).toBe('30 Mar – 2 Apr');
-    expect(planWhen(plan({ time: '19:30' }))).toBe('22 Mar, 7:30 pm');
-  });
-
   it('month grid starts on Monday and pads the weeks', () => {
     const g = monthGrid('2027-03');
     expect(g[0][0]).toBe('2027-03-01'); // 1 Mar 2027 is a Monday

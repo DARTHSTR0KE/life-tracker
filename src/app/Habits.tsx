@@ -7,7 +7,7 @@ import { Sheet } from '../components/Sheet';
 import ui from '../components/ui.module.css';
 import { readPages, restorePages } from '../data/booksRepo';
 import { updateHabits, type HabitPatch } from '../data/habitsRepo';
-import { useCurrentBook, useHabitDay, useSettings, useStreakInfo, useTargets, useTodayKey } from '../data/hooks';
+import { useCurrentBook, useHabitDay, useSettings, useTargets, useTodayKey } from '../data/hooks';
 import { RULES } from '../rules/config';
 import { habitCompletion, type HabitId } from '../rules/habits';
 import { HabitDial } from '../components/HabitDial';
@@ -38,7 +38,6 @@ export function useHabits(on?: string | null) {
   const targets = useTargets(day);
   const row = useHabitDay(day);
   const book = useCurrentBook();
-  const { streak } = useStreakInfo(today);
   const report = useFeedback((s) => s.report);
   const state = row ?? { steps: 0, pushups_done: false, plank_done: false, pages_read: 0 };
   /** `plankS`: how long the plank was, when the timer knows. */
@@ -46,14 +45,14 @@ export function useHabits(on?: string | null) {
     const prev = Object.fromEntries(Object.keys(patch).map((k) => [k, state[k as keyof HabitPatch]])) as HabitPatch;
     const out = await updateHabits(patch, { day, plankS });
     const undo = () => updateHabits(prev, { day }).then(() => undefined);
-    report(out, { undo, vars: { streak } });
+    report(out, { undo });
     void celebrateHabits(state, { ...state, ...patch }, out, undo);
   };
   const addPages = async (n: number) => {
     if (!book) return change({ pages_read: state.pages_read + n });
     const out = await readPages(book.id, n, day);
     const undo = () => restorePages(book.id, book.current_page, state.pages_read, day);
-    report(out, { undo, vars: { streak } });
+    report(out, { undo });
     void celebratePages(n, state, { ...state, pages_read: state.pages_read + n }, out, undo);
   };
   return { day, state, targets, done: habitCompletion(state, targets), change, addPages };

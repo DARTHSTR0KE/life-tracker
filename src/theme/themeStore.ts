@@ -57,11 +57,6 @@ export function money(v: Vocabulary, n: number): string {
   return fill(v.pointsAmount, { n: n.toLocaleString('en-IN') });
 }
 
-/** A short amount for small badges: just the number ("500"), or with the sign where the theme puts it first ("$500"). */
-export function moneyShort(v: Vocabulary, n: number): string {
-  return v.pointsAmount.startsWith('{n}') ? n.toLocaleString('en-IN') : money(v, n);
-}
-
 /** Browser and status-bar colour: each world's --pg. */
 export const THEME_BG: Record<ThemeId, Record<Light, string>> = {
   vice: { day: '#fdf6ea', night: '#1c1836' },

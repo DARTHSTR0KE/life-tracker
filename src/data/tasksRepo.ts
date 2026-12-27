@@ -290,7 +290,7 @@ export async function completeTask(id: string): Promise<Outcome> {
     if (clear) drafts.push(grantOnce(clear, existing, ts, mult));
     const delta = await appendLedger(drafts);
     const ach = await checkAchievements();
-    return { xp: delta.xp, pts: delta.pts + ach.pts, unlocked: ach.unlocked, moment: 'win' };
+    return { xp: delta.xp, pts: delta.pts + ach.pts, unlocked: ach.unlocked };
   });
 }
 
@@ -345,7 +345,7 @@ export async function toggleStep(stepId: string): Promise<Outcome> {
       drafts = lastDay ? reconcileAwards({ desired: [], existing: rows, managedKinds: ['step'], day: lastDay, ts }) : [];
     }
     const delta = await appendLedger(drafts);
-    return { ...NOTHING, xp: delta.xp, moment: done ? 'win' : null };
+    return { ...NOTHING, xp: delta.xp };
   });
 }
 

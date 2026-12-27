@@ -1,8 +1,7 @@
 // When a plan shows up: the line a week before, packing the day before, the day itself, while it is
 // on, and in between leaving and the way back. Used by Today, the scenes, reminders and the widgets.
-import type { PlanScene } from '../scenes/plans';
 import { addDays, dayKey, dayStart, daysBetween, type DayRule } from './day';
-import { kindOf, MORE_DAYS, NO_NUDGES, placeOf, REST_WAITS, sceneOf, USUAL_LENGTH, withPartner, type GoingBy, type PlanKind } from './planKinds';
+import { kindOf, MORE_DAYS, NO_NUDGES, placeOf, REST_WAITS, sceneOf, USUAL_LENGTH, withPartner, type GoingBy, type PlanKind, type PlanScene } from './planKinds';
 import type { PlanLike } from './plans';
 
 export interface TimedPlan extends PlanLike {

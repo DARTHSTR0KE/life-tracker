@@ -132,13 +132,12 @@ describe('settling', () => {
     let last = 'open';
     for (let m = -5; m <= 125; m++) {
       current = new Date(Date.parse(`${T}T00:00:00+05:30`) + m * 60_000);
-      const out = await settleDays();
+      await settleDays();
       const s = (await row(Y)).status;
       if (s !== last) changes++;
       last = s;
       expect(s).toBe(m < 120 ? 'open' : 'frozen');
       expect((await getInventory()).freezes_held).toBe(m < 120 ? 1 : 0);
-      if (m < 120) expect(out.moment).toBeNull();
       // Nothing says that the streak is gone.
       expect((await streak(await today())).streak).toBe(2);
       expect((await streak(await today())).repairable).toBeNull();

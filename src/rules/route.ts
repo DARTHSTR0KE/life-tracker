@@ -117,14 +117,6 @@ export function dayRoute<T extends RouteTask>(i: {
   };
 }
 
-/** "about 2 hours", "about 45 min": rounded, never exact. */
-export function aboutTime(min: number | null): string {
-  if (!min) return '';
-  if (min < 55) return `about ${Math.max(5, Math.round(min / 5) * 5)} min`;
-  const half = Math.round(min / 30) / 2;
-  return `about ${Number.isInteger(half) ? half : `${Math.floor(half)}½`} hour${half === 1 ? '' : 's'}`;
-}
-
 /** "15 min", "1 hr 30", "2 hr": how long a list takes. */
 export function lengthLabel(min: number | null): string {
   if (!min) return '';

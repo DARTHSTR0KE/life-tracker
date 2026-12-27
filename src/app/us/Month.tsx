@@ -1,6 +1,5 @@
 import { useMemo, type ReactNode } from 'react';
 import { cx, Heading, IconBtn } from '../../components/kit';
-import { addDays } from '../../rules/day';
 import { monthGrid } from '../../rules/plans';
 import { fullDay } from '../useDay';
 import css from '../plans/plan.module.css';
@@ -50,4 +49,3 @@ export function Month({ month, onMonth, today, picked, onPick, dot, compact, hea
     </div>
   );
 }
-export const monthEnd = (month: string): string => addDays(`${shiftMonth(month, 1)}-01`, -1);

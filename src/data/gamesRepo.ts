@@ -219,6 +219,6 @@ export async function finishGame(id: string): Promise<Outcome> {
     const inv = await getInventory();
     const delta = await appendLedger([grantOnce(gameFinishAward(id, gameHours(g), day), existing, ts, xpMultiplier(now(), inv.double_xp_until))]);
     const ach = await checkAchievements();
-    return { xp: delta.xp, pts: delta.pts + ach.pts, unlocked: ach.unlocked, moment: 'win' };
+    return { xp: delta.xp, pts: delta.pts + ach.pts, unlocked: ach.unlocked };
   });
 }

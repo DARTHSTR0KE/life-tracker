@@ -86,11 +86,6 @@ export function minuteOfDay(time: string | number, from: number): number {
   const m = typeof time === 'number' ? time : hm(time);
   return m < from ? m + 1440 : m;
 }
-/** The moment a clock time comes round in an app day. */
-export function timeInDay(key: string, time: string, rule: DayRule = RULES.defaultRolloverMin): number {
-  const from = dayFrom(key, rule);
-  return dayStart(key, rule).getTime() + (minuteOfDay(time, from) - from) * MIN;
-}
 
 export function addDays(key: string, n: number): string {
   return keyFromUtcMs(utcMsFromKey(key) + n * DAY_MS);

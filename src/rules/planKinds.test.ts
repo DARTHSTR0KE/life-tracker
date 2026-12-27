@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { kindOf, parsePlan, placeOf, planWords, sceneOf, wayOf, withText } from './planKinds';
+import { kindOf, parsePlan, placeOf, planWords, sceneOf, wayOf } from './planKinds';
 
 // Tuesday 22 December 2026, 10:42 in India.
 const NOW = Date.parse('2026-12-22T10:42:00+05:30');
@@ -60,10 +60,4 @@ it('where a trip goes', () => {
   expect(placeOf({ title: 'Ferry to Alibaug with Coony' })).toBe('Alibaug');
   expect(placeOf({ title: 'Road trip', place: 'Coorg' })).toBe('Coorg');
   expect(placeOf({ title: 'Trip' })).toBe('Trip');
-});
-it('who with, in words', () => {
-  expect(withText({ with_name: '{partner}' }, 'Coony')).toBe('Coony');
-  expect(withText({ with_name: 'friends' }, 'Coony')).toBe('Friends');
-  expect(withText({ with_name: 'Vicky' }, 'Coony')).toBe('Vicky');
-  expect(withText({ with_name: null }, 'Coony')).toBeNull();
 });

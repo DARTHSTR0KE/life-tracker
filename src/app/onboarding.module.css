@@ -8,7 +8,7 @@
 .face { flex: none; width: 46px; height: 48px; object-fit: cover; object-position: 50% 12%; border-radius: 50%; }
 .world { font-family: var(--font-head); font-weight: var(--head-weight); font-size: 20px; line-height: 1.2; }
 .world[data-preview='skyline'] { font-size: 16px; }
-.chosen { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--acc); color: var(--on-acc, #fff); }
+.chosen { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--acc); color: var(--on); }
 .rows { margin-top: 12px; }
 .next { margin-top: 18px; }
 .wait { position: fixed; inset: 0; z-index: 60; background: var(--ground); }

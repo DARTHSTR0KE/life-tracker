@@ -144,9 +144,6 @@
 .gap { height: 24px; }
 .listRow { min-height: 52px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 0; }
 
-.sectionHead { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-.sectionNote { font-size: 15.5px; font-weight: 600; color: var(--soft); text-align: right; }
-
 /* The tick: a 30 px mark in a 44 px target. Done looks different in each world. */
 .check { width: 44px; height: 44px; margin: 0 -7px; padding: 0; flex: none; display: grid; place-items: center; border: none; background: none; cursor: pointer; }
 .check:active .box { transform: scale(0.82); }

@@ -9,12 +9,9 @@ import { addPlan, addToBag } from '../../data/plansRepo';
 import { addSpecialDay } from '../../data/specialDaysRepo';
 import { addPartnerNote } from '../../data/partnerRepo';
 import { addTask } from '../../data/tasksRepo';
-import { slotMinute } from '../../rules/cuteMoments';
 import { addDays } from '../../rules/day';
-import { minToHm } from '../../rules/route';
 import { PARTNER } from '../../rules/planKinds';
 import { TodayScreen } from '../TodayScreen';
-import { dateRange, planNote } from './planText';
 
 const show = (el: React.ReactNode, at = '/') => render(<MemoryRouter initialEntries={[at]}>{el}</MemoryRouter>);
 /** Waits for it, then taps it. */
@@ -23,13 +20,12 @@ const tap = async (name: string | RegExp, role = 'button') => {
   await act(async () => void fireEvent.click(el));
 };
 const open = (at: string) => show(<AppRoutes />, at);
-// A day on which "Selfie time" is due, in the minute after it is.
 const DAY = '2026-12-22';
 const at = (day: string, time: string) => vi.setSystemTime(new Date(`${day}T${time}:00+05:30`));
 beforeEach(async () => {
   localStorage.clear();
   vi.useFakeTimers({ toFake: ['Date'] });
-  at(DAY, minToHm(slotMinute(DAY, 0, 1) + 1));
+  at(DAY, '21:04');
   await Promise.all(db.tables.map((t) => t.clear()));
   await ensureSeeded();
   await updateSettings({ partnerName: 'Coony' });
@@ -225,11 +221,3 @@ describe('Coming up', () => {
   });
 });
 
-it('days read plainly', () => {
-  expect(dateRange('2027-01-16', '2027-01-18')).toBe('16 to 18 Jan');
-  expect(dateRange('2027-03-30', '2027-04-02')).toBe('30 Mar to 2 Apr');
-  const p = { id: 'a', title: 'Alibaug', start_date: '2027-01-16', end_date: '2027-01-18', time: null, place: null, kind: 'trip' as const, going_by: 'ferry' as const };
-  expect(planNote(p, '2026-12-22')).toBe('16 to 18 Jan, by ferry');
-  expect(planNote(p, '2027-01-17')).toBe('Until Monday');
-  expect(planNote({ ...p, title: 'Gym', kind: 'gym', going_by: null, end_date: null, time: '08:00', repeat_weekly: true }, '2027-01-16')).toBe('Every Saturday, 08:00');
-});

@@ -100,14 +100,4 @@ export function Bar({ value, label }: { value: number; label?: string }) {
   );
 }
 
-export function SectionHead({ title, note, action, id }: { title: ReactNode; note?: ReactNode; action?: ReactNode; id?: string }) {
-  return (
-    <div className={ui.sectionHead}>
-      <Heading id={id}>{title}</Heading>
-      {note && <span className={ui.sectionNote}>{note}</span>}
-      {action}
-    </div>
-  );
-}
-
 export const Plus = ({ n }: { n: number }) => <span className={ui.points}>+{n.toLocaleString('en-IN')}</span>;

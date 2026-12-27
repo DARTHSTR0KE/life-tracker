@@ -96,14 +96,6 @@ export function officialDay<T extends SpecialDayData>(days: readonly T[]): T | n
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
-/** "17 May", with its year when that is not this one: since when the days are counted. */
-export function togetherSince(days: readonly SpecialDayData[], today: string): string | null {
-  const d = officialDay(days);
-  if (!d) return null;
-  const at = new Date(Date.UTC(d.since_year!, d.month! - 1, d.day!));
-  return new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'long', timeZone: 'UTC', ...(String(d.since_year) === today.slice(0, 4) ? {} : { year: 'numeric' }) }).format(at);
-}
-
 /** Days since the "made it official" anniversary (17 May 2026 → 224 on 27 Dec 2026), or null. */
 export function daysTogether(days: readonly SpecialDayData[], today: string): number | null {
   const d = officialDay(days);
@@ -228,16 +220,6 @@ export function defaultPlan(newId: () => string) {
   ];
 }
 
-/** The stop that is next (or under way) at a clock time "HH:MM": the last one started, else the first. */
-export function currentStop<T extends { time: string | null }>(plan: readonly T[], hm: string, from = 0): number {
-  const timed = plan.map((s, i) => [s.time, i] as const).filter(([t]) => t);
-  let idx = -1;
-  for (const [t, i] of timed) if (minuteOfDay(t!, from) <= minuteOfDay(hm, from)) idx = i;
-  if (idx === -1) return plan.length ? 0 : -1;
-  // A stop counts as current until the next one starts.
-  return idx;
-}
-
 /** Sorted by time, untimed stops last. */
 export function sortPlan<T extends { time: string | null }>(plan: readonly T[], from = 0): T[] {
   const at = (t: string | null) => (t ? minuteOfDay(t, from) : 9999);
@@ -245,7 +227,7 @@ export function sortPlan<T extends { time: string | null }>(plan: readonly T[], 
 }
 
 // ---------------------------------------------------------------------------------------------
-// Words for the list and the add sheet (Indian English, 12-hour times as in the mockups).
+// Words.
 
 export const KIND_LABEL: Record<SpecialKind, string> = {
   date_day: 'Day out',
@@ -255,36 +237,3 @@ export const KIND_LABEL: Record<SpecialKind, string> = {
   other: 'Other',
 };
 
-export const GROUP_LABEL: Record<SpecialGroup, string> = { partner: 'Partner', family: 'Family', friend: 'Friend', anniversary: 'Anniversary' };
-
-/** The title a new day starts with ({partner} is filled in when shown). */
-export const DEFAULT_TITLE: Record<SpecialKind, string> = {
-  date_day: 'Day out',
-  movie_night: 'Movie night',
-  birthday: '',
-  anniversary: 'Anniversary: ',
-  other: '',
-};
-
-/** "18:00" → "6 pm", "23:30" → "11:30 pm", "12:00" → "12 pm". */
-export function clock12(hm: string): string {
-  const [h, m] = hm.split(':').map(Number);
-  const hh = h % 12 === 0 ? 12 : h % 12;
-  return `${hh}${m ? `:${String(m).padStart(2, '0')}` : ''} ${h < 12 ? 'am' : 'pm'}`;
-}
-
-/** One reminder in words: "Day before 6 pm", "Evening before 11:30 pm", "A week before". */
-export function reminderWords(r: ReminderSpec): string {
-  if (r.daysBefore === 0) return `On the day ${clock12(r.time)}`;
-  if (r.daysBefore === 1) return `${r.time >= '20:00' ? 'Evening' : 'Day'} before ${clock12(r.time)}`;
-  if (r.daysBefore === 7) return 'A week before';
-  return `${r.daysBefore} days before`;
-}
-
-/** The list's second line: "Evening before 11:30 pm, on the day 9 am". */
-export function reminderSummary(rs: readonly ReminderSpec[]): string {
-  if (!rs.length) return 'No reminders';
-  const sorted = [...rs].sort((a, b) => b.daysBefore - a.daysBefore || a.time.localeCompare(b.time));
-  const parts = sorted.map(reminderWords);
-  return parts.map((p, i) => (i ? p[0].toLowerCase() + p.slice(1) : p)).join(', ');
-}

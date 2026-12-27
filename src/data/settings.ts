@@ -94,8 +94,6 @@ export interface Settings {
   remind: { bedtime: boolean; plans: boolean; special: boolean; /** What is still open today, at `eveningAt`. */ evening: boolean; eveningAt: string };
   reduceMotion: boolean;
   sounds: boolean;
-  /** Random cute moments with the couple on Today. */
-  cuteMoments: boolean;
   treatFactor: number;
   yearBookGoal: number;
   /** The task you chose as NOW (panel and Today). Lives here so it syncs with the profile. */
@@ -157,7 +155,6 @@ export const DEFAULT_SETTINGS: Settings = {
   remind: { bedtime: true, plans: true, special: true, evening: true, eveningAt: RULES.notifications.evening },
   reduceMotion: false,
   sounds: true,
-  cuteMoments: true,
   treatFactor: RULES.treatFactor,
   yearBookGoal: 12,
   nowPin: null,
