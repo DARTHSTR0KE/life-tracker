@@ -3,6 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useMemo } from 'react';
 import { db } from '../data/db';
 import { factOf } from '../data/factsRepo';
+import { SEEN } from '../data/remoteActions';
 import { useCalendarEvents, useCurrentBook, useGames, useHabitDay, usePlans, useSpecialDays, useTargets } from '../data/hooks';
 import { useHidden } from '../data/onlyMine';
 import { outingOf, ruleOf, workOf } from '../data/settings';
@@ -19,6 +20,7 @@ import { useBusy } from './useWhen';
 const PLAYED_DAYS = 14;
 /** How long he usually reads or walks, until something else is known. */
 const USUAL = { read: 30, walk: 30 } as const;
+const NO_ONE: string[] = [];
 const NONE: { game_id: string; started_at: string; minutes: number | null }[] = [];
 
 export function useRemote(): RemotePart {
@@ -34,6 +36,7 @@ export function useRemote(): RemotePart {
   const lastFun = useLastFun();
   const plain = useHidden();
   const ups = useLiveQuery(async () => Number(await factOf(d.evening, 'pushups')) || 0, [d.evening], 0);
+  const got = useLiveQuery(async () => ((await db.meta.get(SEEN))?.value ?? NO_ONE) as string[], [], NO_ONE);
   const played = useLiveQuery(async () => (await db.game_sessions.filter((s) => !s.deleted_at).toArray()).sort((a, b) => a.started_at.localeCompare(b.started_at)), [], NONE);
   return useMemo(() => {
     const { settings } = d;
@@ -60,6 +63,7 @@ export function useRemote(): RemotePart {
       open: !(row?.pushups_done && row.plank_done),
       walking: walk?.k === 'walk' ? walk.ends : null,
       lastFun,
+      got,
     });
-  }, [d, on, plans, specialDays, events, games, book, targets, row, lastFun, plain, ups, played]);
+  }, [d, on, plans, specialDays, events, games, book, targets, row, lastFun, plain, ups, played, got]);
 }

@@ -2,6 +2,7 @@ package com.lifetracker.app.widgets
 
 import android.content.Context
 import com.lifetracker.app.PhoneCalendars
+import com.lifetracker.app.watch.WatchSaid
 import org.json.JSONArray
 import java.util.UUID
 
@@ -51,9 +52,9 @@ object WidgetStore {
 
     /** Records a tap and ticks the widget straight away. */
     @Synchronized
-    fun recordDone(c: Context, type: String, kind: String, target: String, today: String, id: String = target) {
+    fun recordDone(c: Context, type: String, kind: String, target: String, today: String, id: String = target, ts: Long = System.currentTimeMillis()) {
         val snap = snapshotJson(c)?.let { WidgetModel.rollTo(it, today) }
-        val queue = pending(c).put(WidgetModel.action(UUID.randomUUID().toString(), type, target, today, System.currentTimeMillis()))
+        val queue = pending(c).put(WidgetModel.action(UUID.randomUUID().toString(), type, target, today, ts))
         val edit = prefs(c).edit().putString(ACTIONS, queue.toString())
         if (snap != null) edit.putString(SNAPSHOT, WidgetModel.markDone(snap, kind, id))
         edit.apply()
@@ -62,7 +63,8 @@ object WidgetStore {
     /** An answer on a notification or the watch ("good:<task>"); "Done" ticks the widgets too. */
     @Synchronized
     fun recordNote(c: Context, target: String, today: String, ts: Long = System.currentTimeMillis()) {
-        if (target.startsWith("done:")) return recordDone(c, "note", "task", target, today, target.removePrefix("done:"))
+        if (target.startsWith("done:")) return recordDone(c, "note", "task", target, today, target.removePrefix("done:"), ts)
+        WatchSaid.done(target)?.let { return recordDone(c, "note", "task", target, today, it, ts) }
         // "Move 1 hour": its reminders, its place on the watch and its line move at once.
         val moved = if (target.startsWith("hour:")) snapshotJson(c)?.let { WidgetModel.moveHour(it, target.removePrefix("hour:")) } else null
         prefs(c).edit().apply { if (moved != null) putString(SNAPSHOT, moved) }.putString(ACTIONS, pending(c).put(WidgetModel.action(UUID.randomUUID().toString(), "note", target, today, ts)).toString()).commit()

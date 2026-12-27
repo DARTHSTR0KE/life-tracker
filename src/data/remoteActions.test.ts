@@ -1,4 +1,5 @@
 import 'fake-indexeddb/auto';
+import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { RULES } from '../rules/config';
 import type { RemoteAnswer } from '../rules/remoteAnswer';
@@ -278,6 +279,71 @@ describe('the ten moments, each as in the app', () => {
       },
     );
     expect(await db.tasks.get(ids.report)).toMatchObject({ hold_at: null, actual_min: 11 });
+  });
+});
+
+describe('exactly what the watch sent in its own test', () => {
+  // Written by FlowTest.kt from the taps on the watch.
+  const sent = JSON.parse(readFileSync('android/wear/src/test/resources/remote-answers.json', 'utf8')) as Record<string, (RemoteAnswer & { i: string; ts: number })[]>;
+  const NAMES: Record<string, () => string> = { GAME: () => ids.game, BOOK: () => ids.book, REPORT: () => ids.report, PRINTER: () => ids.printer };
+  const from = (moment: string) => (): Said[] => sent[moment].map(({ ts, ...a }) => [{ ...a, ...('id' in a && NAMES[a.id] ? { id: NAMES[a.id]() } : {}) } as RemoteAnswer, new Date(ts)]);
+  let s = '';
+  const APP: Record<string, [() => Promise<void>, Date?]> = {
+    game: [async () => {
+      await tap('21:35', () => play(ids.game, 0));
+      await updateSettings({ playMin: 60 });
+      await tap('22:00', () => playOn(15));
+      await tap('22:13', () => stopSession());
+    }],
+    read: [async () => {
+      await tap('22:40', () => startReadClock(ids.book, 20));
+      await tap('23:15', () => updateSettings({ reading: null }));
+      await setPage(ids.book, 96);
+    }],
+    move: [async () => {
+      await tap('23:05', () => updateHabits({ pushups_done: true }));
+      await tap('23:07', () => updateHabits({ plank_done: true }, { plankS: 90 }));
+    }],
+    five: [async () => {
+      await tap('16:20', async () => (s = await startFocus(ids.report, 5)));
+      await tap('16:25', () => finishFocus(s, false));
+      await tap('16:25', () => startFocus(ids.report, 20));
+    }],
+    came: [async () => {
+      await tap('16:00', () => startFocus(ids.report, 25));
+      await tap('16:11', () => holdTask(ids.report, at('16:26'), ''));
+      await tap('16:26', () => holdTask(ids.report, at('16:41'), ''));
+      await tap('16:41', () => startFocus(ids.report, 14));
+      await takeBack(ids.report);
+    }],
+    night: [async () => {
+      current = at('01:30', NEXT);
+      const since = now().toISOString();
+      await setHeart(D, true);
+      await giveTimes(todayTasks(await db.tasks.toArray(), D), D);
+      const slip = await slipToAsk(D, since);
+      await import('./factsRepo').then((f) => f.setFact(D, 'ask_later', slip!.id));
+      await sayGoodnight(D);
+    }, at('01:30', NEXT)],
+  };
+  it('what becomes a row has a name the server takes', () => {
+    const made = Object.values(sent).flat().flatMap((a) => (a.a === 'task' ? [a.id] : 'run' in a ? [a.run] : []));
+    expect(made.length).toBeGreaterThan(10);
+    for (const id of made) expect(id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+  });
+  it.each(Object.keys(APP))('%s: the same as with taps in the app, also sent twice', async (moment) => {
+    await same(from(moment), ...APP[moment]);
+  });
+  it('film, Keep this, a thought, my day and a walk, twice and hours later', async () => {
+    await db.calendar_events.add({ id: 'CUT', calendar: 'c', calendar_name: 'me@work.example', colour: null, title: 'Send the cut list', starts_at: at('17:00').toISOString(), ends_at: at('17:15').toISOString(), all_day: false, place: null });
+    await fromWatch(['day', 'keep', 'walk', 'say', 'film'].flatMap((m) => from(m)().map(([a, ts]): Said => [{ ...a, i: `${m}-${(a as { i?: string }).i}` } as unknown as RemoteAnswer, ts])), at('23:30'), true);
+    expect(await db.tasks.get(ids.printer)).toMatchObject({ status: 'done', completed_at: at('14:12').toISOString() });
+    expect((await db.tasks.toArray()).filter((t) => t.title === 'Send the cut list')).toMatchObject([{ plan_day: D, plan_time: '15:15', calendar_event: 'CUT' }]);
+    expect((await db.tasks.toArray()).filter((t) => t.title === 'Call the plumber')).toMatchObject([{ plan_day: '2026-12-28' }]);
+    expect((await db.brain_dump.toArray()).map((x) => x.text)).toEqual(['Buy a new lamp']);
+    expect(listOf(await factOf(D, 'moment'))).toMatchObject([{ at: ms('17:45'), w: 'The dog stole Ar’s ice cream' }]);
+    expect(listOf(await factOf(D, 'film'))).toMatchObject([{ t: 'Cinema', from: ms('19:00'), min: 136, n: 4 }]);
+    expect((await getSettings()).outing).toBeNull();
   });
 });
 

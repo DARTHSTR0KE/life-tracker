@@ -1,5 +1,6 @@
 package com.lifetracker.app
 
+import com.lifetracker.app.watch.WatchSaid
 import com.lifetracker.app.widgets.WidgetModel
 import org.json.JSONArray
 import org.json.JSONObject
@@ -124,6 +125,24 @@ class NotesTest {
         assertEquals(setOf("t1", "t2"), Notes.ticked(queue))
         val list = Notes.list(snapshot(note("a", 100, ""","target":"t1"""")))
         assertEquals(emptyList<String>(), Notes.due(list, 100, state(setOf("a")), 6, 0, setOf("t1")).map { it.key })
+    }
+
+    @Test fun `what the watch said counts before the app has read it`() {
+        fun r(o: String) = "r:{\"i\":\"x\",$o}"
+        val done = r(""""a":"done","id":"t1"""")
+        assertEquals(setOf("t1"), Notes.ticked(JSONArray().put(WidgetModel.action("1", "note", done, "2026-12-17", 1))))
+        assertEquals(listOf("t1", "t1", "t2", "", "t3"), listOf(done, "good:t1", r(""""a":"start","k":"five","id":"t2""""), r(""""a":"start","k":"game","id":"g""""), r(""""a":"hold","id":"t3","at":5""")).map { WatchSaid.about(it) })
+        // A film: its length and half an hour, until it is paused or over, or something else begins.
+        val film = WatchSaid.still(null, r(""""a":"start","k":"film","run":"f","id":"","from":0,"min":100"""), 5, null)
+        assertEquals(WatchSaid.Still("f", 130 * MIN), film)
+        assertEquals(180 * MIN, WatchSaid.still(null, r(""""a":"start","k":"film","run":"f","id":"","from":0,"min":null"""), 5, null)!!.until)
+        assertEquals(film, WatchSaid.still(film, r(""""a":"moment","id":"m","at":7"""), 7, null))
+        assertEquals(film, WatchSaid.still(film, "asked:x", 7, null))
+        for (o in listOf(""""a":"stop","k":"film","run":"f","to":9""", """"a":"pause","k":"film","run":"f"""", """"a":"start","k":"read","run":"b","id":"","from":9""")) assertNull(WatchSaid.still(film, r(o), 9, null))
+        assertEquals(WatchSaid.Still("night", 500), WatchSaid.still(film, r(""""a":"night""""), 9, 500))
+        // Still: only what he has to leave for.
+        val list = Notes.list(snapshot(note("a", 100), note("leave:x", 100).replace("\"kind\":\"task\"", "\"kind\":\"leave\"")))
+        assertEquals(listOf("leave:x"), Notes.due(list, 100, state(setOf("a", "leave:x")), 6, 0, emptySet(), still = true).map { it.key })
     }
 
     @Test fun `the words of now`() {

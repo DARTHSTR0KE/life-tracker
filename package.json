@@ -18,7 +18,8 @@
     "widgets:art": "node --experimental-strip-types --no-warnings scripts/widget-art.mjs",
     "look:base": "node scripts/base-art.mjs",
     "icons:art": "node scripts/app-icons.mjs",
-    "watch:icons": "node scripts/watch-icons.mjs"
+    "watch:icons": "node scripts/watch-icons.mjs",
+    "watch:art": "node scripts/watch-art.mjs"
   },
   "dependencies": {
     "@capacitor-mlkit/barcode-scanning": "^8.2.2",

@@ -12,6 +12,7 @@ import { freeGaps, minutesLeft, taskView, todayTasks, type RouteTask } from './r
 import { isCall, LUNCH_MIN, planPicture, type Picture } from './scene';
 import { fillPartner, type SpecialDayData } from './specialDays';
 import type { StepLike } from './steps';
+import { pictureNumber } from './watchPictures';
 import { forBoth, whoOfPlan, whoOfSpecial, type Who } from './who';
 
 /** The ring, in its order. */
@@ -95,9 +96,13 @@ export interface RemotePart {
   sleep: Span[];
   /** "Only my own things": nothing says Ar. */
   plain: boolean;
+  /** The picture on the face for a clock the watch started by itself, and for a day it closed (watchPictures.ts). */
+  pics: Record<ClockKey | 'night', number>;
+  /** The watch's last answers that are in his data by now: from then on the phone knows better. */
+  got: readonly string[];
 }
 
-export const REMOTE = { tasks: 20, events: 12, games: 4, films: 3, name: 60, hours: 36, film: { before: 20, after: 15, min: 150 }, five: 5, night: 60, move: 120, least: 5 } as const;
+export const REMOTE = { tasks: 20, events: 12, games: 4, films: 3, name: 60, hours: 36, film: { before: 20, after: 15, min: 150 }, five: 5, night: 60, move: 120, least: 5, got: 120 } as const;
 /** Forgot to stop? After so many minutes it asks (§ 6); a film: its length and a bit. Yes: asks again after an hour. */
 export const FORGOT = { game: 180, read: 120, walk: 120, film: REMOTE.film.min, after: 30, again: 60 } as const;
 const MIN = 60_000;
@@ -247,6 +252,7 @@ export interface RemoteInput {
   open: boolean;
   walking: number | null;
   lastFun: 'game' | 'read' | null;
+  got?: readonly string[];
 }
 const atTime = (day: string, hm: string) => dayStart(day, 0).getTime() + mins(hm) * MIN;
 
@@ -341,8 +347,14 @@ export function buildRemote(i: RemoteInput): RemotePart {
     closed: i.goodnightDay,
     sleep: nights,
     plain: i.plain,
+    pics: PICS(i.plain),
+    got: (i.got ?? []).slice(-REMOTE.got),
   };
 }
+const PICS = (plain: boolean): RemotePart['pics'] => {
+  const n = { game: 'game', read: 'read', film: plain ? 'cinema_1' : 'cinema_2', walk: 'steps', work: 'work', five: 'work', night: 'sleep' } as const;
+  return Object.fromEntries(Object.entries(n).map(([k, p]) => [k, pictureNumber(p)])) as RemotePart['pics'];
+};
 /** The next time he wakes after a moment. */
 function nextWake(t: number, my: Pick<MyDay, 'wake'>): number {
   const at = atTime(dayKey(t, 0), my.wake);

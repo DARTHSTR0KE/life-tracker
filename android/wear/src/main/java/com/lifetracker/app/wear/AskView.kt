@@ -37,16 +37,10 @@ class AskView(context: Context, private val theme: String, private val tap: (Str
 
     private fun say(s: Asks.Screen?): String = when (s) {
         is Asks.Screen.Ask -> "${Asks.title(context, s.ask)} ${Asks.line(context, s.ask, System.currentTimeMillis())}"
-        is Asks.Screen.Ring -> "${left(s.clock.end)}, ${s.clock.line}"
-        is Asks.Screen.Holding -> context.getString(R.string.holding, s.ask.line)
         is Asks.Screen.Way -> context.getString(R.string.on_way)
         null -> ""
     }
 
-    private fun left(end: Long): String {
-        val s = ceil((end - System.currentTimeMillis()).coerceAtLeast(0) / 1000.0).toInt()
-        return "${s / 60}:${(s % 60).toString().padStart(2, '0')}"
-    }
     private fun clock(ms: Long): String = Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern(if (DateFormat.is24HourFormat(context)) "H:mm" else "h:mm"))
 
     override fun onDraw(canvas: Canvas) {
@@ -57,25 +51,6 @@ class AskView(context: Context, private val theme: String, private val tap: (Str
         canvas.scale(f, f)
         spots = emptyList()
         when (val s = screen) {
-            is Asks.Screen.Ring -> {
-                val total = s.clock.min * 60_000f
-                val part = ((s.clock.end - System.currentTimeMillis()) / total).coerceIn(0f, 1f)
-                val box = RectF(34f, 34f, 416f, 416f)
-                paint.style = Paint.Style.STROKE
-                paint.strokeWidth = 17f
-                paint.strokeCap = Paint.Cap.ROUND
-                paint.color = look.ring and 0x29FFFFFF
-                canvas.drawOval(box, paint)
-                paint.color = look.ring
-                canvas.drawArc(box, -90f, 360f * part, false, paint)
-                paint.style = Paint.Style.FILL
-                write(canvas, left(s.clock.end), 210f, 100f, look.ink, text, 300f)
-                write(canvas, s.clock.line, 290f, 32f * wide, look.soft, text, 290f)
-            }
-            is Asks.Screen.Holding -> {
-                write(canvas, clock(System.currentTimeMillis()), 205f, 100f, look.ink, text, 320f)
-                write(canvas, context.getString(R.string.holding, s.ask.line), 285f, 32f * wide, look.soft, text, 360f)
-            }
             is Asks.Screen.Way -> {
                 write(canvas, clock(System.currentTimeMillis()), 178f, 60f * look.scale, look.ink, head, 320f)
                 write(canvas, context.getString(R.string.on_way), 236f, 26f * wide, look.soft, text, 360f)

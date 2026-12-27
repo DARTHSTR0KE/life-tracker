@@ -367,7 +367,17 @@
           "to": 1798083000000
         }
       ],
-      "plain": false
+      "plain": false,
+      "pics": {
+        "game": 17,
+        "read": 18,
+        "film": 27,
+        "walk": 24,
+        "work": 15,
+        "five": 15,
+        "night": 13
+      },
+      "got": []
     }
   },
   "angles": [

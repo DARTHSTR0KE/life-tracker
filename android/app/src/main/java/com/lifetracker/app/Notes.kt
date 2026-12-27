@@ -15,8 +15,10 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import com.lifetracker.app.watch.RemoteModel
 import com.lifetracker.app.watch.WatchLink
 import com.lifetracker.app.watch.WatchModel
+import com.lifetracker.app.watch.WatchSaid
 import com.lifetracker.app.widgets.WidgetBridgePlugin
 import com.lifetracker.app.widgets.WidgetClock
 import com.lifetracker.app.widgets.WidgetModel
@@ -125,15 +127,16 @@ object Notes {
     fun ticked(queue: JSONArray): Set<String> = objects(queue).mapNotNull {
         when (it.optString("type")) {
             "task_done" -> it.optString("target")
-            "note" -> it.optString("target").takeIf { t -> t.startsWith("done:") }?.removePrefix("done:")
+            "note" -> it.optString("target").let { t -> if (t.startsWith("done:")) t.removePrefix("done:") else WatchSaid.done(t) }
             else -> null
         }
     }.toSet()
 
-    /** Which ones to say now: each once, at its time, known before, and no more of his own than he wants. */
-    fun due(list: List<Note>, now: Long, s: State, max: Int, asked: Int, gone: Set<String>): List<Note> {
+    /** Which ones to say now: each once, at its time, known before, and no more of his own than he wants. still: a film runs, or he sleeps; only what he has to leave for is said then. */
+    fun due(list: List<Note>, now: Long, s: State, max: Int, asked: Int, gone: Set<String>, still: Boolean = false): List<Note> {
         var count = s.count + maxOf(asked, s.asked)
         return list.filter { n ->
+            if (still && n.kind != "leave") return@filter false
             val time = n.at <= now && now < minOf(n.until, n.at + LATE)
             val justMade = n.kind == "task" && n.clock in 1..n.at && now - n.at <= JUST_PASSED
             if (!time || n.key in s.said || (n.key !in s.known && !justMade) || (n.target != null && n.target in gone)) return@filter false
@@ -176,7 +179,8 @@ object Notes {
         s = s.copy(said = s.said.filter { it in keys }.toSet())
         val onWatch = objects(JSONObject(json).optJSONObject("watch")?.optJSONArray("asks")).filter { it.optString("kind") == "task" }.map { it.optString("key") }.toSet()
         val jobs = mutableListOf<Job>()
-        for (n in due(list, now, s, part.optInt("max", 6), part.optInt("asked"), gone)) {
+        val still = stillOf(c)?.until?.takeIf { it > now }
+        for (n in due(list, now, s, part.optInt("max", 6), part.optInt("asked"), gone, still != null)) {
             val words = words(n, json, day, now)
             s = s.copy(said = s.said + n.key)
             if (words == null) continue
@@ -195,9 +199,11 @@ object Notes {
         s = s.copy(known = (s.known.filter { it in keys } + list.filter { it.at > now }.map { it.key }).toSet())
         write(c, s)
         keepTags(c, tags.filterKeys { it in s.said })
-        arm(c, next(list, now, s))
+        arm(c, listOfNotNull(next(list, now, s), still).minOrNull())
         return if (jobs.isEmpty()) DONE else scope.launch { jobs.joinAll() }
     }
+    private fun stillOf(c: Context): WatchSaid.Still? = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).let { p -> p.getString("still", null)?.let { WatchSaid.Still(it, p.getLong("stillUntil", 0)) } }
+    private fun keepStill(c: Context, s: WatchSaid.Still?) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("still", s?.run).putLong("stillUntil", s?.until ?: 0).apply()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val DONE: Job = Job().apply { complete() }
 
@@ -290,11 +296,13 @@ object Notes {
     fun heard(c: Context, target: String, ts: Long) {
         if (target.startsWith(WatchModel.RANG)) return Unit.also { word(target.removePrefix(WatchModel.RANG)).complete(Unit) }
         WidgetStore.recordNote(c, target, WidgetClock.now(c).day, ts)
+        val wake = { WatchModel.parse(WidgetStore.snapshotJson(c)?.let { JSONObject(it).optJSONObject("watch")?.toString() })?.remote?.let { RemoteModel.night(it, ts)?.to } }
+        keepStill(c, WatchSaid.still(stillOf(c), target, ts, if ("\"night\"" in target) wake() else null))
         if (!target.startsWith("asked:")) {
-            val about = target.substringAfter(':', "")
+            val about = WatchSaid.about(target)
             val day = WidgetClock.now(c).day
             val s = read(c, day)
-            val same = list(WidgetStore.snapshotJson(c) ?: "").filter { it.kind in WATCH && (it.target ?: "") == about }
+            val same = if (about.isEmpty() && target.startsWith("r:")) emptyList() else list(WidgetStore.snapshotJson(c) ?: "").filter { it.kind in WATCH && (it.target ?: "") == about }
             same.forEach { gone(c, it.tag) }
             // Moved by an hour it rings again, at the new time.
             if (!target.startsWith("hour:")) write(c, s.copy(said = s.said + same.map { it.key }))

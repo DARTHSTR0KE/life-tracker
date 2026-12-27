@@ -11,6 +11,7 @@ sh_() { timeout 60 adb shell "$@" < /dev/null; }
 
 say "The watch: $(sh_ getprop ro.build.fingerprint), API $(sh_ getprop ro.build.version.sdk), $(sh_ wm size)"
 adb install -r "$APK" || exit 1
+sh_ pm grant $PKG android.permission.POST_NOTIFICATIONS
 sh_ pm grant $PKG com.google.wear.permission.SET_PUSHED_WATCH_FACE_AS_ACTIVE || say "The permission could not be given"
 sh_ settings put global auto_time 0; sh_ settings put global ambient_enabled 1; sh_ settings put system screen_off_timeout 600000
 sh_ settings put system time_12_24 24; sh_ dumpsys battery unplug
@@ -51,6 +52,30 @@ open_app() { sh_ am start -W -n $PKG/.wear.MainActivity > /dev/null; sleep "${1:
 home() { sh_ input keyevent KEYCODE_WAKEUP; sh_ dumpsys window | grep mCurrentFocus | grep -q "$PKG" && sh_ input keyevent KEYCODE_HOME; sleep 4; }
 shot() { timeout 30 adb exec-out screencap -p > "$OUT/$1.png"; say "$1: $(sh_ date +%a_%H:%M), $(stat -c %s "$OUT/$1.png") bytes, face $(sh_ dumpsys package packages 2>/dev/null | grep -o 'watchfacepush\.[a-z]*' | sort -u | tr '\n' ' ')"; }
 
+# The remote (docs/FEATURE-WATCH-INPUT.md): a tap on Ro, the bezel, its buttons (measured on a screen of 450, asked for by share of the real one).
+SIDE=$(sh_ wm size | grep -o '[0-9]*x' | tail -1 | tr -d x); SIDE=${SIDE:-450}
+at() { sh_ input tap $(($1 * SIDE / 450)) $(($2 * SIDE / 450)); sleep "${3:-2}"; }
+front() { sh_ dumpsys window | grep mCurrentFocus | grep -q "$1"; }
+bezel() { local i; for i in $(seq "$1"); do sh_ input rotaryencoder scroll --axis SCROLL,"$2" > /dev/null 2>&1; done; sleep 2; }
+said() { sh_ "run-as $PKG cat shared_prefs/lt-remote.xml" | grep -o '&quot;a\\*&quot;:\\*&quot;[a-z]*\|"a\\*":\\*"[a-z]*' | grep -o '[a-z]*$' | tr '\n' ' '; }
+remote() {
+  at 227 300 4
+  if front RemoteActivity; then say "$1: a tap on Ro opens the remote"; else say "A TAP ON RO DID NOT OPEN THE REMOTE: $(sh_ dumpsys window | grep mCurrentFocus)"; WRONG=1; open_app 4; fi
+  shot "$1-remote"
+  [ "$1" = vice ] || { home; return; }
+  bezel 1 -1; shot "$1-remote-bezel"
+  sh_ input swipe $((225 * SIDE / 450)) $((300 * SIDE / 450)) $((225 * SIDE / 450)) $((180 * SIDE / 450)) 400; sleep 2; shot "$1-remote-finger"
+  # From the tile: a game, straight away.
+  sh_ am start -W -n $PKG/.wear.RemoteActivity --es go game > /dev/null; sleep 3; shot "$1-remote-game"
+  sh_ input keyevent KEYCODE_SLEEP; sleep 6; shot "$1-remote-down"; sh_ input keyevent KEYCODE_WAKEUP; sleep 2
+  home; shot "$1-remote-face"
+  sh_ am start -W -n $PKG/.wear.RemoteActivity > /dev/null; sleep 3; at 281 369 2; shot "$1-remote-stopped"; at 281 369 2
+  say "It said: $(said)"
+  sh_ am broadcast -a com.google.android.wearable.app.DEBUG_SURFACE --es operation add-tile --ecn component $PKG/.wear.RemoteTile > /dev/null; sleep 6
+  sh_ am broadcast -a com.google.android.wearable.app.DEBUG_SURFACE --es operation show-tile --ei index 0 > /dev/null; sleep 5; shot "$1-tile"
+  home
+}
+
 # Each theme a week later: the clock of a watch does not go back.
 WEEK=-1
 adb logcat -G 16M
@@ -80,6 +105,7 @@ for theme in ${THEMES:-vice skyline firstlight}; do
     shot "$theme-$name"
     if [ "$name" = work ]; then
       sh_ input tap 227 172; sleep 3; shot "$theme-tapped"; home
+      remote "$theme"
       sh_ input keyevent KEYCODE_SLEEP; sleep 5; shot "$theme-down-at-once"; sleep 62; shot "$theme-down"; sh_ input keyevent KEYCODE_WAKEUP; sleep 1
     fi
   done <<'T'

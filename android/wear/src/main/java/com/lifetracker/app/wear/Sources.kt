@@ -1,5 +1,6 @@
 package com.lifetracker.app.wear
 
+import android.app.ActivityOptions
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
@@ -47,7 +48,8 @@ abstract class PlansSource : SuspendingTimelineComplicationDataSourceService() {
 
     override suspend fun onComplicationRequest(request: ComplicationRequest): ComplicationDataTimeline {
         val now = System.currentTimeMillis()
-        val part = Store.part(this) ?: return ComplicationDataTimeline(NoDataComplicationData(), emptyList())
+        // What he does on the watch shows at once, also while the phone is away.
+        val part = Store.part(this)?.let { it.copy(now = Remote.pictures(it, Remote.mine(this), now)) } ?: return ComplicationDataTimeline(NoDataComplicationData(), emptyList())
         val times = WatchModel.changes(part, now, ::minuteOf)
         // After the last one nothing is known, so nothing is said.
         val entries = (listOf(now) + times).zipWithNext { from, to -> TimelineEntry(TimeInterval(Instant.ofEpochMilli(from), Instant.ofEpochMilli(to)), data(request.complicationType, part, from)) }
@@ -86,7 +88,10 @@ class PictureSource : PlansSource() {
     }
 
     private fun build(value: Float, words: String, left: String?): ComplicationData =
-        RangedValueComplicationData.Builder(value, 0f, 100f, plain(listOfNotNull(words, left).joinToString(", "))).setText(plain(words)).setTitle(left?.let(::plain)).build()
+        RangedValueComplicationData.Builder(value, 0f, 100f, plain(listOfNotNull(words, left).joinToString(", "))).setText(plain(words)).setTitle(left?.let(::plain)).setTapAction(remote()).build()
+
+    /** A tap on Ro opens the remote (docs/FEATURE-WATCH-INPUT.md § 1). */
+    private fun remote(): PendingIntent = PendingIntent.getActivity(this, 2, Intent(this, RemoteActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT, ActivityOptions.makeBasic().setPendingIntentCreatorBackgroundActivityStartMode(ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED).toBundle())
 }
 
 /** The next plan: with the wrist up a place to tap (long text), with the wrist down only to read (short text). */

@@ -161,6 +161,16 @@ describe('what the phone hands over', () => {
   it('real moments to bring something back at', () => {
     expect(buildRemote(I({ now: at('12:10') })).came.slice(0, 4).map((c) => [c.k, hm(c.at)])).toEqual([['lunch', '14:15'], ['stop', '19:30'], ['morning', '11:00'], ['lunch', '14:15']]);
   });
+  it('the answers it has, and the picture of what the watch starts by itself', () => {
+    const got = Array.from({ length: REMOTE.got + 30 }, (_, k) => `answer${k}`);
+    const part = buildRemote(I({ got }));
+    expect([part.got.length, part.got.at(-1)]).toEqual([REMOTE.got, got.at(-1)]);
+    expect(Object.keys(part.pics).sort()).toEqual(['film', 'five', 'game', 'night', 'read', 'walk', 'work']);
+    // While only his own things are shown, the cinema has nobody next to him.
+    const plain = buildRemote(I({ plain: true }));
+    expect(plain.pics.film).not.toBe(part.pics.film);
+    expect({ ...plain.pics, film: 0 }).toEqual({ ...part.pics, film: 0 });
+  });
   it('small things', () => {
     expect(short('  one   two ')).toBe('one two');
     expect(taskFor('Interview with a designer')).toBe('Get ready for Interview with a designer');

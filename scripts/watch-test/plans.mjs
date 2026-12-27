@@ -33,6 +33,20 @@ const now = [
 ].map(([from, picture, night]) => ({ from: at(from), n: pictures[picture].number, night }));
 const special = (n) => Object.values(pictures).some((p) => p.number === n && p.moves === 'special days');
 const nowTo = at('2026-12-27T03:00');
+const id = (n) => `00000000-0000-4000-8000-00000000000${n}`;
+const days = ['22', '23', '24', '25', '26'].map((d) => `2026-12-${d}`);
+/** What the remote needs (src/rules/remote.ts), with made-up names. */
+const remote = {
+  guess: days.flatMap((d) => [[`${d}T09:00`, 'day'], [`${d}T20:00`, 'game'], [`${next(d)}T00:00`, 'move'], [`${next(d)}T01:00`, 'night']]).map(([from, k]) => ({ from: at(from), k })),
+  to: nowTo,
+  tasks: [{ id: id(1), t: 'Annual report', at: null, min: 25, line: null }, { id: id(2), t: 'Reply to the printer', at: at('2026-12-22T16:00'), min: 10, line: null }],
+  events: [{ id: id(3), t: 'Client call', as: 'Get ready for the client call', at: at('2026-12-22T17:00'), to: at('2026-12-22T17:45') }],
+  free: [{ from: at('2026-12-22T14:00'), to: at('2026-12-22T17:00'), next: 'the call', eve: false }],
+  first: id(1), games: [{ id: id(4), t: 'Harbour Lights' }], book: { id: id(5), t: 'The Blue Door', page: 84, of: 320 }, films: [], ar: [],
+  goal: { ups: 20, plank: 60, pages: 10 }, have: { day: '2026-12-22', ups: 0, pages: 0 }, usual: { game: 60, read: 30, walk: 30 }, came: [{ k: 'stop', at: at('2026-12-22T19:30') }], clock: null, closed: null,
+  sleep: days.map((d) => ({ from: at(`${next(d)}T02:00`), to: at(`${next(d)}T09:00`) })),
+  plain: false, pics: { work: pictures.work.number, five: pictures.work.number, game: pictures.game.number, read: pictures.read?.number ?? 0, film: 0, walk: 0, night: pictures.sleep.number }, got: [],
+};
 process.stdout.write(
   JSON.stringify({
     theme,
@@ -44,5 +58,8 @@ process.stdout.write(
     counts: ['22', '23', '24', '25', '26', '27'].map((d) => ({ from: at(`2026-12-${d}T00:00`), open: ['23', '24', '25'].includes(d) ? [] : ['a', 'b', 'c', 'd'], done: true })),
     say: { todo: '{n} to do', left: '{n} left', done: 'All done', free: 'Free day' },
     words: { done: 'All done', free: 'Free day', night: 'Good night' },
+    round: 25,
+    asks: [],
+    remote,
   }),
 );

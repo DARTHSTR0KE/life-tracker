@@ -22,11 +22,10 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 
-/** Whether the face is on, and what Android wants to be asked: to show it, and to buzz. */
+/** The app in the watch's list. It opens the remote; before that, once, whether the face is on and what Android wants to be asked: to show it, and to buzz. */
 class MainActivity : Activity() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private lateinit var list: LinearLayout
-    private var shown = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -43,13 +42,18 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        // A clock runs, or something waits for an answer: that first. Swiped away, this screen says how the face is.
-        if (Asks.screen(this) != null && !shown) {
-            shown = true
-            startActivity(Intent(this, AskActivity::class.java))
-        }
-        look()
+        if (settled()) {
+            // The face gets its turn all the same.
+            val app = applicationContext
+            CoroutineScope(Dispatchers.Default).launch { Faces.apply(app) }
+            remote()
+            finish()
+        } else look()
     }
+    private fun remote() = startActivity(Intent(this, RemoteActivity::class.java))
+
+    /** Nothing left to say or to ask: from then on it is only the way in. */
+    private fun settled() = Store.part(this) != null && Store.on(this) != null && problem == null && (Faces.mayShow(this) || shownOnce || asked()) && (Asks.mayBuzz(this) || getPreferences(MODE_PRIVATE).getInt("buzz", 0) > 1)
 
     private fun look() = scope.launch { show(Faces.apply(applicationContext)) }
 
@@ -79,6 +83,7 @@ class MainActivity : Activity() {
                 else startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
             }
         }
+        if (part != null) button(R.string.open_it, ACCENT[part.theme] ?: ACCENT.getValue("vice"), ::remote)
         if (!now.supported) return
         val at = Store.plansAt(this)
         if (part == null) { if (now.name != null) words(R.string.no_plans, 13f, QUIET) }

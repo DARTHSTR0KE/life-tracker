@@ -33,6 +33,20 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <!-- The remote: from a tap on Ro on the face, the tile and MainActivity. The face is an app of its own, so it has to be exported. -->
+        <activity android:name=".RemoteActivity" android:exported="true" android:taskAffinity="" android:launchMode="singleTask" android:configChanges="orientation|screenSize|screenLayout|uiMode|keyboard|keyboardHidden|navigation" />
+        <service
+            android:name=".RemoteTile"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:description="@string/tile"
+            android:icon="@drawable/ic_road"
+            android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER">
+            <intent-filter>
+                <action android:name="androidx.wear.tiles.action.BIND_TILE_PROVIDER" />
+            </intent-filter>
+            <meta-data android:name="androidx.wear.tiles.PREVIEW" android:resource="@drawable/tile_preview" />
+        </service>
         <activity android:name=".AskActivity" android:exported="false" android:taskAffinity="" android:excludeFromRecents="true" android:launchMode="singleTop" />
         <!-- The minute it asks, and the buttons of its notification. -->
         <receiver android:name=".AskReceiver" android:exported="false" />

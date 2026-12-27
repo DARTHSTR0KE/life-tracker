@@ -294,6 +294,13 @@ function watchface(theme, moves) {
       ${source('NextPlanSource', 'LONG_TEXT')}
       <BoundingBox x="0" y="0" width="${PLAN.w}" height="${PLAN.h}"/>
       <Complication type="LONG_TEXT"><PartDraw name="tap" x="0" y="0" width="${PLAN.w}" height="${PLAN.h}"><Rectangle x="0" y="0" width="${PLAN.w}" height="${PLAN.h}"><Fill color="#00000000"/></Rectangle></PartDraw></Complication>`);
+  // A tap on Ro opens the remote (docs/FEATURE-WATCH-INPUT.md § 1). The slot of his picture says so too; which of the two counts depends on the watch.
+  const ro = Math.round(at.plan[1] + PLAN.h / 2 + 8);
+  const remote = `
+    <Group name="remote" x="65" y="${ro}" width="320" height="${400 - ro}">
+      <Launch target="${APP}/${APP}.wear.RemoteActivity"/>${AMBIENT_OFF}
+      <PartDraw name="tap" x="0" y="0" width="320" height="${400 - ro}"><Rectangle x="0" y="0" width="320" height="${400 - ro}"><Fill color="#00000000"/></Rectangle></PartDraw>
+    </Group>`;
   const battery = 20 * t.words;
   const batteryMid = 416 - battery * 0.65;
   const byClock = choose(BY_CLOCK.map(([scene, is]) => [scene, is, byLight(dark, scene, (light) => still(scene, light))]));
@@ -318,7 +325,7 @@ function watchface(theme, moves) {
     </Group>
     <Group name="now, wrist down" x="0" y="0" width="450" height="450" alpha="0">${AMBIENT_ON}${onRoad('dot', `
       <PartDraw name="now" x="293" y="88" width="14" height="14" alpha="217"><Ellipse x="0" y="0" width="14" height="14"><Fill color="${LOOK[theme].night.accent}"/></Ellipse></PartDraw>`)}
-    </Group>${slotNext}
+    </Group>${remote}${slotNext}
   </Scene>
 </WatchFace>
 `;

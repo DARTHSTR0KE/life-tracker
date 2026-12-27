@@ -38,7 +38,7 @@ data class WatchClock(val id: String, val line: String, val from: Long, val min:
 data class WatchPart(
     val theme: String, val days: List<WatchDay>, val faces: List<FaceFrom>, val road: Road, val counts: List<DayCount>, val say: Say, val night: String,
     val asks: List<WatchAsk> = emptyList(), val clock: WatchClock? = null, val round: Int = 20,
-    val now: List<NowFrom> = emptyList(), val nowTo: Long = 0,
+    val now: List<NowFrom> = emptyList(), val nowTo: Long = 0, val remote: RemotePart? = null,
 )
 
 /** How a plan looks on the road. Never red: what was not done is only small and quiet. */
@@ -55,7 +55,7 @@ object WatchModel {
     const val STATE = "/watch-state"
     const val FACE = "/face"
     const val WATCH_APP = "life_tracker_watch"
-    /** What the watch app understands. One more when it has to be put on again for something new. 2: how many are left. 3: it asks and buzzes. 4: tasks with a time ring, the face shows the picture of the phone. */
+    /** What the watch app understands. One more when it has to be put on again for something new. 2: how many are left. 3: it asks and buzzes. 4: tasks with a time ring, the face shows the picture of the phone, and it is a remote. */
     const val KNOWS = 4
     /** From here on it asks and buzzes by itself. */
     const val ASKS = 3
@@ -100,6 +100,7 @@ object WatchModel {
                 round = o.optInt("round", 20).coerceIn(1, 180),
                 now = list(o.optJSONArray("now")) { NowFrom(it.optLong("from"), it.optInt("n"), it.optBoolean("night")) }.filter { it.n > 0 }.sortedBy { it.from },
                 nowTo = o.optLong("nowTo"),
+                remote = RemoteModel.parse(o.optJSONObject("remote")),
             )
         } catch (e: Exception) {
             null
@@ -193,12 +194,12 @@ object WatchModel {
         return o.toString()
     }
 
-    /** A watch app from before it knew about tasks would ask "How's it going?" instead. */
+    /** A watch app from before it knew about tasks and films would ask "How's it going?" instead. */
     fun asksFor(json: String, knows: Int): String {
         if (knows >= TASKS) return json
         val o = JSONObject(json)
         val asks = o.optJSONArray("asks") ?: return json
-        o.put("asks", JSONArray(list(asks) { it }.filter { it.optString("kind") != "task" }))
+        o.put("asks", JSONArray(list(asks) { it }.filter { it.optString("kind") !in setOf("task", "film") }))
         return o.toString()
     }
 

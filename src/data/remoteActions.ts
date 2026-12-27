@@ -130,7 +130,8 @@ async function count(n: number, day: string, at: Date): Promise<Outcome> {
   return out;
 }
 
-const SEEN = 'watch-answers';
+/** Where the names of the answers are that were done. */
+export const SEEN = 'watch-answers';
 /** The answers that were done already, the newest last. */
 const KEEP = 500;
 

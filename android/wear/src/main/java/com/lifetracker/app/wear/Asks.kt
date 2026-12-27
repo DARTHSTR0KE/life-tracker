@@ -14,20 +14,15 @@ import android.graphics.BitmapFactory
 import android.graphics.drawable.Icon
 import android.media.AudioAttributes
 import android.os.BatteryManager
-import com.google.android.gms.wearable.PutDataMapRequest
-import com.google.android.gms.wearable.Wearable
 import com.lifetracker.app.watch.WatchAsk
-import com.lifetracker.app.watch.WatchClock
 import com.lifetracker.app.watch.WatchModel
 import com.lifetracker.app.watch.WatchPart
-import org.json.JSONObject
-import java.util.UUID
 import kotlin.math.ceil
 
 /**
- * "How's it going?", "Back into it?", "Leave now" and a task with a time on the wrist (docs/FEATURE-ROUND-3.md § 10): the
+ * "How's it going?", "Leave now" and a task with a time on the wrist (docs/FEATURE-ROUND-3.md § 10): the
  * phone sends what is ahead, the watch buzzes at its minute by itself, and an answer goes back to the
- * phone, now or as soon as it is near again.
+ * phone, now or as soon as it is near again. "Back into it?", "Film starting?" and the clocks are the remote's (Remote.kt).
  */
 object Asks {
     private const val PREFS = "lt-asks"
@@ -40,9 +35,7 @@ object Asks {
     /** What the screen shows. */
     sealed interface Screen {
         data class Ask(val ask: WatchAsk) : Screen
-        data class Ring(val clock: WatchClock) : Screen
         data class Way(val ask: WatchAsk) : Screen
-        data class Holding(val ask: WatchAsk) : Screen
     }
 
     private fun prefs(c: Context) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -52,22 +45,21 @@ object Asks {
     private fun buzzed(c: Context) = lines(c, "buzzed").toSet()
     private fun keep(c: Context, key: String, values: Collection<String>) = prefs(c).edit().putString(key, values.toList().takeLast(40).joinToString("\n")).apply()
 
-    /** The clock he started here, until the phone sends its own. */
-    private fun own(c: Context): WatchClock? = prefs(c).getString("clock", null)?.split('\n')?.takeIf { it.size == 4 }?.let { WatchClock(it[0], it[1], it[2].toLong(), it[3].toInt()) }
+    /** What the phone asks, put right with what he did here since. */
+    private fun part(c: Context, now: Long): WatchPart? = Store.part(c)?.let { it.copy(asks = Remote.asks(it, Remote.mine(c), now)) }
 
     fun screen(c: Context, now: Long = System.currentTimeMillis()): Screen? {
-        val p = Store.part(c) ?: return null
+        val p = part(c, now) ?: return null
         val done = done(c)
         WatchModel.askAt(p, now, done, again(c))?.let { return Screen.Ask(it) }
-        lines(c, "way").firstOrNull()?.let { key -> p.asks.firstOrNull { it.key == key && now < it.start } }?.let { return Screen.Way(it) }
-        listOfNotNull(own(c), p.clock).filter { now in it.from until it.end }.maxByOrNull { it.from }?.let { return Screen.Ring(it) }
-        return WatchModel.holding(p, now, done)?.let { Screen.Holding(it) }
+        return lines(c, "way").firstOrNull()?.let { key -> p.asks.firstOrNull { it.key == key && now < it.start } }?.let { Screen.Way(it) }
     }
 
     /** New plans, a buzz, a restart: buzz for what is due, and set the alarm for the next one. */
     @Synchronized
-    fun check(c: Context, now: Long = System.currentTimeMillis()) {
-        val p = Store.part(c) ?: return
+    fun check(c: Context, now: Long = System.currentTimeMillis(), news: Boolean = false) {
+        Remote.check(c, news)
+        val p = part(c, now) ?: return
         val done = done(c)
         val again = again(c)
         val due = WatchModel.askAt(p, now, done, again)
@@ -81,7 +73,7 @@ object Asks {
                 // On his wrist, and it may buzz: then the phone needn't.
                 if (due.kind == "task" && heard(c)) send(c, WatchModel.RANG + due.key, now)
                 // It counts as one of the day's questions on all devices.
-                if (due.kind == "ask" || due.kind == "held") send(c, "asked:${due.key.substringBefore(':')}:${due.target}", now)
+                if (due.kind == "ask") send(c, "asked:${due.key.substringBefore(':')}:${due.target}", now)
             }
         }
         val next = WatchModel.nextAsk(p, now, done, again)
@@ -97,36 +89,40 @@ object Asks {
     /** What the two round buttons do, and what they are called. */
     data class Button(val act: String, val label: Int, val icon: Int)
     fun buttons(a: WatchAsk): List<Button> = when (a.kind) {
-        "held" -> listOf(Button("two", R.string.two, R.drawable.ic_play), Button("later", R.string.later, R.drawable.ic_later))
         "leave" -> listOf(Button("left", R.string.my_way, R.drawable.ic_tick), Button("again", R.string.again, R.drawable.ic_later))
         "task" -> listOf(Button("start", R.string.start, R.drawable.ic_play), Button("hour", R.string.in_hour, R.drawable.ic_hour))
-        "clock" -> listOf(Button("ok", R.string.ok, R.drawable.ic_tick))
         else -> listOf(Button("good", R.string.good, R.drawable.ic_good), Button("stuck", R.string.stuck, R.drawable.ic_stuck))
     }
     fun title(c: Context, a: WatchAsk): String = when (a.kind) {
-        "held" -> c.getString(R.string.back_into, a.line)
         "leave" -> c.getString(R.string.leave_now)
         "task" -> a.line
-        "clock" -> c.getString(R.string.clock_over)
-        else -> c.getString(R.string.how)
+        // Each mentor in his own words (docs/COPY.md § 3).
+        else -> c.getString(when (Store.part(c)?.theme) { "skyline" -> R.string.how_skyline; "firstlight" -> R.string.how_firstlight; else -> R.string.how })
     }
     /** The small line: "in 10 minutes", "now". */
     fun line(c: Context, a: WatchAsk, now: Long): String = if (a.kind != "task") a.line else ceil((a.start - now) / MIN.toDouble()).toInt().let { if (it < 1) c.getString(R.string.now) else c.resources.getQuantityString(R.plurals.in_min, it, it) }
     fun mentor(theme: String): Int = when (theme) { "skyline" -> R.drawable.mentor_skyline; "firstlight" -> R.drawable.mentor_firstlight; else -> R.drawable.mentor_vice }
 
-    private fun buzz(c: Context, manager: NotificationManager, p: WatchPart, a: WatchAsk, now: Long) {
-        if (!mayBuzz(c)) return
-        manager.createNotificationChannel(NotificationChannel(CHANNEL, c.getString(R.string.asks), NotificationManager.IMPORTANCE_HIGH).apply {
+    /** Two short ones for a question, one long one when something is over. */
+    fun channel(c: Context, manager: NotificationManager, b: Buzz): String {
+        val (id, name, pattern) = if (b == Buzz.END) Triple("ends", R.string.ends, longArrayOf(0, 520)) else Triple(CHANNEL, R.string.asks, longArrayOf(0, 160, 110, 160))
+        manager.createNotificationChannel(NotificationChannel(id, c.getString(name), NotificationManager.IMPORTANCE_HIGH).apply {
             enableVibration(true)
-            vibrationPattern = longArrayOf(0, 160, 110, 160)
+            vibrationPattern = pattern
             setSound(null, AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION).build())
         })
+        return id
+    }
+    fun quietChannel(c: Context, manager: NotificationManager, id: String) = manager.createNotificationChannel(NotificationChannel(id, c.getString(R.string.runs), NotificationManager.IMPORTANCE_LOW))
+
+    private fun buzz(c: Context, manager: NotificationManager, p: WatchPart, a: WatchAsk, now: Long) {
+        if (!mayBuzz(c)) return
         val open = PendingIntent.getActivity(c, ID, Intent(c, AskActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-        val note = Notification.Builder(c, CHANNEL)
+        val note = Notification.Builder(c, channel(c, manager, Buzz.ASK))
             .setSmallIcon(R.drawable.ic_road)
             .setLargeIcon(BitmapFactory.decodeResource(c.resources, mentor(p.theme)))
             .setContentTitle(title(c, a))
-            .setContentText(if (a.kind == "held") null else line(c, a, now))
+            .setContentText(line(c, a, now))
             .setCategory(Notification.CATEGORY_REMINDER)
             .setContentIntent(open)
             .setTimeoutAfter((a.until - System.currentTimeMillis()).coerceAtLeast(MIN))
@@ -144,7 +140,7 @@ object Asks {
     /** An answer, from the screen or the notification. */
     @Synchronized
     fun answer(c: Context, key: String, act: String, now: Long = System.currentTimeMillis()) {
-        val p = Store.part(c) ?: return
+        val p = part(c, now) ?: return
         val a = p.asks.firstOrNull { it.key == key } ?: return
         c.getSystemService(NotificationManager::class.java).cancel(ID)
         // The two rings of a task are one: both are answered, or both come an hour later.
@@ -159,15 +155,12 @@ object Asks {
             keep(c, "done", lines(c, "done") + same.map { it.key })
             val id = if (a.target.isEmpty()) "" else ":${a.target}"
             when (act) {
-                "good", "two", "start" -> {
-                    if (a.target.isNotEmpty()) prefs(c).edit().putString("clock", listOf(a.target, a.line, "$now", "${if (act == "two") 2 else p.round}").joinToString("\n")).apply()
-                    send(c, act + id, now)
-                }
+                // The next round, with its clock here at once.
+                "good", "start" -> if (a.target.isEmpty()) send(c, act, now) else Remote.with(c) { f -> f.begin("work", a.target, f.p?.tasks?.firstOrNull { it.id == a.target }?.t ?: a.line.trim('“', '”'), now, p.round, now) }
                 "left" -> {
                     keep(c, "way", listOf(key))
                     if (a.target.isNotEmpty()) send(c, act + id, now)
                 }
-                "later" -> send(c, act + id, now)
                 // There is too little room here for what comes next.
                 "stuck" -> c.sendBroadcast(Intent(c, OpenOnPhone::class.java).putExtra(OpenOnPhone.ROUTE, if (a.target.isEmpty()) "fits" else "focus/${a.target}?v=stuck"))
             }
@@ -175,11 +168,7 @@ object Asks {
         check(c, now)
     }
 
-    /** Kept by Google's Data Layer until the phone is near. */
-    private fun send(c: Context, target: String, now: Long) {
-        val item = PutDataMapRequest.create("${WatchModel.ANSWER}/${UUID.randomUUID()}").apply { dataMap.putString("json", JSONObject().put("target", target).put("ts", now).toString()) }
-        Wearable.getDataClient(c).putDataItem(item.asPutDataRequest().setUrgent())
-    }
+    private fun send(c: Context, target: String, now: Long) = Remote.send(c, target, now)
 }
 
 /** The alarm, and the buttons of the notification. */

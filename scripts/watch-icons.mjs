@@ -5,9 +5,9 @@ const FROM = 'node_modules/@phosphor-icons/core/assets';
 const TO = 'android/wear/src/main/res/drawable';
 /** Our name: Phosphor's, bold unless it says so. */
 const ICONS = {
-  good: 'thumbs-up', later: 'clock', play: 'play', stuck: 'hand', came: 'hand-palm', tick: 'check', hour: 'clock-clockwise:fill',
+  good: 'thumbs-up', later: 'clock', play: 'play:fill', stuck: 'hand', came: 'hand-palm', tick: 'check', hour: 'clock-clockwise:fill',
   game: 'game-controller', read: 'book-open', film: 'film-slate', keep: 'heart:fill', heart: 'heart', say: 'microphone', day: 'calendar-check', five: 'timer', walk: 'sneaker-move', move: 'barbell', night: 'moon',
-  laptop: 'laptop', pause: 'pause', stop: 'stop', close: 'x', undo: 'arrow-counter-clockwise', redo: 'arrow-clockwise', back: 'arrow-u-up-left', quiet: 'bell-slash', calendar: 'calendar-blank', tasks: 'list-checks', plus: 'plus',
+  laptop: 'laptop', pause: 'pause:fill', stop: 'stop:fill', close: 'x', undo: 'arrow-counter-clockwise', redo: 'arrow-clockwise', back: 'arrow-u-up-left', quiet: 'bell-slash', calendar: 'calendar-blank', tasks: 'list-checks', plus: 'plus',
 };
 
 for (const [ours, theirs] of Object.entries(ICONS)) {
