@@ -161,6 +161,11 @@
 :root[data-theme='skyline'], [data-preview='skyline'] { --ground: #1d315c; }
 :root[data-theme='firstlight'], [data-preview='firstlight'] { --ground: #1f3f45; }
 
+/* The six reasons why something slipped: the same colour as its stone (art/wrap, sunday.py), day and night. */
+:root[data-theme='vice'], [data-preview='vice'] { --why-too_big: #8c78b8; --why-came_up: #d98a7a; --why-forgot: #6fa8a0; --why-no_mood: #c9a26a; --why-no_start: #4f7fb5; --why-longer: #b5628a; --why-line: #241433; }
+:root[data-theme='skyline'], [data-preview='skyline'] { --why-too_big: #7d8fb5; --why-came_up: #c27460; --why-forgot: #6f93c9; --why-no_mood: #b8a07a; --why-no_start: #8d5c8f; --why-longer: #4f9487; --why-line: #101c33; }
+:root[data-theme='firstlight'], [data-preview='firstlight'] { --why-too_big: #8b8a72; --why-came_up: #a86a5a; --why-forgot: #6d8f88; --why-no_mood: #c0a064; --why-no_start: #74588f; --why-longer: #5b8c5a; --why-line: #14272a; }
+
 :root,
 [data-light] {
   /* A field or a chip on a card. */

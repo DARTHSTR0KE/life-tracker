@@ -6,6 +6,7 @@ import { closeAsk, nextStart, setAside } from '../../data/mentorRepo';
 import { NOTHING } from '../../data/outcome';
 import { planTask, startFocus, BoxFullError } from '../../data/tasksRepo';
 import { MENTOR, real, settle, type Enough, type Lead, type MTask } from '../../rules/mentor';
+import { TRY } from '../../rules/tries';
 import { count } from '../../rules/words';
 import { useFeedback } from '../feedback';
 import { useWhen } from '../useWhen';
@@ -46,13 +47,16 @@ export function useRun(m: Mentor) {
       noteDoing(await startFocus(id, min, o.enough), o.doing ?? null);
       navigate(`/focus/${id}`, { replace: pathname.startsWith('/focus') });
     };
-    const length = (t: MTask) => Math.min(m.clock, Math.max(MENTOR.quick, t.est));
+    const { start: first, enoughOver } = m.d.helps;
+    const length = (t: MTask) => Math.min(m.clock, first === TRY.ten ? first : Infinity, Math.max(MENTOR.quick, t.est));
+    /** "What is enough?": for what is longer than one round, or than half an hour while he tries that. */
+    const asksLine = (t: MTask) => real(t, m.past) > Math.min(m.clock, enoughOver ?? Infinity);
     /** He said yes to one: the smallest part first, the finish line first, or off it goes. */
     const begin = async (t: MTask): Promise<void> => {
       await closeAsk();
       const how = await nextStart(t.id);
       if (how.piece) return navigate(`/focus/${t.id}?v=big&piece=1`);
-      if (real(t, m.past) > m.clock) return navigate(`/plan/enough?task=${t.id}`);
+      if (asksLine(t)) return navigate(`/plan/enough?task=${t.id}`);
       return start(t.id, how.ten ? Math.min(10, length(t)) : length(t), { enough: null });
     };
     /** After the finish line. */
@@ -75,7 +79,7 @@ export function useRun(m: Mentor) {
       const undos = [await setAside(s.later.filter((t) => t.kind === 'work').map((t) => t.id), m.nextDay('work')), await setAside(s.later.filter((t) => t.kind !== 'work').map((t) => t.id), m.nextDay('personal'))];
       report(NOTHING, { text: `${count(s.later.length, 'thing is', 'things are')} on tomorrow now`, undo: async () => void (await Promise.all(undos.map((u) => u()))) });
     };
-    return { start, begin, beginWith, settleDay, length };
+    return { start, begin, beginWith, settleDay, length, asksLine };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [m, when, pathname, navigate, report]);
 }

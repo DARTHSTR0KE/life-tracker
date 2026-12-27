@@ -4,7 +4,7 @@ import { CardPage } from '../../components/Page';
 import { Option, Options } from '../../components/rows';
 import { cap1, said, SAY } from '../../content/mentor';
 import { closeAsk } from '../../data/mentorRepo';
-import { because, clockOfDay, dur, gapTask, lead, MENTOR, real, theEvent } from '../../rules/mentor';
+import { because, clockOfDay, dur, gapTask, MENTOR, real, theEvent } from '../../rules/mentor';
 import { useRun } from './run';
 import { useMentor } from './useMentor';
 
@@ -12,7 +12,7 @@ export function FitsScreen() {
   const m = useMentor();
   const run = useRun(m);
   const navigate = useNavigate();
-  const one = lead(m.tasks, m.cap, m.past).one;
+  const one = m.lead().one;
   const next = m.day.events.find((e) => e.from > m.now);
   const until = Math.min(m.clock, (next ? (next.leave ?? next.from) : m.day.end) - m.now);
   const small = gapTask(

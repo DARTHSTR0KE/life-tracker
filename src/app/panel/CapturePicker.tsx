@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { BoxPicker } from '../../components/BoxPicker';
 import { Btn, TextLink } from '../../components/kit';
 import { Segmented } from '../../components/Segmented';
-import { useSettings, useTodayKey } from '../../data/hooks';
+import { useHelps, useSettings, useTodayKey } from '../../data/hooks';
 import { workOf } from '../../data/settings';
 import { captureTask } from '../../data/tasksRepo';
 import { captureDefaults } from '../../rules/capture';
@@ -13,6 +13,7 @@ import type { TaskList } from '../../rules/tasks';
 import { useVocab } from '../../theme/themeStore';
 import { fill } from '../../theme/vocabulary';
 import { WhenLine } from '../WhenPicker';
+import ui from '../../components/ui.module.css';
 import s from './panel.module.css';
 
 export function CapturePicker({ text, onSaved, onBack }: { text: string; onSaved: (message: string) => void; onBack: () => void }) {
@@ -26,12 +27,15 @@ export function CapturePicker({ text, onSaved, onBack }: { text: string; onSaved
   const forToday = quadrant === 1 || quadrant === 3;
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const { firstStep, needsTime } = useHelps();
+  const [first, setFirst] = useState('');
 
   const save = async () => {
     if (busy) return;
+    if (needsTime && quadrant && forToday && !time) return setMessage('What time today?');
     setBusy(true);
     try {
-      const r = await captureTask(text, { quadrant, list }, defaults, quadrant && forToday && time ? { day: today, time } : undefined);
+      const r = await captureTask(text, { quadrant, list }, defaults, quadrant && forToday && time ? { day: today, time } : undefined, first);
       if (!r) return;
       if (r.kind === 'full') setMessage(fill(v.capture.full, { box: v.boxes[r.quadrant - 1] }));
       else onSaved(r.kind === 'note' ? fill(v.capture.savedNote, { box: v.boxes[defaults.quadrant - 1] }) : fill(v.capture.saved, { box: v.boxes[r.quadrant - 1] }));
@@ -45,6 +49,7 @@ export function CapturePicker({ text, onSaved, onBack }: { text: string; onSaved
       <h2 className={s.sheetTitle}>{text}</h2>
       <BoxPicker value={quadrant ?? defaults.quadrant} onChange={(q) => (setQuadrant(q), setMessage(null))} label={v.capture.pickTitle} />
       {forToday && <WhenLine day={today} minutes={null} time={time} onTime={setTime} />}
+      {firstStep && <input className={ui.input} value={first} onChange={(e) => setFirst(e.target.value)} placeholder="The first thing I do is…" aria-label="The first thing I do is" maxLength={120} autoComplete="off" />}
       <Segmented
         value={list}
         onChange={setList}

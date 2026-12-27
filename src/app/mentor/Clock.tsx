@@ -16,10 +16,11 @@ import { NOTHING } from '../../data/outcome';
 import { breakOf } from '../../data/settings';
 import { extendFocus, keepForLater } from '../../data/tasksRepo';
 import { addDays } from '../../rules/day';
-import { because, dur, finishAs, lead, MENTOR, quicks, real, type MTask } from '../../rules/mentor';
+import { because, dur, finishAs, MENTOR, quicks, real, type MTask } from '../../rules/mentor';
 import { continuousFocusMin } from '../../rules/panel';
 import { isCallTask } from '../../rules/scene';
 import { dayAfter } from '../../rules/slips';
+import { TRY } from '../../rules/tries';
 import { useFeedback } from '../feedback';
 import { whenBack } from '../taskLabels';
 import { useTaskActions } from '../useTaskActions';
@@ -61,8 +62,8 @@ export function ClockScreen() {
     if (!go || !task || begun.current) return;
     begun.current = true;
     if (task.status !== 'open' || running) return void setSp({}, { replace: true });
-    void startOn(task, m.clock).then((ok) => setSp(ok ? {} : { v: 'big', piece: '1' }, { replace: true }));
-  }, [go, task, running, m.clock, setSp]);
+    void startOn(task, m.clock).then((page) => navigate(page ?? `/focus/${task.id}`, { replace: true }));
+  }, [go, task, running, m.clock, setSp, navigate]);
   if (task === undefined) return null;
   // An old link to a task that was deleted.
   if (!task) return <Navigate to="/" replace />;
@@ -124,14 +125,18 @@ function Round({ c }: { c: Ctx }) {
   const open = steps.find((s) => !s.done);
   const doing = doingOf(running?.id) ?? (open ? `Step ${steps.indexOf(open) + 1} of ${steps.length}: ${open.title}` : task.enough ? `Enough today: ${finishOf(task.enough)}` : paused ? 'Paused' : t.due === 0 ? 'Due today' : t.due === 1 ? 'Due tomorrow' : t.dueOn && t.due! < 7 ? `Due ${t.dueOn}` : 'One round');
   const more = dayAfter(m.slips, addDays(m.d.evening, -1)).cameUp;
-  const close = (go: () => unknown) => () => {
+  const { helps } = m.d;
+  const first = helps.start === TRY.two ? Math.min(TRY.two, planned) : planned;
+  // "Stop at good enough" asks for the finish line first.
+  const go = () => void (!paused && helps.enoughOver && !task.enough && run.asksLine(t) ? run.begin(t) : run.start(task.id, planned));
+  const close = (f: () => unknown) => () => {
     setMenu(false);
-    void go();
+    void f();
   };
   return (
     <CardPage picture={isCallTask(task.title) ? 'call' : 'work'} label={task.title} back={leave} tools={<IconBtn icon="more" label="More" onClick={() => setMenu(true)} />}>
       <div className={css.clock}>
-        <button type="button" className={css.ringBtn} onClick={() => void (running ? act.pause(running.id) : run.start(task.id, planned))} aria-label={running ? 'Pause' : paused ? 'Go on' : 'Start'}>
+        <button type="button" className={css.ringBtn} onClick={() => (running ? void act.pause(running.id) : go())} aria-label={running ? 'Pause' : paused ? 'Go on' : 'Start'}>
           <Ring size={104} width={9} startedAt={running?.started_at ?? null} planned={planned} />
         </button>
         <div>
@@ -140,8 +145,8 @@ function Round({ c }: { c: Ctx }) {
         </div>
       </div>
       {!running ? (
-        <Btn block size="lg" className={css.button} onClick={() => void run.start(task.id, planned)}>
-          {paused ? `Go on, ${dur(planned)}` : `Start, ${dur(planned)}`}
+        <Btn block size="lg" className={css.button} onClick={go}>
+          {paused ? `Go on, ${dur(planned)}` : `Start, ${dur(first)}`}
         </Btn>
       ) : open ? (
         <Btn block size="lg" className={css.button} onClick={() => void act.tickStep(open.id)}>
@@ -326,7 +331,7 @@ function Done({ c }: { c: Ctx }) {
   const { m, run, task, show } = c;
   const finish = useFinish(c);
   const [part] = useState(() => (task.status === 'open' ? useMorning.getState().say : null));
-  const one = lead(m.tasks.filter((t) => t.id !== task.id), m.cap, m.past).one;
+  const one = m.lead([], task.id).one;
   const evening = m.now >= m.day.end - 60;
   return (
     <CardPage picture="chai" back={c.leave} say={SAY.done[m.world]} sub={[part, one ? `Shall we go on with ${said(one.title)}?` : 'There is nothing left for today.'].filter(Boolean).join(' ')}>

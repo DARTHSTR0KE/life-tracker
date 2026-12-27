@@ -15,7 +15,7 @@ import { useNotes, useTasksRead } from '../../data/hooks';
 import { setWait } from '../../data/mentorRepo';
 import { ruleOf } from '../../data/settings';
 import { addTask, BoxFullError, sortNote, updateTask } from '../../data/tasksRepo';
-import { because, dur, lead, MENTOR, quicks, real, toAsk, type MTask, type Wait } from '../../rules/mentor';
+import { because, dur, MENTOR, quicks, real, toAsk, type MTask, type Wait } from '../../rules/mentor';
 import type { Quadrant } from '../../rules/config';
 import { parseQuickAdd, quickAddBox } from '../../rules/quickAdd';
 import { isCallTask } from '../../rules/scene';
@@ -358,7 +358,7 @@ function One({ m }: { m: Mentor }) {
   const dots = useDots('one');
   const navigate = useNavigate();
   const run = useRun(m);
-  const l = useMemo(() => lead(m.tasks, m.cap, m.past, skip), [m, skip]);
+  const l = useMemo(() => m.lead(skip), [m, skip]);
   const t = l.one;
   const back = () => navigate(on ? '/plan/put' : '/', { replace: true });
   if (!t)
@@ -375,7 +375,7 @@ function One({ m }: { m: Mentor }) {
   const names = (ts: readonly MTask[]) => ts.slice(0, 3).map((x) => said(x.title)).join(', ') + (ts.length > 3 ? ` and ${ts.length - 3} more` : '');
   const other = () => {
     const next = [...skip, t.id];
-    const more = lead(m.tasks, m.cap, m.past, next).one;
+    const more = m.lead(next).one;
     if (!more || next.includes(more.id)) set({ skip: [], say: 'That was all of them. Which would be easiest to begin?' });
     else set({ skip: next, say: null });
   };
@@ -397,7 +397,7 @@ function One({ m }: { m: Mentor }) {
         Yes, this one
       </Btn>
       <TextLink className={css.link} onClick={other}>Another one</TextLink>
-      {(l.rest.length > 0 || (on && l.not.length > 0)) && (
+      {(l.rest.length > 0 || (on && l.not.length > 0)) && !m.d.helps.oneOnly && (
         <p className={css.then}>
           {l.rest.length > 0 && (
             <>
@@ -422,7 +422,10 @@ function Enough({ m }: { m: Mentor }) {
   const navigate = useNavigate();
   const run = useRun(m);
   const dots = useDots('enough');
-  const t = m.tasks.find((x) => x.id === sp.get('task'));
-  if (!t) return null;
-  return <FinishLine m={m} task={t} top={dots} back={() => navigate('/plan/one', { replace: true })} onPick={(e) => void run.beginWith(t, e)} />;
+  const on = useMorning((s) => s.on);
+  // Started from a list it may be one of another day.
+  const row = m.d.tasks.find((x) => x.id === sp.get('task'));
+  if (!row) return null;
+  const t = m.tasks.find((x) => x.id === row.id) ?? m.task(row);
+  return <FinishLine m={m} task={t} top={dots} back={() => (on ? navigate('/plan/one', { replace: true }) : navigate(-1))} onPick={(e) => void run.beginWith(t, e)} />;
 }

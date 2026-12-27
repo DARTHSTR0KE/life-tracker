@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Icon } from '../../components/Icon';
 import { cx, IconBtn } from '../../components/kit';
 import { Card, ListPage } from '../../components/Page';
-import { End, Row } from '../../components/rows';
+import { End, GoRow, Row } from '../../components/rows';
 import { Segmented } from '../../components/Segmented';
 import { db } from '../../data/db';
 import { useAllTaskTitles, useFocusSessions, useNow, usePlans, useSettings, useSpecialDays, useTodayKey } from '../../data/hooks';
@@ -64,6 +64,7 @@ export function WeekScreen() {
               </li>
             ))}
           </ul>
+          <GoRow title="The last 12 weeks" to="/me/why" />
         </Card>
       )}
       <GoodDays />

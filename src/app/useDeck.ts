@@ -20,6 +20,7 @@ import { turnNext } from '../scenes/ScenePlayer';
 import { useFeedback } from './feedback';
 import { useHabits } from './Habits';
 import { useTaskActions } from './useTaskActions';
+import { talkWords, useTalk } from './why/useTalk';
 import type { Day } from './useDay';
 
 const MIN = 60_000;
@@ -35,6 +36,7 @@ export function useDeck(d: Day) {
   const habits = useHabitDay(d.day);
   const targets = useTargets(d.day);
   const book = useCurrentBook();
+  const talk = useTalk(d);
   return useMemo(() => {
     const now = d.now.getTime();
     const rule = ruleOf(settings);
@@ -55,6 +57,8 @@ export function useDeck(d: Day) {
       ...(d.card?.phase === 'eve' ? [{ id: d.card.plan.id, kind: 'plan' as const, title: `Pack for ${shortName(d.card.plan)}`, time: null }] : []),
     ];
     next.sort((a, b) => Number(!a.time) - Number(!b.time));
+    // "One thing at a time": the next one shows after Done. Plans and events still do, they have a time.
+    const ahead = d.helps.oneOnly ? next.filter((n) => n.kind !== 'task') : next;
     const cards = deckOf({
       now,
       clock,
@@ -72,11 +76,12 @@ export function useDeck(d: Day) {
             paused: settings.focusPaused?.taskId === task.id,
           }
         : null,
-      next,
+      next: ahead,
       pack: d.card?.phase === 'eve' && atHome ? { id: d.card.plan.id, title: `Pack for ${shortName(d.card.plan)}`, done: d.card.plan.bag?.filter((b) => b.done).length ?? 0, of: d.card.plan.bag?.length ?? 0 } : null,
       // DEFAULT_SETTINGS itself: his settings are still being read.
       askHours: settings.myDay === null && settings !== DEFAULT_SETTINGS ? `${plainTime(MY_DAY.wake)} to ${plainTime(MY_DAY.sleep)}` : null,
       unplanned: d.unplanned,
+      talk: talk?.on ? talkWords(talk) : null,
       walk: atHome && m >= 17 * 60 && !d.wrapUp && !d.passed.has('walk') && missing >= WALK.min && missing <= WALK.max ? missing : null,
       read: d.wrapUp && book && pages < targets.pages && !d.passed.has('read') ? { title: book.title, done: pages, of: targets.pages } : null,
       late: d.wrapUp || !!d.night,
@@ -86,9 +91,9 @@ export function useDeck(d: Day) {
       doneToday: d.night ? d.tasks.filter((t) => t.status === 'done' && t.completed_at && dayKey(t.completed_at, rule) >= d.evening).length : route.done.length,
       hour: Math.floor(m / 60),
     });
-    return { cards, rows: nextRows(next, cards[0].id) };
+    return { cards, rows: nextRows(ahead, cards[0].id) };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [d, settings, habits, book]);
+  }, [d, settings, habits, book, talk]);
 }
 
 /** What the button of a card does; `open` is a tap on the card itself. */
@@ -128,6 +133,9 @@ export function useDeckActions(d: Day, sheets: { openTask: (id: string) => void;
         return false;
       case 'plan':
         navigate('/plan');
+        return false;
+      case 'talk':
+        navigate('/why');
         return false;
       case 'ideas':
         navigate('/shelf/find');

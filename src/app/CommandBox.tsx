@@ -56,6 +56,7 @@ const places = (partner: string): Hit[] =>
       ['gift', 'Treats', 'Spend your points', '/me/treats', 'shop rewards freeze'],
       ['star', 'Badges', '', '/me/badges', 'achievements'],
       ['search', 'Little secrets', '', '/me/secrets', 'hidden'],
+      ['stack', 'Why things slip', 'The last 12 weeks', '/me/why', 'reasons moved tried talk sunday'],
       ['clock', 'Where the time went', '', '/me/time', 'focus report hours'],
       ['gear', 'Settings', '', '/me/settings', ''],
     ] as const
@@ -133,6 +134,7 @@ function Finder({ onClose }: { onClose: () => void }) {
   }, [on]);
 
   const add = async () => {
+    if (a.asks) return onClose(), navigate(`/tasks/new?text=${encodeURIComponent(typed)}`);
     if (await a.save()) onClose();
   };
   const pick = (n: 'plan' | 'task') => {

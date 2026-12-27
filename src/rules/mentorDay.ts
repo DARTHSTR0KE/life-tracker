@@ -29,7 +29,7 @@ export function isForToday(t: MentorTask, today: string): boolean {
   return (due !== null && due <= SOON) || (!!t.wait && t.wait !== 'nothing' && t.quadrant !== 4);
 }
 
-export function mentorTask(t: MentorTask, i: { today: string; steps: readonly (StepLike & { est_min?: number | null })[]; slips: readonly SlipRow[]; order: number }): MTask {
+export function mentorTask(t: MentorTask, i: { today: string; steps: readonly (StepLike & { est_min?: number | null })[]; slips: readonly SlipRow[]; order: number; /** "Add a third": every guess counts this much more. */ more?: number }): MTask {
   const own = i.slips.filter((s) => s.task_id === t.id && !s.deleted_at);
   const moved = new Set(own.map((s) => s.day)).size;
   const due = t.due_date ? Math.max(0, daysBetween(i.today, t.due_date)) : null;
@@ -46,7 +46,7 @@ export function mentorTask(t: MentorTask, i: { today: string; steps: readonly (S
     // One from before that nobody closed the day on has moved once all the same.
     carried: Math.max(moved, isLeftover(t, i.today) ? 1 : 0),
     held: !!t.hold_at,
-    more: nextTime(own).more,
+    more: nextTime(own).more * (i.more ?? 1),
     order: i.order,
   };
 }
@@ -56,7 +56,7 @@ export const pastOfTasks = (tasks: readonly MentorTask[], sessions: readonly Ses
   pastOf(tasks.filter((t) => t.status === 'done' && !t.deleted_at && t.estimate_min).map((t) => ({ kind: t.list, est: t.estimate_min, took: taskMinutes(sessions as never, t.id, now) || null })));
 
 /** The day the mentor plans: his work hours, on a day off or after work the time that is left. */
-export function mentorDay(i: { day: string; from: number; clockMin: number; hours: MyDay; hasHours: boolean; share: number; lunch: string | null; events: readonly (TimedPlan & { title: string })[]; rule: DayRule }): MDay & { off: boolean } {
+export function mentorDay(i: { day: string; from: number; clockMin: number; hours: MyDay; hasHours: boolean; share: number; lunch: string | null; events: readonly (TimedPlan & { title: string })[]; rule: DayRule; /** Minutes after an event that are not planned. */ after?: number | null }): MDay & { off: boolean } {
   const at = (t: string | number) => minuteOfDay(t, i.from);
   const now = at(i.clockMin);
   const { work, wake, sleep } = i.hours;
@@ -69,7 +69,7 @@ export function mentorDay(i: { day: string; from: number; clockMin: number; hour
   const events: MEvent[] = i.events
     .map((p) => ({ p, s: planSpan(p, i.rule) }))
     .filter(({ s }) => s.timed && s.to - s.from < 20 * 60 * MIN)
-    .map(({ p, s }) => ({ title: p.title, from: (s.from - zero) / MIN, to: (s.to - zero) / MIN, ...(s.leave < s.from ? { leave: (s.leave - zero) / MIN } : {}) }))
+    .map(({ p, s }) => ({ title: p.title, from: (s.from - zero) / MIN, to: (s.to - zero) / MIN, ...(s.leave < s.from ? { leave: (s.leave - zero) / MIN } : {}), ...(i.after ? { after: i.after } : {}) }))
     .filter((e) => e.to > 0 && e.from < bed)
     .sort((a, b) => a.from - b.from);
   const day = { share: i.share, lunch: i.lunch ? at(i.lunch) : null, events, off };

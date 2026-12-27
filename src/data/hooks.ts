@@ -4,10 +4,11 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useMemo, useState } from 'react';
 import { dayKey } from '../rules/day';
 import { lastNight } from '../rules/myDay';
+import { helpsOf, type Helps } from '../rules/tries';
 import { eventPlan, withoutPlans, withoutTasks, type CalEvent, type EventPlan } from '../rules/calendar';
 import { now } from './base';
 import type { CalendarState } from './calendarState';
-import { db, ME, type HabitDay, type Inventory, type Plan, type SpecialDay, type Task, type Slip, type TaskStep } from './db';
+import { db, ME, type HabitDay, type Inventory, type Plan, type SpecialDay, type Task, type Slip, type TaskStep, type Try } from './db';
 import { kept, type Read, type Reads } from './reads';
 import { DEFAULT_SETTINGS, ruleOf, type Settings } from './settings';
 import { firstDay, knownFresh } from './sync/fresh';
@@ -149,13 +150,24 @@ export function useLastPagesAt(day: string): string | null {
   );
 }
 
-/** Every focus session (time tracking, Phase 4b). */
 /** Everything that ever slipped, with its answers. */
 export function useSlips(): Slip[] {
   return useLiveQuery(() => db.slips.filter((s) => !s.deleted_at).toArray(), [], NO_SLIPS);
 }
 const NO_SLIPS: Slip[] = [];
 
+/** What he tries or tried against a reason (rules/tries.ts). */
+export function useTries(): Try[] {
+  return useLiveQuery(() => db.tries.filter((t) => !t.deleted_at).toArray(), [], NO_TRIES);
+}
+const NO_TRIES: Try[] = [];
+/** What all that is on does. */
+export function useHelps(): Helps {
+  const tries = useTries();
+  return useMemo(() => helpsOf(tries), [tries]);
+}
+
+/** Every focus session (time tracking, Phase 4b). */
 export function useFocusSessions() {
   return useLiveQuery(() => db.focus_sessions.filter((f) => !f.deleted_at).toArray(), [], []);
 }

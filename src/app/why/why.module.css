@@ -1,0 +1,64 @@
+/* Why things slip, [147] to [152]. */
+.dot { flex: none; display: inline-block; width: 21px; height: 17px; border-radius: 9px 11px 8px 10px; box-shadow: 0 0 0 2px var(--why-line); }
+.reasons { margin-top: 14px; }
+.reasons > button { width: 100%; min-height: 50px; padding: 6px 0 6px 2px; display: flex; align-items: center; gap: 13px; border: none; border-top: 1.4px solid var(--ln); background: none; color: var(--ink); font-size: 18px; font-weight: 700; line-height: 1.2; text-align: left; cursor: pointer; }
+.reasons > button:first-child { border-top: 0; }
+.reasons > button:active { opacity: 0.6; }
+.reasons span { flex: 1; min-width: 0; }
+.reasons b { font-variant-numeric: tabular-nums; }
+.without { min-height: 44px; margin: 2px 0 -10px; padding: 0; border: none; background: none; color: var(--soft); font-size: 16px; font-weight: 600; cursor: pointer; }
+
+.things { margin-top: 10px; }
+.things > * { width: 100%; min-height: 41px; padding: 5px 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; border: none; border-top: 1.4px solid var(--ln); background: none; color: var(--ink); font-size: 17px; font-weight: 600; line-height: 1.22; text-align: left; }
+.things > :first-child { border-top: 0; }
+.things > button { min-height: 48px; cursor: pointer; }
+.things > button:active { opacity: 0.6; }
+.things span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.things small { flex: none; font-size: 16px; font-weight: 600; color: var(--soft); }
+.things > .more { min-height: 44px; justify-content: flex-start; color: var(--acc); font-weight: 700; }
+
+.ideas button[aria-pressed] { min-height: 66px; padding-block: 8px; }
+.two { flex: none; width: 23px; font-size: 20px; line-height: 1; text-align: center; color: var(--acc); }
+.hour { margin-top: 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 17.5px; font-weight: 700; }
+
+.bars { margin-top: 12px; }
+.bar { min-height: 44px; display: flex; align-items: center; gap: 12px; font-size: 17px; font-weight: 600; }
+.bar > span:first-child { flex: none; width: 92px; }
+.bar > span:nth-child(2) { flex: 1; min-width: 0; display: flex; gap: 6px; }
+.bar > .many { gap: 3px; }
+.bar b { font-size: 20px; font-variant-numeric: tabular-nums; }
+.stone { flex: 0 1 26px; min-width: 0; height: 21px; border-radius: 10px 12px 9px 11px; box-shadow: 0 0 0 2px var(--why-line); }
+.because { margin-top: 4px; font-size: 17.5px; line-height: 1.42; }
+
+/* The last twelve weeks. */
+.chart { padding: 18px 20px 16px; }
+.weeks { position: relative; margin-top: 8px; display: flex; gap: 7px; }
+.week { flex: 1; min-width: 0; height: 132px; padding: 0; display: flex; flex-direction: column-reverse; gap: 2.5px; border: none; background: none; cursor: pointer; }
+.week i { flex: none; display: block; border-radius: 4px; }
+.week .nothing { height: 3px; background: var(--rest); }
+.week:active { opacity: 0.6; }
+@media (hover: hover) { .week:hover { filter: brightness(1.12); } }
+.change { position: absolute; top: -6px; bottom: 0; width: 0; border-left: 2px dashed var(--ink); opacity: 0.55; pointer-events: none; }
+.ends { margin-top: 6px; display: flex; justify-content: space-between; font-size: 15px; font-weight: 600; color: var(--soft); }
+.legend { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 7px 14px; font-size: 15.5px; font-weight: 600; }
+.legend span { display: inline-flex; align-items: center; gap: 7px; }
+.legend i { width: 15px; height: 13px; border-radius: 6px; }
+.quiet { margin: 6px 0; font-size: 15.5px; font-weight: 600; line-height: 1.4; color: var(--soft); }
+.nums { margin-top: 10px; }
+
+.one section + section { margin-top: 16px; }
+.one h3 { display: flex; align-items: center; gap: 12px; font-size: 18px; font-weight: 700; }
+.one h3 span, .one li span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.one ul { margin: 4px 0 0; padding: 0; list-style: none; }
+.one li { min-height: 36px; display: flex; align-items: center; gap: 12px; font-size: 16.5px; font-weight: 500; }
+.one small { flex: none; font-size: 15.5px; color: var(--soft); }
+
+.tried { width: 100%; min-height: 54px; padding: 4px 0; display: flex; align-items: center; gap: 14px; border: none; background: none; color: var(--ink); font-size: 17px; font-weight: 700; line-height: 1.2; text-align: left; cursor: pointer; }
+.tried svg { flex: none; color: var(--acc); }
+.tried .two { width: 25px; }
+.tried span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.tried small { display: block; margin-top: 2px; font-size: 15.5px; font-weight: 600; color: var(--soft); }
+.tried:active { opacity: 0.6; }
+.allOf { min-height: 44px; color: var(--acc); }
+.copy { margin: 10px 0 8px; }
+.take { display: flex; flex-direction: column; }

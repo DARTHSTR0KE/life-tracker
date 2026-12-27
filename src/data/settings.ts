@@ -66,6 +66,8 @@ export interface Settings {
   /** Until Phase 12. The number of notes a day is `asks.max` now. */
   nudgeStyle: NudgeStyle;
   asks: AskSettings;
+  /** "Five minutes": the weekday of the talk about what slipped, 0 is Sunday; null: never. */
+  talkDay: number | null;
   watch: WatchSettings;
   /** The short clock in minutes; null: 20, or his own focus timer from before. Read it with `clockOf`. */
   clockMin: number | null;
@@ -150,6 +152,7 @@ export const DEFAULT_SETTINGS: Settings = {
   lunch: '13:30',
   planPart: 70,
   closeAt: '23:15',
+  talkDay: 0,
   quietAsleep: true,
   remind: { bedtime: true, plans: true, special: true, evening: true, eveningAt: RULES.notifications.evening },
   reduceMotion: false,

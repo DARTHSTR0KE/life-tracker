@@ -5,6 +5,7 @@ import { useBackdrop } from './backdrop';
 import type { PictureName } from './pictures';
 import { ScenePlayer } from './ScenePlayer';
 import { SecretLayer } from './SecretLayer';
+import { Stones } from './Stones';
 import css from './scene.module.css';
 
 /** On the laptop: how much bigger the picture gets, from its lower edge up, so that his feet stand
@@ -34,6 +35,7 @@ export function BackdropLayer() {
     <div style={{ '--cards': `${b.cards ?? 0}px`, '--from': `${b.from ?? 114.4}vw`, '--lift': wide && b.cards ? liftFor(b.cards, w, h) : 1 } as CSSProperties}>
       <ScenePlayer key={wide ? 'laptop' : 'phone'} device={wide ? 'laptop' : 'phone'} name={b.name} blur={b.blur} light={b.light} still={b.still} className={wide && b.aside ? css.aside : undefined} />
       {b.secrets && !b.blur && <SecretLayer picture={b.name as Picture} device={wide ? 'laptop' : 'phone'} out={b.secrets} />}
+      {b.stones && !b.blur && <Stones device={wide ? 'laptop' : 'phone'} aside={wide && b.aside} light="night" out={b.stones} />}
       {!b.blur && PALMS.includes(b.name) && <div className={css.wash} />}
       {!b.blur && <div className={wide ? `${css.veil} ${css.high}` : css.veil} />}
     </div>

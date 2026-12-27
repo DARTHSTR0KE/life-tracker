@@ -37,5 +37,17 @@
 .secret img { width: 100%; display: block; }
 .hangs { animation: down 0.9s var(--out); }
 .hangs::before { content: ''; position: absolute; left: var(--rope); bottom: 100%; width: 1.5px; height: 100vh; background: var(--ink); opacity: 0.7; }
+/* The stones of a week or a year, each falling or rolling into its place (art/wrap/layers.json). */
+.stones { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.stone, .stone > g { transform-box: fill-box; transform-origin: 50% 100%; }
+.stone text { fill: #fff3dd; stroke: var(--why-line); stroke-width: 4.4px; paint-order: stroke fill; text-anchor: middle; font-family: var(--font-head); font-weight: var(--head-weight); font-variant-numeric: lining-nums; }
+.drop { animation: drop 0.3s var(--at) ease-in backwards; }
+.fromRight, .fromLeft { animation: roll 0.42s var(--at) var(--out) backwards; }
+.fromRight { --by: 90px; }
+.fromLeft { --by: -90px; }
+.arrives > g { animation: land 0.24s var(--there) var(--out); }
+@keyframes drop { from { transform: translateY(-60px); opacity: 0; } 30% { opacity: 1; } }
+@keyframes roll { from { transform: translateX(var(--by)); opacity: 0; } 40% { opacity: 1; } }
+@keyframes land { from { transform: scale(1.16); } }
 @keyframes down { from { transform: translateY(-60vh); } }
 @media (prefers-reduced-motion: reduce) { .hangs { animation: none; } }

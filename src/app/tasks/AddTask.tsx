@@ -11,7 +11,7 @@ import { Ask, Chips, Option, Options } from '../../components/rows';
 import { StepsEditor, type EditableStep } from '../../components/StepsEditor';
 import ui from '../../components/ui.module.css';
 import { db, type Task } from '../../data/db';
-import { useSettings, useTasks } from '../../data/hooks';
+import { useHelps, useSettings, useTasks } from '../../data/hooks';
 import { ruleOf } from '../../data/settings';
 import { addTask, BoxFullError, type NewTask } from '../../data/tasksRepo';
 import { RULES, type Quadrant } from '../../rules/config';
@@ -22,6 +22,8 @@ import { parseQuickAdd, quickAddBox } from '../../rules/quickAdd';
 import { lengthLabel, minutesLeft, taskView, type RouteStop } from '../../rules/route';
 import { openInBox, type TaskList } from '../../rules/tasks';
 import { isCallTask } from '../../rules/scene';
+import { TRY, wantedOf } from '../../rules/tries';
+import { askFirst } from '../askFirst';
 import { BoxFullSheet } from '../BoxFull';
 import { DueField } from '../DueField';
 import { useFeedback } from '../feedback';
@@ -73,7 +75,14 @@ export function AddTask({ start = {}, onClose }: { start?: AddStart; onClose: (a
   /** What was read in the line and tapped away again. */
   const [drop, setDrop] = useState<ReadonlySet<string>>(new Set());
   const [full, setFull] = useState<{ quadrant: Quadrant; go: (q: Quadrant) => void } | null>(null);
+  /** With an idea he tries (rules/tries.ts): the first step, and who could help. */
+  const [first, setFirst] = useState('');
+  const [who, setWho] = useState('');
+  const [nudged, setNudged] = useState(false);
+  const helps = useHelps();
   const field = useRef<HTMLInputElement>(null);
+  const firstField = useRef<HTMLInputElement>(null);
+  const whoField = useRef<HTMLInputElement>(null);
   useEffect(() => field.current?.focus(), []);
   useEffect(() => {
     if (note) setText((t) => t || note.text);
@@ -88,6 +97,7 @@ export function AddTask({ start = {}, onClose }: { start?: AddStart; onClose: (a
   const length = minutes ?? got.minutes;
   const plan = useMemo(() => (asIs ? null : parsePlan(text, new Date(), partnerName(settings.partnerName), rule)), [asIs, text, settings.partnerName, rule]);
   const when: When | null = exact.day !== undefined ? exact : !by && (got.day || got.time) ? { day: got.day ?? today, time: got.time } : null;
+  const wanted = wantedOf(helps, { minutes: length, steps: steps.length, day: when?.day ?? null, time: when?.time ?? null }, today);
   const parts = [
     got.day && { k: 'day', label: by && got.day > today ? beforeLabel(got.day, today) : dueLabel(got.day, today) },
     got.time && { k: 'time', label: got.time },
@@ -99,11 +109,12 @@ export function AddTask({ start = {}, onClose }: { start?: AddStart; onClose: (a
   const save = async (w: When, s: Span, q: Quadrant = boxFor(w, s)) => {
     const done_by = due ?? (by ? got.day : null);
     try {
-      await addTask({ title, list, quadrant: q, estimate_min: length, due_date: done_by, plan_day: w.day ?? null, plan_time: w.day ? w.time : null, steps, fromNoteId: start.noteId ?? undefined, event: start.event });
+      await addTask({ title, list, quadrant: q, estimate_min: length, due_date: done_by, plan_day: w.day ?? null, plan_time: w.day ? w.time : null, steps: first.trim() && !steps.length ? [{ title: first.trim(), est_min: null }] : steps, fromNoteId: start.noteId ?? undefined, event: start.event });
     } catch (e) {
       if (!(e instanceof BoxFullError)) throw e;
       return setFull({ quadrant: e.quadrant, go: (to) => void save(w, s, to) });
     }
+    if (wanted.who && who.trim()) await askFirst({ title, list, day: w.day ?? null }, who);
     rememberList(list);
     const view = taskView({ quadrant: q, status: 'open', due_date: done_by, plan_day: w.day ?? null }, today);
     say(w.day && w.day !== today ? `Added for ${dueLabel(w.day, today).replace('Tomorrow', 'tomorrow')}` : `Added to ${view === 'today' ? 'today' : view === 'week' ? 'this week' : 'someday'}`);
@@ -111,6 +122,11 @@ export function AddTask({ start = {}, onClose }: { start?: AddStart; onClose: (a
   };
   const go = () => {
     if (!title) return field.current?.focus();
+    // Asked once; only what is longer than an hour can't have a day without its first step.
+    const step = wanted.step && !first.trim();
+    if (step && (wanted.step === 'must' ? span !== 'someday' || !!when : !nudged)) return setNudged(true), firstField.current?.focus();
+    if (wanted.who && !who.trim() && !nudged) return setNudged(true), whoField.current?.focus();
+    if (wanted.time) return setStep('fit');
     if (when) return void save(when, span);
     if (by || span !== 'today') return void save({ day: null, time: null }, span);
     setStep('fit');
@@ -152,7 +168,19 @@ export function AddTask({ start = {}, onClose }: { start?: AddStart; onClose: (a
           </div>
         )}
         <Ask>How long, roughly?</Ask>
-        <Lengths value={length} onChange={setMinutes} also={start.minutes} />
+        <Lengths value={length} onChange={setMinutes} also={start.minutes} long={helps.cutOver !== null || helps.askWho !== null} />
+        {wanted.step && (
+          <>
+            <Ask htmlFor="first-step">The first thing I do is…</Ask>
+            <input id="first-step" ref={firstField} className={ui.input} value={first} onChange={(e) => setFirst(e.target.value)} placeholder={wanted.step === 'must' ? 'Something you can do in ten minutes' : 'One small thing'} autoComplete="off" enterKeyHint="next" maxLength={120} />
+          </>
+        )}
+        {wanted.who && (
+          <>
+            <Ask htmlFor="ask-who">Who could you ask first?</Ask>
+            <input id="ask-who" ref={whoField} className={ui.input} value={who} onChange={(e) => setWho(e.target.value)} placeholder="A name, or nobody" autoComplete="off" enterKeyHint="next" maxLength={40} />
+          </>
+        )}
         {!when && !by && (
           <>
             <Ask>When?</Ask>
@@ -193,9 +221,9 @@ export function AddTask({ start = {}, onClose }: { start?: AddStart; onClose: (a
 
 const LENGTHS = [2, 10, 30, 60];
 /** 2 min, 10 min, 30 min, 1 hour, and the length of an event as it is. */
-export function Lengths({ value, onChange, also }: { value: number | null; onChange: (m: number | null) => void; also?: number | null }) {
-  const all = [...new Set([...LENGTHS, ...[also, value].filter((m): m is number => !!m)])].sort((a, b) => a - b);
-  return <Chips label="How long, roughly?" value={value ?? undefined} options={all.map((m) => ({ value: m, label: m === 60 ? '1 hour' : lengthLabel(m) }))} onChange={(m) => onChange(m === value ? null : m)} />;
+export function Lengths({ value, onChange, also, long }: { value: number | null; onChange: (m: number | null) => void; also?: number | null; /** Two hours as well: he tries something with long ones. */ long?: boolean }) {
+  const all = [...new Set([...LENGTHS, ...(long ? [TRY.long * 2] : []), ...[also, value].filter((m): m is number => !!m)])].sort((a, b) => a - b);
+  return <Chips label="How long, roughly?" value={value ?? undefined} options={all.map((m) => ({ value: m, label: m === 60 ? '1 hour' : m === 120 && long ? '2 hours' : lengthLabel(m) }))} onChange={(m) => onChange(m === value ? null : m)} />;
 }
 
 function Boxes({ list, today, value, onChange }: { list: TaskList; today: string; value: Quadrant; onChange: (q: Quadrant) => void }) {
@@ -278,13 +306,14 @@ function NotToday({ title, today, back, onPick }: { title: string; today: string
   const w = useWhen();
   const [day, setDay] = useState<When | null>(null);
   const none = { day: null, time: null };
+  const { needsTime } = useHelps();
   if (day)
     return (
       <CardPage picture="plan" back={() => setDay(null)} say="Which day?" sub={title}>
         <div className={css.more}>
           <WhenPicker value={day} onChange={setDay} minutes={null} unsure={false} />
         </div>
-        <Btn block size="lg" className={css.save} disabled={!day.day} onClick={() => onPick(day, 'week')}>
+        <Btn block size="lg" className={css.save} disabled={!day.day || (needsTime && day.day === today && !day.time)} onClick={() => onPick(day, 'week')}>
           Put it there
         </Btn>
       </CardPage>
@@ -305,9 +334,11 @@ function NotToday({ title, today, back, onPick }: { title: string; today: string
           Another day
         </Option>
       </Options>
-      <div className={css.links}>
-        <TextLink onClick={() => onPick({ day: today, time: null }, 'today')}>Today, any time</TextLink>
-      </div>
+      {!needsTime && (
+        <div className={css.links}>
+          <TextLink onClick={() => onPick({ day: today, time: null }, 'today')}>Today, any time</TextLink>
+        </div>
+      )}
     </CardPage>
   );
 }

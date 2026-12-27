@@ -231,6 +231,18 @@ export function windowSteps(from: PanelShow, to: PanelShow): PanelStep[] {
 /** Milliseconds left on a running timer; negative once it is over. */
 export const endedMsLeft = (startedAt: string, plannedMin: number, now: Date | number): number => Date.parse(startedAt) + plannedMin * 60_000 - Number(now);
 
+/**
+ * What the ring shows. With "Start with two minutes" (rules/tries.ts) those come first, then the rest of
+ * the round by itself: one clock for the app, two for him.
+ */
+export function ringLeft(startedAt: string | null, planned: number, first: number | null, now: Date | number): { left: number; of: number } {
+  const all = planned * 60_000;
+  const part = first && first < planned ? first * 60_000 : 0;
+  const left = startedAt ? Math.max(0, endedMsLeft(startedAt, planned, now)) : all;
+  if (part && all - left < part) return { left: part - (all - left), of: part };
+  return { left, of: all - part };
+}
+
 /** "17:04" */
 export function mmss(ms: number): string {
   const s = Math.max(0, Math.round(ms / 1000));

@@ -4,7 +4,7 @@ import { useMemo } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { factOf } from '../data/factsRepo';
 import { longerOf } from '../data/noteActions';
-import { useActiveFocus, useAllSteps, useEventPlans, useLastNight, useLastStart, useNow, usePlans, useSettings, useSpecialDays, useTasks, useTodayKey } from '../data/hooks';
+import { useActiveFocus, useAllSteps, useEventPlans, useHelps, useLastNight, useLastStart, useNow, usePlans, useSettings, useSpecialDays, useTasks, useTodayKey } from '../data/hooks';
 import { ruleOf, hoursOf } from '../data/settings';
 import { addDays, dayFrom, dayKey, istClock, minuteOfDay, type DayRule } from '../rules/day';
 import { dayPart, isWorkDay, lateUntil, wrapUpNow } from '../rules/myDay';
@@ -14,6 +14,7 @@ import { kindOf } from '../rules/planKinds';
 import { dayOff, goesOn, planMoment, plansOfDay, planSpan, shortName } from '../rules/planTime';
 import { dayLineOf } from './plans/planText';
 import { calendarNote } from '../rules/calendar';
+import { ownHour } from '../rules/ownHour';
 import { onDate, titleOn } from '../rules/specialDays';
 import { orderedSteps } from '../rules/steps';
 import { leftovers } from '../rules/tasks';
@@ -36,8 +37,8 @@ export function useDay() {
   const [allPlans, allEvents] = [usePlans(), useEventPlans()];
   const longer = useLongerToday(day);
   const plans = useMemo(() => allPlans.filter((p) => !passed.has(p.id)).map((p) => goesOn(p, longer)), [allPlans, passed, longer]);
-  const calendar = useMemo(() => allEvents.filter((e) => !passed.has(e.id)).map((e) => goesOn(e, longer)), [allEvents, passed, longer]);
   const specialDays = useSpecialDays();
+  const helps = useHelps();
   const focus = useActiveFocus();
   const { hour, minute } = istClock(now);
   const clockMin = hour * 60 + minute;
@@ -46,8 +47,6 @@ export function useDay() {
   const hours = hoursOf(settings);
   const night = useLastNight();
   const late = lateUntil(settings.myDay);
-  /** Only once he has said his hours. */
-  const lunch = settings.myDay && !passed.has(LUNCH) && !lunchToday(tasks, [...plans, ...calendar], day) ? settings.lunch : null;
 
   const special = useMemo(() => {
     const on = onDate(specialDays, day);
@@ -62,6 +61,11 @@ export function useDay() {
   const moment = planMoment(plans, now, rule);
   const away = !special.dateDay && !!dayOff(plans, now, rule);
   const card = moment && moment.phase !== 'away' ? moment : null;
+  // "One hour nobody gets" stands in his calendar on work days, where nothing else has the day.
+  const mine = helps.hour && !special.dateDay && !away && (!settings.myDay || isWorkDay(day, hours)) ? helps.hour : null;
+  const calendar = useMemo(() => [...allEvents, ...(mine ? [ownHour(day, mine)] : [])].filter((e) => !passed.has(e.id)).map((e) => goesOn(e, longer)), [allEvents, passed, longer, mine, day]);
+  /** Only once he has said his hours. */
+  const lunch = settings.myDay && !passed.has(LUNCH) && !lunchToday(tasks, [...plans, ...calendar], day) ? settings.lunch : null;
   const cardId = card?.plan.id ?? null;
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -145,6 +149,8 @@ export function useDay() {
     off: !!settings.myDay && !isWorkDay(day, hours),
     wrapUp: settings.myDay ? wrapUpNow(now, hours, settings.closeAt) : wrapUpTime(clockMin, from),
     settings,
+    /** What the ideas he tries change (rules/tries.ts). */
+    helps,
     partner,
     tasks,
     steps,

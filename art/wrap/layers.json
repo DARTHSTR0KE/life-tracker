@@ -35,7 +35,7 @@
   "front": "worlds.<world>.front goes on top of the lit windows"
  },
  "stones": {
-  "order": "biggest reason first",
+  "order": "biggest reason first; the file is stone-<place>-<reason>-<day or night>.webp, so that a reason has the same colour everywhere",
   "arrive": [
    0.6,
    1.32,
@@ -43,7 +43,9 @@
    2.64
   ],
   "how": "1 and 4 drop 60 units in 0.3 s, 2 slides in from the right and 3 from the left by 90 units in 0.42 s; each lands with a small overshoot (scale 1.16 to 1)",
-  "countUp": "each number counts up in 0.7 s from the moment its stone lands",
+  "night": "Sunday evening uses the same places: phone and laptop/<world>/night/wk_rocks behind them, and stone-<place>-<reason>-night.webp",
+    "laptop": {"zoom": 1.26, "dx": 330, "dy": -34, "how": "in 1440 x 900: ((x + dx) * zoom, (y + dy) * zoom)"},
+    "countUp": "each number counts up in 0.7 s from the moment its stone lands",
   "colours": {
    "vice": [
     "#8c78b8",
@@ -112,7 +114,7 @@
   "vice": {
    "stones": [
     {
-     "file": "stone-1.webp",
+     "file": "stone-1-too_big-day.webp",
      "x": 192.5,
      "y": 319.0,
      "w": 132.5,
@@ -124,7 +126,7 @@
      }
     },
     {
-     "file": "stone-2.webp",
+     "file": "stone-2-came_up-day.webp",
      "x": 287.5,
      "y": 363.0,
      "w": 89.0,
@@ -136,7 +138,7 @@
      }
     },
     {
-     "file": "stone-3.webp",
+     "file": "stone-3-forgot-day.webp",
      "x": 158.5,
      "y": 383.5,
      "w": 70.0,
@@ -148,7 +150,7 @@
      }
     },
     {
-     "file": "stone-4.webp",
+     "file": "stone-4-no_mood-day.webp",
      "x": 235.0,
      "y": 270.0,
      "w": 63.5,
@@ -180,7 +182,7 @@
   "skyline": {
    "stones": [
     {
-     "file": "stone-1.webp",
+     "file": "stone-1-too_big-day.webp",
      "x": 192.5,
      "y": 319.0,
      "w": 132.5,
@@ -192,7 +194,7 @@
      }
     },
     {
-     "file": "stone-2.webp",
+     "file": "stone-2-came_up-day.webp",
      "x": 287.5,
      "y": 363.0,
      "w": 89.0,
@@ -204,7 +206,7 @@
      }
     },
     {
-     "file": "stone-3.webp",
+     "file": "stone-3-forgot-day.webp",
      "x": 158.5,
      "y": 383.5,
      "w": 70.0,
@@ -216,7 +218,7 @@
      }
     },
     {
-     "file": "stone-4.webp",
+     "file": "stone-4-no_mood-day.webp",
      "x": 235.0,
      "y": 270.0,
      "w": 63.5,
@@ -248,7 +250,7 @@
   "first-light": {
    "stones": [
     {
-     "file": "stone-1.webp",
+     "file": "stone-1-too_big-day.webp",
      "x": 192.5,
      "y": 319.0,
      "w": 132.5,
@@ -260,7 +262,7 @@
      }
     },
     {
-     "file": "stone-2.webp",
+     "file": "stone-2-came_up-day.webp",
      "x": 287.5,
      "y": 363.0,
      "w": 89.0,
@@ -272,7 +274,7 @@
      }
     },
     {
-     "file": "stone-3.webp",
+     "file": "stone-3-forgot-day.webp",
      "x": 158.5,
      "y": 383.5,
      "w": 70.0,
@@ -284,7 +286,7 @@
      }
     },
     {
-     "file": "stone-4.webp",
+     "file": "stone-4-no_mood-day.webp",
      "x": 235.0,
      "y": 270.0,
      "w": 63.5,

@@ -3,8 +3,10 @@ import { useSettings } from '../../data/hooks';
 import { setQuietAsleep } from '../../data/myDayRepo';
 import { bedtimeAt, breakOf, clockOf, type AskSettings, type Settings } from '../../data/settings';
 import { plainTime } from '../../rules/myDay';
-import { Group, More, NumberRow, Part, SwitchRow, TimeRow } from './parts';
+import { DAYS } from '../../rules/slipWeeks';
+import { Group, More, NumberRow, Part, PickRow, SwitchRow, TimeRow } from './parts';
 
+const TALK_DAYS = [...DAYS.map((label, i) => ({ value: String(i), label })), { value: 'null', label: 'Never' }];
 const minutes = (n: number) => `${n} min`;
 /** "How's it going?": how often and where; the clock; then the notes that come at their own time. */
 export function RemindersPage() {
@@ -27,6 +29,7 @@ export function RemindersPage() {
         <More>
           <NumberRow label="A pause after" hint="Water, and a stretch" value={breakOf(st)} step={5} min={10} max={600} text={minutes} onChange={(breakMin) => updateSettings({ breakMin })} />
           <SwitchRow label="Quiet while I sleep" hint={st.quietAsleep ? `${plainTime(st.quietHours.start)} to ${plainTime(st.quietHours.end)}${st.myDay ? ', from My day' : ''}` : 'Off'} on={st.quietAsleep} onChange={(on) => void setQuietAsleep(on)} />
+          <PickRow label="Five minutes about the week" hint="What slipped, and one thing to try" value={String(st.talkDay)} options={TALK_DAYS} onChange={(d) => updateSettings({ talkDay: d === 'null' ? null : Number(d) })} />
           <SwitchRow label="Still open today" hint="In the evening, what is left of the day" on={st.remind.evening} onChange={(evening) => remind({ evening })} />
           {st.remind.evening && <TimeRow label="Tell me at" value={st.remind.eveningAt} onChange={(eveningAt) => remind({ eveningAt })} />}
           <SwitchRow label="Bedtime" hint={plainTime(bedtimeAt(st))} on={st.remind.bedtime} onChange={(bedtime) => remind({ bedtime })} />

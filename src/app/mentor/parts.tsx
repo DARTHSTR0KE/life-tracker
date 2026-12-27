@@ -3,9 +3,10 @@ import type { ReactNode } from 'react';
 import { Fit } from '../../components/Fit';
 import { Icon } from '../../components/Icon';
 import { cx } from '../../components/kit';
-import { useNow } from '../../data/hooks';
+import { useHelps, useNow } from '../../data/hooks';
 import { MENTOR } from '../../rules/mentor';
-import { endedMsLeft, mmss } from '../../rules/panel';
+import { mmss, ringLeft } from '../../rules/panel';
+import { TRY } from '../../rules/tries';
 import css from './mentor.module.css';
 
 /** How far a row of questions is, at the top of the page. */
@@ -61,8 +62,8 @@ export const Ticks = ({ children, label }: { children: ReactNode; label?: string
 /** The clock: a ring that runs empty, with what is left in the middle. */
 export function Ring({ size, width, startedAt, planned }: { size: number; width: number; startedAt: string | null; planned: number }) {
   const now = useNow(1000);
-  const total = planned * 60_000;
-  const left = startedAt ? Math.max(0, endedMsLeft(startedAt, planned, now)) : total;
+  const start = useHelps().start;
+  const { left, of: total } = ringLeft(startedAt, planned, start === TRY.two ? start : null, now);
   const r = (size - width) / 2;
   const round = 2 * Math.PI * r;
   return (

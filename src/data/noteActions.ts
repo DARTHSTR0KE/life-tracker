@@ -11,6 +11,7 @@ import { setFact } from './factsRepo';
 import { closeAsk, holdTask, noteAsk, partDone } from './mentorRepo';
 import { NOTHING, type Outcome } from './outcome';
 import { onMyWay } from './plansRepo';
+import { noteTalk } from './triesRepo';
 import { clockOf, ruleOf } from './settings';
 import { BoxFullError, completeTask, planTask, startFocus } from './tasksRepo';
 
@@ -20,7 +21,7 @@ const MIN = 60_000;
  * counts. `two` and `again` are the watch's: two minutes to get back in, and once more in five minutes.
  */
 export type NoteAct = NoteButton['act'] | 'two' | 'again' | 'asked';
-const ACTS: readonly NoteAct[] = ['ok', 'hour', 'good', 'done', 'later', 'over', 'longer', 'tomorrow', 'walk', 'left', 'morning', 'open', 'two', 'again', 'asked'];
+const ACTS: readonly NoteAct[] = ['ok', 'hour', 'good', 'done', 'later', 'over', 'longer', 'tomorrow', 'walk', 'left', 'morning', 'open', 'notalk', 'two', 'again', 'asked'];
 
 /** "good:<task>" */
 export function noteTarget(target: string): { act: NoteAct; id: string } | null {
@@ -110,6 +111,9 @@ export async function applyNote(target: string, ts: number): Promise<Outcome> {
       return NOTHING;
     case 'morning':
       await setFact(day, 'pack', id);
+      return NOTHING;
+    case 'notalk':
+      await noteTalk(id || day, { over: true });
       return NOTHING;
     default:
       return NOTHING;

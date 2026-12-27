@@ -3,7 +3,8 @@ import { Icon } from '../components/Icon';
 import { cx } from '../components/kit';
 import ui from '../components/ui.module.css';
 import { addNote, addTask, BoxFullError } from '../data/tasksRepo';
-import { useSettings, useTodayKey } from '../data/hooks';
+import { useHelps, useSettings, useTodayKey } from '../data/hooks';
+import { wantedOf } from '../rules/tries';
 import type { Quadrant } from '../rules/config';
 import { parseQuickAdd, quickAddBox } from '../rules/quickAdd';
 import { taskView, type TaskView } from '../rules/route';
@@ -39,7 +40,11 @@ export function useQuickAdd(tab: TaskView) {
     minutes: without.has('minutes') ? null : read.minutes,
     by: !!read.by && !without.has('day'),
   };
+  const helps = useHelps();
   const inBox = box ?? quickAddBox(q, today, tab);
+  /** The day it would be picked up, as far as is known. */
+  const pickUp = q.by ? null : (q.day ?? (inBox === 1 || inBox === 3 ? today : null));
+  const wanted = wantedOf(helps, { minutes: q.minutes, steps: 0, day: pickUp, time: q.time }, today);
   const clear = () => {
     setText('');
     setBox(null);
@@ -58,8 +63,9 @@ export function useQuickAdd(tab: TaskView) {
       rememberList(l);
     },
     today,
-    /** The day it would be picked up, as far as is known. */
-    pickUp: q.by ? null : (q.day ?? (inBox === 1 || inBox === 3 ? today : null)),
+    pickUp,
+    /** Something he tries asks for more than one line: the page for a new task has room for it. */
+    asks: !!wanted.step || wanted.who || wanted.time,
     tap: (p: Partial<typeof tapped>) => setTapped({ ...tapped, ...p }),
     drop: (k: 'day' | 'time' | 'minutes') => {
       setWithout(new Set([...without, k]));

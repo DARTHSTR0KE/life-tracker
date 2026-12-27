@@ -3,7 +3,7 @@ import { useMemo } from 'react';
 import { useFocusSessions, useSlips } from '../../data/hooks';
 import { clockOf, ruleOf } from '../../data/settings';
 import { addDays, dayStart } from '../../rules/day';
-import { clockOfDay, holdTimes, room, type HoldTime } from '../../rules/mentor';
+import { clockOfDay, holdTimes, isSmall, lead, room, type HoldTime, type MTask } from '../../rules/mentor';
 import { isForToday, mentorDay, mentorTask, pastOfTasks } from '../../rules/mentorDay';
 import { isWorkDay, plainTime, shift } from '../../rules/myDay';
 import { nextTime } from '../../rules/slips';
@@ -17,9 +17,9 @@ export function useMentor() {
   const slips = useSlips();
   return useMemo(() => {
     const now = d.dayMin;
-    const task = (t: (typeof d.tasks)[number], order = 0) => mentorTask(t, { today: d.day, steps: d.steps, slips, order });
+    const task = (t: (typeof d.tasks)[number], order = 0) => mentorTask(t, { today: d.day, steps: d.steps, slips, order, more: d.helps.more });
     const tasks = d.tasks.filter((t) => isForToday(t, d.day)).map(task);
-    const day = mentorDay({ day: d.day, from: d.from, clockMin: d.clockMin, hours: d.hours, hasHours: !!d.settings.myDay, share: d.settings.planPart / 100, lunch: d.lunch, events: [...d.plans, ...d.calendar], rule: ruleOf(d.settings) });
+    const day = mentorDay({ day: d.day, from: d.from, clockMin: d.clockMin, hours: d.hours, hasHours: !!d.settings.myDay, share: Math.min(d.settings.planPart, d.helps.planPart ?? 100) / 100, after: d.helps.afterEvent, lunch: d.lunch, events: [...d.plans, ...d.calendar], rule: ruleOf(d.settings) });
     const zero = dayStart(d.day, 0).getTime();
     /** The next morning, on the work day after this one: when it starts and what day that is. */
     const next = addDays(d.evening, 1);
@@ -32,6 +32,15 @@ export function useMentor() {
       return key;
     };
     const share = room(day, Math.max(now, day.start));
+    const past = pastOfTasks(d.tasks, sessions, d.now.getTime());
+    // The big ones that are done already: with "Two big things a day" they count.
+    const bigDone = d.route.done.filter((t) => !isSmall({ ...task(t), est: t.estimate_min ?? 0 }, past)).length;
+    const { helps } = d;
+    const options = {
+      maxBig: Math.max(0, helps.maxBig - (helps.maxBig < 3 ? bigDone : 0)),
+      first: bigDone ? null : helps.first,
+      smallFirst: !!helps.afterEvent && day.events.some((e) => now >= e.to && now < e.to + helps.afterEvent!),
+    };
     return {
       d,
       world,
@@ -39,7 +48,11 @@ export function useMentor() {
       day,
       tasks,
       task,
-      past: pastOfTasks(d.tasks, sessions, d.now.getTime()),
+      past,
+      /** Which one first, with everything he tries at the moment. `skip`: what he waved away; `not`: the one he is on. */
+      lead: (skip: readonly string[] = [], not?: string) => lead(not ? tasks.filter((t: MTask) => t.id !== not) : tasks, share.plan, past, skip, options),
+      /** "Two big things a day", and both are done: a third one is asked about first. */
+      enoughBig: options.maxBig === 0,
       free: share.free,
       cap: share.plan,
       gaps: share.gaps,

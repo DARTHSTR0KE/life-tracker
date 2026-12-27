@@ -20,7 +20,9 @@ export function useWhen(ignoreId?: string) {
   const specialDays = useSpecialDays();
   return useMemo(() => {
     const rule = ruleOf(d.settings);
+    const { hour } = d.helps;
     const busy = (day: string) => [
+      ...(hour && (!d.settings.myDay || isWorkDay(day, d.hours)) ? [{ time: hour, minutes: 60 }] : []),
       ...d.tasks.filter((t) => t.id !== ignoreId && t.status === 'open' && t.plan_day === day && t.plan_time).map((t) => ({ time: t.plan_time!, minutes: minutesLeft(t, d.steps) })),
       ...[...plansOfDay(plans, day, rule), ...plansOfDay(calendar, day, rule)].filter((p) => p.time && planSpan(p, rule).first === day).map((p) => ({ time: p.time!, minutes: p.end_time ? until(mins(p.time!), mins(p.end_time)) : null })),
       ...onDate(specialDays, day).flatMap((s) => (s.time ? [{ time: s.time, minutes: s.kind === 'movie_night' ? FILM_MIN : null }] : [])),

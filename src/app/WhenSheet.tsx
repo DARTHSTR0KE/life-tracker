@@ -4,7 +4,7 @@ import { Btn, cx } from '../components/kit';
 import { Sheet } from '../components/Sheet';
 import ui from '../components/ui.module.css';
 import type { Task } from '../data/db';
-import { useAllSteps, useTask, useTodayKey } from '../data/hooks';
+import { useAllSteps, useHelps, useTask, useTodayKey } from '../data/hooks';
 import type { PickUp } from '../data/tasksRepo';
 import { minutesLeft } from '../rules/route';
 import { isLeftover } from '../rules/tasks';
@@ -62,6 +62,8 @@ function AskSheet({ title, start, go, onClose }: Ask & { onClose: () => void }) 
 
 function TheSheet({ title, first, minutes, taskId, unsure, onClose, go, other }: { /** Not on a day at all. */ other?: (place: 'week' | 'someday') => void; title: string; first: When; minutes: number | null; taskId?: string; unsure?: boolean; onClose: () => void; go: (w: PickUp) => void }) {
   const [when, setWhen] = useState(first);
+  // "Give it a time": nothing goes on today without one.
+  const [needsTime, today] = [useHelps().needsTime, useTodayKey()];
   return (
     <Sheet open title="When will you pick it up?" onClose={onClose}>
       <p className={`${ui.muted} ${css.task}`}>{title}</p>
@@ -70,7 +72,7 @@ function TheSheet({ title, first, minutes, taskId, unsure, onClose, go, other }:
         block
         size="lg"
         className={css.save}
-        disabled={when.day === undefined}
+        disabled={when.day === undefined || (needsTime && when.day === today && !when.time)}
         onClick={() => {
           onClose();
           go({ day: when.day ?? null, time: when.time });

@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useMemo } from 'react';
 import { linesFor } from '../content/messages';
-import { said } from '../content/mentor';
+import { NO_BLAME, said } from '../content/mentor';
 import { db } from '../data/db';
 import { factOf } from '../data/factsRepo';
 import { useHabitDay, useLastNight, useSpecialDays, useStreakInfo, useTargets } from '../data/hooks';
@@ -12,18 +12,20 @@ import { addDays, dayKey, dayStart } from '../rules/day';
 import { habitCompletion, HABITS, type HabitId, type HabitState, type HabitTargets } from '../rules/habits';
 import { dur, gapTask } from '../rules/mentor';
 import { mentorTask } from '../rules/mentorDay';
-import { closesAt, sleepsFrom } from '../rules/myDay';
-import { NOTES, notesAhead, reminderNote, watchAsks, type HabitLeft, type Note, type NotesInput, type WatchAsk, type WatchClock } from '../rules/notes';
+import { closesAt, isWorkDay, sleepsFrom } from '../rules/myDay';
+import { morningNotes, NOTES, notesAhead, reminderNote, talkNote, watchAsks, type HabitLeft, type Note, type NotesInput, type WatchAsk, type WatchClock } from '../rules/notes';
 import { istAt, planBedtime, planReminders } from '../rules/notify';
-import { noNudgeSpans } from '../rules/planTime';
+import { dayOff, noNudgeSpans } from '../rules/planTime';
 import { flagsFor, movieNightPause, titleOn } from '../rules/specialDays';
 import { firstOpenStep, orderedSteps } from '../rules/steps';
+import { todayTasks } from '../rules/route';
 import { taskDay } from '../rules/tasks';
 import type { NotePart } from '../rules/widgets';
 import { useThemeStore, useVocab } from '../theme/themeStore';
 import { useAsking } from './mentor/useAsking';
 import { useMentor } from './mentor/useMentor';
 import { useUs } from './us/useUs';
+import { talkWords, useTalk } from './why/useTalk';
 
 const NAME: Record<HabitId, string> = { walk: 'Walk', pushups: 'Push-ups', plank: 'Plank', read: 'Read' };
 const MIN = 60_000;
@@ -57,6 +59,7 @@ export function useNotes(): { notes: NotePart; asks: WatchAsk[]; clock: WatchClo
   const { streak } = useStreakInfo(d.day);
   const specialDays = useSpecialDays();
   const { coming } = useUs();
+  const talk = useTalk(d);
   const theme = useThemeStore((s) => s.theme);
   const v = useVocab();
   const pack = useLiveQuery(async () => (await factOf(d.day, 'pack')) ?? (await factOf(addDays(d.day, -1), 'pack')), [d.day], null);
@@ -112,6 +115,20 @@ export function useNotes(): { notes: NotePart; asks: WatchAsk[]; clock: WatchClo
         })
       : notesAhead({ now, day: d.day, rule, m: { ...m.day, events: [] }, gaps: [], quiet, from: asks.from, inMeetings: true, tasks: [], running: null, plans: d.plans, outings: [], events: [], active: null, ask: null, small: null, steps: { have: 0, goal: 0 }, walked: true, closeAt: null, habits: [], streak: 0, packMorning: pack, wake: (day) => istAt(day, d.hours.wake), remindPlans: settings.remind.plans });
 
+    // What he tries this week, in the morning; and the talk on Sunday.
+    const { threeOut, own } = d.helps;
+    const mornings = threeOut || own.length
+      ? morningNotes({
+          now, threeOut, own,
+          days: [d.day, addDays(d.day, 1)].filter((day) => !dateDay(day)).map((day) => ({
+            day, wake: istAt(day, d.hours.wake), off: !settings.myDay || !isWorkDay(day, d.hours) || !!dayOff(d.plans, istAt(day, '12:00'), rule),
+            tasks: todayTasks(d.tasks, day).map((t) => ({ title: t.title, time: t.plan_day === day ? t.plan_time : null })),
+          })),
+        })
+      : [];
+    const words = talk && talkWords(talk);
+    const sunday = talk && words && !(talk.day === d.evening && settings.goodnightDay === d.evening) ? [talkNote(talk.day, talk.at, words.title, talk.judge ? 'Five minutes, and it is only for you.' : `Want to look at why? ${NO_BLAME}`)] : [];
+
     const late = linesFor(theme, 'late');
     const bed = planBedtime({
       now, day: d.day, bedtime: settings.remind.bedtime ? bedtimeAt(settings) : null, wake: d.hours.wake, pausedUntil: pause, quietDay: dateDay(d.day), busy: noNudgeSpans(d.plans, now, rule),
@@ -123,12 +140,12 @@ export function useNotes(): { notes: NotePart; asks: WatchAsk[]; clock: WatchClo
       leaves: new Set(settings.remind.plans ? coming.filter((o) => o.table === 'day' && o.leave).map((o) => o.id) : []),
       text: { partnerName: d.partner, when: (n) => (n === 0 ? 'Today.' : n === 1 ? 'Tomorrow.' : `In ${n} days.`), title: (x, date) => titleOn(x, date, d.partner) },
     });
-    const all = [...list, ...[...(bed ? [bed] : []), ...special].map(reminderNote)].sort((x, y) => x.at - y.at);
+    const all = [...list, ...mornings, ...sunday, ...[...(bed ? [bed] : []), ...special].map(reminderNote)].sort((x, y) => x.at - y.at);
     const f = d.focus;
     const end = f ? Date.parse(f.started_at) + f.planned_min * MIN : 0;
     const doing = f?.task_id ? d.tasks.find((t) => t.id === f.task_id) : null;
     return {
-      notes: { max: asks.max, asked: a.note.at && dayKey(a.note.at, rule) === d.day ? a.note.n : 0, list: all.slice(0, 60) },
+      notes: { max: asks.max + d.helps.asks, asked: a.note.at && dayKey(a.note.at, rule) === d.day ? a.note.n : 0, list: all.slice(0, 60) },
       asks: watchAsks({
         now, notes: all, on: { ask: asks.on && asks.watch, leave: settings.watch.leave, clock: settings.watch.clock },
         ask: why && since !== null ? { why, at: since, id: about, title: task?.title ?? null } : null,
@@ -136,5 +153,5 @@ export function useNotes(): { notes: NotePart; asks: WatchAsk[]; clock: WatchClo
       }),
       clock: f && end > now ? { id: f.task_id ?? '', line: doing ? said(doing.title) : 'Your book', from: Date.parse(f.started_at), min: f.planned_min } : null,
     };
-  }, [m, d, a, settings, paused, row, targets, night, nightRow, nightTargets, streak, specialDays, coming, theme, v, pack, gameRunning]);
+  }, [m, d, a, settings, paused, row, targets, night, nightRow, nightTargets, streak, specialDays, coming, theme, v, pack, gameRunning, talk]);
 }

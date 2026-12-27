@@ -24,7 +24,8 @@ export function usePanelActions(m: Mentor, jot: () => void) {
   const report = useFeedback((s) => s.report);
   const habits = useHabits(m.d.night);
   const start = async (t: Pick<Task, 'id' | 'estimate_min'>): Promise<void> => {
-    if (!(await startOn(t, m.clock))) await openInMain(`/focus/${t.id}?v=big&piece=1`);
+    const page = await startOn(t, m.clock);
+    if (page) await openInMain(page);
   };
   const round = async (id: string, min: number, doing: string | null = null): Promise<void> => {
     noteDoing(await startFocus(id, min), doing);
@@ -61,6 +62,8 @@ export function usePanelActions(m: Mentor, jot: () => void) {
         return habits.addPages(5);
       case 'plan':
         return openInMain('/plan');
+      case 'talk':
+        return openInMain('/why');
       case 'ideas':
         return openInMain('/shelf/find');
       case 'add':

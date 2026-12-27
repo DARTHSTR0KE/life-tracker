@@ -4,6 +4,7 @@ import { AppShell, FullShell } from '../components/AppShell';
 import { watchStillness } from '../scenes/still';
 import { BackdropLayer } from '../scenes/BackdropLayer';
 import { useLight } from '../theme/light';
+import { usePageLight } from '../scenes/backdrop';
 import { applyTheme, followThemeAcrossWindows, useThemeStore } from '../theme/themeStore';
 import { TodayScreen } from './TodayScreen';
 import { useBoot } from './useBoot';
@@ -65,6 +66,8 @@ const OneTaskPage = screen(() => import('./tasks/OneTask').then((m) => ({ defaul
 const SortScreen = screen(() => import('./tasks/SortScreen').then((m) => ({ default: m.SortScreen })));
 const TasksScreen = screen(() => import('./tasks/TasksScreen').then((m) => ({ default: m.TasksScreen })));
 const WeekScreen = screen(() => import('./me/WeekScreen').then((m) => ({ default: m.WeekScreen })));
+const WhyPage = screen(() => import('./why/WhyPage').then((m) => ({ default: m.WhyPage })));
+const WhyScreen = screen(() => import('./why/WhyScreen').then((m) => ({ default: m.WhyScreen })));
 const UsScreen = screen(() => import('./us/UsScreen').then((m) => ({ default: m.UsScreen })));
 
 /** Addresses from before Phase 8: widgets, notifications and shortcuts may still use them. */
@@ -111,6 +114,7 @@ export function AppRoutes() {
             <Route path="plan/:step" element={<PlanScreen />} />
             <Route path="focus/:taskId" element={<ClockScreen />} />
             <Route path="focus/book/:id" element={<BookClock />} />
+            <Route path="why/:step?" element={<WhyScreen />} />
             <Route path="fits" element={<FitsScreen />} />
             <Route path="evening" element={<EveningScreen />} />
             <Route path="goodnight" element={<GoodnightScreen />} />
@@ -142,6 +146,7 @@ export function AppRoutes() {
             <Route path="me/settings" element={<SettingsScreen />} />
             <Route path="me/settings/:page" element={<SettingsScreen />} />
             <Route path="me/time" element={<WeekScreen />} />
+            <Route path="me/why" element={<WhyPage />} />
             <Route path="me/secrets" element={<SecretsScreen />} />
             {Object.entries(MOVED).map(([from, to]) => (
               <Route key={from} path={from} element={<Moved to={to} />} />
@@ -164,7 +169,7 @@ function Boot() {
 
 export function App() {
   const theme = useThemeStore((s) => s.theme);
-  const light = useLight();
+  const light = usePageLight(useLight());
   const big = useThemeStore((s) => s.big);
   useEffect(() => {
     applyTheme(theme, light, big);

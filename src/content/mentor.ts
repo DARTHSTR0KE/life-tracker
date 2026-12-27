@@ -4,6 +4,7 @@ import type { Enough, Wait } from '../rules/mentor';
 import type { IconName } from '../components/Icon';
 import type { SlipEasier, SlipReason } from '../rules/slips';
 import type { ThemeId } from '../theme/vocabulary';
+import { spelled } from '../rules/words';
 
 type PerWorld<T = string> = Record<ThemeId, T>;
 
@@ -27,6 +28,13 @@ export const quickSays = (world: ThemeId, n: number): string =>
     ? { vice: `${COUNT[n] ?? n} easy shots here, two minutes each. Shall we take them first?`, skyline: `${COUNT[n] ?? n} small ones, two minutes each. Shall we send those off first?`, firstlight: `${COUNT[n] ?? n} of these take two minutes. Shall we clear them first?` }[world]
     : { vice: 'An easy shot, two minutes. Shall we take it now?', skyline: 'A small one, two minutes. Shall we send it off now?', firstlight: 'This one takes two minutes. Shall we do it now?' }[world];
 export const oneSays = (world: ThemeId, t: string): string => ({ vice: `Shall we open with ${t}?`, skyline: `Shall we try ${t} first?`, firstlight: `Shall we begin with ${t}?` })[world];
+
+/** Sunday, five minutes [147]. */
+export const weekSays = (world: ThemeId, n: number): string =>
+  ({ vice: `${spelled(n)} things slipped this week. Want to look at why?`, skyline: `${spelled(n)} tests didn’t run this week. Shall we find out why?`, firstlight: `${spelled(n)} things didn’t happen this week. Shall we see why?` })[world];
+export const NO_BLAME = 'No blame. It is only so that next week is easier.';
+/** The same in two short lines: on the card, and as a note on the phone. */
+export const weekShort = (n: number): string => `${spelled(n)} things slipped this week`;
 
 /** "What happens if this waits till tomorrow?" */
 export const WAITS: readonly { code: Wait; icon: IconName; words: string }[] = [

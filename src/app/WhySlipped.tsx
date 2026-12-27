@@ -11,11 +11,11 @@ import { EASIER_ICONS, lessonOf, said, WHY_ICONS, type Lesson } from '../content
 import { now, today } from '../data/base';
 import type { Slip } from '../data/db';
 import { answerSlip, mayAskWhy, noteWhy, slipSince } from '../data/slipsRepo';
-import { addNote, addTask, BoxFullError } from '../data/tasksRepo';
 import { addDays, istClock } from '../rules/day';
 import { partOfDay } from '../rules/deck';
 import { dur, MENTOR, real } from '../rules/mentor';
 import { asksEasier, MORE, SLIP_EASIER, SLIP_REASONS, type SlipEasier, type SlipReason } from '../rules/slips';
+import { askFirst } from './askFirst';
 import { useFeedback } from './feedback';
 import { useMentor, type Mentor } from './mentor/useMentor';
 import css from './mentor/mentor.module.css';
@@ -24,21 +24,6 @@ export interface Answer {
   reason: SlipReason;
   easier: SlipEasier | null;
   who?: string | null;
-}
-
-/** "Ask Meera about the deck": two minutes, on the day the task itself comes back. */
-async function askFirst(slip: Slip, who: string): Promise<void> {
-  const title = `Ask ${who} about ${said(slip.title).slice(1, -1)}`;
-  const day = slip.moved_to && slip.moved_to !== 'someday' ? slip.moved_to : null;
-  for (const quadrant of [3, 1, 2] as const) {
-    try {
-      await addTask({ title, list: slip.list, quadrant, estimate_min: MENTOR.quick, due_date: null, steps: [], plan_day: day });
-      return;
-    } catch (e) {
-      if (!(e instanceof BoxFullError)) throw e;
-    }
-  }
-  await addNote(title);
 }
 
 /** The questions about one slip. `onDone`: his answer, or null when he skipped it. */
@@ -60,7 +45,7 @@ export function WhyCards({ slip, onDone }: { slip: Slip; onDone: (a: Answer | nu
             e.preventDefault();
             const name = who.trim();
             if (!name) return;
-            void askFirst(slip, name).then(() => onDone({ reason, easier: 'ask_first', who: name }));
+            void askFirst({ title: slip.title, list: slip.list, day: slip.moved_to && slip.moved_to !== 'someday' ? slip.moved_to : null }, name).then(() => onDone({ reason, easier: 'ask_first', who: name }));
           }}
         >
           <input className={ui.input} style={{ marginTop: 14 }} value={who} onChange={(e) => setWho(e.target.value)} placeholder="A name" aria-label="A name" maxLength={40} autoFocus />

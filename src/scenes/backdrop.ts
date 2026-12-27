@@ -3,8 +3,9 @@
 import { useLayoutEffect, useRef } from 'react';
 import { create } from 'zustand';
 import type { Light } from '../rules/sun';
-import type { PictureName } from './pictures';
+import { litAs, type PictureName } from './pictures';
 import type { SecretsOut } from './SecretLayer';
+import type { StonesOut } from './Stones';
 
 export interface Backdrop {
   name: PictureName;
@@ -20,18 +21,25 @@ export interface Backdrop {
   still?: boolean;
   /** The little secrets that are out in it. */
   secrets?: SecretsOut | null;
+  /** The stones of a week, on the road. */
+  stones?: StonesOut | null;
 }
 const useBackdrops = create<{ all: (Backdrop & { key: object })[]; last: Backdrop | null }>()(() => ({ all: [], last: null }));
 
 /** The picture of this screen, as long as it is open. What opened last wins; null: say nothing. */
-export function usePicture(name: PictureName | null, { blur, cards, from, aside, light, still, secrets }: Omit<Backdrop, 'name'> = {}): void {
+export function usePicture(name: PictureName | null, { blur, cards, from, aside, light, still, secrets, stones }: Omit<Backdrop, 'name'> = {}): void {
   const key = useRef({}).current;
   useLayoutEffect(() => {
     if (!name) return;
-    const mine = { key, name, blur, cards, from, aside, light, still, secrets };
+    const mine = { key, name, blur, cards, from, aside, light, still, secrets, stones };
     useBackdrops.setState((s) => ({ all: s.all.some((b) => b.key === key) ? s.all.map((b) => (b.key === key ? mine : b)) : [...s.all, mine], last: mine }));
-  }, [key, name, blur, cards, from, aside, light, still, secrets]);
+  }, [key, name, blur, cards, from, aside, light, still, secrets, stones]);
   useLayoutEffect(() => () => useBackdrops.setState((s) => ({ all: s.all.filter((b) => b.key !== key) })), [key, name === null]);
 }
 /** Between two screens the last one stays. */
+/** The light of the page: a picture that exists only by night (a cinema, the stones) makes it night. */
+export function usePageLight(light: Light): Light {
+  const b = useBackdrop();
+  return b && !b.blur ? litAs(b.name, b.light ?? light) : light;
+}
 export const useBackdrop = (): Backdrop | null => useBackdrops((s) => s.all.at(-1) ?? s.last);

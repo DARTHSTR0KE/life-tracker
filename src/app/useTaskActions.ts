@@ -13,6 +13,7 @@ import { fill } from '../theme/vocabulary';
 import { useBoxFull } from './BoxFull';
 import { useFeedback } from './feedback';
 import { celebrateTask } from './moments';
+import { offerTreat } from './TreatAsk';
 import { useWhenAsk } from './WhenSheet';
 import { askWhy, forgetWhy } from './WhySlipped';
 import { now } from '../data/base';
@@ -65,10 +66,11 @@ export function useTaskActions() {
         const out = await completeTask(t.id);
         report(out, { vars: { task: t.title } });
         void celebrateTask(t.id, t.title, out);
+        void offerTreat(t.id);
       },
       tickStep: async (id: string) => report(await toggleStep(id)),
       /** Start (or go on with) the timer and open Focus. */
-      start: async (t: Pick<Task, 'id' | 'estimate_min'>) => ((await startOn(t, clock)) ? open(t.id) : navigate(`/focus/${t.id}?v=big&piece=1`)),
+      start: async (t: Pick<Task, 'id' | 'estimate_min'>) => navigate((await startOn(t, clock)) ?? `/focus/${t.id}`),
       pause: (sessionId: string) => pauseFocus(sessionId),
       open,
       /** Move by when it is for. */

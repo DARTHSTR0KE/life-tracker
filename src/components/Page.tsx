@@ -7,6 +7,7 @@ import { create } from 'zustand';
 import { usePicture } from '../scenes/backdrop';
 import { worldArt, type PictureName } from '../scenes/pictures';
 import { useRoom } from '../scenes/room';
+import type { StonesOut } from '../scenes/Stones';
 import { useThemeStore } from '../theme/themeStore';
 import { useWide } from '../theme/useWide';
 import { cx, Heading, IconBtn } from './kit';
@@ -103,6 +104,8 @@ interface CardPageProps {
   tools?: ReactNode;
   /** The mentor's face with what he says, at the top; the card is a list then, which scrolls by itself. */
   talk?: { mood: 'talk' | 'calm'; say: string };
+  /** The stones of the week, on the road behind it. */
+  stones?: StonesOut;
   /** Under the card. */
   foot?: ReactNode;
   children?: ReactNode;
@@ -123,12 +126,12 @@ function Talk({ mood, say }: { mood: 'talk' | 'calm'; say: string }) {
 }
 
 /** Fills the window over whatever opened it, or is a screen of its own. */
-export function CardPage({ picture, blur, back, say, sub, label, alone, top, tools, talk, foot, children, className }: CardPageProps) {
+export function CardPage({ picture, blur, back, say, sub, label, alone, top, tools, talk, stones, foot, children, className }: CardPageProps) {
   const navigate = useNavigate();
   const card = useRef<HTMLDivElement>(null);
   const room = useRoom(card, 300);
   const wide = useWide();
-  usePicture(picture, { blur, cards: wide ? undefined : room, from: FACES, aside: true });
+  usePicture(picture, { blur, cards: wide ? undefined : room, from: FACES, aside: true, stones });
   useEffect(() => {
     useOpen.setState((s) => ({ n: s.n + 1 }));
     return () => useOpen.setState((s) => ({ n: s.n - 1 }));

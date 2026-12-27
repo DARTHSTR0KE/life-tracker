@@ -15,6 +15,7 @@ import { HabitRow } from './Habits';
 import { EventSheet } from './plans/EventSheet';
 import { useOpenTask } from './tasks/useOneTask';
 import { useDeck, useDeckActions } from './useDeck';
+import { OWN_HOUR } from '../rules/ownHour';
 import { shortDay, useDay, type Day } from './useDay';
 import { usePictureNow } from './usePictureNow';
 import { useSecretsOut } from './useSecretsOut';
@@ -83,13 +84,15 @@ export function useTodaySheets() {
   const openTask = useOpenTask();
   const openPlan = (p: { id: string }) => navigate(`/us/plan/${p.id.split(':')[0]}`);
   const [eventId, setEventId] = useState<string | null>(null);
+  // His own hour is no event of a calendar: it leads to where he can stop it.
+  const openEvent = (id: string) => (id === OWN_HOUR ? navigate('/me/why') : setEventId(id));
   return {
     openPlan,
     openTask,
-    openEvent: setEventId,
+    openEvent: openEvent,
     add: () => navigate('/tasks/new'),
     openStop: (s: RouteStop<Task>) => {
-      if (s.kind === 'event') setEventId(s.id);
+      if (s.kind === 'event') openEvent(s.id);
       else if (s.kind === 'lunch') navigate('/me/settings/day');
       else openPlan(s);
     },

@@ -1,9 +1,9 @@
 // The cards on Today: the one thing that is on, with one button, and what comes after it
 // (docs/SPEC.md "Today"). Pure: the screen, the laptop and the pop-up show what this says.
 
-export type DeckKind = 'task' | 'plan' | 'event' | 'date' | 'movie' | 'lunch' | 'walk' | 'read' | 'morning' | 'free' | 'empty' | 'close' | 'hours';
-export type DeckAct = 'done' | 'start' | 'leave' | 'live' | 'pages' | 'plan' | 'ideas' | 'add' | 'close' | 'yes';
-export const ACT_LABEL: Record<DeckAct, string> = { done: 'Done', start: 'Start', leave: 'On my way', live: 'Start', pages: '+5', plan: 'Start', ideas: 'Ideas', add: 'Add', close: 'Close', yes: 'Yes' };
+export type DeckKind = 'task' | 'plan' | 'event' | 'date' | 'movie' | 'lunch' | 'walk' | 'read' | 'morning' | 'free' | 'empty' | 'close' | 'hours' | 'talk';
+export type DeckAct = 'done' | 'start' | 'leave' | 'live' | 'pages' | 'plan' | 'ideas' | 'add' | 'close' | 'yes' | 'talk';
+export const ACT_LABEL: Record<DeckAct, string> = { done: 'Done', start: 'Start', leave: 'On my way', live: 'Start', pages: '+5', plan: 'Start', ideas: 'Ideas', add: 'Add', close: 'Close', yes: 'Yes', talk: 'Look' };
 
 export interface DeckCard {
   id: string;
@@ -60,6 +60,8 @@ export interface DeckInput {
   unplanned: boolean;
   /** A trip is tomorrow and he is off work: the bag, with what is in it already. */
   pack?: { id: string; title: string; done: number; of: number } | null;
+  /** The talk about what slipped is waiting: its title and the small line. */
+  talk?: { title: string; sub: string } | null;
   /** Steps still missing, when a walk now would do it. */
   walk: number | null;
   /** The book he is in, when there are pages left for today and it is late. */
@@ -116,6 +118,7 @@ function tops(i: DeckInput): DeckCard[] {
   out.push(...i.on.map((t) => onCard(t, i)));
   if (i.dateDay) out.push({ id: i.dateDay.id, kind: 'date', sub: 'Work can wait today', title: i.dateDay.title, f: null, act: 'live' });
   else if (i.unplanned) out.push({ id: 'morning', kind: 'morning', sub: '2 minutes', title: 'Plan your day', f: null, act: 'plan' });
+  if (i.talk) out.push({ id: 'talk', kind: 'talk', sub: i.talk.sub, title: i.talk.title, f: null, act: 'talk' });
   const task = i.task && i.task.id !== i.running?.id ? taskCard(i.task, i) : null;
   if (task?.act === 'done') out.push(task);
   if (i.pack) out.push({ id: i.pack.id, kind: 'plan', sub: 'Tomorrow you go', title: i.pack.title, f: i.pack.of ? i.pack.done / i.pack.of : null, act: 'done' });

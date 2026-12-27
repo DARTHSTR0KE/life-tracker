@@ -9,6 +9,7 @@ import type { FactKind } from '../rules/dayFacts';
 import type { Enough, Wait } from '../rules/mentor';
 import type { GoingBy, PlanKind } from '../rules/planKinds';
 import type { SlipEasier, SlipReason } from '../rules/slips';
+import type { Verdict } from '../rules/tries';
 import type { Who } from '../rules/who';
 import type { ReminderSpec, SpecialKind } from '../rules/notify';
 import type { Settings } from './settings';
@@ -289,7 +290,7 @@ export interface Try extends Row {
   own_words: string | null;
   started_on: string;
   ends_on: string;
-  verdict: 'keep' | 'else' | 'stop' | null;
+  verdict: Verdict | null;
   before: number | null;
   after: number | null;
 }

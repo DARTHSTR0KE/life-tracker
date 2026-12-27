@@ -4,6 +4,7 @@ import { BoxFullAsk } from '../app/BoxFull';
 import { OneTaskSheet } from '../app/tasks/OneTask';
 import { PlayAsk } from '../app/shelf/GamePage';
 import { WhenAsk } from '../app/WhenSheet';
+import { TreatAsk } from '../app/TreatAsk';
 import { WhyAsk } from '../app/WhySlipped';
 import { CommandBox } from '../app/CommandBox';
 import { useWide } from '../theme/useWide';
@@ -60,6 +61,7 @@ const Overlays = () => (
     <PlayAsk />
     <WhenAsk />
     <WhyAsk />
+    <TreatAsk />
     <BoxFullAsk />
     <Toast />
     <SecretCard />

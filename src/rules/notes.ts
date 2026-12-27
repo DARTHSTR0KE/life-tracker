@@ -29,17 +29,19 @@ export const NOTES = {
   longest: 4 * 60,
   /** The phone asks only when nobody answered on the laptop or the watch for this long. */
   away: 10,
+  /** After he wakes: what he tries this week. */
+  morning: 30,
   /** Days ahead for what has its own time. */
   ahead: 14,
 } as const;
 
-export type NoteKind = 'task' | 'ask' | 'held' | 'event' | 'gap' | 'steps' | 'leave' | 'pack' | 'eve' | 'habits' | 'day' | 'bedtime';
+export type NoteKind = 'task' | 'ask' | 'held' | 'event' | 'gap' | 'steps' | 'leave' | 'pack' | 'eve' | 'habits' | 'day' | 'bedtime' | 'today' | 'talk';
 /**
  * What a button does. With `route` the app opens there; else the answer waits for the app like a tick on
  * a widget (data/noteActions.ts), and the note is gone. `ok`: nothing more than that.
  */
 export interface NoteButton {
-  act: 'ok' | 'hour' | 'good' | 'done' | 'later' | 'over' | 'longer' | 'tomorrow' | 'walk' | 'left' | 'morning' | 'open';
+  act: 'ok' | 'hour' | 'good' | 'done' | 'later' | 'over' | 'longer' | 'tomorrow' | 'walk' | 'left' | 'morning' | 'open' | 'notalk';
   label: string;
   route?: string;
 }
@@ -172,6 +174,38 @@ export function reminderNote(r: PlannedReminder): Note {
     : [{ act: 'ok', label: 'Got it' }];
   return { key: r.key, kind: r.kind === 'bedtime' ? 'bedtime' : 'day', day: dayKey(r.at, 0), at: r.at, until: r.at + (r.kind === 'bedtime' ? 90 : 12 * 60) * MIN, title: r.title, body: r.body, route: r.route, buttons: open, target: null, counts: false };
 }
+
+export interface MorningInput {
+  now: number;
+  /** The days it may come on, each with when he wakes and what he has planned for it, in its order. */
+  days: readonly { day: string; wake: number; tasks: readonly { title: string; time: string | null }[]; /** Nobody picks work on it. */ off: boolean }[];
+  threeOut: boolean;
+  own: readonly string[];
+}
+/** What he tries this week, in the morning: his three things, and his own line. */
+export function morningNotes(i: MorningInput): Note[] {
+  const out: Note[] = [];
+  for (const d of i.days) {
+    const at = d.wake + NOTES.morning * MIN;
+    const until = at + 4 * 60 * MIN;
+    if (until <= i.now) continue;
+    const base = { day: d.day, at, until, target: null, counts: false };
+    const own = i.own.map((o) => dot(cap1(o)));
+    const three = d.tasks.slice(0, 3);
+    if (i.threeOut && three.length)
+      out.push({ ...base, key: `today:${d.day}`, kind: 'today', title: three.length === 1 ? 'One thing today' : `${inWords(three.length)} things today`, body: [...three.map((t) => `${t.time ? `${t.time} ` : ''}${dot(t.title)}`), ...own].join('\n'), route: '/', buttons: [{ act: 'ok', label: 'Got it' }] });
+    else if (i.threeOut && !d.off)
+      out.push({ ...base, key: `today:${d.day}`, kind: 'today', title: 'Three things today?', body: ['Two minutes to pick them.', ...own].join('\n'), route: '/plan', buttons: [{ act: 'open', label: 'Plan the day', route: '/plan' }, { act: 'ok', label: 'Not now' }] });
+    else if (own.length) out.push({ ...base, key: `own:${d.day}`, kind: 'today', title: 'You wanted to try this', body: own.join('\n'), route: '/', buttons: [{ act: 'ok', label: 'Got it' }] });
+  }
+  return out;
+}
+
+/** "Five minutes": the talk about what slipped. It stands until he goes to bed. */
+export const talkNote = (day: string, at: number, title: string, body: string): Note => ({
+  key: `talk:${day}`, kind: 'talk', day, at, until: at + 4 * 60 * MIN, title, body, route: '/why', target: day, counts: false,
+  buttons: [{ act: 'open', label: 'Five minutes', route: '/why' }, { act: 'notalk', label: 'Not today' }],
+});
 
 /** Every note ahead, the first one first. */
 export function notesAhead(i: NotesInput): Note[] {

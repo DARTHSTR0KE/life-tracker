@@ -72,7 +72,7 @@ export function useAsking(m: Mentor, pausedUntil: number | null = null): Asking 
       asked: note.n,
       // His own clock may end whenever it likes. On a day off nothing comes by itself, and neither when nothing waits for today.
       off: !asks.on || (quiet && roundEnd === null),
-      most: alone ? 0 : asks.max,
+      most: alone ? 0 : asks.max + d.helps.asks,
       from: minuteOfDay(asks.from, d.from),
       inMeetings: !asks.meetings,
       also: d.off || facts.alone ? [] : [...(facts.rest ? [minute(facts.rest)!] : []), ...more],

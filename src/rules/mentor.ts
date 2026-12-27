@@ -185,12 +185,31 @@ export interface Lead {
   rest: MTask[];
   not: MTask[];
 }
+export interface LeadOptions {
+  /** How many big ones today; 0: none any more. */
+  maxBig?: number;
+  /** The first of the day is the biggest one, or the one that has moved most (rules/tries.ts). */
+  first?: 'big' | 'moved' | null;
+  /** Right after an event: the small ones come first. */
+  smallFirst?: boolean;
+}
+function firstOf(plan: MTask[], open: readonly MTask[], past: Past, o: LeadOptions): MTask[] {
+  if (!o.first) return plan;
+  // The biggest of today's; what has moved most, whether it had a place today or not.
+  const from = o.first === 'big' ? plan : order(open, past);
+  const by = o.first === 'big' ? (t: MTask) => real(t, past) : (t: MTask) => t.carried;
+  const top = from.reduce<MTask | null>((a, b) => (!a || by(b) > by(a) ? b : a), null);
+  return top && by(top) > 0 ? [top, ...plan.filter((t) => t !== top)] : plan;
+}
 /** Which one first: the best that is left after the ones he waved away. Never a list. */
-export function lead(tasks: readonly MTask[], cap: number, past: Past, skip: readonly string[] = [], maxBig?: number): Lead {
+export function lead(tasks: readonly MTask[], cap: number, past: Past, skip: readonly string[] = [], o: LeadOptions = {}): Lead {
   const open = tasks.filter((t) => !t.held && t.est > MENTOR.quick);
-  const p = pick(open, cap, past, maxBig);
-  const plan = [...p.big, ...p.small];
-  const line = [...plan, ...order(open, past).filter((t) => !plan.includes(t) && weigh(t).points > 0)];
+  const p = pick(open, cap, past, o.maxBig);
+  const plan = firstOf([...p.big, ...p.small], open, past, o);
+  // Two big things are done and he wants no third: only small ones come after that.
+  const rest = order(open, past).filter((t) => !plan.includes(t) && weigh(t).points > 0 && (o.maxBig !== 0 || isSmall(t, past)));
+  const line = [...plan, ...(o.smallFirst ? [...rest].sort((a, b) => Number(isSmall(b, past)) - Number(isSmall(a, past))) : rest)];
+  if (o.smallFirst) line.sort((a, b) => Number(isSmall(b, past)) - Number(isSmall(a, past)));
   const one = line.find((t) => !skip.includes(t.id)) ?? line[0] ?? null;
   return { one, rest: order(plan.filter((t) => t !== one), past), not: p.not.filter((t) => t !== one) };
 }

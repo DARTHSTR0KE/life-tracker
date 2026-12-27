@@ -475,13 +475,13 @@
    "laptop": null
   },
   "wk_rocks": {
-   "what": "Sunday: the stones of the week",
+   "what": "Sunday: the stones of the week; the stones and their numbers are drawn on top (art/wrap/layers.json)",
    "seconds": 6.0,
-   "stillAt": 3.767,
+   "stillAt": 4.833,
    "light": [
     "night"
    ],
-   "laptop": null
+   "laptop": "moves"
   }
  }
 }

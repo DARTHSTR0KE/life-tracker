@@ -3,6 +3,7 @@
 import { askNote, askNoteOf, STANDS_MIN, type AskNote } from '../rules/asks';
 import { dayKey, istClock } from '../rules/day';
 import { MENTOR, type Enough, type Wait } from '../rules/mentor';
+import { helpsOf, TRY, type Helps } from '../rules/tries';
 import { getSettings, now, today, touched, updateSettings } from './base';
 import { db } from './db';
 import { factOf, setFact } from './factsRepo';
@@ -39,8 +40,14 @@ export async function holdTask(id: string, at: Date, line: string): Promise<() =
 /** What his last answer about it changes the next time it starts. */
 export async function nextStart(id: string): Promise<NextTime> {
   const [slips, sessions] = await Promise.all([db.slips.where('task_id').equals(id).toArray(), db.focus_sessions.filter((f) => f.task_id === id && !f.deleted_at).toArray()]);
-  return stillNext(slips, sessions.map((f) => f.started_at));
+  const next = stillNext(slips, sessions.map((f) => f.started_at));
+  const { cutOver, start } = await helpsNow();
+  // "Cut anything over an hour": one that came in another way is asked for its smallest part here.
+  const uncut = cutOver !== null && !sessions.length && ((await db.tasks.get(id))?.estimate_min ?? 0) > cutOver && !(await db.task_steps.where('task_id').equals(id).filter((s) => !s.deleted_at).count());
+  return { ...next, piece: next.piece || uncut, ten: next.ten || start === TRY.ten };
 }
+/** What the ideas he tries change right now. */
+const helpsNow = async (): Promise<Helps> => helpsOf(await db.tries.toArray());
 /** Today's part is finished: the rest is tomorrow's. That is no slip, it went as he said. */
 export async function partDone(id: string, to: string): Promise<() => Promise<void>> {
   const was = await db.tasks.get(id);
@@ -54,19 +61,27 @@ export async function partDone(id: string, to: string): Promise<() => Promise<vo
 }
 
 /**
- * The clock for a task, or what was left of it after a pause. False when his last answer said it was
- * too big: then the smallest part comes first, on its own page.
+ * The clock for a task, or what was left of it after a pause. Null: it runs. Else a page comes first: the
+ * smallest part, when his last answer said it was too big; the finish line, with "Stop at good enough".
  */
-export async function startOn(t: { id: string; estimate_min: number | null }, clock: number): Promise<boolean> {
+export async function startOn(t: { id: string; estimate_min: number | null }, clock: number): Promise<string | null> {
   const { focusPaused } = await getSettings();
   if (focusPaused?.taskId === t.id) await startFocus(t.id, focusPaused.leftMin);
   else {
     const how = await nextStart(t.id);
-    if (how.piece) return false;
+    if (how.piece) return `/focus/${t.id}?v=big&piece=1`;
+    const { enoughOver, more } = await helpsNow();
+    if (enoughOver && (t.estimate_min ?? 0) * more > enoughOver && !(await hasLine(t.id))) return `/plan/enough?task=${t.id}`;
     await startFocus(t.id, Math.min(how.ten ? 10 : clock, Math.max(MENTOR.quick, t.estimate_min ?? clock)));
   }
   await closeAsk();
-  return true;
+  return null;
+}
+/** He has said today what is enough for it. */
+async function hasLine(id: string): Promise<boolean> {
+  if (!(await db.tasks.get(id))?.enough) return false;
+  const [day, rule] = [await today(), ruleOf(await getSettings())];
+  return (await db.focus_sessions.filter((f) => f.task_id === id && !f.deleted_at && dayKey(f.started_at, rule) === day).count()) > 0;
 }
 /** Ten minutes off: the clock stops, and the next question comes when they are over. */
 export async function takeBreak(min: number): Promise<Date> {

@@ -442,13 +442,14 @@ export async function captureTask(
   picked: { quadrant: Quadrant | null; list: TaskList | null },
   defaults: CaptureChoice,
   plan?: PickUp,
+  first = '',
 ): Promise<CaptureResult | null> {
   const title = cleanCapture(text);
   if (!title) return null;
   const like = await asLike();
   const day = await today();
   const target = captureTarget(picked, defaults, (list, q) => canAddToBox(like, list, q, undefined, day));
-  if (target.kind === 'task') await addTask({ title, list: target.list, quadrant: target.quadrant, estimate_min: null, due_date: null, steps: [], ...asPlan(plan) });
+  if (target.kind === 'task') await addTask({ title, list: target.list, quadrant: target.quadrant, estimate_min: null, due_date: null, steps: first.trim() ? [{ title: first.trim(), est_min: null }] : [], ...asPlan(plan) });
   else if (target.kind === 'note') await addNote(title);
   return target;
 }
