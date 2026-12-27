@@ -74,7 +74,7 @@ const weekend = '([DAY_OF_WEEK] == 1 || [DAY_OF_WEEK] == 7)';
 /** After sunset (sunsetOn in watchHours.ts, worked out by the watch itself) or before dawn. */
 const wave = (fn, n) => `${fn}([DAY_OF_YEAR] * ${(SUNSET.year * n).toFixed(7)})`;
 const dark = `([HOUR_0_23] < ${DAWN} || ([HOUR_0_23] * 60 + [MINUTE]) >= (${SUNSET.at[0]} - ${-SUNSET.at[1]} * ${wave('cos', 1)} + ${SUNSET.at[2]} * ${wave('sin', 1)} + ${SUNSET.at[3]} * ${wave('cos', 2)} + ${SUNSET.at[4]} * ${wave('sin', 2)}))`;
-/** What Ro does by the clock, while the phone has said nothing. First match wins, the last is for the rest. */
+/** What Ro does by the clock, while the phone has said nothing. Never two at once (see `pictures`), the last is for the rest. */
 const BY_CLOCK = [
   ['sleep', during(SCENES.sleep)],
   ['walk', during(SCENES.walk)],
@@ -195,7 +195,8 @@ const frame = (scene, light, i) => `now_${scene}_${light}_${String(i).padStart(2
 const VALUES = Object.entries(NOW)
   .flatMap(([scene, p]) => p.lights.map((light) => ({ scene, light, value: 2 * p.number + (light === 'night' ? 1 : 0) })))
   .sort((a, b) => a.value - b.value);
-const pictures = (theme, moves) => choose(VALUES.map(({ scene, light, value }, i) => [`${scene}_${light}`, i < VALUES.length - 1 ? `${SAID} < ${value + 1}` : null, picture(theme, moves, scene, light)]));
+/** Each is true for its own number only. A watch looks again when one of them changes: with "< 32" work at night stayed away after work by day (30 to 31), because it was true all along. */
+const pictures = (theme, moves) => choose(VALUES.map(({ scene, light, value }, i) => [`${scene}_${light}`, i < VALUES.length - 1 ? `${SAID} >= ${value} && ${SAID} < ${value + 1}` : null, picture(theme, moves, scene, light)]));
 
 /** What moves on a face, and how: "steps-day" → "half". Everything of its kind, less what is left out. */
 function movesOf(theme, kind) {

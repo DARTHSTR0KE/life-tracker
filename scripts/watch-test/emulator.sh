@@ -72,7 +72,7 @@ remote() {
   sh_ am start -W -n $PKG/.wear.RemoteActivity > /dev/null; sleep 3; at 281 369 2; shot "$1-remote-stopped"; at 281 369 2
   say "It said: $(said)"
   sh_ am broadcast -a com.google.android.wearable.app.DEBUG_SURFACE --es operation add-tile --ecn component $PKG/.wear.RemoteTile > /dev/null; sleep 6
-  sh_ am broadcast -a com.google.android.wearable.app.DEBUG_SURFACE --es operation show-tile --ei index 0 > /dev/null; sleep 5; shot "$1-tile"
+  sh_ am broadcast -a com.google.android.wearable.app.DEBUG_SYSUI --es operation show-tile --ei index 0 > /dev/null; sleep 5; shot "$1-tile"
   home
 }
 
@@ -126,4 +126,5 @@ grep "LifeTracker\|AndroidRuntime" "$TMP/all.txt" | tail -200 > "$OUT/log.txt"
 [ "$(find "$OUT" -name '*.png' -size +3k | wc -l)" -ge 9 ] || { say "Too few pictures"; exit 1; }
 if grep -q "AndroidRuntime: Process: $PKG," "$TMP/all.txt"; then say "The watch app stopped by itself:"; grep -A1 "AndroidRuntime: Process: $PKG," "$TMP/all.txt" | cut -c1-300 | tail -8; exit 1; fi
 [ "$WRONG" = 0 ] || { say "A face did not come on"; exit 1; }
+"$ROOT/scripts/watch-test/which-picture.sh" "$OUT" || { say "The face shows another picture than the phone said"; exit 1; }
 say "All well"
