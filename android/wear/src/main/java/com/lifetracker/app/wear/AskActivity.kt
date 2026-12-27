@@ -28,7 +28,7 @@ class AskActivity : Activity() {
     private fun answer(act: String) {
         (view.screen as? Asks.Screen.Ask)?.let { Asks.answer(this, it.ask.key, act) }
         // "Again" and "Later" need nothing more from him.
-        if (act == "again" || act == "later" || act == "ok" || act == "stuck") finish() else look()
+        if (act == "again" || act == "later" || act == "hour" || act == "ok" || act == "stuck") finish() else look()
     }
 
     private fun look() {

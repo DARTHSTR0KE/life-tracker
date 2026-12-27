@@ -63,7 +63,9 @@ object WidgetStore {
     @Synchronized
     fun recordNote(c: Context, target: String, today: String, ts: Long = System.currentTimeMillis()) {
         if (target.startsWith("done:")) return recordDone(c, "note", "task", target, today, target.removePrefix("done:"))
-        prefs(c).edit().putString(ACTIONS, pending(c).put(WidgetModel.action(UUID.randomUUID().toString(), "note", target, today, ts)).toString()).commit()
+        // "Move 1 hour": its reminders, its place on the watch and its line move at once.
+        val moved = if (target.startsWith("hour:")) snapshotJson(c)?.let { WidgetModel.moveHour(it, target.removePrefix("hour:")) } else null
+        prefs(c).edit().apply { if (moved != null) putString(SNAPSHOT, moved) }.putString(ACTIONS, pending(c).put(WidgetModel.action(UUID.randomUUID().toString(), "note", target, today, ts)).toString()).commit()
     }
 
     @Synchronized

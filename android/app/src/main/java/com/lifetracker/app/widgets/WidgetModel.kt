@@ -215,6 +215,32 @@ object WidgetModel {
         return o.toString()
     }
 
+    /** A task an hour later, everywhere it stands with its time, until the app has moved it itself. */
+    fun moveHour(json: String, id: String): String {
+        val o = try { JSONObject(json) } catch (e: Exception) { return json }
+        fun later(x: JSONObject, vararg keys: String) = keys.forEach { k -> if (x.optLong(k) > 0) x.put(k, x.optLong(k) + HOUR) }
+        val watch = o.optJSONObject("watch")
+        for (n in list(o.optJSONObject("notes")?.optJSONArray("list")) { it } + list(watch?.optJSONArray("asks")) { it }) {
+            if (n.optString("kind") != "task" || n.optString("target") != id) continue
+            later(n, "at", "until", "clock", "start")
+            // Another time is another reminder, with the key the app gives it.
+            n.put("key", keyLater(n.optString("key")))
+        }
+        for (d in list(watch?.optJSONArray("days")) { it }) for (p in list(d.optJSONArray("plans")) { it }) if (p.optString("id") == id) later(p, "at")
+        for (d in list(o.optJSONArray("days")) { it }) for (t in list(d.optJSONArray("tasks")) { it }) if (t.optString("id") == id) {
+            later(t, "from", "until")
+            t.put("line", Regex("\\b(\\d\\d):(\\d\\d)$").replace(t.optString("line")) { m -> "%02d:%s".format((m.groupValues[1].toInt() + 1) % 24, m.groupValues[2]) })
+        }
+        return o.toString()
+    }
+    private const val HOUR = 3_600_000L
+    /** "task:<id>:2026-12-17:15:00:now", an hour later (taskNotes in src/rules/notes.ts). */
+    private fun keyLater(key: String): String {
+        val (head, day, time, end) = Regex("(.+):(\\d{4}-\\d\\d-\\d\\d):(\\d\\d:\\d\\d)(:now)?").matchEntire(key)?.destructured ?: return key
+        val at = java.time.LocalDateTime.parse("${day}T$time").plusHours(1)
+        return "$head:${at.toLocalDate()}:${at.toLocalTime()}$end"
+    }
+
     /**
      * The snapshot without calendar events that were moved or deleted while the app was closed.
      * `keys`: what is in the calendar now ("event@begin", PhoneCalendars.keys). What was shown

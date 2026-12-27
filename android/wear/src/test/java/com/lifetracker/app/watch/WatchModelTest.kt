@@ -178,6 +178,30 @@ class WatchModelTest {
         assertTrue(WatchModel.parseFaces("""{"faces":[{"name":"vice","file":"../x.apk","token":"t"}]}""").isEmpty())
     }
 
+    @Test fun `a task with a time comes twice, and an hour later when he says so`() {
+        val start = at("2026-12-22T15:00")
+        val soon = WatchAsk("task:t:2026-12-22:15:00", "task", start - 600_000, start, "Call the bank", "t", "", start)
+        val then = soon.copy(key = "${soon.key}:now", at = start, until = start + 1_200_000)
+        val p = part.copy(asks = listOf(soon, then))
+        fun on(s: String, done: Set<String> = emptySet(), again: Map<String, Long> = emptyMap()) = WatchModel.askAt(p, at(s), done, again)
+        assertNull(on("2026-12-22T14:49"))
+        assertEquals(soon, on("2026-12-22T14:50"))
+        assertEquals(then, on("2026-12-22T15:00"))
+        assertNull(on("2026-12-22T15:20"))
+        assertEquals(start, WatchModel.nextAsk(p, at("2026-12-22T14:50"), emptySet(), emptyMap()))
+        val later = listOf(soon, then).associate { it.key to it.at + 3_600_000 }
+        assertNull(on("2026-12-22T15:05", again = later))
+        assertEquals(at("2026-12-22T16:00"), on("2026-12-22T15:50", again = later)!!.start)
+        assertEquals(then.key, on("2026-12-22T16:10", again = later)!!.key)
+        assertEquals(at("2026-12-22T15:50"), WatchModel.nextAsk(p, at("2026-12-22T15:05"), emptySet(), later))
+    }
+
+    @Test fun `a watch app that doesn't know tasks doesn't get them`() {
+        val json = JSONObject(fixture.getJSONObject("part").toString()).put("asks", org.json.JSONArray("""[{"key":"a","kind":"task"},{"key":"b","kind":"leave"}]""")).toString()
+        assertEquals(listOf("b"), WatchModel.parse(WatchModel.asksFor(json, 3))!!.asks.map { it.key })
+        assertEquals(2, WatchModel.parse(WatchModel.asksFor(json, 4))!!.asks.size)
+    }
+
     @Test fun `it asks at its minute, once, and again when he says so`() {
         val t = at("2026-12-22T10:00")
         val min = 60_000L

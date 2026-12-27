@@ -18,35 +18,47 @@ const hm = (ms: number) => new Date(ms + 330 * 60_000).toISOString().slice(11, 1
 const labels = (n: { buttons: { label: string }[] }) => n.buttons.map((b) => b.label);
 
 describe('a task with a time', () => {
-  it('ten minutes before, with its first step and how long he kept for it', () => {
-    const [n] = notes({ tasks: [task({})] });
-    expect(n).toMatchObject({ at: t('14:50'), clock: t('15:00'), title: 'Edit the reel in {left}', body: 'First step: open last week’s draft. You kept 90 minutes for it.', target: 't', counts: true });
-    expect(labels(n)).toEqual(['Start now', 'Move 1 hour']);
+  it('ten minutes before and at the time, as one notification, with its first step and how long he kept for it', () => {
+    const [n, then, ...rest] = notes({ tasks: [task({})] });
+    expect(rest).toEqual([]);
+    expect(n).toMatchObject({ at: t('14:50'), until: t('15:00'), clock: t('15:00'), title: 'Edit the reel in {left}', body: 'First step: open last week’s draft. 90 minutes.', target: 't' });
+    expect(then).toMatchObject({ at: t('15:00'), clock: t('15:00'), title: 'Edit the reel, now', body: n.body, target: 't' });
+    expect(then.tag).toBe(n.tag);
+    expect(then.key).not.toBe(n.key);
+    // He set the time himself: it is not one of the six.
+    for (const x of [n, then]) expect([x.counts, ...labels(x)]).toEqual([false, 'Start now', 'Move 1 hour']);
   });
   it('says what it knows', () => {
-    expect(notes({ tasks: [task({ step: null })] })[0].body).toBe('You kept 90 minutes for it.');
+    expect(notes({ tasks: [task({ step: null })] })[0].body).toBe('90 minutes.');
     expect(notes({ tasks: [task({ step: { title: 'PDF for Asha.', first: false }, estimate_min: null })] })[0].body).toBe('Next step: PDF for Asha.');
-    expect(notes({ tasks: [task({ step: null, estimate_min: null })] })[0].body).toBe('It starts at 15:00.');
+    expect(notes({ tasks: [task({ step: null, estimate_min: null })] })[0].body).toBe('You kept this time for it.');
   });
   it('not while its clock runs, not when it is done, and a new time is a new note', () => {
     expect(notes({ tasks: [task({})], running: 't' })).toEqual([]);
     expect(notes({ tasks: [task({ status: 'done' })] })).toEqual([]);
-    expect(notes({ tasks: [task({ plan_time: '16:00' })] })[0].key).not.toBe(notes({ tasks: [task({})] })[0].key);
+    const moved = notes({ tasks: [task({ plan_time: '16:00' })] });
+    expect(moved.map((n) => hm(n.at))).toEqual(['15:50', '16:00']);
+    expect(moved[0].key).not.toBe(notes({ tasks: [task({})] })[0].key);
+    expect(moved[0].tag).toBe(notes({ tasks: [task({})] })[0].tag);
+  });
+  // The phone rings for what lies ahead, and at once for "now" up to five minutes late (NotesTest.kt).
+  it.each([[12, ['14:50', '15:00']], [9, ['14:50', '15:00']], [1, ['14:50', '15:00']], [-3, ['15:00']], [-20, []]])('made %i minutes before its time', (before, want) => {
+    expect(notes({ now: t('15:00') - before * 60_000, tasks: [task({})] }).map((n) => hm(n.at))).toEqual(want);
   });
   it('tomorrow’s are known too, for a phone that isn’t opened', () => {
-    expect(notes({ tasks: [task({ plan_day: '2026-12-18' }), task({ id: 'x', plan_day: '2026-12-25' })] }).map((n) => n.at)).toEqual([t('14:50', '2026-12-18')]);
+    expect(notes({ tasks: [task({ plan_day: '2026-12-18' }), task({ id: 'x', plan_day: '2026-12-25' })] }).map((n) => n.at)).toEqual([t('14:50', '2026-12-18'), t('15:00', '2026-12-18')]);
   });
 });
 
 describe('when nothing may ring', () => {
   it('waits for the end of a meeting, or doesn’t come', () => {
     const m = { ...input().m, events: [{ title: 'Client call', from: min('14:30'), to: min('15:10') }] };
-    expect(hm(notes({ m, tasks: [task({})] })[0].at)).toBe('15:10');
+    expect(notes({ m, tasks: [task({})] }).map((n) => [hm(n.at), n.title])).toEqual([['15:10', 'Edit the reel, now']]);
     expect(notes({ m: { ...m, events: [{ title: 'Client call', from: min('14:30'), to: min('16:00') }] }, tasks: [task({})] })).toEqual([]);
     expect(hm(notes({ m, tasks: [task({})], inMeetings: true })[0].at)).toBe('14:50');
   });
   it('never before 9:30, not while he sleeps', () => {
-    expect(hm(notes({ now: t('07:00'), tasks: [task({ plan_time: '09:20' })] })[0].at)).toBe('09:30');
+    expect(notes({ now: t('07:00'), tasks: [task({ plan_time: '09:20' })] }).map((n) => hm(n.at))).toEqual(['09:30']);
     expect(notes({ tasks: [task({ plan_day: '2026-12-18', plan_time: '03:00' })] })).toEqual([]);
   });
 });
@@ -136,12 +148,20 @@ describe('plans', () => {
 
 const H: Record<string, HabitLeft> = { pushups: { id: 'pushups', label: 'Push-ups', min: 3 }, plank: { id: 'plank', label: 'Plank', min: 1 }, read: { id: 'read', label: 'Read', min: 12 }, walk: { id: 'walk', label: 'Walk', min: 30 } };
 describe('what the watch says by itself', () => {
-  const on = { ask: true, leave: true, clock: true };
+  const on = { ask: true, leave: true, clock: true, tasks: true };
   const list = notes({ now: t('08:00', '2026-12-19'), day: '2026-12-19', plans: [plan({ title: 'Alibaug', kind: 'trip', going_by: 'ferry', start_date: '2026-12-19', end_date: '2026-12-20', leave_at: '10:20', time: '11:00', bag: [{ done: true }] })] });
   const run = (o: Partial<Parameters<typeof watchAsks>[0]> = {}) => watchAsks({ ask: null, notes: list, other: null, on, now: t('08:00', '2026-12-19'), ...o });
   it('leaving, at the minute he leaves', () => {
     expect(run()).toMatchObject([{ kind: 'leave', at: t('10:20', '2026-12-19'), line: 'Ferry at 11:00', to: 'the ferry', start: t('11:00', '2026-12-19'), target: 'p' }]);
     expect(run({ on: { ...on, leave: false } })).toEqual([]);
+  });
+  it('a task with a time, both times, unless he wants that only on the phone', () => {
+    const list = notes({ tasks: [task({ title: 'Call the bank' })] });
+    expect(run({ now: t('12:00'), notes: list })).toMatchObject([
+      { kind: 'task', at: t('14:50'), until: t('15:00'), start: t('15:00'), line: 'Call the bank', target: 't' },
+      { kind: 'task', at: t('15:00'), until: t('15:20'), start: t('15:00'), line: 'Call the bank', target: 't' },
+    ]);
+    expect(run({ now: t('12:00'), notes: list, on: { ...on, tasks: false } })).toEqual([]);
   });
   it('the mentor’s question without waiting, and the other clocks only when he wants them', () => {
     const at = t('09:00', '2026-12-19');

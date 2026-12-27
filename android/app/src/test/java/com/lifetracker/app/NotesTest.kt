@@ -50,6 +50,67 @@ class NotesTest {
         assertEquals(130 * MIN, Notes.next(list, 100 * MIN, state(emptySet())))
     }
 
+    /** A task at minute 120, as the app writes it. */
+    private fun task(at: Long = 120 * MIN, key: String = "task:t1:2026-12-17:15:00") =
+        listOf(note(key, at - 10 * MIN, ""","target":"t1","tag":"task:t1","clock":$at""").replace("${at + 50 * MIN}", "$at").replace("\"T\"", "\"Call the bank in {left}\""), note("$key:now", at, ""","target":"t1","tag":"task:t1","clock":$at""").replace("\"T\"", "\"Call the bank, now\""))
+    /** What rings when he makes it `before` minutes before its time and the phone looks at every minute after that. */
+    private fun rings(before: Int): List<Pair<Long, String>> {
+        val json = snapshot(*task().toTypedArray())
+        val list = Notes.list(json)
+        var s = state(emptySet())
+        val out = mutableListOf<Pair<Long, String>>()
+        for (now in (120L - before) * MIN..140 * MIN step MIN) {
+            for (n in Notes.due(list, now, s, 6, 0, emptySet())) {
+                s = s.copy(said = s.said + n.key)
+                Notes.words(n, json, "2026-12-17", now)?.let { out += now / MIN - 120 to it.title }
+            }
+            s = s.copy(known = s.known + list.filter { it.at > now }.map { it.key })
+        }
+        return out
+    }
+    @Test fun `a task with a time rings ten minutes before and at the time`() {
+        assertEquals(listOf(-10L to "Call the bank in 10 minutes", 0L to "Call the bank, now"), rings(12))
+        // Made nine minutes before, or one: only at the time.
+        assertEquals(listOf(0L to "Call the bank, now"), rings(9))
+        assertEquals(listOf(0L to "Call the bank, now"), rings(1))
+        // Made for a time that has just passed: at once. Later than five minutes: not at all.
+        assertEquals(listOf(3L to "Call the bank, now"), rings(-3))
+        assertEquals(emptyList<Pair<Long, String>>(), rings(-6))
+    }
+
+    @Test fun `the second takes the place of the first, and what he did goes`() {
+        val list = Notes.list(snapshot(*task().toTypedArray()))
+        val (first, then) = list.map { it.key }
+        val tags = list.associate { it.key to it.tag }
+        fun over(now: Long, said: Set<String>, gone: Set<String> = emptySet(), of: List<Notes.Note> = list) = Notes.over(of, now, said, gone, tags)
+        assertEquals(emptySet<String>(), over(112 * MIN, setOf(first)))
+        assertEquals(setOf("task:t1"), over(120 * MIN, setOf(first)))
+        assertEquals(emptySet<String>(), over(125 * MIN, setOf(first, then)))
+        assertEquals(setOf("task:t1"), over(125 * MIN, setOf(first, then), gone = setOf("t1")))
+        // Its clock runs, or it has another time: the app doesn't send it any more.
+        assertEquals(setOf("task:t1"), over(112 * MIN, setOf(first), of = emptyList()))
+    }
+
+    @Test fun `an hour later moves both rings, and the watch`() {
+        val watch = """"watch":{"asks":[{"key":"task:t1:2026-12-17:15:00","kind":"task","at":1000,"until":2000,"start":2000,"target":"t1"},{"key":"round:t1:9","kind":"ask","at":5,"until":6,"target":"t1"}],"days":[{"plans":[{"id":"t1","at":2000},{"id":"x","at":7}]}]}"""
+        val before = snapshot(*task().toTypedArray()).replace("\"days\":[]", "\"days\":[{\"day\":\"2026-12-17\",\"tasks\":[{\"id\":\"t1\",\"line\":\"Next, at 15:00\",\"from\":2000,\"until\":null}]}],$watch")
+        val after = JSONObject(WidgetModel.moveHour(before, "t1"))
+        val list = Notes.list(after.toString())
+        assertEquals(listOf(170 * MIN, 180 * MIN), list.map { it.at })
+        assertEquals(listOf("task:t1:2026-12-17:16:00", "task:t1:2026-12-17:16:00:now"), list.map { it.key })
+        assertEquals("Call the bank in 10 minutes", Notes.words(list[0], after.toString(), "2026-12-17", 170 * MIN)!!.title)
+        val asks = after.getJSONObject("watch").getJSONArray("asks")
+        assertEquals(listOf(3_601_000L, 3_602_000L), listOf(asks.getJSONObject(0).getLong("at"), asks.getJSONObject(0).getLong("start")))
+        assertEquals(5, asks.getJSONObject(1).getLong("at"))
+        assertEquals("task:t1:2026-12-17:16:00", asks.getJSONObject(0).getString("key"))
+        assertEquals(3_602_000L, after.getJSONObject("watch").getJSONArray("days").getJSONObject(0).getJSONArray("plans").getJSONObject(0).getLong("at"))
+        val row = after.getJSONArray("days").getJSONObject(0).getJSONArray("tasks").getJSONObject(0)
+        assertEquals("Next, at 16:00", row.getString("line"))
+        assertEquals("task:t1:2026-12-18:00:30:now", Notes.list(WidgetModel.moveHour(snapshot(note("task:t1:2026-12-17:23:30:now", MIN, ""","target":"t1"""")), "t1")).single().key)
+        // Another task stays where it is.
+        assertEquals(before.length, WidgetModel.moveHour(before, "other").length)
+    }
+
     @Test fun `no more of its own than he wants, but leaving is always said`() {
         val list = Notes.list(snapshot(note("a", 100), note("leave", 100).replace("\"counts\":true", "\"counts\":false")))
         val known = setOf("a", "leave")

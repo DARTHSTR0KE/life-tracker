@@ -18,10 +18,11 @@ import { BoxFullError, completeTask, planTask, startFocus } from './tasksRepo';
 const MIN = 60_000;
 /**
  * What an answer does. `asked` is no answer: the phone or the watch showed a question by itself, and it
- * counts. `two` and `again` are the watch's: two minutes to get back in, and once more in five minutes.
+ * counts. `two`, `again` and `start` are the watch's: two minutes to get back in, once more in five minutes,
+ * and the clock of a task that rang.
  */
-export type NoteAct = NoteButton['act'] | 'two' | 'again' | 'asked';
-const ACTS: readonly NoteAct[] = ['ok', 'hour', 'good', 'done', 'later', 'over', 'longer', 'tomorrow', 'walk', 'left', 'morning', 'open', 'notalk', 'two', 'again', 'asked'];
+export type NoteAct = NoteButton['act'] | 'two' | 'again' | 'asked' | 'start';
+const ACTS: readonly NoteAct[] = ['ok', 'hour', 'good', 'done', 'later', 'over', 'longer', 'tomorrow', 'walk', 'left', 'morning', 'open', 'notalk', 'two', 'again', 'asked', 'start'];
 
 /** "good:<task>" */
 export function noteTarget(target: string): { act: NoteAct; id: string } | null {
@@ -62,6 +63,7 @@ export async function applyNote(target: string, ts: number): Promise<Outcome> {
       if (why === 'round' || why === 'held' || why === 'quiet') await noteAsk(why, about || null, new Date(ts));
       return NOTHING;
     }
+    case 'start':
     case 'good':
       if (id) await round(id, clockOf(settings), ts);
       else await closeAsk();

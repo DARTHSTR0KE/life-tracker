@@ -38,7 +38,7 @@ object WatchLink {
 
     private fun prefs(c: Context) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     private fun part(c: Context): String? = try {
-        WidgetStore.snapshotJson(c)?.let { JSONObject(it).optJSONObject("watch")?.toString() }?.let { WatchModel.withWords(it, System.currentTimeMillis()) }
+        WidgetStore.snapshotJson(c)?.let { JSONObject(it).optJSONObject("watch")?.toString() }?.let { WatchModel.withWords(it, System.currentTimeMillis()) }?.let { WatchModel.asksFor(it, prefs(c).getInt("knows", 0)) }
     } catch (e: Exception) {
         null
     }
@@ -51,6 +51,10 @@ object WatchLink {
 
     /** Does the watch ask by itself? Then the phone keeps those notes to itself. */
     fun asks(c: Context): Boolean = prefs(c).getInt("knows", 0) >= WatchModel.ASKS
+    /** Does it ring for tasks with a time as well? */
+    fun tasks(c: Context): Boolean = prefs(c).getInt("knows", 0) >= WatchModel.TASKS
+    /** The watch with our app, near enough to hear from right now. */
+    suspend fun near(c: Context): Boolean = quietly(false) { withTimeout(2_000) { watchApp(c) != null } }
     /** Kept, so a note can look without waiting. */
     private fun know(c: Context, s: WatchModel.State?): WatchModel.State? = s?.also { prefs(c).edit().putInt("knows", it.knows).apply() }
 

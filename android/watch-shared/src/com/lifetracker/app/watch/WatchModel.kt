@@ -20,8 +20,8 @@ data class DayCount(val from: Long, val open: Int, val done: Boolean)
 /** {n} is how many are open. */
 data class Say(val todo: String, val left: String, val done: String, val free: String)
 /**
- * What the watch asks or says by itself (src/rules/notes.ts watchAsks). kind: ask, held, leave, clock.
- * target: the task, or the plan he leaves for. leave: `to` ("the ferry") starts at `start`.
+ * What the watch asks or says by itself (src/rules/notes.ts watchAsks). kind: ask, held, leave, clock, task.
+ * target: the task, or the plan he leaves for. leave: `to` ("the ferry") starts at `start`; a task too.
  */
 data class WatchAsk(val key: String, val kind: String, val at: Long, val until: Long, val line: String, val target: String, val to: String, val start: Long)
 /** A clock that runs. */
@@ -47,10 +47,13 @@ object WatchModel {
     const val STATE = "/watch-state"
     const val FACE = "/face"
     const val WATCH_APP = "life_tracker_watch"
-    /** What the watch app understands. One more when it has to be put on again for something new. 2: how many are left. 3: it asks and buzzes. */
-    const val KNOWS = 3
+    /** What the watch app understands. One more when it has to be put on again for something new. 2: how many are left. 3: it asks and buzzes. 4: tasks with a time ring. */
+    const val KNOWS = 4
     /** From here on it asks and buzzes by itself. */
     const val ASKS = 3
+    const val TASKS = 4
+    /** "rang:<key>": it buzzed for this one, so the phone needn't. */
+    const val RANG = "rang:"
     /** An answer given on the watch: "/answer/<id>". */
     const val ANSWER = "/answer"
     const val DAY_MS = 24 * 3_600_000L
@@ -170,6 +173,15 @@ object WatchModel {
         return o.toString()
     }
 
+    /** A watch app from before it knew about tasks would ask "How's it going?" instead. */
+    fun asksFor(json: String, knows: Int): String {
+        if (knows >= TASKS) return json
+        val o = JSONObject(json)
+        val asks = o.optJSONArray("asks") ?: return json
+        o.put("asks", JSONArray(list(asks) { it }.filter { it.optString("kind") != "task" }))
+        return o.toString()
+    }
+
     /** "Lunch, 13:00". The title gives way, never the time. `fits`: is this short enough? */
     fun fit(title: String, time: String?, fits: (String) -> Boolean): String {
         fun all(t: String) = if (time == null) t else "$t, $time"
@@ -189,11 +201,13 @@ object WatchModel {
     /** Later than this a question is no use any more; leaving is said until it starts. */
     private const val LATE = 20 * 60_000L
 
-    /** When it comes: its own time, or later when he said "again". */
+    /** When it comes: its own time, or later when he said "again" (a task: "in 1 hour"). */
     private fun comes(a: WatchAsk, again: Map<String, Long>): Long = again[a.key] ?: a.at
+    /** What he moved goes on until later too. */
+    fun moved(a: WatchAsk, again: Map<String, Long>): WatchAsk = if (a.kind != "task") a else (comes(a, again) - a.at).let { a.copy(at = a.at + it, until = a.until + it, start = a.start + it) }
     /** The one to show now: not answered yet, the newest. */
     fun askAt(p: WatchPart, now: Long, done: Set<String>, again: Map<String, Long>): WatchAsk? =
-        p.asks.filter { it.key !in done && comes(it, again) <= now && now < it.until && (it.kind == "leave" || now - comes(it, again) < LATE) }.maxByOrNull { comes(it, again) }
+        p.asks.map { moved(it, again) }.filter { it.key !in done && comes(it, again) <= now && now < it.until && (it.kind == "leave" || now - comes(it, again) < LATE) }.maxByOrNull { comes(it, again) }
     /** When it buzzes next. */
     fun nextAsk(p: WatchPart, now: Long, done: Set<String>, again: Map<String, Long>): Long? =
         p.asks.filter { it.key !in done }.map { comes(it, again) }.filter { it > now }.minOrNull()

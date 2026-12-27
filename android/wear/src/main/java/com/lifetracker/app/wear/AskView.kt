@@ -36,7 +36,7 @@ class AskView(context: Context, private val theme: String, private val tap: (Str
         set(v) { field = v; contentDescription = say(v); invalidate() }
 
     private fun say(s: Asks.Screen?): String = when (s) {
-        is Asks.Screen.Ask -> "${Asks.title(context, s.ask)} ${s.ask.line}"
+        is Asks.Screen.Ask -> "${Asks.title(context, s.ask)} ${Asks.line(context, s.ask, System.currentTimeMillis())}"
         is Asks.Screen.Ring -> "${left(s.clock.end)}, ${s.clock.line}"
         is Asks.Screen.Holding -> context.getString(R.string.holding, s.ask.line)
         is Asks.Screen.Way -> context.getString(R.string.on_way)
@@ -82,7 +82,7 @@ class AskView(context: Context, private val theme: String, private val tap: (Str
                 val min = ceil((s.ask.start - System.currentTimeMillis()) / 60_000.0).toInt().coerceAtLeast(1)
                 write(canvas, context.getString(R.string.min_to, min, s.ask.to), 272f, 26f * wide, look.soft, text, 370f)
             }
-            is Asks.Screen.Ask -> if (s.ask.kind == "leave") leave(canvas, s) else ask(canvas, s)
+            is Asks.Screen.Ask -> when (s.ask.kind) { "leave" -> leave(canvas, s); "task" -> task(canvas, s); else -> ask(canvas, s) }
             null -> {}
         }
         canvas.restore()
@@ -106,6 +106,16 @@ class AskView(context: Context, private val theme: String, private val tap: (Str
         buttons(canvas, rows, 336f + up, 46.5f, 58f)
     }
 
+    /** design/round-3/pages/09: the mentor, the task, when, and the two buttons with their words. */
+    private fun task(canvas: Canvas, s: Asks.Screen.Ask) {
+        mentor?.run { setBounds(155, 34, 295, 174); draw(canvas) }
+        write(canvas, s.ask.line, 205f, 38f * wide, look.ink, text, 372f)
+        write(canvas, Asks.line(context, s.ask, System.currentTimeMillis()), 249f, 26f * wide, look.soft, text, 340f)
+        val rows = Asks.buttons(s.ask)
+        buttons(canvas, rows, 346f, 46f, 58f, second = 0x26FFFFFF)
+        rows.forEachIndexed { i, b -> write(canvas, context.getString(b.label), 407f, 18f, look.soft, text, 110f, x = if (i == 0) 167f else 283f) }
+    }
+
     private fun wrap(t: String, size: Float, w: Float): List<String> {
         paint.typeface = text
         paint.textSize = size
@@ -114,7 +124,7 @@ class AskView(context: Context, private val theme: String, private val tap: (Str
         return listOf(t.take(cut), t.drop(cut + 1))
     }
     /** One line with its middle at `y`; it gets smaller, then shorter, before it leaves the circle. */
-    private fun write(canvas: Canvas, t: String, y: Float, size: Float, colour: Int, face: Typeface, w: Float) {
+    private fun write(canvas: Canvas, t: String, y: Float, size: Float, colour: Int, face: Typeface, w: Float, x: Float = 225f) {
         paint.typeface = face
         paint.color = colour
         paint.textAlign = Paint.Align.CENTER
@@ -123,7 +133,7 @@ class AskView(context: Context, private val theme: String, private val tap: (Str
         if (wide > w) paint.textSize = size * (w / wide).coerceAtLeast(0.72f)
         var s = t
         while (paint.measureText(s) > w && s.length > 2) s = s.dropLast(if (s.endsWith("…")) 2 else 1).trimEnd() + "…"
-        canvas.drawText(s, 225f, y - (paint.fontMetrics.ascent + paint.fontMetrics.descent) / 2, paint)
+        canvas.drawText(s, x, y - (paint.fontMetrics.ascent + paint.fontMetrics.descent) / 2, paint)
     }
     private fun buttons(canvas: Canvas, list: List<Asks.Button>, y: Float, r: Float, dx: Float, second: Int = look.ink) {
         list.forEachIndexed { i, b ->

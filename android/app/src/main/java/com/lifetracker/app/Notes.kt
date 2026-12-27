@@ -16,12 +16,22 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.lifetracker.app.watch.WatchLink
+import com.lifetracker.app.watch.WatchModel
 import com.lifetracker.app.widgets.WidgetBridgePlugin
 import com.lifetracker.app.widgets.WidgetClock
 import com.lifetracker.app.widgets.WidgetModel
 import com.lifetracker.app.widgets.WidgetStore
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONArray
 import org.json.JSONObject
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.ceil
 
 /**
@@ -37,6 +47,8 @@ object Notes {
     private const val MIN = 60_000L
     /** Later than this it is no news any more. */
     private const val LATE = 45 * MIN
+    /** A task made for a time that has just passed rings at once. */
+    private const val JUST_PASSED = 5 * MIN
     private const val PREFS = "lt-notes"
     private const val ID = 2131
     const val CHANNEL = "life-tracker"
@@ -46,6 +58,8 @@ object Notes {
     data class Note(
         val key: String, val kind: String, val at: Long, val until: Long, val title: String, val body: String, val route: String,
         val buttons: List<Button>, val target: String?, val counts: Boolean, val goal: Int, val clock: Long, val habits: List<HabitLeft>,
+        /** Notes with the same one are one notification. */
+        val tag: String = key,
     )
     data class Words(val title: String, val body: String)
     /** What was said, and what the alarm knew ahead. */
@@ -61,6 +75,7 @@ object Notes {
             objects(o.optJSONArray("buttons")).map { Button(it.optString("act"), it.optString("label"), it.text("route")) },
             o.text("target"), o.optBoolean("counts"), o.optInt("goal"), o.optLong("clock"),
             objects(o.optJSONArray("habits")).map { HabitLeft(it.optString("id"), it.optString("label"), it.optInt("min")) },
+            o.text("tag") ?: o.optString("key"),
         )
     }
 
@@ -97,7 +112,7 @@ object Notes {
             val done = objects(JSONObject(json).optJSONArray("habits")).filter { it.optBoolean("done") }.map { it.optString("id") }.toSet()
             return habitWords(n.habits.filter { it.id !in done })
         }
-        if (n.clock > 0) {
+        if ("{left}" in n.title) {
             val left = ((n.clock - now + MIN / 2) / MIN).toInt()
             return if (left < 1) null else Words(n.title.replace("{left}", minutes(left)), n.body)
         }
@@ -120,10 +135,16 @@ object Notes {
         var count = s.count + maxOf(asked, s.asked)
         return list.filter { n ->
             val time = n.at <= now && now < minOf(n.until, n.at + LATE)
-            if (!time || n.key in s.said || n.key !in s.known || (n.target != null && n.target in gone)) return@filter false
+            val justMade = n.kind == "task" && n.clock in 1..n.at && now - n.at <= JUST_PASSED
+            if (!time || n.key in s.said || (n.key !in s.known && !justMade) || (n.target != null && n.target in gone)) return@filter false
             if (n.counts) { if (count >= max) return@filter false else count++ }
             true
         }
+    }
+    /** The notifications to take away: what is over or gone, unless another note took the place of it. */
+    fun over(list: List<Note>, now: Long, said: Set<String>, gone: Set<String>, tags: Map<String, String>): Set<String> {
+        val live = list.filter { it.key in said && it.until > now && (it.target == null || it.target !in gone) }.map { it.tag }.toSet()
+        return said.map { tags[it] ?: it }.toSet() - live
     }
     fun next(list: List<Note>, now: Long, s: State): Long? = list.filter { it.at > now && it.key !in s.said }.minOfOrNull { it.at }
 
@@ -140,24 +161,29 @@ object Notes {
 
     /** Says what is due, takes away what is over, and sets the alarm for the next one. After every new snapshot, from the alarm, and every 15 minutes. */
     @Synchronized
-    fun check(c: Context, now: Long = System.currentTimeMillis()) {
-        val json = WidgetStore.snapshotJson(c) ?: return
-        val part = part(json) ?: return
+    fun check(c: Context, now: Long = System.currentTimeMillis()): Job {
+        val json = WidgetStore.snapshotJson(c) ?: return DONE
+        val part = part(json) ?: return DONE
         val day = WidgetClock.now(c).day
         val list = list(json)
         val keys = list.map { it.key }.toSet()
         var s = read(c, day)
         // Something he did, or that is over: its note goes.
         val manager = NotificationManagerCompat.from(c)
-        for (key in s.said) if (key !in keys || list.any { it.key == key && it.until <= now }) manager.cancel(key, ID)
         val gone = ticked(WidgetStore.pending(c))
-        for (n in list) if (n.key in s.said && n.target != null && n.target in gone) manager.cancel(n.key, ID)
+        val tags = tagsOf(c) + list.associate { it.key to it.tag }
+        over(list, now, s.said, gone, tags).forEach { manager.cancel(it, ID) }
         s = s.copy(said = s.said.filter { it in keys }.toSet())
+        val onWatch = objects(JSONObject(json).optJSONObject("watch")?.optJSONArray("asks")).filter { it.optString("kind") == "task" }.map { it.optString("key") }.toSet()
+        val jobs = mutableListOf<Job>()
         for (n in due(list, now, s, part.optInt("max", 6), part.optInt("asked"), gone)) {
             val words = words(n, json, day, now)
             s = s.copy(said = s.said + n.key)
             if (words == null) continue
-            show(c, n, words, WidgetModel.parse(json)?.theme ?: "vice")
+            val theme = WidgetModel.parse(json)?.theme ?: "vice"
+            // One buzz, not two: when the watch rings for it, this is only here to read.
+            if (n.key in onWatch && WatchLink.tasks(c)) jobs += scope.launch { show(c, n, words, theme, quiet = watchRang(c, n.key)) }
+            else show(c, n, words, theme)
             val asks = n.kind == "ask" || n.kind == "held"
             if (asks) {
                 s = s.copy(asked = maxOf(s.asked, part.optInt("asked")) + 1)
@@ -168,7 +194,28 @@ object Notes {
         }
         s = s.copy(known = (s.known.filter { it in keys } + list.filter { it.at > now }.map { it.key }).toSet())
         write(c, s)
+        keepTags(c, tags.filterKeys { it in s.said })
         arm(c, next(list, now, s))
+        return if (jobs.isEmpty()) DONE else scope.launch { jobs.joinAll() }
+    }
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val DONE: Job = Job().apply { complete() }
+
+    /** key → tag of what was said, for when the app has forgotten the note itself. */
+    private fun tagsOf(c: Context): Map<String, String> = (c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("tags", "") ?: "").split('\n').filter { '\t' in it }.associate { it.substringBefore('\t') to it.substringAfter('\t') }
+    private fun keepTags(c: Context, tags: Map<String, String>) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("tags", tags.entries.joinToString("\n") { "${it.key}\t${it.value}" }).apply()
+
+    // ── One buzz, not two ─────────────────────────────────────────────────────────────────────
+
+    /** How long the phone waits for the watch to say that it rang. */
+    private const val WAIT = 5_000L
+    private val rang = ConcurrentHashMap<String, CompletableDeferred<Unit>>()
+    private fun word(key: String) = rang.getOrPut(key) { CompletableDeferred() }
+    /** Did the watch ring for this one, on his wrist? It says so itself; without a watch near nobody waits. */
+    private suspend fun watchRang(c: Context, key: String): Boolean {
+        val word = word(key)
+        if (!word.isCompleted && !WatchLink.near(c)) return false
+        return withTimeoutOrNull(WAIT) { word.await() } != null
     }
 
     private fun arm(c: Context, at: Long?) {
@@ -194,11 +241,11 @@ object Notes {
 
     fun link(route: String): Uri = Uri.parse("lifetracker://${route.trimStart('/').ifEmpty { "today" }.let { if (it.startsWith("?")) "today$it" else it }}")
     private fun open(c: Context, n: Note, route: String, code: Int): PendingIntent =
-        PendingIntent.getActivity(c, code, Intent(Intent.ACTION_VIEW, link(route)).setClass(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra(KEY, n.key), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        PendingIntent.getActivity(c, code, Intent(Intent.ACTION_VIEW, link(route)).setClass(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra(KEY, n.tag), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
 
-    private fun show(c: Context, n: Note, w: Words, theme: String) {
+    private fun show(c: Context, n: Note, w: Words, theme: String, quiet: Boolean = false) {
         if (!mayShow(c)) return
-        val code = n.key.hashCode()
+        val code = n.tag.hashCode()
         val b = NotificationCompat.Builder(c, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_notify)
             .setLargeIcon(head(c, theme))
@@ -209,16 +256,18 @@ object Notes {
             .setTimeoutAfter((n.until - System.currentTimeMillis()).coerceAtLeast(MIN))
             .setAutoCancel(true)
             // The watch says these by itself, with its own two buttons.
-            .setLocalOnly(n.kind in WATCH && WatchLink.asks(c))
+            .setLocalOnly(if (n.kind == "task") WatchLink.tasks(c) else n.kind in WATCH && WatchLink.asks(c))
+            .setSilent(quiet)
         n.buttons.forEachIndexed { i, x ->
             val go = if (x.route != null) open(c, n, x.route, code + 1 + i)
-            else PendingIntent.getBroadcast(c, code + 1 + i, Intent(c, NoteReceiver::class.java).setAction("${n.key}#${x.act}").putExtra(KEY, n.key).putExtra(ACT, x.act).putExtra(TARGET, n.target ?: ""), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+            else PendingIntent.getBroadcast(c, code + 1 + i, Intent(c, NoteReceiver::class.java).setAction("${n.tag}#${x.act}").putExtra(KEY, n.tag).putExtra(ACT, x.act).putExtra(TARGET, n.target ?: ""), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             b.addAction(NotificationCompat.Action.Builder(0, labelOf(x, w), go).build())
         }
-        channel(c).notify(n.key, ID, b.build())
+        channel(c).notify(n.tag, ID, b.build())
     }
 
-    val WATCH = setOf("ask", "held", "leave")
+    val WATCH = setOf("ask", "held", "leave", "task")
+    /** The tag of the notification. */
     const val KEY = "note"
     const val ACT = "act"
     const val TARGET = "target"
@@ -232,19 +281,24 @@ object Notes {
         WidgetStore.recordNote(c, if (target.isEmpty()) act else "$act:$target", WidgetClock.now(c).day)
         WidgetBridgePlugin.tell()
         WatchLink.soon(c)
+        // An hour later is a new alarm.
+        check(c)
     }
 
     /** From the watch: it asked, or he answered there. The phone doesn't say the same thing again. */
     @Synchronized
     fun heard(c: Context, target: String, ts: Long) {
+        if (target.startsWith(WatchModel.RANG)) return Unit.also { word(target.removePrefix(WatchModel.RANG)).complete(Unit) }
         WidgetStore.recordNote(c, target, WidgetClock.now(c).day, ts)
         if (!target.startsWith("asked:")) {
             val about = target.substringAfter(':', "")
             val day = WidgetClock.now(c).day
             val s = read(c, day)
-            val same = list(WidgetStore.snapshotJson(c) ?: "").filter { it.kind in WATCH && (it.target ?: "") == about }.map { it.key }
-            same.forEach { gone(c, it) }
-            write(c, s.copy(said = s.said + same))
+            val same = list(WidgetStore.snapshotJson(c) ?: "").filter { it.kind in WATCH && (it.target ?: "") == about }
+            same.forEach { gone(c, it.tag) }
+            // Moved by an hour it rings again, at the new time.
+            if (!target.startsWith("hour:")) write(c, s.copy(said = s.said + same.map { it.key }))
+            check(c)
         }
         WidgetBridgePlugin.tell()
     }
@@ -252,7 +306,10 @@ object Notes {
 
 /** The alarm. */
 class NotesReceiver : BroadcastReceiver() {
-    override fun onReceive(context: Context, intent: Intent) = Notes.check(context)
+    override fun onReceive(context: Context, intent: Intent) {
+        val pending = goAsync()
+        Notes.check(context.applicationContext).invokeOnCompletion { pending.finish() }
+    }
 }
 
 /** A button that needs no screen. */

@@ -32,6 +32,8 @@ export interface WatchSettings {
   /** Buzz when it's time to leave, and when a clock ends. */
   leave: boolean;
   clock: boolean;
+  /** Tasks with a time ring there too. */
+  tasks: boolean;
 }
 
 export interface CalendarSettings {
@@ -138,7 +140,7 @@ export const DEFAULT_SETTINGS: Settings = {
   sleepFromWatch: false,
   nudgeStyle: 'gentle',
   asks: { on: true, max: 6, from: '09:30', meetings: true, laptop: true, watch: true, phone: false },
-  watch: { world: null, leave: true, clock: false },
+  watch: { world: null, leave: true, clock: false, tasks: true },
   clockMin: null,
   quietHours: { start: '22:30', end: '07:30' },
   focusMin: 25,

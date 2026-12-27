@@ -47,6 +47,8 @@ export interface NoteButton {
 }
 export interface Note {
   key: string;
+  /** Notes with the same one are one notification: the second takes the place of the first. */
+  tag?: string;
   kind: NoteKind;
   day: string;
   at: number;
@@ -231,7 +233,7 @@ export function notesAhead(i: NotesInput): Note[] {
     out.push({ route: '/', counts: true, ...rest, day: dayKey(when, 0), at: when });
   };
 
-  for (const t of i.tasks) add(taskNote(t, i));
+  for (const t of i.tasks) taskNotes(t, i).forEach(add);
   if (i.ask) add(askNoteOf(i.ask, i));
   for (const e of i.events) add(endedNote(e, i, ms));
   add(gapNote(i, ms));
@@ -241,15 +243,25 @@ export function notesAhead(i: NotesInput): Note[] {
   return out.sort((a, b) => a.at - b.at || a.key.localeCompare(b.key));
 }
 
-function taskNote(t: NoteTask, i: NotesInput): Draft | null {
-  if (t.status !== 'open' || t.deleted_at || !t.plan_day || !t.plan_time || t.id === i.running || t.plan_day < i.day || t.plan_day > addDays(i.day, 3)) return null;
+/**
+ * A task with a time rings ten minutes before and at the time, as one notification. The phone only rings
+ * for what it knew before its minute, so a task made nine minutes before rings at the time only; one made
+ * for a time that has just passed rings at once (Notes.kt). He set the time, so it is not one of his six.
+ */
+function taskNotes(t: NoteTask, i: NotesInput): Draft[] {
+  if (t.status !== 'open' || t.deleted_at || !t.plan_day || !t.plan_time || t.id === i.running || t.plan_day < i.day || t.plan_day > addDays(i.day, 3)) return [];
   const start = at(t.plan_day, t.plan_time);
-  const lines = [t.step ? `${t.step.first ? 'First' : 'Next'} step: ${dot(inside(t.step.title))}` : '', t.estimate_min ? `You kept ${minutes(t.estimate_min)} for it.` : ''].filter(Boolean);
-  return {
-    key: `task:${t.id}:${t.plan_day}:${t.plan_time}`, kind: 'task', at: start - NOTES.task * MIN, until: start + 20 * MIN, target: t.id, route: `/tasks/${t.id}`,
-    clock: start, title: `${t.title.trim()} in {left}`, body: lines.join(' ') || `It starts at ${t.plan_time}.`,
+  const lines = [t.step ? `${t.step.first ? 'First' : 'Next'} step: ${dot(inside(t.step.title))}` : '', t.estimate_min ? `${minutes(t.estimate_min)}.` : ''].filter(Boolean);
+  const key = `task:${t.id}:${t.plan_day}:${t.plan_time}`;
+  const name = t.title.trim().replace(/[.]+$/, '');
+  const both = {
+    kind: 'task', tag: `task:${t.id}`, target: t.id, route: `/tasks/${t.id}`, clock: start, body: lines.join(' ') || 'You kept this time for it.', counts: false,
     buttons: [{ act: 'open', label: 'Start now', route: `/focus/${t.id}?go=1` }, { act: 'hour', label: 'Move 1 hour' }],
-  };
+  } satisfies Partial<Draft>;
+  return [
+    { ...both, key, at: start - NOTES.task * MIN, until: start, title: `${name} in {left}` },
+    { ...both, key: `${key}:now`, at: start, until: start + 20 * MIN, title: `${name}, now` },
+  ];
 }
 
 function askNoteOf(a: NonNullable<NotesInput['ask']>, i: NotesInput): Draft {
@@ -368,17 +380,17 @@ function planNotes(i: NotesInput, free: (t: number) => number): Note[] {
 }
 
 // ── The watch ([91] to [93]): it buzzes by itself, with two round buttons ────────────────────────
-/** ask, held: what the mentor asks. leave: at the minute he leaves. clock: another clock that ends. */
+/** ask, held: what the mentor asks. leave: at the minute he leaves. clock: another clock that ends. task: one with a time, twice. */
 export interface WatchAsk {
   key: string;
-  kind: 'ask' | 'held' | 'leave' | 'clock';
+  kind: 'ask' | 'held' | 'leave' | 'clock' | 'task';
   at: number;
   until: number;
   /** "the report", "Ferry at 11:00", "20 min of reading" */
   line: string;
   /** The task, or the plan he leaves for. */
   target: string;
-  /** leave: "the ferry", and when it starts. */
+  /** leave: "the ferry". leave and task: when it starts. */
   to?: string;
   start?: number;
 }
@@ -397,7 +409,7 @@ export interface WatchAsksInput {
   /** A clock without a task: reading. */
   other: { id: string; line: string; end: number } | null;
   /** The switches under "Buzz on the watch". */
-  on: { ask: boolean; leave: boolean; clock: boolean };
+  on: { ask: boolean; leave: boolean; clock: boolean; tasks: boolean };
   now: number;
 }
 export function watchAsks(i: WatchAsksInput): WatchAsk[] {
@@ -406,6 +418,7 @@ export function watchAsks(i: WatchAsksInput): WatchAsk[] {
   if (i.on.ask && ask) out.push({ key: `${ask.why}:${ask.id ?? ''}:${Math.round(ask.at / MIN)}`, kind: ask.why === 'held' && ask.title ? 'held' : 'ask', at: ask.at, until: ask.at + (ask.why === 'held' ? 120 : 30) * MIN, line: ask.title ? said(ask.title) : '', target: ask.id ?? '' });
   if (i.on.leave)
     for (const n of i.notes) if (n.kind === 'leave' && n.clock && n.to) out.push({ key: n.key, kind: 'leave', at: n.clock, until: Math.max(n.to.at, n.clock + 10 * MIN), line: `${n.to.name} at ${clock(n.to.at)}`, target: n.target ?? '', to: before(n.to.name) === n.to.name && RIDES.includes(n.to.name.toLowerCase()) ? `the ${n.to.name.toLowerCase()}` : before(n.to.name), start: n.to.at });
+  if (i.on.tasks) for (const n of i.notes) if (n.kind === 'task' && n.clock) out.push({ key: n.key, kind: 'task', at: n.at, until: n.until, line: n.title.replace(/( in \{left\}|, now)$/, ''), target: n.target ?? '', start: n.clock });
   if (i.on.clock && other) out.push({ key: `clock:${other.id}`, kind: 'clock', at: other.end, until: other.end + 10 * MIN, line: other.line, target: '' });
-  return out.filter((a) => a.until > i.now).sort((a, b) => a.at - b.at).slice(0, 12);
+  return out.filter((a) => a.until > i.now).sort((a, b) => a.at - b.at).slice(0, 24);
 }

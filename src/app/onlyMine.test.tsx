@@ -52,8 +52,15 @@ function seen(): string[] {
 const none = (wrong: readonly string[]) => {
   if (wrong.length) throw new Error(`About the two of them:\n${wrong.join('\n')}`);
 };
+/** Until nothing changes any more, also on a busy computer. */
 const settle = async () => {
-  for (let i = 0; i < 4; i++) await act(async () => new Promise((r) => setTimeout(r, 12)));
+  let before = '';
+  for (let i = 0, same = 0; i < 40 && same < 4; i++) {
+    await act(async () => new Promise((r) => setTimeout(r, 12)));
+    const now = `${document.body.querySelectorAll('*').length} ${document.body.textContent}`;
+    same = now === before ? same + 1 : 0;
+    before = now;
+  }
 };
 async function open(path: string): Promise<string[]> {
   render(
@@ -240,7 +247,7 @@ describe('with "Only my own things" on', () => {
     expect(await open(`/us/live/${day.id}`)).toEqual([]);
     expect(await screen.findByRole('heading', { name: 'Day out' })).toBeTruthy();
     cleanup();
-    const hers = (await db.special_days.toArray()).find((d) => d.group === 'partner')!;
+    const hers = (await db.special_days.toArray()).find((d) => d.title === `${HER}’s birthday`)!;
     await open(`/saved/${hers.id}`);
     expect(await screen.findByRole('heading', { name: 'Something you saved is tomorrow' })).toBeTruthy();
     await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Show it' })));

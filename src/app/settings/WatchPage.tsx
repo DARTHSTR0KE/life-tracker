@@ -49,6 +49,7 @@ export function WatchPage() {
         <SwitchRow label="Same world as the phone" on={s.watch.world === null} onChange={(same) => set({ world: same ? null : theme })} />
         {s.watch.world !== null && <PickRow<ThemeId> label="World of the watch" value={s.watch.world} options={THEMES.map((value) => ({ value, label: vocabulary[value].themeName }))} onChange={(world) => set({ world })} />}
         <SwitchRow label="Buzz for “How’s it going?”" on={s.asks.watch} onChange={(watch) => updateSettings({ asks: { ...s.asks, watch } })} />
+        <SwitchRow label="Tasks with a time" hint="10 minutes before, and at the time" on={s.watch.tasks} onChange={(tasks) => set({ tasks })} />
         <SwitchRow label="Buzz when it’s time to leave" on={s.watch.leave} onChange={(leave) => set({ leave })} />
         <SwitchRow label="Buzz when a clock ends" on={s.watch.clock} onChange={(clock) => set({ clock })} />
         {isAndroid() && <StepsLine />}

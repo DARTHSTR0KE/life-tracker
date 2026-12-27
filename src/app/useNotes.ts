@@ -151,7 +151,7 @@ export function useNotes(): { notes: NotePart; asks: WatchAsk[]; clock: WatchClo
     return {
       notes: { max: asks.max + d.helps.asks, asked: a.note.at && dayKey(a.note.at, rule) === d.day ? a.note.n : 0, list: all.slice(0, 60) },
       asks: watchAsks({
-        now, notes: all, on: { ask: asks.on && asks.watch, leave: settings.watch.leave, clock: settings.watch.clock },
+        now, notes: all, on: { ask: asks.on && asks.watch, leave: settings.watch.leave, clock: settings.watch.clock, tasks: settings.watch.tasks },
         ask: why && since !== null ? { why, at: since, id: about, title: task?.title ?? null } : null,
         other: f && !f.task_id ? { id: f.id, line: `${dur(f.planned_min)} of reading`, end } : null,
       }),
