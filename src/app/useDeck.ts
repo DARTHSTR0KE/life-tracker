@@ -10,7 +10,7 @@ import { onMyWay } from '../data/plansRepo';
 import { saveMyDay } from '../data/myDayRepo';
 import { DEFAULT_SETTINGS, ruleOf } from '../data/settings';
 import { RULES } from '../rules/config';
-import { deckOf, nextRows, type DeckCard, type NextThing } from '../rules/deck';
+import { deckOf, inOrder, nextRows, readRow, type DeckCard, type NextThing } from '../rules/deck';
 import { mins, MY_DAY, plainTime, until } from '../rules/myDay';
 import { planSpan, shortName } from '../rules/planTime';
 import { minToHm, minutesLeft } from '../rules/route';
@@ -33,8 +33,9 @@ const clock = (ms: number) => {
 
 export function useDeck(d: Day) {
   const settings = useSettings();
-  const habits = useHabitDay(d.day);
-  const targets = useTargets(d.day);
+  // After midnight his pages still count for the evening, as the button does.
+  const habits = useHabitDay(d.evening);
+  const targets = useTargets(d.evening);
   const book = useCurrentBook();
   const talk = useTalk(d);
   return useMemo(() => {
@@ -47,16 +48,18 @@ export function useDeck(d: Day) {
     const atHome = d.off || until(mins(hours.work.end), m) < until(mins(hours.work.end), mins(hours.sleep));
     const missing = targets.steps - (habits?.steps ?? 0);
     const pages = habits?.pages_read ?? 0;
+    const evening = atHome && m >= 17 * 60;
+    const toRead = !!book && pages < targets.pages && !d.passed.has('read');
     const card = d.card?.phase === 'today' ? d.card.plan : null;
     const leaveAt = card && card.leave_at && !card.left_at ? planSpan(card, rule).leave : null;
-    const next: NextThing[] = [
+    const next: NextThing[] = inOrder([
+      ...(task ? [{ id: task.id, kind: 'task' as const, title: task.title, time: task.plan_day === d.day && task.plan_time && at(task.plan_time) > now ? task.plan_time : null }] : []),
       ...(card ? [{ id: card.id, kind: 'plan' as const, title: card.title, time: card.time }] : []),
       ...route.later.filter((s) => s.late || (s.time && minuteOfDay(s.time, d.from) > d.dayMin)),
       ...d.afterMidnight,
       ...route.whenever,
       ...(d.card?.phase === 'eve' ? [{ id: d.card.plan.id, kind: 'plan' as const, title: `Pack for ${shortName(d.card.plan)}`, time: null }] : []),
-    ];
-    next.sort((a, b) => Number(!a.time) - Number(!b.time));
+    ], d.from);
     // "One thing at a time": the next one shows after Done. Plans and events still do, they have a time.
     const ahead = d.helps.oneOnly ? next.filter((n) => n.kind !== 'task') : next;
     const cards = deckOf({
@@ -82,8 +85,8 @@ export function useDeck(d: Day) {
       askHours: settings.myDay === null && settings !== DEFAULT_SETTINGS ? `${plainTime(MY_DAY.wake)} to ${plainTime(MY_DAY.sleep)}` : null,
       unplanned: d.unplanned,
       talk: talk?.on ? talkWords(talk) : null,
-      walk: atHome && m >= 17 * 60 && !d.wrapUp && !d.passed.has('walk') && missing >= WALK.min && missing <= WALK.max ? missing : null,
-      read: d.wrapUp && book && pages < targets.pages && !d.passed.has('read') ? { title: book.title, done: pages, of: targets.pages } : null,
+      walk: evening && !d.wrapUp && !d.passed.has('walk') && missing >= WALK.min && missing <= WALK.max ? missing : null,
+      read: toRead && book && (d.wrapUp || (evening && pages > 0)) ? { title: book.title, done: pages, of: targets.pages } : null,
       late: d.wrapUp || !!d.night,
       allDone: route.done.length > 0 && route.left === 0,
       said: settings.goodnightDay === d.evening,
@@ -91,7 +94,7 @@ export function useDeck(d: Day) {
       doneToday: d.night ? d.tasks.filter((t) => t.status === 'done' && t.completed_at && dayKey(t.completed_at, rule) >= d.evening).length : route.done.length,
       hour: Math.floor(m / 60),
     });
-    return { cards, rows: nextRows(ahead, cards[0].id) };
+    return { cards, rows: nextRows(toRead && (evening || d.wrapUp) && settings.goodnightDay !== d.evening ? [...ahead, readRow(pages, targets.pages)] : ahead, cards[0].id) };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [d, settings, habits, book, talk]);
 }

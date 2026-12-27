@@ -26,8 +26,8 @@ it('every picture is there, in every world and light', () => {
 it('a pretend Thursday [9]', () => {
   const day = (hm: string, o: Partial<PictureInput> = {}, d?: string) => pic(o, hm, d);
   expect([
-    day('08:30'), day('09:20'), day('11:05', { unplanned: true }), day('11:10', { mentor: 'morning', unplanned: true }), day('11:30', { focusOn: 'Website copy' }), day('12:10', { mentor: 'asks' }), day('13:40'), day('14:15'), day('14:20', { focusOn: 'Call Naveed' }), day('17:00', { exercising: true }), day('23:10', { stepsMissing: true }), day('23:30'), day('00:30', { lastFun: 'read' }, '2026-12-25'), day('01:00', { goodnightDay: '2026-12-24' }, '2026-12-25'), day('02:30', {}, '2026-12-25'),
-  ]).toEqual(['sleep', 'coffee', 'plan', 'mentor', 'work', 'chai', 'eat', 'work', 'call', 'pushups', 'steps', 'home', 'read', 'sleep', 'sleep']);
+    day('08:30'), day('09:20'), day('11:05', { unplanned: true }), day('11:10', { mentor: 'morning', unplanned: true }), day('11:30', { focusOn: 'Website copy' }), day('12:10', { mentor: 'asks' }), day('13:40'), day('14:15'), day('14:20', { focusOn: 'Call Naveed' }), day('21:38', { focusOn: 'Pack for Alibaug' }), day('17:00', { exercising: true }), day('23:10', { stepsMissing: true }), day('23:30'), day('00:30', { lastFun: 'read' }, '2026-12-25'), day('01:00', { goodnightDay: '2026-12-24' }, '2026-12-25'), day('02:30', {}, '2026-12-25'),
+  ]).toEqual(['sleep', 'coffee', 'plan', 'mentor', 'work', 'chai', 'eat', 'work', 'call', 'pack', 'pushups', 'steps', 'home', 'read', 'sleep', 'sleep']);
 });
 
 describe('plans, for each who', () => {

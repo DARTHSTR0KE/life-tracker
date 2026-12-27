@@ -47,7 +47,7 @@ Old addresses (`/books`, `/games`, `/shop`, `/achievements`, `/settings`, `/time
 
 ### Today
 - **The picture** fills the screen and shows what is on: work, a call, lunch, a walk, a game, the ferry, sleep. `src/rules/scene.ts` decides, for every device. When Done changes the picture, it turns in the world's own way.
-- **One card with one button** in front: the task, plan, event, walk or book that is on, with its progress. Up to two more peek out behind it; a swipe or a tap brings them forward. Then what comes next, then the four habits.
+- **One card with one button** in front: the task, plan, event, walk or book that is on, with its progress. Up to two more peek out behind it; a swipe or a tap brings them forward. Then what comes next, by time (in the evening also the pages still to read), then the four habits. Late at night, when the next thing is for tomorrow, the card is "Good night".
 - **Which task is first:** the one he pinned ("Do this now"), else the clock's, else what the mentor's morning chose, else by weight (`RULES.md`).
 - **See the whole day** (second card, on the laptop the date): everything of today as a list with times, calendar events, From before, After midnight, Coming up. A tap on a time changes it.
 - **Every day:** steps, push-ups, plank and read as dials. A tap ticks push-ups; plank offers Done or a 60-second timer; read opens the pages; steps shows the count, a manual entry and when the watch last synced. Everything has Undo. If Samsung Health shares nothing, a card explains how to turn it on. Between midnight and his sleep time "Count for yesterday" is under them.

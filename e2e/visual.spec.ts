@@ -174,7 +174,7 @@ for (const theme of THEMES) {
       await page.clock.setFixedTime(new Date('2026-12-22T10:41:56+05:30'));
       await page.addInitScript((t) => localStorage.setItem('lt-theme', JSON.stringify({ state: { theme: t }, version: 0 })), theme);
       await page.goto('/');
-      await page.locator(SHOWN).first().waitFor();
+      await page.getByRole('heading', { name: 'Keep it safe' }).waitFor();
       await shoot(page, `${theme}-first-day`);
     });
 

@@ -36,10 +36,10 @@
 .bubble::before { content: ''; position: absolute; left: -8px; top: 34px; width: 16px; height: 16px; background: inherit; transform: rotate(45deg) skew(12deg, 12deg); clip-path: polygon(0 0, 0 100%, 100% 100%); border-radius: 3px; }
 .bubble p { font-size: 18.5px; font-weight: 700; line-height: 1.25; text-wrap: balance; }
 .cardRoom.noRoom { flex: none; min-height: 12px; }
-.lowList { flex: 1 1 auto; min-height: 260px; display: flex; flex-direction: column; }
+.lowList { flex: 1 1 auto; min-height: 260px; display: flex; flex-direction: column; justify-content: flex-end; }
 .list { flex: 0 1 auto; min-height: 0; padding: 12px 18px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; animation: in 0.34s var(--out); }
 .foot { flex: none; margin-top: 10px; }
-.lowList .foot { margin-top: auto; padding-top: 10px; }
+.lowList .foot { flex: none; }
 .foot > * { margin: 0; }
 .sub { margin-top: 10px; font-size: 17.5px; line-height: 1.42; }
 @keyframes in { from { transform: translateY(16px); opacity: 0; } }

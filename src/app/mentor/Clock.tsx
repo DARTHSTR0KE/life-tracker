@@ -18,7 +18,7 @@ import { extendFocus, keepForLater } from '../../data/tasksRepo';
 import { addDays } from '../../rules/day';
 import { because, dur, finishAs, MENTOR, quicks, real, type MTask } from '../../rules/mentor';
 import { continuousFocusMin } from '../../rules/panel';
-import { isCallTask } from '../../rules/scene';
+import { clockPicture, isCallTask } from '../../rules/scene';
 import { dayAfter } from '../../rules/slips';
 import { TRY } from '../../rules/tries';
 import { useFeedback } from '../feedback';
@@ -134,7 +134,7 @@ function Round({ c }: { c: Ctx }) {
     void f();
   };
   return (
-    <CardPage picture={isCallTask(task.title) ? 'call' : 'work'} label={task.title} back={leave} tools={<IconBtn icon="more" label="More" onClick={() => setMenu(true)} />}>
+    <CardPage picture={clockPicture(task.title)} label={task.title} back={leave} tools={<IconBtn icon="more" label="More" onClick={() => setMenu(true)} />}>
       <div className={css.clock}>
         <button type="button" className={css.ringBtn} onClick={() => (running ? void act.pause(running.id) : go())} aria-label={running ? 'Pause' : paused ? 'Go on' : 'Start'}>
           <Ring size={104} width={9} startedAt={running?.started_at ?? null} planned={planned} />

@@ -1,6 +1,8 @@
 // The cards on Today: the one thing that is on, with one button, and what comes after it
 // (docs/SPEC.md "Today"). Pure: the screen, the laptop and the pop-up show what this says.
 
+import { minuteOfDay } from './day';
+
 export type DeckKind = 'task' | 'plan' | 'event' | 'date' | 'movie' | 'lunch' | 'walk' | 'read' | 'morning' | 'free' | 'empty' | 'close' | 'hours' | 'talk';
 export type DeckAct = 'done' | 'start' | 'leave' | 'live' | 'pages' | 'plan' | 'ideas' | 'add' | 'close' | 'yes' | 'talk';
 export const ACT_LABEL: Record<DeckAct, string> = { done: 'Done', start: 'Start', leave: 'On my way', live: 'Start', pages: '+5', plan: 'Start', ideas: 'Ideas', add: 'Add', close: 'Close', yes: 'Yes', talk: 'Look' };
@@ -42,6 +44,8 @@ export interface NextThing {
   title: string;
   /** 'HH:MM', or null: after the rest. */
   time: string | null;
+  /** Tonight still, but after midnight. */
+  late?: boolean;
 }
 export interface DeckInput {
   now: number;
@@ -76,6 +80,8 @@ export interface DeckInput {
 }
 
 const MIN = 60_000;
+/** Tomorrow morning is this far away: then it is no reason to stay up. */
+const FAR = 4 * 60 * MIN;
 /** "On my way" is the first card this long before he has to leave. */
 const LEAVE_SOON = 60 * MIN;
 
@@ -129,6 +135,8 @@ function tops(i: DeckInput): DeckCard[] {
     const rest: DeckCard[] = [];
     if (i.walk) rest.push({ id: 'walk', kind: 'walk', sub: `${i.walk.toLocaleString('en-IN')} steps to go`, title: `${{ morning: 'Morning', afternoon: 'Afternoon', evening: 'Evening' }[partOfDay(i.hour)]} walk`, f: null, act: 'done' });
     if (i.read) rest.push({ id: 'read', kind: 'read', sub: `${i.read.done} of ${i.read.of} pages`, title: i.read.title, f: i.read.done / i.read.of, act: 'pages' });
+    // Late, and what is next is for tomorrow: then the day comes first.
+    if (i.late && !rest.length && i.task?.at && i.task.at - i.now > FAR) rest.push(closeCard(i));
     out.unshift(...rest);
   }
   if (out.length) return out;
@@ -144,8 +152,16 @@ export function deckOf(i: DeckInput): DeckCard[] {
   return [...first, ...more].slice(0, 3);
 }
 
+/** By time, tonight after midnight behind the evening, and what has no time at the end as it came. */
+export const inOrder = <T extends NextThing>(next: readonly T[], from: number): T[] => {
+  const when = (n: T) => (n.time ? (n.late ? 1440 : 0) + minuteOfDay(n.time, from) : Infinity);
+  return [...next].sort((a, b) => (when(a) === when(b) ? 0 : when(a) - when(b)));
+};
+/** "Read 10 pages", "Read 5 more pages" */
+export const readRow = (done: number, of: number) => ({ id: 'read', time: null, title: `Read ${of - done} ${done ? 'more ' : ''}${of - done === 1 ? 'page' : 'pages'}` });
+
 /** The two lines under it: what comes next, and closing the day as the last thing. */
-export function nextRows(next: readonly NextThing[], top: string, n = 2): { id: string; time: string; title: string }[] {
+export function nextRows(next: readonly Pick<NextThing, 'id' | 'time' | 'title'>[], top: string, n = 2): { id: string; time: string; title: string }[] {
   const rows = next.filter((x) => x.id !== top).slice(0, n).map((x) => ({ id: x.id, time: x.time ?? 'Then', title: x.title }));
   return rows.length < n && top !== 'close' ? [...rows, { id: 'close', time: 'Last', title: 'Close the day' }] : rows;
 }

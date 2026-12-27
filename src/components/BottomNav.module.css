@@ -11,6 +11,8 @@
   justify-content: space-between;
   transform: translateX(-50%);
 }
+/* Twice the solid glass: nearly closed, also while the picture moves. */
+.bar.long { background: linear-gradient(var(--gs), var(--gs)), var(--gs); }
 .tab { width: 62px; min-height: 54px; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--ink); text-decoration: none; font-size: 13px; font-weight: 600; line-height: 1.3; }
 .tab:active svg { transform: scale(0.88); }
 .tab svg { transition: transform 0.16s var(--spring); }

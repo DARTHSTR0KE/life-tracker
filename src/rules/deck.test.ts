@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { deckOf, inWords, nextRows, partOfDay, spell, type DeckInput } from './deck';
+import { deckOf, inOrder, inWords, nextRows, partOfDay, readRow, spell, type DeckInput, type NextThing } from './deck';
 
 const at = (hm: string) => Date.parse(`2026-12-24T${hm}:00+05:30`);
 const clock = (ms: number) => new Date(ms + 5.5 * 3600_000).toISOString().slice(11, 16);
@@ -69,6 +69,15 @@ describe('the card on top', () => {
     expect(top('00:52', { late: true, doneToday: 5 })).toMatchObject({ sub: 'Five things today', title: 'Good night', act: 'close' });
     expect(top('00:52', { late: true, doneToday: 1 }).sub).toBe('One thing today');
   });
+  it('late at night says good night first, when the next thing is for tomorrow', () => {
+    const task = { id: 'a', title: 'Update the tracker', at: at('11:00') + 86400_000, min: 30 };
+    const night = { late: true, doneToday: 5, task };
+    expect(deckOf(base('00:52', { ...night, task: { ...task, at: at('11:00') } })).map((c) => c.id)).toEqual(['close', 'a']);
+    expect(top('23:20', { ...night, task: { ...task, at: at('23:50') } }).id).toBe('a');
+    expect(top('23:20', { ...night, task: { ...task, at: null } }).id).toBe('a');
+    expect(top('23:20', { ...night, read: { title: 'The Long Tide', done: 5, of: 10 } }).id).toBe('read');
+    expect(top('19:00', { ...night, late: false }).id).toBe('a');
+  });
   it('after good night nothing asks for anything any more, unless he starts something again', () => {
     const more = { said: true, doneToday: 2, walk: 3800, task: { id: 'a', title: 'Film', at: null, min: 30 } };
     expect(top('23:20', more)).toMatchObject({ title: 'Good night', act: null });
@@ -82,6 +91,15 @@ describe('what comes after it', () => {
   it('peeks out behind it, two at most, never twice', () => {
     expect(deckOf(base('11:52', { task: { id: 'a', title: 'x', at: null, min: 5 }, next })).map((c) => c.id)).toEqual(['a', 'l', 'c']);
     expect(deckOf(base('13:10', { on: [{ id: 'l', kind: 'lunch', title: 'Lunch', from: at('13:00'), to: at('14:00') }], next })).map((c) => c.id)).toEqual(['l', 'c', 't']);
+  });
+  it('comes by time: a plan is not before lunch, and after midnight is behind the evening', () => {
+    const t = (id: string, time: string | null, late = false): NextThing => ({ id, kind: 'task', title: id, time, late });
+    expect(inOrder([t('gym', '17:30'), t('film', '00:30', true), t('x', null), t('lunch', '13:00'), t('y', null), t('pack', '21:30')], 0).map((n) => n.id)).toEqual(['lunch', 'gym', 'pack', 'film', 'x', 'y']);
+  });
+  it('the pages of tonight are a line too', () => {
+    expect([readRow(0, 10), readRow(5, 10), readRow(9, 10)].map((r) => r.title)).toEqual(['Read 10 pages', 'Read 5 more pages', 'Read 1 more page']);
+    expect(nextRows([readRow(0, 10)], 'a').map((r) => `${r.time} ${r.title}`)).toEqual(['Then Read 10 pages', 'Last Close the day']);
+    expect(nextRows([readRow(0, 10)], 'read').map((r) => r.title)).toEqual(['Close the day']);
   });
   it('is two lines, and closing the day is the last', () => {
     expect(nextRows(next, 'a')).toEqual([{ id: 'l', time: '13:00', title: 'Lunch' }, { id: 'c', time: '14:00', title: 'Client call' }]);

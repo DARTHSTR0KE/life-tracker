@@ -72,7 +72,7 @@ Page numbers below look like [24].
 | Trip by flight, train, bus, car, ferry, two-wheeler: just him or friends / both | `flight`, `train`, `bus`, `car`, `ferry`, `bike` / the same name with `_2` |
 | Trip or Day out, just him, no way of going | `walk` |
 | Goodnight was said, or he sleeps | `sleep` |
-| A clock runs: a call ("call" is the first word) / anything else | `call` / `work` |
+| A clock runs: a call ("call" is the first word) / packing ("pack" is, as on [9]) / anything else | `call` / `pack` / `work` |
 | The mentor's morning, or he is asked something | `mentor` / `chai` |
 | Game timer runs, pages logged in the last 30 minutes, push-ups or plank just open | `game`, `read`, `pushups` |
 | A calendar event with a call or meeting word goes on | `call` |

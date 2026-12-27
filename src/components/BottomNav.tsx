@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useVocab } from '../theme/themeStore';
 import { Icon, type IconName } from './Icon';
@@ -16,8 +17,23 @@ const PLACES = [
 /** The pages with the bar: the four places, and the plans of Us. */
 export const hasBar = (pathname: string): boolean => PLACES.some((p) => p.to === pathname) || pathname === '/us/plans' || (/^\/tasks\/./.test(pathname) && pathname !== '/tasks/new' && pathname !== '/tasks/sort');
 
+/** A page longer than the screen passes under the bar: then it is solid, so no words shine through. */
+function useLong(): boolean {
+  const [long, setLong] = useState(false);
+  useEffect(() => {
+    const look = () => setLong(document.documentElement.scrollHeight > window.innerHeight + 4);
+    look();
+    if (typeof ResizeObserver === 'undefined') return;
+    const watch = new ResizeObserver(look);
+    watch.observe(document.body);
+    return () => watch.disconnect();
+  }, []);
+  return long;
+}
+
 /** The four places and the one button that adds something. */
 export function BottomNav() {
+  const long = useLong();
   const v = useVocab();
   const navigate = useNavigate();
   const tab = ({ to, key }: (typeof PLACES)[number]) => (
@@ -31,7 +47,7 @@ export function BottomNav() {
     </NavLink>
   );
   return (
-    <nav className={cx(ui.glass, css.bar)} aria-label="Main" data-bar data-under>
+    <nav className={cx(ui.glass, css.bar, long && css.long)} aria-label="Main" data-bar data-under>
       {PLACES.slice(0, 2).map(tab)}
       <button type="button" className={cx(ui.btn, ui.primary, css.plus)} onClick={() => navigate('/tasks/new')} aria-label={v.newTask}>
         <Icon name="plus" size={24} />

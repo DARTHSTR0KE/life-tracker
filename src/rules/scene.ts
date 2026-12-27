@@ -82,6 +82,10 @@ const CALL_WORDS = /\b(call|calls|meeting|meet|stand-?up|sync|zoom|teams|1:1|one
 export const isCall = (title: string): boolean => CALL_WORDS.test(title);
 /** "Call Naveed": the clock of a task that is a call. */
 export const isCallTask = (title: string): boolean => /^calls?\b/i.test(title.trim());
+/** "Pack for Alibaug" [9]. */
+export const isPackTask = (title: string): boolean => /^(re)?pack(ing)?\b/i.test(title.trim());
+/** What he does while the clock of a task runs. */
+export const clockPicture = (title: string): 'call' | 'pack' | 'work' => (isCallTask(title) ? 'call' : isPackTask(title) ? 'pack' : 'work');
 
 /** Pages logged this recently: he is still reading. */
 export const READING_MIN = 30;
@@ -144,7 +148,7 @@ export function pictureNow(i: PictureInput): Picture {
   }
 
   if (i.goodnightDay === eveningOf(t, i.rolloverMin ?? 0, my) || (my ? asleepAt(t, my) : isQuietHours(t, i.quiet))) return 'sleep';
-  if (i.focusOn !== null) return isCallTask(i.focusOn) ? 'call' : 'work';
+  if (i.focusOn !== null) return clockPicture(i.focusOn);
   if (i.mentor) return i.mentor === 'morning' ? 'mentor' : 'chai';
   if (i.gameRunning) return 'game';
   if (i.lastPagesAt) {

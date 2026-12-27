@@ -18,7 +18,7 @@
 .more { margin-top: 6px; }
 .extra { margin-top: 18px; }
 .gap { height: 12px; }
-.stopLink { margin-top: 8px; }
+.stopLink { position: relative; z-index: 1; margin-top: 8px; }
 .links { margin: 8px -8px -10px; display: flex; flex-wrap: wrap; justify-content: center; gap: 0 14px; }
 .links > * { margin: 0; }
 .note { margin-top: 12px; }
@@ -43,19 +43,18 @@ button.stop:active { opacity: 0.6; }
 .monthHead { min-height: 40px; display: flex; align-items: center; justify-content: space-between; }
 .monthHead h2 { font-size: 20px; }
 .arrows { margin-right: -12px; display: flex; }
-.arrows > :first-child { margin-right: -8px; }
 .grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); justify-items: center; }
 .dow { height: 19px; font-size: 14.5px; font-weight: 600; color: var(--soft); }
-.day { position: relative; width: 100%; height: 40px; padding: 0; display: grid; place-items: center; border: none; background: none; color: var(--ink); font-size: 16.5px; font-weight: 600; font-variant-numeric: tabular-nums; cursor: pointer; }
+.day { position: relative; width: 100%; height: 44px; padding: 0; display: grid; place-items: center; border: none; background: none; color: var(--ink); font-size: 16.5px; font-weight: 600; font-variant-numeric: tabular-nums; cursor: pointer; }
 .day > span:first-child { width: 42px; max-width: 100%; height: 38px; padding-bottom: 6px; display: grid; place-items: center; border-radius: 12px; }
 .today > span:first-child { background: var(--ink); color: var(--pg); }
 .picked > span:first-child { box-shadow: inset 0 0 0 2px var(--acc); }
-.dot { position: absolute; left: 50%; bottom: 5px; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: var(--acc); }
+.dot { position: absolute; left: 50%; bottom: 7px; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: var(--acc); }
 .both { background: #e0486b; }
-.late { height: 40px; }
+.late { height: 44px; }
 .come { width: 100%; min-height: 46px; padding: 0; display: flex; align-items: center; gap: 14px; border: none; background: none; color: var(--ink); font-size: 17.5px; font-weight: 700; line-height: 1.2; text-align: left; cursor: pointer; }
 .come:active { opacity: 0.6; }
-.date { flex: none; width: 62px; font-size: 16.5px; font-weight: 600; color: var(--soft); white-space: nowrap; }
+.date { flex: none; min-width: 62px; font-size: 16.5px; font-weight: 600; color: var(--soft); white-space: nowrap; }
 .at { flex: none; font-size: 15px; font-weight: 600; color: var(--soft); font-variant-numeric: tabular-nums; }
 .heart { flex: none; color: #e0486b; }
 .cal { flex: none; color: var(--soft); }
@@ -77,7 +76,7 @@ button.stop:active { opacity: 0.6; }
 .wideNext { height: 100%; display: flex; flex-direction: column; }
 .wideStops { margin: 10px 0 0; padding: 0; list-style: none; }
 .wideStops > li { min-height: 34px; display: flex; align-items: center; gap: 16px; font-size: 16.5px; font-weight: 600; }
-.wideStops > li > span:first-child { width: 48px; color: var(--acc); font-variant-numeric: tabular-nums; }
+.wideStops > li > span:first-child { min-width: 48px; color: var(--acc); font-variant-numeric: tabular-nums; }
 .wideNext .buttons { margin-top: auto; padding-top: 12px; }
 .wideHead { min-height: 34px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .wideHead h2 { font-size: 21px; }
