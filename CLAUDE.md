@@ -9,10 +9,12 @@ Personal, non-commercial project. Not affiliated with any game publisher.
 - `docs/DATA-MODEL.md` — tables, sync, Supabase schema, the widget, watch and icon bridges
 - `docs/DESIGN.md` — the look: three worlds' tokens by day and night, layout, the pictures and how they play, icons, widgets, watch
 - `design/new-look/` — the 153 approved pages, the same screens as HTML, films, and the programs the pictures are drawn with. `design/history/` is old and unused
-- `docs/messages.json` — the short lines Ro says, per theme; the mentor's sentences are in `src/content/`
+- `docs/messages.json` — the short lines the mentor says, per theme; his other sentences are in `src/content/`
 - `docs/FEATURE-PLANS-CALENDAR-SETTINGS.md`, `docs/FEATURE-WATCH-FACE.md` — plans, calendar and Settings; the watch face
 - `docs/FEATURE-ROUND-2.md` — round 2, after testing on real devices; it wins over the two above
 - `docs/PHASE-12.md` — the new look, the mentor, why things slip and the yearly wrap: its four documents win over everything older
+- `docs/FEATURE-ROUND-3.md` — round 3, after testing phase 12: title bar, pop-up, Plans, "Only my own things", reminders, the watch face that follows him. It wins over everything older; pictures in `design/round-3/`
+- `docs/FEATURE-WATCH-INPUT.md` — the watch as a remote; `docs/COPY.md` — how the app and the three mentors talk; `docs/FIREBASE-SETUP.md` — what Rohit sets up himself
 - `docs/PHASES.md` — how it was built, phase by phase; only build the phase you are asked to build
 - `.claude/skills/` holds design skills for UI work (see its README). They guide the work; the project's own docs always win. Impeccable's hooks stay off and usage sharing stays off.
 - UI changes are drawn and approved first. Build a new look only from a spec in `docs/`.

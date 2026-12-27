@@ -1,0 +1,106 @@
+# Words: how the app talks
+
+Written with Rohit on 27 December 2026. It covers every word he reads. Indian English, sentence case, no long dashes, no exclamation marks, nothing that says failed, late or should have.
+
+## 1. Two kinds of words
+**The app** speaks in titles, buttons, lists, settings and reminders with a time. It is the same in all three worlds, plain, and it never jokes.
+**The mentor** speaks in the headings of the planner, the check-ins, "I'm stuck", closing the day, Sunday's talk, and the second line of the card for something done. Each mentor has their own voice. Never put the mentor's words on a button.
+
+Five rules for the app's words:
+1. Say the thing first. "Edit the event reel is done", not "Operation closed".
+2. A button starts with what it does, and names it: "Add at 11:00", "Hold it for me", "Start, 10 min".
+3. One action has one name everywhere. It is always "Something came up", "I'm stuck", "Start", "Done", "Undo".
+4. An empty place says what belongs there and gives one way to start.
+5. If the line underneath says nothing new, leave it out.
+
+## 2. The three voices
+
+| | Dom Costa, Vice Nights | Doc Ila, Skyline | Colonel Rane, First Light |
+|---|---|---|---|
+| Who | Ran a pool hall for forty years | Builds things that mostly work | Retired, still up at five |
+| Sounds | Relaxed, unhurried, warm | Precise, curious, quick | Dry, polite, kind underneath |
+| Does | Short sentences. Contractions. One picture from the table at most | Asks what we find out. Numbers. "Good to know." | Full words, no contractions. Understatement |
+| Says | "Nice and easy." | "Then my estimate was off, not you." | "That will do nicely." |
+| Never | Hype, slang he would not use, "champ", "boss" | Lectures, jargon | Orders, spy talk (operation, intel, cover, dossier, debrief) |
+
+Nobody says "great job", "you've got this", "crush it" or "let's go".
+
+## 3. The mentor's lines
+`docs/messages.json` is new (same shape; the lines are the mentor's now, no longer Ro's). In `src/content/mentor.ts` these change; what is not listed stays.
+
+### When a round is over: heading of the question
+| Moment | Dom | Doc Ila | The Colonel |
+|---|---|---|---|
+| The round is over | How's it going, Ro? | Progress check. How is it going? | How are we getting on? |
+| More than an hour in one go | That's {t} straight. Up you get, ten minutes. | {t} in one go. Your brain needs water. | {t} without a pause. Ten minutes off, please. |
+| Back after "Something came up" | Ready to pick {task} up again? | {task} is still running. Back to it? | {task} is still with me. Shall we? |
+
+### "I'm stuck" (`WAY_OUT` becomes per world)
+| | Dom | Doc Ila | The Colonel | Under it, everywhere | Button |
+|---|---|---|---|---|---|
+| Too big | What's the easiest shot on the table? | Which piece can you test on its own? | What is the smallest part of it? | Ten minutes on that, nothing else. | Start, 10 min |
+| Boring | Loud music, ten minutes, clear what you can. | How much fits into ten minutes? Guess first. | Dull, yes. Ten minutes at full speed, then you may stop. | Then you may stop. (not for the Colonel, he said it) | Race, 10 min |
+| Not good enough | Play a bad one on purpose. Nobody's watching. | Version one is meant to be bad. Make a bad one. | Write a poor one first. Mending is easier than starting. | Only you will see it. | Make a bad one, 10 min |
+| Lost the thread | Where did you last have it? | What was the last step that worked? | Where did it last make sense? | Go back there and read on. Two minutes. | Start, 2 min |
+
+### Why something slipped (`lessonOf`, first line)
+| | Dom | Doc Ila | The Colonel |
+|---|---|---|---|
+| Took longer | So I counted wrong, not you. | Then my estimate was off, not you. | Then I misjudged it, not you. |
+| Too big, no clear start | Then we take an easier shot first. | Then we test a smaller piece first. | Then we begin with less. |
+| Something came up | It happens. Did I get to hold it? | Interruptions are data too. Did I get to hold it? | These things happen. Did you leave it with me? |
+| Not in the mood | Fair enough. Was the first step too big? | Was the first step too big? | That happens. Was the first step too large? |
+| Forgot | Then I was too quiet. | Then my reminder didn't work, not you. | Then I ought to have spoken up. |
+
+The second line stays as it is today: it says what the app will do about it.
+
+### Small ones
+| Moment | Dom | Doc Ila | The Colonel |
+|---|---|---|---|
+| After a break | Break's over when you say so. | Restart whenever you like. | At ease. Back when you are ready. |
+| A part is finished | Good enough for today. The rest is tomorrow's game. | One part works. The rest tomorrow. | That part is done. The rest can wait until tomorrow. |
+| Nothing asks for today | Empty table. Enjoy it. | Nothing scheduled. An experiment in doing nothing. | Nothing on the list. How civilised. |
+| Two big things done | Two big ones. That's a day. | Two for two. We stop while it works. | Two done. That is a day's work. |
+
+## 4. The app's words, before and after
+| Where | Now | New |
+|---|---|---|
+| Card for something done, first line | Edit the event reel: operation closed. / off the board. / case closed. | **Edit the event reel, done** |
+| the same, second line | +140 CR, +90 XP. 28 m on this. Next up: … | {mentor's line} +140 CR, +90 XP |
+| the same | "Next up: Pack for Alibaug" while the card above says "Next: Reply to Pritika" | leave it out: the card already says what is next, and the two disagreed |
+| A habit done | Push-ups done. 2 of 4 today | Push-ups, done. / 2 of 4 today. {mentor's line} |
+| Add a task, the fit | Put it there | **Add at 11:00** (follows the time) |
+| the same, text | Drag it if you like. | Drag it, or type a time. |
+| the same | Not today | Pick another day |
+| "Today is full" | There is no gap left for 30 minutes | No free 30 minutes left today. When then? |
+| A full box | {box} is full. Finish or move one first, so it stays doable. | {box} is full. Finish or move one first. |
+| Undo of done | (missing) | Open again. |
+| No time yet, empty | Everything has its time. | Nothing left without a time. |
+| Week, empty day | No clock ran | You didn't use the clock that day. |
+| Time, empty | No timers yet. Start one from a task. | Nothing here yet. Press Start on a task and it counts. |
+| Plans, empty | Nothing for the two of you yet | Nothing planned yet |
+| Sort, empty | Anything you jot down waits here until you say where it goes. | Nothing to sort. What you jot down waits here. |
+| Settings, title line | Everything can wait | leave it out |
+| Start fresh | Nothing here is a punishment. A clean board can be nice. | Your books, games and special days stay. |
+| Steps don't come | If steps stay still: in Health Connect, let Samsung Health write steps and let this app read them, also in the background. | Steps not moving? In Health Connect, let Samsung Health write steps and Life Tracker read them. |
+| Watch, no watch | No watch with this phone right now. Once it is connected in the Galaxy Wearable app, it shows up here. | No watch near. Connect it in Galaxy Wearable and it shows up here. |
+| Sign in went wrong | That didn't work. Try again in a minute. | That didn't work. Check the address, or try again in a minute. |
+| Server | Couldn't reach the server. Trying again soon. | Can't reach your account right now. Your changes are safe here and go up by themselves. |
+| Me, Settings | Sign in to sync your things | Sign in, so your phone, laptop and watch show the same day |
+
+### Reminders
+The app says them, not the mentor: the lock screen has room for facts only.
+| | Title | Text | Buttons |
+|---|---|---|---|
+| Task, 10 minutes before | Call the bank in 10 minutes | First step: find the letter. 15 minutes. | Start now, Move 1 hour |
+| Task, at the time | Call the bank, now | the same | Start now, Move 1 hour |
+| Held | Back to the annual report? | You were at: the numbers on page 3 | Get back in, Later |
+| Call that ran over | Still on the client call? | It was meant to end at 15:00. | It's over, 30 more minutes |
+| A free half hour | Free until 16:00 | Water the plants takes 5 minutes. | Do it now, Tomorrow |
+| Steps | 1,400 steps to go | A 15 minute walk does it, with time to spare before dinner. | I'm walking |
+| Leave | Leave in 15 minutes | Dinner is 25 minutes away. | On my way |
+| Two habits left | Two habits left | Push-ups and reading. Twelve minutes for both. | Start both, Skip today |
+| While "Only my own things" is on | Something you saved is tomorrow | Open the app to see it. | Open |
+
+## 5. When a new sentence is needed
+Write it plainly first. Read it aloud. Cut a third. If it is the mentor's, check § 2: could one of the other two have said it the same way? Then it is not theirs yet. Every new line goes into `src/content/` or `src/theme/vocabulary.ts`, never into a screen.

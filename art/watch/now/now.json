@@ -1,0 +1,1041 @@
+{
+ "size": 400,
+ "about": "Numbers are places in a 400 x 400 picture; the face is 450 wide, so times 1.125. A frame covers its box completely.",
+ "pictures": {
+  "date": {
+   "number": 1,
+   "lights": [
+    "day",
+    "night"
+   ],
+   "moves": "special days",
+   "frames": 24,
+   "rate": 5,
+   "loops": 2,
+   "box": {
+    "vice-day": [
+     24,
+     72,
+     360,
+     296
+    ],
+    "vice-night": [
+     24,
+     80,
+     360,
+     288
+    ],
+    "skyline-day": [
+     24,
+     104,
+     360,
+     280
+    ],
+    "skyline-night": [
+     24,
+     104,
+     352,
+     280
+    ],
+    "firstlight-day": [
+     24,
+     104,
+     352,
+     264
+    ],
+    "firstlight-night": [
+     24,
+     104,
+     352,
+     264
+    ]
+   }
+  },
+  "movie": {
+   "number": 2,
+   "lights": [
+    "day",
+    "night"
+   ],
+   "moves": "special days",
+   "frames": 10,
+   "rate": 2.5,
+   "loops": 3,
+   "box": {
+    "vice-day": [
+     80,
+     184,
+     240,
+     184
+    ],
+    "vice-night": [
+     80,
+     192,
+     240,
+     176
+    ],
+    "skyline-day": [
+     80,
+     184,
+     240,
+     184
+    ],
+    "skyline-night": [
+     80,
+     192,
+     240,
+     176
+    ],
+    "firstlight-day": [
+     80,
+     184,
+     240,
+     184
+    ],
+    "firstlight-night": [
+     80,
+     184,
+     240,
+     184
+    ]
+   }
+  },
+  "apart": {
+   "number": 3,
+   "lights": [
+    "day",
+    "night"
+   ],
+   "moves": "special days",
+   "frames": 10,
+   "rate": 2.5,
+   "loops": 3,
+   "box": {
+    "vice-day": [
+     88,
+     160,
+     224,
+     168
+    ],
+    "vice-night": [
+     88,
+     160,
+     224,
+     168
+    ],
+    "skyline-day": [
+     88,
+     160,
+     224,
+     160
+    ],
+    "skyline-night": [
+     88,
+     160,
+     224,
+     160
+    ],
+    "firstlight-day": [
+     88,
+     160,
+     224,
+     160
+    ],
+    "firstlight-night": [
+     88,
+     160,
+     224,
+     160
+    ]
+   }
+  },
+  "movie_1": {
+   "number": 4,
+   "lights": [
+    "day",
+    "night"
+   ],
+   "moves": "special days",
+   "frames": 10,
+   "rate": 2.5,
+   "loops": 3,
+   "box": {
+    "vice-day": [
+     80,
+     184,
+     240,
+     184
+    ],
+    "vice-night": [
+     80,
+     184,
+     240,
+     184
+    ],
+    "skyline-day": [
+     80,
+     184,
+     240,
+     184
+    ],
+    "skyline-night": [
+     80,
+     184,
+     240,
+     184
+    ],
+    "firstlight-day": [
+     80,
+     184,
+     240,
+     184
+    ],
+    "firstlight-night": [
+     80,
+     184,
+     232,
+     184
+    ]
+   }
+  },
+  "wedding_1": {
+   "number": 5,
+   "lights": [
+    "day",
+    "night"
+   ]
+  },
+  "wedding_2": {
+   "number": 6,
+   "lights": [
+    "day",
+    "night"
+   ]
+  },
+  "wedding_3": {
+   "number": 7,
+   "lights": [
+    "day",
+    "night"
+   ]
+  },
+  "eat": {
+   "number": 8,
+   "lights": [
+    "day",
+    "night"
+   ],
+   "moves": "every day",
+   "frames": 10,
+   "rate": 2.5,
+   "loops": 3,
+   "box": {
+    "vice-day": [
+     136,
+     168,
+     112,
+     144
+    ],
+    "vice-night": [
+     136,
+     176,
+     112,
+     136
+    ],
+    "skyline-day": [
+     136,
+     168,
+     112,
+     128
+    ],
+    "skyline-night": [
+     136,
+     176,
+     112,
+     128
+    ],
+    "firstlight-day": [
+     136,
+     168,
+     112,
+     112
+    ],
+    "firstlight-night": [
+     136,
+     168,
+     112,
+     128
+    ]
+   }
+  },
+  "dinner": {
+   "number": 9,
+   "lights": [
+    "day",
+    "night"
+   ]
+  },
+  "friends": {
+   "number": 10,
+   "lights": [
+    "day",
+    "night"
+   ]
+  },
+  "gym": {
+   "number": 11,
+   "lights": [
+    "day",
+    "night"
+   ],
+   "moves": "every day",
+   "frames": 10,
+   "rate": 2.5,
+   "loops": 3,
+   "box": {
+    "vice-day": [
+     104,
+     136,
+     200,
+     216
+    ],
+    "vice-night": [
+     104,
+     136,
+     200,
+     216
+    ],
+    "skyline-day": [
+     104,
+     136,
+     200,
+     216
+    ],
+    "skyline-night": [
+     104,
+     136,
+     200,
+     216
+    ],
+    "firstlight-day": [
+     104,
+     136,
+     200,
+     216
+    ],
+    "firstlight-night": [
+     104,
+     136,
+     200,
+     216
+    ]
+   }
+  },
+  "walk": {
+   "number": 12,
+   "lights": [
+    "day",
+    "night"
+   ]
+  },
+  "sleep": {
+   "number": 13,
+   "lights": [
+    "day",
+    "night"
+   ],
+   "moves": "every day",
+   "frames": 10,
+   "rate": 2.5,
+   "loops": 3,
+   "box": {
+    "vice-night": [
+     120,
+     168,
+     184,
+     176
+    ],
+    "skyline-night": [
+     112,
+     104,
+     200,
+     232
+    ],
+    "firstlight-night": [
+     112,
+     192,
+     192,
+     152
+    ]
+   }
+  },
+  "call": {
+   "number": 14,
+   "lights": [
+    "day",
+    "night"
+   ],
+   "moves": "every day",
+   "frames": 10,
+   "rate": 2.5,
+   "loops": 3,
+   "box": {
+    "vice-day": [
+     144,
+     144,
+     176,
+     224
+    ],
+    "vice-night": [
+     144,
+     144,
+     176,
+     224
+    ],
+    "skyline-day": [
+     144,
+     144,
+     176,
+     224
+    ],
+    "skyline-night": [
+     144,
+     144,
+     176,
+     224
+    ],
+    "firstlight-day": [
+     144,
+     144,
+     176,
+     224
+    ],
+    "firstlight-night": [
+     144,
+     144,
+     176,
+     224
+    ]
+   }
+  },
+  "work": {
+   "number": 15,
+   "lights": [
+    "day",
+    "night"
+   ],
+   "moves": "every day",
+   "frames": 10,
+   "rate": 2.5,
+   "loops": 3,
+   "box": {
+    "vice-day": [
+     136,
+     144,
+     200,
+     224
+    ],
+    "vice-night": [
+     136,
+     144,
+     200,
+     224
+    ],
+    "skyline-day": [
+     136,
+     144,
+     200,
+     224
+    ],
+    "skyline-night": [
+     136,
+     144,
+     200,
+     224
+    ],
+    "firstlight-day": [
+     136,
+     144,
+     200,
+     224
+    ],
+    "firstlight-night": [
+     136,
+     144,
+     200,
+     224
+    ]
+   }
+  },
+  "chai": {
+   "number": 16,
+   "lights": [
+    "day",
+    "night"
+   ],
+   "moves": "every day",
+   "frames": 10,
+   "rate": 2.5,
+   "loops": 3,
+   "box": {
+    "vice-day": [
+     72,
+     176,
+     160,
+     144
+    ],
+    "vice-night": [
+     72,
+     176,
+     152,
+     144
+    ],
+    "skyline-day": [
+     64,
+     176,
+     272,
+     152
+    ],
+    "skyline-night": [
+     72,
+     184,
+     264,
+     144
+    ],
+    "firstlight-day": [
+     80,
+     184,
+     224,
+     136
+    ],
+    "firstlight-night": [
+     80,
+     184,
+     224,
+     160
+    ]
+   }
+  },
+  "game": {
+   "number": 17,
+   "lights": [
+    "day",
+    "night"
+   ],
+   "moves": "every day",
+   "frames": 10,
+   "rate": 2.5,
+   "loops": 3,
+   "box": {
+    "vice-day": [
+     128,
+     184,
+     184,
+     184
+    ],
+    "vice-night": [
+     128,
+     184,
+     192,
+     184
+    ],
+    "skyline-day": [
+     128,
+     176,
+     184,
+     192
+    ],
+    "skyline-night": [
+     128,
+     184,
+     184,
+     184
+    ],
+    "firstlight-day": [
+     128,
+     176,
+     184,
+     192
+    ],
+    "firstlight-night": [
+     128,
+     176,
+     184,
+     192
+    ]
+   }
+  },
+  "read": {
+   "number": 18,
+   "lights": [
+    "day",
+    "night"
+   ],
+   "moves": "every day",
+   "frames": 10,
+   "rate": 2.5,
+   "loops": 3,
+   "box": {
+    "vice-day": [
+     104,
+     176,
+     200,
+     192
+    ],
+    "vice-night": [
+     104,
+     184,
+     200,
+     184
+    ],
+    "skyline-day": [
+     112,
+     72,
+     192,
+     296
+    ],
+    "skyline-night": [
+     112,
+     72,
+     192,
+     296
+    ],
+    "firstlight-day": [
+     88,
+     176,
+     216,
+     192
+    ],
+    "firstlight-night": [
+     96,
+     176,
+     208,
+     192
+    ]
+   }
+  },
+  "pushups": {
+   "number": 19,
+   "lights": [
+    "day",
+    "night"
+   ],
+   "moves": "every day",
+   "frames": 10,
+   "rate": 2.5,
+   "loops": 3,
+   "box": {
+    "vice-day": [
+     88,
+     240,
+     216,
+     120
+    ],
+    "vice-night": [
+     88,
+     240,
+     216,
+     120
+    ],
+    "skyline-day": [
+     88,
+     96,
+     216,
+     264
+    ],
+    "skyline-night": [
+     88,
+     96,
+     216,
+     264
+    ],
+    "firstlight-day": [
+     80,
+     240,
+     224,
+     120
+    ],
+    "firstlight-night": [
+     80,
+     240,
+     224,
+     120
+    ]
+   }
+  },
+  "pack": {
+   "number": 20,
+   "lights": [
+    "day",
+    "night"
+   ],
+   "moves": "every day",
+   "frames": 10,
+   "rate": 2.5,
+   "loops": 3,
+   "box": {
+    "vice-day": [
+     144,
+     160,
+     152,
+     200
+    ],
+    "vice-night": [
+     144,
+     160,
+     152,
+     200
+    ],
+    "skyline-day": [
+     144,
+     136,
+     152,
+     232
+    ],
+    "skyline-night": [
+     144,
+     136,
+     152,
+     232
+    ],
+    "firstlight-day": [
+     144,
+     152,
+     152,
+     200
+    ],
+    "firstlight-night": [
+     144,
+     160,
+     152,
+     192
+    ]
+   }
+  },
+  "plan": {
+   "number": 21,
+   "lights": [
+    "day",
+    "night"
+   ],
+   "moves": "every day",
+   "frames": 10,
+   "rate": 2.5,
+   "loops": 3,
+   "box": {
+    "vice-day": [
+     112,
+     160,
+     208,
+     208
+    ],
+    "vice-night": [
+     112,
+     160,
+     192,
+     208
+    ],
+    "skyline-day": [
+     112,
+     160,
+     208,
+     208
+    ],
+    "skyline-night": [
+     112,
+     160,
+     200,
+     208
+    ],
+    "firstlight-day": [
+     88,
+     152,
+     232,
+     216
+    ],
+    "firstlight-night": [
+     96,
+     152,
+     216,
+     216
+    ]
+   }
+  },
+  "rest": {
+   "number": 22,
+   "lights": [
+    "day",
+    "night"
+   ],
+   "moves": "every day",
+   "frames": 10,
+   "rate": 2.5,
+   "loops": 3,
+   "box": {
+    "vice-day": [
+     104,
+     224,
+     152,
+     136
+    ],
+    "vice-night": [
+     104,
+     152,
+     208,
+     208
+    ],
+    "skyline-day": [
+     48,
+     88,
+     312,
+     280
+    ],
+    "skyline-night": [
+     56,
+     96,
+     304,
+     272
+    ],
+    "firstlight-day": [
+     104,
+     216,
+     144,
+     144
+    ],
+    "firstlight-night": [
+     104,
+     216,
+     208,
+     144
+    ]
+   }
+  },
+  "coffee": {
+   "number": 23,
+   "lights": [
+    "day",
+    "night"
+   ]
+  },
+  "steps": {
+   "number": 24,
+   "lights": [
+    "day",
+    "night"
+   ],
+   "moves": "every day",
+   "frames": 24,
+   "rate": 5,
+   "loops": 2,
+   "box": {
+    "vice-day": [
+     24,
+     72,
+     360,
+     296
+    ],
+    "vice-night": [
+     24,
+     80,
+     360,
+     288
+    ],
+    "skyline-day": [
+     24,
+     104,
+     360,
+     280
+    ],
+    "skyline-night": [
+     24,
+     104,
+     352,
+     280
+    ],
+    "firstlight-day": [
+     24,
+     104,
+     352,
+     264
+    ],
+    "firstlight-night": [
+     24,
+     104,
+     352,
+     264
+    ]
+   }
+  },
+  "home": {
+   "number": 25,
+   "lights": [
+    "day",
+    "night"
+   ],
+   "moves": "every day",
+   "frames": 10,
+   "rate": 2.5,
+   "loops": 3,
+   "box": {
+    "vice-day": [
+     144,
+     160,
+     176,
+     208
+    ],
+    "vice-night": [
+     144,
+     160,
+     176,
+     208
+    ],
+    "skyline-day": [
+     128,
+     120,
+     200,
+     248
+    ],
+    "skyline-night": [
+     128,
+     120,
+     192,
+     248
+    ],
+    "firstlight-day": [
+     136,
+     152,
+     184,
+     216
+    ],
+    "firstlight-night": [
+     144,
+     160,
+     176,
+     208
+    ]
+   }
+  },
+  "cinema_1": {
+   "number": 26,
+   "lights": [
+    "night"
+   ]
+  },
+  "cinema_2": {
+   "number": 27,
+   "lights": [
+    "night"
+   ]
+  },
+  "show": {
+   "number": 28,
+   "lights": [
+    "night"
+   ]
+  },
+  "show_2": {
+   "number": 29,
+   "lights": [
+    "night"
+   ]
+  },
+  "comic": {
+   "number": 30,
+   "lights": [
+    "day",
+    "night"
+   ]
+  },
+  "comic_2": {
+   "number": 31,
+   "lights": [
+    "day",
+    "night"
+   ]
+  },
+  "flight": {
+   "number": 32,
+   "lights": [
+    "day",
+    "night"
+   ]
+  },
+  "flight_2": {
+   "number": 33,
+   "lights": [
+    "day",
+    "night"
+   ]
+  },
+  "train": {
+   "number": 34,
+   "lights": [
+    "day",
+    "night"
+   ]
+  },
+  "train_2": {
+   "number": 35,
+   "lights": [
+    "day",
+    "night"
+   ]
+  },
+  "bus": {
+   "number": 36,
+   "lights": [
+    "day",
+    "night"
+   ]
+  },
+  "bus_2": {
+   "number": 37,
+   "lights": [
+    "day",
+    "night"
+   ]
+  },
+  "car": {
+   "number": 38,
+   "lights": [
+    "day",
+    "night"
+   ]
+  },
+  "car_2": {
+   "number": 39,
+   "lights": [
+    "day",
+    "night"
+   ]
+  },
+  "ferry": {
+   "number": 40,
+   "lights": [
+    "day",
+    "night"
+   ]
+  },
+  "ferry_2": {
+   "number": 41,
+   "lights": [
+    "day",
+    "night"
+   ]
+  },
+  "bike": {
+   "number": 42,
+   "lights": [
+    "day",
+    "night"
+   ]
+  },
+  "bike_2": {
+   "number": 43,
+   "lights": [
+    "day",
+    "night"
+   ]
+  }
+ }
+}
