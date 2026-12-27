@@ -40,7 +40,7 @@ Everything that differs per world and light is a CSS variable in `src/theme/toke
 `kit.tsx` (buttons, links, ticks, switches, steppers) with `ui.module.css`, `rows.tsx` (rows in a card), `Page.tsx` and `PageHead.tsx` (title, back arrow, the picture behind), `Deck.tsx` (the card stack), `HabitDial`, `Icon`, `Segmented`, `Sheet`, `StepsEditor`, `Toast`, `UnlockMoment`. Use these before writing new ones.
 
 ## Layout
-- **Phone:** the picture is as wide as the screen and starts at the top; on a longer screen the colour of its floor goes on below it, on a shorter one it moves up a little so that no card cuts through a face or feet. Cards 14 px from the edge, text 24 px. Checked at 390 × 844, 360 × 780 and with large text.
+- **Phone:** the picture is as wide as the screen and starts at the top; on a longer screen the colour of its floor goes on below it, on a shorter one it moves up a little so that no card cuts through a face or feet. Cards 14 px from the edge, text 24 px. Checked at 390 × 844, 360 × 780 and with large text. The phone's own clock and battery at the top are dark over a light picture and light over a dark one, also over the yearly wrap (`src/platform/systemBars.ts`).
 - **Laptop** from 1000 px (`useWide()`): the picture covers the window, anchored to the bottom; margins 48 px, the menu at the top in the middle. Its own Today, Tasks, Shelf and Us, the other pages as a column. Checked at 1440 × 900 and 1280 × 820.
 - **The pop-up:** 390 px wide or the strip (`src/app/panel/`, sizes in `src/rules/panel.ts`, the window in `src-tauri/src/lib.rs`).
 - **The day line** (laptop): `src/rules/dayLine.ts`, drawn by `src/app/wide/DayLine.tsx`. Things finished around the same time are one block, "3 done".
