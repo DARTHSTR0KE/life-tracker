@@ -62,6 +62,8 @@ dependencies {
     implementation "androidx.wear:wear-remote-interactions:$wearRemoteVersion"
     // The remote (docs/FEATURE-WATCH-INPUT.md): the wrist down, the watch's own keyboard, the small clock on the face, the tile, TalkBack.
     implementation "androidx.activity:activity:$androidxActivityVersion"
+    // Not used itself: Google's libraries bring one from 2020, too old for asking the watch for speech.
+    implementation "androidx.fragment:fragment:$androidxFragmentVersion"
     implementation "androidx.wear:wear:$wearVersion"
     implementation "androidx.wear:wear-input:$wearInputVersion"
     implementation "androidx.wear:wear-ongoing:$wearOngoingVersion"
