@@ -6,7 +6,7 @@ import { ensureSeeded, getSettings, newRow, pointsBalance, SEED_TS, setClock, up
 import { db, LifeDb, ME } from './db';
 import { noteWorld } from './factsRepo';
 import { seedDemo } from './demo';
-import { finishRestart, freshHere } from './freshRepo';
+import { endClocks, finishRestart, freshHere } from './freshRepo';
 import { addPartnerNote } from './partnerRepo';
 import { addPlan } from './plansRepo';
 import { findSecret } from './secretsRepo';
@@ -99,6 +99,16 @@ describe('what goes and what stays', () => {
     // Settling the days again makes no missed days out of the past.
     await settleDays();
     expect((await db.habit_days.toArray()).map((d) => [d.day, d.status])).toEqual([['2026-12-22', 'open']]);
+  });
+  it('a film, a book or a game that runs in his settings ends with it, and nothing is written when none does', async () => {
+    await endClocks();
+    const before = (await db.profiles.get(ME))!.updated_at;
+    await endClocks();
+    expect((await db.profiles.get(ME))!.updated_at).toBe(before);
+    const at0 = current.toISOString();
+    await updateSettings({ outing: { k: 'walk', run: 'w', id: null, title: 'Walk', started_at: at0, min: null }, reading: { book: 'b', started_at: at0, min: null, run: 'r' }, playLimit: { session: 's', at: at0 } });
+    await endClocks();
+    expect(await getSettings()).toMatchObject({ outing: null, reading: null, playLimit: null, passed: null, targets: { steps: 8000, pages: 12 } });
   });
   it('each of the others can go too', async () => {
     const before = await counts(db);
