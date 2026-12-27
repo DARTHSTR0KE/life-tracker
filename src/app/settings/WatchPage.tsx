@@ -11,6 +11,7 @@ import { dayKey } from '../../rules/day';
 import { useThemeStore } from '../../theme/themeStore';
 import { THEMES, vocabulary, type ThemeId } from '../../theme/vocabulary';
 import { shortDate } from '../plans/planText';
+import { BuzzTest } from './BuzzTest';
 import { Group, More, PickRow, Say, SwitchRow, ValueRow } from './parts';
 import { agoWords } from './StepsCard';
 import css from './settings.module.css';
@@ -53,6 +54,7 @@ export function WatchPage() {
         <SwitchRow label="Buzz when it’s time to leave" on={s.watch.leave} onChange={(leave) => set({ leave })} />
         <SwitchRow label="Buzz when a clock ends" on={s.watch.clock} onChange={(clock) => set({ clock })} />
         {isAndroid() && <StepsLine />}
+        {isAndroid() && <BuzzTest />}
         {st?.watch && st.app && (
           <More>
             <WatchMore st={st} check={check} />

@@ -15,6 +15,7 @@ import { createStepsReader } from '../platform/stepsReader';
 import { dropOldNotifications } from '../platform/notifications';
 import { useFeedback } from './feedback';
 import { useAppLinks } from './useAppLinks';
+import { useLivePhone } from './useLivePhone';
 import { useFirstRunPermissions } from './useFirstRunPermissions';
 import { useSleep } from './useSleep';
 import { useWidgets } from './useWidgets';
@@ -43,6 +44,7 @@ function AndroidBridge() {
   useSleep();
   useEffect(() => void dropOldNotifications().catch(() => undefined), []);
   useWidgets();
+  useLivePhone();
   usePhoneCalendar();
   return null;
 }

@@ -12,7 +12,7 @@ pg_ctl -D "$dir/data" -o "-k $dir -c listen_addresses=''" -w -l "$dir/log" start
 db() { psql -h "$dir" -U postgres -v ON_ERROR_STOP=1 -q "$@"; }
 # What Supabase brings along.
 db <<'SQL'
-create role anon; create role authenticated;
+create role anon; create role authenticated; create role service_role bypassrls;
 create schema auth; grant usage on schema auth, public to anon, authenticated;
 create table auth.users (id uuid primary key);
 create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;

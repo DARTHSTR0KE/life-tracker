@@ -1,4 +1,5 @@
 // "Only my own things", on this device: until when it is on. Never synced (docs/FEATURE-ROUND-3.md § 9).
+import { createContext, useContext } from 'react';
 import { create } from 'zustand';
 import { endsAt, stillHidden, type OnlyMine } from '../rules/onlyMine';
 import { partnerName } from '../rules/partner';
@@ -17,7 +18,13 @@ export const useOnlyMine = create<{ until: number | null }>()(() => {
   const until = stored();
   return { until: stillHidden(until, ms(), ms()) ? until : null };
 });
-export const useHidden = (): boolean => useOnlyMine((s) => s.until !== null);
+/** What the laptop makes for the phone comes in both versions, whatever this device shows (LiveBridge.tsx). */
+export const HiddenAs = createContext<boolean | null>(null);
+export function useHidden(): boolean {
+  const as = useContext(HiddenAs);
+  const on = useOnlyMine((s) => s.until !== null);
+  return as ?? on;
+}
 export const isHidden = (): boolean => useOnlyMine.getState().until !== null;
 
 function set(until: number | null): void {

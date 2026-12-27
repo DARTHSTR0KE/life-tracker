@@ -1423,5 +1423,7 @@
     "staleLine": "Open the app to plan it",
     "noSince": "The two of you",
     "noSinceLine": "Add a plan"
-  }
+  },
+  "onlyMine": false,
+  "clockCard": true
 }

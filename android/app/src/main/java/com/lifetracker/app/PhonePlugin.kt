@@ -1,13 +1,17 @@
 package com.lifetracker.app
 
+import android.annotation.SuppressLint
 import android.app.Activity
+import android.app.ActivityManager
 import android.appwidget.AppWidgetManager
+import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.ContentValues
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
+import android.os.PowerManager
 import android.provider.MediaStore
 import android.provider.Settings
 import android.util.Base64
@@ -46,6 +50,33 @@ class PhonePlugin : Plugin() {
         activity.startActivity(
             Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
         )
+        call.resolve()
+    }
+
+    /**
+     * Whether Android lets the app work while it is closed. free: it never stops it. blocked: he (or the
+     * phone, after weeks) told it to: then nothing comes in at all.
+     */
+    @PluginMethod
+    fun background(call: PluginCall) {
+        val free = context.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(context.packageName)
+        val blocked = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && context.getSystemService(ActivityManager::class.java).isBackgroundRestricted
+        call.resolve(JSObject().put("free", free && !blocked).put("blocked", blocked))
+    }
+
+    /** Android's own question, or its page for the app, where "Battery" is. */
+    @SuppressLint("BatteryLife") // His own phone, and only when he taps it.
+    @PluginMethod
+    fun openBackground(call: PluginCall) {
+        val app = Uri.fromParts("package", context.packageName, null)
+        val free = context.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(context.packageName)
+        val blocked = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && context.getSystemService(ActivityManager::class.java).isBackgroundRestricted
+        val page = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, app)
+        try {
+            activity.startActivity(if (free || blocked) page else Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, app))
+        } catch (e: ActivityNotFoundException) {
+            activity.startActivity(page)
+        }
         call.resolve()
     }
 

@@ -17,6 +17,7 @@ ext {
     workVersion = '2.10.5'
     coroutinesVersion = '1.11.0'
     glanceVersion = '1.2.0'
+    firebaseMessagingVersion = '26.0.3'
     orgJsonVersion = '20250517'
     // The watch (wear/, and the phone's side of it).
     playServicesWearableVersion = '20.0.1'

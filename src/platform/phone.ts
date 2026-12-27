@@ -4,6 +4,8 @@ import { isAndroid } from './native';
 interface PhonePlugin {
   addWidget(o: { kind: PinWidget }): Promise<{ asked: boolean }>;
   openAppSettings(): Promise<void>;
+  background(): Promise<{ free: boolean; blocked: boolean }>;
+  openBackground(): Promise<void>;
   /** Android's own "save as". saved: he picked a place and the file is there. */
   saveFile(o: { name: string; text: string }): Promise<{ saved: boolean }>;
   /** A PNG into the phone's gallery, under Pictures. */
@@ -20,6 +22,14 @@ export async function addWidget(kind: PinWidget): Promise<boolean> {
 }
 export async function openAppSettings(): Promise<void> {
   if (isAndroid()) await Phone.openAppSettings().catch(() => {});
+}
+/** May the app work while it is closed? free: Android never stops it. blocked: nothing comes in at all. Null: can't say. */
+export async function backgroundState(): Promise<{ free: boolean; blocked: boolean } | null> {
+  return isAndroid() ? Phone.background().then(({ free, blocked }) => ({ free, blocked }), () => null) : null;
+}
+/** Android's own question, or its page for the app. */
+export async function openBackground(): Promise<void> {
+  if (isAndroid()) await Phone.openBackground().catch(() => {});
 }
 export async function phoneVersion(): Promise<{ version: string; android: string; model: string } | null> {
   return isAndroid() ? Phone.version().catch(() => null) : null;

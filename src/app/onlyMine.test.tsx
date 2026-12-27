@@ -9,10 +9,11 @@ import { ICONS } from '../components/icons.gen';
 import { ensureSeeded, getSettings, updateSettings } from '../data/base';
 import { db } from '../data/db';
 import { seedDemo, seedPlans } from '../data/demo';
-import { hideFor, isHidden, useOnlyMine, watchOnlyMine } from '../data/onlyMine';
+import { hideFor, HiddenAs, isHidden, useOnlyMine, watchOnlyMine } from '../data/onlyMine';
 import { addPartnerNote } from '../data/partnerRepo';
 import { addPlan, addToBag } from '../data/plansRepo';
 import { addSpecialDay, startLive } from '../data/specialDaysRepo';
+import { useSync } from '../data/sync/syncStore';
 import { addNote, addTask } from '../data/tasksRepo';
 import { soloOf } from '../rules/onlyMine';
 import { PICTURES as EVERY } from '../rules/scene';
@@ -24,6 +25,7 @@ import { AppRoutes } from './App';
 import { BackdropLayer } from '../scenes/BackdropLayer';
 import { FIND, MENU, BEHIND } from './settings/pages';
 import { switchOnlyMine } from './onlyMine';
+import { useSnapshot } from './useSnapshot';
 import { useWidgets } from './useWidgets';
 
 const saved = vi.hoisted(() => ({ last: null as unknown }));
@@ -163,8 +165,11 @@ describe('with "Only my own things" on', () => {
       none(wrong);
     }, 120_000);
 
-  it('no widget and no screen of the watch, in no world, at no time of these days', async () => {
-    await act(async () => void (await hideFor('tomorrow')));
+  // From the phone's own app; and what the laptop makes for a phone that hides it, while the laptop itself shows all.
+  for (const from of ['phone', 'laptop'] as const) it(`no widget and no screen of the watch, in no world, at no time of these days (from the ${from})`, async () => {
+    await act(async () => void (await hideFor(from === 'phone' ? 'tomorrow' : 'off')));
+    // No account in here: nothing to wait for.
+    useSync.setState({ status: 'off' });
     const wrong: string[] = [];
     const times = [[DAY, '10:00'], [DAY, '16:10'], [DAY, '19:05'], [DAY, '20:40'], [DAY, '21:40'], [DAY, '23:50'], ['2026-12-23', '09:00'], ['2026-12-26', '12:30'], ['2027-01-03', '11:00']];
     for (const [i, [day, hm]] of times.entries()) {
@@ -172,7 +177,10 @@ describe('with "Only my own things" on', () => {
         at(hm, day);
         useThemeStore.setState({ theme });
         saved.last = null;
-        const { unmount } = renderHook(() => useWidgets(), { wrapper: ({ children }) => <MemoryRouter>{children}</MemoryRouter> });
+        const laptop = () => void (saved.last = useSnapshot());
+        const { unmount } = renderHook(from === 'phone' ? () => useWidgets() : laptop, { wrapper: ({ children }) => <MemoryRouter><HiddenAs value={from === 'phone' ? null : true}>{children}</HiddenAs></MemoryRouter> });
+        // Everything has been read from the database.
+        if (from === 'laptop') await act(async () => void (await new Promise((r) => setTimeout(r, 900))));
         await waitFor(() => expect(saved.last).not.toBeNull(), { timeout: 4000 });
         const s = saved.last as WidgetSnapshot;
         // What can be seen: every text in it. Addresses, ids and the names of kinds are not.

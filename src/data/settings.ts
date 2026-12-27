@@ -94,7 +94,7 @@ export interface Settings {
   /** "Quiet while I sleep". */
   quietAsleep: boolean;
   /** Which reminders the phone sends. */
-  remind: { bedtime: boolean; plans: boolean; special: boolean; /** What is still open today, at `eveningAt`. */ evening: boolean; eveningAt: string };
+  remind: { bedtime: boolean; plans: boolean; special: boolean; /** What is still open today, at `eveningAt`. */ evening: boolean; eveningAt: string; /** A quiet card on the phone while a clock runs. */ clock: boolean };
   reduceMotion: boolean;
   sounds: boolean;
   treatFactor: number;
@@ -168,7 +168,7 @@ export const DEFAULT_SETTINGS: Settings = {
   closeAt: '23:15',
   talkDay: 0,
   quietAsleep: true,
-  remind: { bedtime: true, plans: true, special: true, evening: true, eveningAt: RULES.notifications.evening },
+  remind: { bedtime: true, plans: true, special: true, evening: true, eveningAt: RULES.notifications.evening, clock: true },
   reduceMotion: false,
   sounds: true,
   treatFactor: RULES.treatFactor,

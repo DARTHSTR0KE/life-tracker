@@ -11,7 +11,7 @@ import { setFact } from './factsRepo';
 import { closeAsk, holdTask, noteAsk, partDone } from './mentorRepo';
 import { NOTHING, type Outcome } from './outcome';
 import { onMyWay } from './plansRepo';
-import { applyRemote, REMOTE_TARGET } from './remoteActions';
+import { applyRemote, REMOTE_TARGET, taskOfRemote } from './remoteActions';
 import { noteTalk } from './triesRepo';
 import { clockOf, ruleOf } from './settings';
 import { BoxFullError, completeTask, planTask, startFocus } from './tasksRepo';
@@ -32,6 +32,12 @@ export function noteTarget(target: string): { act: NoteAct; id: string } | null 
   return ACTS.includes(act) ? { act, id: at < 0 ? '' : target.slice(at + 1) } : null;
 }
 
+/** The task an answer is about, when it is about one. */
+export function taskOfNote(target: string): string | null {
+  if (target.startsWith(REMOTE_TARGET)) return taskOfRemote(target.slice(REMOTE_TARGET.length));
+  const a = noteTarget(target);
+  return a && ['done', 'later', 'hour', 'tomorrow', 'start', 'good', 'two'].includes(a.act) ? a.id || null : null;
+}
 /** A full box is no reason to lose the answer: the task stays where it was. */
 const plan = async (id: string, day: string, time: string | null) => {
   try {

@@ -373,6 +373,10 @@ class FlowTest {
         val film = flow(t, p).apply { go("film", t) }
         assertTrue(Remote.asks(p, film.mine, t).isEmpty())
         assertTrue(Remote.asks(p, Mine(asleep = t + min), t).isEmpty())
+        // "Buzz my watch now" always comes, and takes nothing away from the others.
+        val test = WatchAsk("test:1", "test", t, t + min, "", "", "", t)
+        assertEquals(listOf("test"), Remote.asks(p.copy(asks = p.asks + test), film.mine, t).map { it.kind })
+        assertEquals(listOf("test", "task", "leave", "ask"), Remote.asks(p.copy(asks = p.asks + test), Mine(), t).map { it.kind })
         // "Back into it?" for something the laptop holds has the same screen.
         val held = part(asks = listOf(WatchAsk("held:REPORT:1", "held", t, t + 120 * min, "“Annual report”", "REPORT", "", 0)))
         val h = flow(t + min, held)

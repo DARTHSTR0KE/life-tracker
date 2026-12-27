@@ -135,15 +135,23 @@ export const SEEN = 'watch-answers';
 /** The answers that were done already, the newest last. */
 const KEEP = 500;
 
+const seenNow = async () => ((await db.meta.get(SEEN))?.value ?? []) as string[];
 export async function applyRemote(json: string, ts: number): Promise<Outcome> {
   const a = readRemote(json);
-  if (!a) return NOTHING;
-  const seen = ((await db.meta.get(SEEN))?.value ?? []) as string[];
-  if (seen.includes(a.i)) return NOTHING;
+  if (!a || (await seenNow()).includes(a.i)) return NOTHING;
   const out = await apply(a, new Date(Math.min(ts, now().getTime())));
-  await db.meta.put({ key: SEEN, value: [...seen, a.i].slice(-KEEP) });
+  await seen([a.i]);
   return out;
 }
+async function seen(ids: readonly string[]): Promise<void> {
+  if (ids.length) await db.meta.put({ key: SEEN, value: [...new Set([...(await seenNow()), ...ids])].slice(-KEEP) });
+}
+export function taskOfRemote(json: string): string | null {
+  const a = readRemote(json);
+  return a?.a === 'done' || (a?.a === 'start' && (a.k === 'work' || a.k === 'five')) ? a.id : null;
+}
+/** Answers another app has done (answers.ts): the watch may let go of them. */
+export const noteSeen = (targets: readonly string[]): Promise<void> => seen(targets.filter((t) => t.startsWith(REMOTE_TARGET)).flatMap((t) => readRemote(t.slice(REMOTE_TARGET.length))?.i ?? []));
 
 async function apply(a: RemoteAnswer, at: Date): Promise<Outcome> {
   const settings = await getSettings();

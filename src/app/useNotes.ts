@@ -7,7 +7,6 @@ import { factOf } from '../data/factsRepo';
 import { useEveryDay, useHabitDay, useHiddenName, useLastNight, useSpecialDays, useTargets } from '../data/hooks';
 import { WALK } from '../data/noteActions';
 import { bedtimeAt, outingOf, ruleOf } from '../data/settings';
-import { pausedUntil } from '../platform/nudgeLog';
 import { addDays, dayKey, dayStart } from '../rules/day';
 import { filmsAndAr } from '../rules/remote';
 import { habitCompletion, HABITS, type HabitId, type HabitState, type HabitTargets } from '../rules/habits';
@@ -47,12 +46,11 @@ export function habitsLeft(h: HabitState, targets: HabitTargets, plankS: number)
   return HABITS.filter((id) => !done[id]).map((id) => ({ id, label: NAME[id], min: min[id] }));
 }
 
-/** Every note ahead, for the phone (rules/notes.ts). It rings by itself, also with the app closed. */
+/** Every note ahead, for the phone (rules/notes.ts). It rings by itself, also with the app closed. The laptop's own "Pause nudges" is not the phone's. */
 export function useNotes(): { notes: NotePart; asks: WatchAsk[]; clock: WatchClock | null } {
   const m = useMentor();
   const { d } = m;
-  const paused = pausedUntil();
-  const a = useAsking(m, paused);
+  const a = useAsking(m);
   const { settings } = d;
   const row = useHabitDay(d.day);
   const targets = useTargets(d.day);
@@ -80,7 +78,6 @@ export function useNotes(): { notes: NotePart; asks: WatchAsk[]; clock: WatchClo
     // A film that was started on the watch is as quiet as a film night of theirs.
     const out = outingOf(settings, now);
     const film = Math.max(movieNightPause(specialDays, now) ?? 0, out?.k === 'film' && !out.paused ? out.ends : 0) || null;
-    const pause = Math.max(paused ?? 0, film ?? 0) || null;
     const sleep = (day: string) => ({ from: sleepsFrom(day, d.hours), to: istAt(addDays(day, 1), d.hours.wake) });
     const dateDay = (day: string) => flagsFor(specialDays, day).dateDay;
     const days = [-1, 0, 1, 2, 3].map((n) => addDays(d.day, n));
@@ -88,7 +85,7 @@ export function useNotes(): { notes: NotePart; asks: WatchAsk[]; clock: WatchClo
       ...days.map(sleep),
       ...days.filter(dateDay).map((day) => ({ from: istAt(day, d.hours.wake), to: sleep(day).to })),
       ...noNudgeSpans(d.plans, now, rule),
-      ...(pause ? [{ from: 0, to: pause }] : []),
+      ...(film ? [{ from: 0, to: film }] : []),
       ...(settings.goodnightDay === d.evening ? [{ from: 0, to: sleep(d.evening).to }] : []),
     ];
 
@@ -137,7 +134,7 @@ export function useNotes(): { notes: NotePart; asks: WatchAsk[]; clock: WatchClo
 
     const late = linesFor(theme, 'late');
     const bed = planBedtime({
-      now, day: d.day, bedtime: settings.remind.bedtime ? bedtimeAt(settings) : null, wake: d.hours.wake, pausedUntil: pause, quietDay: dateDay(d.day), busy: noNudgeSpans(d.plans, now, rule),
+      now, day: d.day, bedtime: settings.remind.bedtime ? bedtimeAt(settings) : null, wake: d.hours.wake, pausedUntil: film, quietDay: dateDay(d.day), busy: noNudgeSpans(d.plans, now, rule),
       night: night ? { day: night, quietDay: dateDay(night), habitsDone: 4 - left.length } : null, habitsDone: 4 - habitsLeft(row ?? NONE, targets, settings.plankS).length, gameRunning,
       title: v.characterName, body: late[Number(d.day.replace(/-/g, '')) % Math.max(1, late.length)] ?? '',
     });
@@ -163,5 +160,5 @@ export function useNotes(): { notes: NotePart; asks: WatchAsk[]; clock: WatchClo
       }),
       clock: f && end > now ? { id: f.task_id ?? '', line: doing ? said(doing.title) : 'Your book', from: Date.parse(f.started_at), min: f.planned_min } : null,
     };
-  }, [m, d, a, settings, paused, row, targets, night, nightRow, nightTargets, specialDays, everyDay, hidden, coming, theme, v, pack, gameRunning, talk]);
+  }, [m, d, a, settings, row, targets, night, nightRow, nightTargets, specialDays, everyDay, hidden, coming, theme, v, pack, gameRunning, talk]);
 }

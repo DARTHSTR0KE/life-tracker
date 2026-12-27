@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- This phone's own key for his account (live/Live.kt) belongs to this phone only: another one makes its own. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="sharedpref" path="lt-live.xml" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="sharedpref" path="lt-live.xml" />
+    </device-transfer>
+</data-extraction-rules>

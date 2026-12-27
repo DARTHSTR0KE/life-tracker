@@ -13,6 +13,7 @@ import { BIGGER, isPanelWindow, zoomWindow } from '../platform/desktop';
 import { DesktopBridge } from './DesktopBridge';
 import { AppIconBridge } from './AppIconBridge';
 import { SoundBridge } from './SoundBridge';
+import { LiveBridge } from './LiveBridge';
 import { NativeBridge } from './NativeBridge';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { Onboarding } from './Onboarding';
@@ -194,6 +195,7 @@ export function App() {
       <AppIconBridge />
       <SoundBridge />
       <NativeBridge />
+      <LiveBridge />
       {!isPanelWindow() && <BackdropLayer />}
       <AppRoutes />
       {!isPanelWindow() && !window.location.hash.startsWith('#/quick-note') && <Onboarding />}

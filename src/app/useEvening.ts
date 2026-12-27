@@ -8,8 +8,8 @@ import { eveningDays, type EveningDay } from '../rules/evening';
 import { movieNightPause } from '../rules/specialDays';
 import { useThemeStore } from '../theme/themeStore';
 
-/** The evening reminders ahead, with what is open now (rules/evening.ts). */
-export function useEvening(): EveningDay[] {
+/** The evening reminders ahead, with what is open now (rules/evening.ts). `here`: for this laptop, with its own pause. */
+export function useEvening(here = true): EveningDay[] {
   const theme = useThemeStore((s) => s.theme);
   const settings = useSettings();
   const day = useTodayKey();
@@ -29,9 +29,9 @@ export function useEvening(): EveningDay[] {
       tasks,
       plans: [...plans, ...events],
       specialDays,
-      pausedUntil: Math.max(pausedUntil() ?? 0, movieNightPause(specialDays, t) ?? 0) || null,
+      pausedUntil: Math.max((here && pausedUntil()) || 0, movieNightPause(specialDays, t) ?? 0) || null,
       lines: linesFor(theme, 'evening'),
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [theme, settings, day, tasks, plans, events, specialDays, tick]);
+  }, [theme, settings, day, tasks, plans, events, specialDays, tick, here]);
 }

@@ -9,7 +9,7 @@ import { isDesktop, showPanel } from '../../platform/desktop';
 import { openHealthConnectSettings, requestHealthAccess } from '../../platform/health';
 import { isAndroid } from '../../platform/native';
 import { requestNotificationPermission } from '../../platform/notifications';
-import { addWidget, openAppSettings, type PinWidget } from '../../platform/phone';
+import { addWidget, openAppSettings, openBackground, type PinWidget } from '../../platform/phone';
 import { AccountSheet } from '../AccountSheet';
 import { useSaveCopy } from './BottomPages';
 import { StartsWithWindows } from './LookPage';
@@ -28,7 +28,7 @@ const WIDGETS: { kind: PinWidget; name: string; hint: string }[] = [
 
 /** What Android allows: a switch asks for it; once it is on, only Android itself can take it back. */
 function MayUse() {
-  const { health, setHealth, notify, setNotify } = usePhoneState();
+  const { health, setHealth, notify, setNotify, background } = usePhoneState();
   const steps = health?.kind === 'granted';
   return (
     <>
@@ -47,6 +47,12 @@ function MayUse() {
           // Android asks only once: after a no, and to switch them off, its own page is the way.
           if (!on || now === 'denied') void openAppSettings();
         }}
+      />
+      <SwitchRow
+        label="Let it run in the background"
+        hint={background?.blocked ? 'Android stops it now. Tap Battery there, then Unrestricted' : background?.free ? 'So it hears the laptop while it is closed' : 'Android may let it wait. Then the laptop reaches it later'}
+        on={!!background?.free}
+        onChange={() => void openBackground()}
       />
     </>
   );

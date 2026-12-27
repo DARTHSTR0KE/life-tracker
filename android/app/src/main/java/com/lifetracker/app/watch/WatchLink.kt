@@ -8,8 +8,11 @@ import com.google.android.gms.wearable.DataMapItem
 import com.google.android.gms.wearable.PutDataMapRequest
 import com.google.android.gms.wearable.Wearable
 import com.google.android.gms.wearable.WearableStatusCodes
+import com.lifetracker.app.live.Live
+import com.lifetracker.app.live.LiveModel
 import com.lifetracker.app.widgets.WidgetStore
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -38,7 +41,7 @@ object WatchLink {
 
     private fun prefs(c: Context) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     private fun part(c: Context): String? = try {
-        WidgetStore.snapshotJson(c)?.let { JSONObject(it).optJSONObject("watch")?.toString() }?.let { WatchModel.withWords(it, System.currentTimeMillis()) }?.let { WatchModel.asksFor(it, prefs(c).getInt("knows", 0)) }
+        WidgetStore.snapshotJson(c)?.let { JSONObject(it).optJSONObject("watch")?.toString() }?.let { WatchModel.withWords(it, System.currentTimeMillis()) }?.let { LiveModel.withGot(it, Live.got(c)) }?.let { WatchModel.asksFor(it, prefs(c).getInt("knows", 0)) }
     } catch (e: Exception) {
         null
     }
@@ -81,6 +84,32 @@ object WatchLink {
                 val state = if (again) null else state(c)
                 for (face in WatchModel.missing(plans, System.currentTimeMillis(), files(c), state)) send(c, watch, face)
                 true
+            }
+        }
+    }
+
+    // ── "Buzz my watch now" ───────────────────────────────────────────────────────────────────
+
+    @Volatile
+    private var testing: Pair<String, CompletableDeferred<WatchModel.Tested>>? = null
+    /** From the watch: how the test went. */
+    fun tested(target: String) {
+        val (key, how) = WatchModel.parseTested(target) ?: return
+        testing?.takeIf { it.first == key }?.second?.complete(how)
+    }
+    /** A test among the questions, the same way as a real one. Null: the watch did not answer. */
+    suspend fun test(c: Context): WatchModel.Tested? {
+        val now = System.currentTimeMillis()
+        val key = WatchModel.testKey(now)
+        val answer = CompletableDeferred<WatchModel.Tested>()
+        testing = key to answer
+        return quietly(null) {
+            withTimeout(25_000) {
+                lock.withLock {
+                    val json = WatchModel.withTest(part(c) ?: return@withTimeout null, key, now)
+                    Wearable.getDataClient(c).putDataItem(PutDataMapRequest.create(WatchModel.PLANS).apply { dataMap.putString("json", json) }.asPutDataRequest().setUrgent()).await()
+                }
+                answer.await()
             }
         }
     }

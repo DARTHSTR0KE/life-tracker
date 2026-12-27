@@ -62,6 +62,10 @@ object WatchModel {
     const val TASKS = 4
     /** "rang:<key>": it buzzed for this one, so the phone needn't. */
     const val RANG = "rang:"
+    /** "Buzz my watch now": an ask like the others, and what the watch says about it: "tested:<key> <Tested>". */
+    const val TEST = "test"
+    const val TESTED = "tested:"
+    const val TEST_MS = 60_000L
     /** An answer given on the watch: "/answer/<id>". */
     const val ANSWER = "/answer"
     const val DAY_MS = 24 * 3_600_000L
@@ -199,9 +203,23 @@ object WatchModel {
         if (knows >= TASKS) return json
         val o = JSONObject(json)
         val asks = o.optJSONArray("asks") ?: return json
-        o.put("asks", JSONArray(list(asks) { it }.filter { it.optString("kind") !in setOf("task", "film") }))
+        o.put("asks", JSONArray(list(asks) { it }.filter { it.optString("kind") !in setOf("task", "film", TEST) }))
         return o.toString()
     }
+
+    /** may: notifications are allowed there. full: its question may fill the screen. quiet: do not disturb or bedtime. */
+    data class Tested(val may: Boolean, val full: Boolean, val quiet: Boolean) {
+        val buzzed: Boolean get() = may && !quiet
+    }
+    fun testKey(now: Long): String = "$TEST:$now"
+    /** The plans with a test among the questions; it goes the same way as a real one. */
+    fun withTest(json: String, key: String, now: Long): String {
+        val o = JSONObject(json)
+        o.put("asks", (o.optJSONArray("asks") ?: JSONArray()).put(JSONObject().put("key", key).put("kind", TEST).put("at", now).put("until", now + TEST_MS).put("line", "").put("target", "").put("to", "").put("start", now)))
+        return o.toString()
+    }
+    fun testedText(key: String, t: Tested): String = "$TESTED$key ${if (t.may) 1 else 0}${if (t.full) 1 else 0}${if (t.quiet) 1 else 0}"
+    fun parseTested(target: String): Pair<String, Tested>? = target.takeIf { it.startsWith(TESTED) }?.removePrefix(TESTED)?.split(' ')?.takeIf { it.size == 2 && it[1].length == 3 }?.let { (key, s) -> key to Tested(s[0] == '1', s[1] == '1', s[2] == '1') }
 
     /** "Lunch, 13:00". The title gives way, never the time. `fits`: is this short enough? */
     fun fit(title: String, time: String?, fits: (String) -> Boolean): String {

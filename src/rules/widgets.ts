@@ -80,6 +80,10 @@ export interface WidgetSnapshot {
   /** For the 15-minute job, which reads the calendar by itself. busy: the word instead of every title, or null. */
   calendar: { busy: string | null; skip: string[] };
   words: { stale: string; staleLine: string; noSince: string; noSinceLine: string };
+  /** Made with "Only my own things" on: with the app closed the phone asks for the same kind (live/Live.kt). */
+  onlyMine: boolean;
+  /** "Show the running clock": the quiet card on the phone (ClockCard.kt), from `watch.clock`. */
+  clockCard: boolean;
 }
 
 export interface NotePart {
@@ -139,6 +143,7 @@ export interface WidgetInput {
   partner: string;
   /** "Only my own things" is on (rules/onlyMine.ts): the rows come without the two of them already. */
   onlyMine?: boolean;
+  clockCard?: boolean;
 }
 
 const clamp01 = (x: number) => (Number.isFinite(x) ? Math.max(0, Math.min(1, x)) : 0);
@@ -222,5 +227,7 @@ export function buildWidgetSnapshot(i: WidgetInput): WidgetSnapshot {
     notes: i.notes ?? { max: 0, asked: 0, list: [] },
     calendar: { busy: i.hideTitles ? BUSY : null, skip: [...(i.calendarSkip ?? [])] },
     words: { stale: 'A new day', staleLine: 'Open the app to plan it', noSince: i.onlyMine ? 'Nothing planned yet' : 'The two of you', noSinceLine: 'Add a plan' },
+    onlyMine: !!i.onlyMine,
+    clockCard: i.clockCard ?? true,
   };
 }

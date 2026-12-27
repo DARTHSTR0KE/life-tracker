@@ -85,6 +85,8 @@ dependencies {
     implementation "org.jetbrains.kotlinx:kotlinx-coroutines-android:$coroutinesVersion"
     implementation "com.google.android.gms:play-services-wearable:$playServicesWearableVersion"
     implementation "org.jetbrains.kotlinx:kotlinx-coroutines-play-services:$coroutinesVersion"
+    // Wakes the phone when something changed on the laptop (live/). Works without google-services.json: then it just never does.
+    implementation "com.google.firebase:firebase-messaging:$firebaseMessagingVersion"
     implementation "androidx.glance:glance-appwidget:$glanceVersion"
     testImplementation "junit:junit:$junitVersion"
     // The real org.json for JVM unit tests (Android's copy is a stub off the device).

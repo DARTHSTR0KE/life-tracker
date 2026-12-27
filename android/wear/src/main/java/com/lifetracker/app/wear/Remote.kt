@@ -117,10 +117,12 @@ object Remote {
     fun asks(p: WatchPart, m: Mine, now: Long): List<WatchAsk> {
         val r = p.remote ?: return p.asks
         val runs = m.running(r)
+        // "Buzz my watch now": he is asking himself.
+        val test = p.asks.filter { it.kind == WatchModel.TEST }
         // While a film runs, and after Good night until he wakes, nothing buzzes.
-        if (now < m.asleep || runs?.k == "film" && !runs.paused) return emptyList()
+        if (now < m.asleep || runs?.k == "film" && !runs.paused) return test
         val own = m.alone(r)?.takeIf { it.k == "work" }
-        return p.asks.filter { a ->
+        return test + p.asks.filter { a ->
             when (a.kind) {
                 "ask" -> own == null && !(a.target.isNotEmpty() && (m.about(r, a.target) || runs?.k == "five" && runs.id == a.target))
                 "task" -> a.target != runs?.id && !m.about(r, a.target)

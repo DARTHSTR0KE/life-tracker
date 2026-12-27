@@ -40,6 +40,7 @@ class WidgetBridgePlugin : Plugin() {
             return
         }
         WidgetStore.saveSnapshot(context, json)
+        com.lifetracker.app.live.Live.own(context)
         com.lifetracker.app.Evening.check(context)
         com.lifetracker.app.Notes.check(context)
         scope.launch {
@@ -51,7 +52,7 @@ class WidgetBridgePlugin : Plugin() {
 
     @PluginMethod
     fun pendingActions(call: PluginCall) {
-        call.resolve(JSObject().put("actions", JSArray(WidgetStore.pending(context).toString())))
+        call.resolve(JSObject().put("actions", JSArray(WidgetStore.handOut(context).toString())))
     }
 
     @PluginMethod

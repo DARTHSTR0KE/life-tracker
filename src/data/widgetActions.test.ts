@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { db } from './db';
 import { ensureSeeded, pointsBalance, setClock } from './base';
-import { addTask, startFocus } from './tasksRepo';
+import { addTask, deleteTask, startFocus } from './tasksRepo';
 import { applyWidgetActions, type WidgetAction } from './widgetActions';
 
 let current = new Date('2026-12-17T04:30:00Z'); // 10:00 IST
@@ -52,7 +52,9 @@ describe('widget taps go through the rules engine', () => {
   });
 
   it('a task deleted elsewhere is dropped quietly', async () => {
-    const { handled, outcome } = await applyWidgetActions([tap({ id: 'gone', type: 'task_done', target: 'nope' })]);
+    const t = await addTask({ title: 'Send the deck', list: 'work', quadrant: 1, estimate_min: 15, due_date: null, steps: [] });
+    await deleteTask(t.id);
+    const { handled, outcome } = await applyWidgetActions([tap({ id: 'gone', type: 'task_done', target: t.id })]);
     expect(handled).toEqual(['gone']);
     expect(outcome.pts).toBe(0);
   });

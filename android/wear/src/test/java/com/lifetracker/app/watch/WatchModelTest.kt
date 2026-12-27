@@ -222,6 +222,24 @@ class WatchModelTest {
         assertEquals(2, WatchModel.parse(WatchModel.asksFor(json, 4))!!.asks.size)
     }
 
+    @Test fun `a test goes the way of a question, and the watch says how it went`() {
+        val now = at("2026-12-22T10:24")
+        val key = WatchModel.testKey(now)
+        val json = WatchModel.withTest(fixture.getJSONObject("part").toString(), key, now)
+        val p = WatchModel.parse(json)!!
+        assertEquals(key, WatchModel.askAt(p, now, emptySet(), emptyMap())!!.key)
+        assertNull(WatchModel.askAt(p, now, setOf(key), emptyMap()))
+        assertNull(WatchModel.askAt(p, now + WatchModel.TEST_MS, emptySet(), emptyMap()))
+        // An older watch app would ask "How's it going?" instead.
+        assertTrue(WatchModel.parse(WatchModel.asksFor(json, 3))!!.asks.none { it.kind == WatchModel.TEST })
+        for (t in listOf(WatchModel.Tested(true, true, false), WatchModel.Tested(true, false, true), WatchModel.Tested(false, true, false)))
+            assertEquals(key to t, WatchModel.parseTested(WatchModel.testedText(key, t)))
+        assertTrue(WatchModel.Tested(true, false, false).buzzed)
+        assertFalse(WatchModel.Tested(true, true, true).buzzed)
+        assertNull(WatchModel.parseTested("rang:$key"))
+        assertNull(WatchModel.parseTested("tested:"))
+    }
+
     @Test fun `it asks at its minute, once, and again when he says so`() {
         val t = at("2026-12-22T10:00")
         val min = 60_000L

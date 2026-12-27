@@ -36,6 +36,15 @@ class WatchPlugin : Plugin() {
         }
     }
 
+    /** "Buzz my watch now". answered: false when nothing came back in time. */
+    @PluginMethod
+    fun test(call: PluginCall) {
+        scope.launch {
+            val t = WatchLink.test(context)
+            call.resolve(JSObject().put("answered", t != null).put("may", t?.may ?: false).put("full", t?.full ?: false).put("quiet", t?.quiet ?: false).put("buzzed", t?.buzzed ?: false))
+        }
+    }
+
     @PluginMethod
     fun send(call: PluginCall) {
         scope.launch { call.resolve(JSObject().put("sent", WatchLink.sync(context, again = true))) }

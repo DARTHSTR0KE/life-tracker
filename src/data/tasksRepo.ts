@@ -283,7 +283,7 @@ export async function restoreTask(id: string): Promise<void> {
 export async function completeTask(id: string, at: Date = now()): Promise<Outcome> {
   return db.transaction('rw', TABLES, async () => {
     const t = await db.tasks.get(id);
-    if (!t || t.status === 'done') return NOTHING;
+    if (!t || t.deleted_at || t.status === 'done') return NOTHING;
     const day = dayKey(at, ruleOf(await getSettings()));
     const ts = at.toISOString();
     await db.tasks.update(id, touched({ status: 'done' as const, completed_at: ts }));

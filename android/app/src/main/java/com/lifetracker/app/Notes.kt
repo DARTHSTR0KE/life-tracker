@@ -15,6 +15,7 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import com.lifetracker.app.live.Live
 import com.lifetracker.app.watch.RemoteModel
 import com.lifetracker.app.watch.WatchLink
 import com.lifetracker.app.watch.WatchModel
@@ -165,6 +166,7 @@ object Notes {
     /** Says what is due, takes away what is over, and sets the alarm for the next one. After every new snapshot, from the alarm, and every 15 minutes. */
     @Synchronized
     fun check(c: Context, now: Long = System.currentTimeMillis()): Job {
+        ClockCard.check(c, now)
         val json = WidgetStore.snapshotJson(c) ?: return DONE
         val part = part(json) ?: return DONE
         val day = WidgetClock.now(c).day
@@ -194,6 +196,7 @@ object Notes {
                 val why = n.key.substringBefore(':')
                 WidgetStore.recordNote(c, "asked:$why:${n.target ?: ""}", day)
                 WidgetBridgePlugin.tell()
+                Live.soon(c)
             } else if (n.counts) s = s.copy(count = s.count + 1)
         }
         s = s.copy(known = (s.known.filter { it in keys } + list.filter { it.at > now }.map { it.key }).toSet())
@@ -289,12 +292,14 @@ object Notes {
         WatchLink.soon(c)
         // An hour later is a new alarm.
         check(c)
+        Live.soon(c)
     }
 
     /** From the watch: it asked, or he answered there. The phone doesn't say the same thing again. */
     @Synchronized
     fun heard(c: Context, target: String, ts: Long) {
         if (target.startsWith(WatchModel.RANG)) return Unit.also { word(target.removePrefix(WatchModel.RANG)).complete(Unit) }
+        if (target.startsWith(WatchModel.TESTED)) return WatchLink.tested(target)
         WidgetStore.recordNote(c, target, WidgetClock.now(c).day, ts)
         val wake = { WatchModel.parse(WidgetStore.snapshotJson(c)?.let { JSONObject(it).optJSONObject("watch")?.toString() })?.remote?.let { RemoteModel.night(it, ts)?.to } }
         keepStill(c, WatchSaid.still(stillOf(c), target, ts, if ("\"night\"" in target) wake() else null))
@@ -309,6 +314,7 @@ object Notes {
             check(c)
         }
         WidgetBridgePlugin.tell()
+        Live.soon(c)
     }
 }
 

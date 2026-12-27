@@ -70,6 +70,7 @@ object Asks {
             if (once !in buzzed(c)) {
                 keep(c, "buzzed", buzzed(c) + once)
                 buzz(c, manager, p, due, now)
+                if (due.kind == WatchModel.TEST) send(c, WatchModel.testedText(due.key, WatchModel.Tested(mayBuzz(c), manager.canUseFullScreenIntent(), quiet(c))), now)
                 // On his wrist, and it may buzz: then the phone needn't.
                 if (due.kind == "task" && heard(c)) send(c, WatchModel.RANG + due.key, now)
                 // It counts as one of the day's questions on all devices.
@@ -83,19 +84,24 @@ object Asks {
     }
 
     /** Would he notice it here? Not on the charger, not while the watch is told to be quiet. */
-    fun heard(c: Context): Boolean = mayBuzz(c) && c.getSystemService(NotificationManager::class.java).currentInterruptionFilter == NotificationManager.INTERRUPTION_FILTER_ALL && !c.getSystemService(BatteryManager::class.java).isCharging
-    fun mayBuzz(c: Context): Boolean = c.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+    fun heard(c: Context): Boolean = mayBuzz(c) && !quiet(c) && !c.getSystemService(BatteryManager::class.java).isCharging
+    private fun quiet(c: Context): Boolean = c.getSystemService(NotificationManager::class.java).currentInterruptionFilter != NotificationManager.INTERRUPTION_FILTER_ALL
+    /** Allowed, and he has not switched its questions off in the watch's settings. */
+    fun mayBuzz(c: Context): Boolean = c.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED &&
+        c.getSystemService(NotificationManager::class.java).let { it.areNotificationsEnabled() && it.getNotificationChannel(CHANNEL)?.importance != NotificationManager.IMPORTANCE_NONE }
 
     /** What the two round buttons do, and what they are called. */
     data class Button(val act: String, val label: Int, val icon: Int)
     fun buttons(a: WatchAsk): List<Button> = when (a.kind) {
         "leave" -> listOf(Button("left", R.string.my_way, R.drawable.ic_tick), Button("again", R.string.again, R.drawable.ic_later))
+        WatchModel.TEST -> listOf(Button("seen", R.string.good, R.drawable.ic_tick))
         "task" -> listOf(Button("start", R.string.start, R.drawable.ic_play), Button("hour", R.string.in_hour, R.drawable.ic_hour))
         else -> listOf(Button("good", R.string.good, R.drawable.ic_good), Button("stuck", R.string.stuck, R.drawable.ic_stuck))
     }
     fun title(c: Context, a: WatchAsk): String = when (a.kind) {
         "leave" -> c.getString(R.string.leave_now)
         "task" -> a.line
+        WatchModel.TEST -> c.getString(R.string.test)
         // Each mentor in his own words (docs/COPY.md § 3).
         else -> c.getString(when (Store.part(c)?.theme) { "skyline" -> R.string.how_skyline; "firstlight" -> R.string.how_firstlight; else -> R.string.how })
     }
