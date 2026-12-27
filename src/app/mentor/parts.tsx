@@ -59,8 +59,7 @@ export const Ticks = ({ children, label }: { children: ReactNode; label?: string
   </div>
 );
 
-/** The clock: a ring that runs empty, with what is left in the middle. */
-/** `up`: nobody said how long; then it counts up, once round an hour. */
+/** The clock: a ring that runs empty, with what is left in the middle. `up`: nobody said how long; then it counts up, once round an hour. */
 export function Ring({ size, width, startedAt, planned, up }: { size: number; width: number; startedAt: string | null; planned: number; up?: boolean }) {
   const now = useNow(1000);
   const start = useHelps().start;
