@@ -1,6 +1,6 @@
 // Everything the phone's widgets, reminders and watch need, as one snapshot. The phone keeps it for itself
 // (useWidgets.ts); the laptop makes the same one for a phone whose app is closed (LiveBridge.tsx).
-import { useMemo } from 'react';
+import { useCallback } from 'react';
 import { now } from '../data/base';
 import { useActiveFocus, useAllSteps, useCalendarEvents, useCalendarSkips, useHabitDay, useLastPagesAt, useNow, usePlans, useRunningSession, useSettings, useSpecialDays, useTasks, useTodayKey, useTargets } from '../data/hooks';
 import { useHidden } from '../data/onlyMine';
@@ -22,7 +22,12 @@ function useDaySays() {
   return { running: clock, gone: passed, mine: plans, events: calendar, unplanned, allDone: route.done.length > 0 && route.left === 0, lunch: settings.myDay ? settings.lunch : null };
 }
 
-export function useSnapshot(): WidgetSnapshot {
+/**
+ * How to make the snapshot, not the snapshot itself. One change comes in as many small answers from the
+ * database, each with a redraw: made every time, it kept the phone busy for seconds after every start.
+ * Whoever wants it waits until all is quiet, and makes it once.
+ */
+export function useSnapshot(): () => WidgetSnapshot {
   const settings = useSettings();
   const day = useTodayKey();
   const row = useHabitDay(day);
@@ -43,12 +48,13 @@ export function useSnapshot(): WidgetSnapshot {
   const calendarSkip = useCalendarSkips();
   const evening = useEvening(false);
   const onlyMine = useHidden();
-  const { notes, asks, clock } = useNotes();
-  const remote = useRemote();
+  const notesNow = useNotes();
+  const remoteNow = useRemote();
 
-  return useMemo(
-    () =>
-      buildWidgetSnapshot({
+  return useCallback(
+    () => {
+      const { notes, asks, clock } = notesNow();
+      return buildWidgetSnapshot({
         theme,
         palette: widgetPalette(theme),
         v,
@@ -85,14 +91,15 @@ export function useSnapshot(): WidgetSnapshot {
         watchAsks: asks,
         watchClock: clock,
         round: clockOf(settings),
-        remote,
+        remote: remoteNow(),
         hideTitles: settings.calendar.hideTitles,
         ended: settings.liveEnded,
         partner: partnerName(settings.partnerName),
         onlyMine,
         clockCard: settings.remind.clock,
-      }),
+      });
+    },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [theme, v, day, settings, targets, row, tasks, steps, unplanned, allDone, lunch, lastFun, focus, running, lastPagesAt, tick, specialDays, plans, mine, gone, events, calendar, calendarSkip, evening, notes, asks, clock, onlyMine, remote, timer],
+    [theme, v, day, settings, targets, row, tasks, steps, unplanned, allDone, lunch, lastFun, focus, running, lastPagesAt, tick, specialDays, plans, mine, gone, events, calendar, calendarSkip, evening, notesNow, onlyMine, remoteNow, timer],
   );
 }

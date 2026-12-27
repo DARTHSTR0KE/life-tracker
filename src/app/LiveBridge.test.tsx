@@ -9,6 +9,11 @@ vi.mock('../data/live', () => ({
   saveLive: async (_: string, body: string, mine: string) => (cloud.saved.push({ body, mine }), true),
   wake: async (o: { urgent?: boolean }) => (cloud.woke.push(o.urgent), { set: true, sent: 1 }),
 }));
+const made = vi.hoisted(() => ({ n: 0 }));
+vi.mock('../rules/widgets', async (real) => {
+  const it = await real<typeof import('../rules/widgets')>();
+  return { ...it, buildWidgetSnapshot: (...a: Parameters<typeof it.buildWidgetSnapshot>) => ((made.n += 1), it.buildWidgetSnapshot(...a)) };
+});
 vi.mock('../data/answers', () => ({ takeAnswers: async () => cloud.answers.splice(0) }));
 vi.mock('../data/sync/syncStore', async (real) => ({ ...(await real<object>()), syncNow: async () => undefined, signedIn: () => 'made-up-person', onLocalWrites: (f: () => void) => ((cloud.here = f), () => undefined) }));
 
@@ -25,6 +30,7 @@ const show = () => render(<MemoryRouter><LiveBridge /></MemoryRouter>);
 const last = () => cloud.saved.at(-1);
 
 beforeEach(async () => {
+  made.n = 0;
   Object.assign(cloud, { phone: true, saved: [], woke: [], answers: [] });
   await Promise.all(db.tables.map((t) => t.clear()));
   await ensureSeeded();
@@ -43,6 +49,22 @@ it('writes what the phone needs, in both versions, and says at once when a clock
   });
   await waitFor(() => expect((JSON.parse(last()!.body) as { watch: { clock: { id: string } | null } }).watch.clock?.id).toBe(t.id), { timeout: 5000 });
   await waitFor(() => expect(cloud.woke).toContain(true), { timeout: 5000 });
+  unmount();
+}, 20_000);
+
+it('makes the two versions once for a burst of changes, not at every redraw', async () => {
+  const { unmount } = show();
+  await waitFor(() => expect(last()).toBeDefined(), { timeout: 5000 });
+  expect(made.n).toBe(2);
+  made.n = 0;
+  const before = cloud.saved.length;
+  await act(async () => {
+    cloud.here();
+    for (const t of ['One', 'Two', 'Three']) await task(t);
+  });
+  await waitFor(() => expect(last()!.body).toContain('Three'), { timeout: 5000 });
+  expect(made.n).toBe(2 * (cloud.saved.length - before));
+  expect(made.n).toBeLessThanOrEqual(4);
   unmount();
 }, 20_000);
 

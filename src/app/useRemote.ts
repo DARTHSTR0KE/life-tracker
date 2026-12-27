@@ -1,6 +1,6 @@
 // What the watch gets to be a remote with (rules/remote.ts puts it together).
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useMemo } from 'react';
+import { useCallback } from 'react';
 import { db } from '../data/db';
 import { factOf } from '../data/factsRepo';
 import { SEEN } from '../data/remoteActions';
@@ -23,7 +23,8 @@ const USUAL = { read: 30, walk: 30 } as const;
 const NO_ONE: string[] = [];
 const NONE: { game_id: string; started_at: string; minutes: number | null }[] = [];
 
-export function useRemote(): RemotePart {
+/** Made only when somebody wants it (useSnapshot.ts). */
+export function useRemote(): () => RemotePart {
   const d = useDay();
   const on = useBusy(d);
   const plans = usePlans();
@@ -38,7 +39,7 @@ export function useRemote(): RemotePart {
   const ups = useLiveQuery(async () => Number(await factOf(d.evening, 'pushups')) || 0, [d.evening], 0);
   const got = useLiveQuery(async () => ((await db.meta.get(SEEN))?.value ?? NO_ONE) as string[], [], NO_ONE);
   const played = useLiveQuery(async () => (await db.game_sessions.filter((s) => !s.deleted_at).toArray()).sort((a, b) => a.started_at.localeCompare(b.started_at)), [], NONE);
-  return useMemo(() => {
+  return useCallback(() => {
     const { settings } = d;
     const now = d.now.getTime();
     const rule = ruleOf(settings);

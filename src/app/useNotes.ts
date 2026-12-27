@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useMemo } from 'react';
+import { useCallback } from 'react';
 import { linesFor } from '../content/messages';
 import { NO_BLAME, said } from '../content/mentor';
 import { db } from '../data/db';
@@ -47,7 +47,7 @@ export function habitsLeft(h: HabitState, targets: HabitTargets, plankS: number)
 }
 
 /** Every note ahead, for the phone (rules/notes.ts). It rings by itself, also with the app closed. The laptop's own "Pause nudges" is not the phone's. */
-export function useNotes(): { notes: NotePart; asks: WatchAsk[]; clock: WatchClock | null } {
+export function useNotes(): () => { notes: NotePart; asks: WatchAsk[]; clock: WatchClock | null } {
   const m = useMentor();
   const { d } = m;
   const a = useAsking(m);
@@ -67,7 +67,8 @@ export function useNotes(): { notes: NotePart; asks: WatchAsk[]; clock: WatchClo
   const pack = useLiveQuery(async () => (await factOf(d.day, 'pack')) ?? (await factOf(addDays(d.day, -1), 'pack')), [d.day], null);
   const gameRunning = useLiveQuery(async () => (await db.game_sessions.filter((s) => !s.deleted_at && !s.ended_at).count()) > 0, [], false);
 
-  return useMemo(() => {
+  // Made only when somebody wants them (useSnapshot.ts).
+  return useCallback(() => {
     const now = d.now.getTime();
     const zero = dayStart(d.day, 0).getTime();
     const rule = ruleOf(settings);

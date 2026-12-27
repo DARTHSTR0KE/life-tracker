@@ -45,11 +45,11 @@ export function useWidgets() {
     };
   }, [report, ready]);
 
-  const snapshot = useSnapshot();
+  const make = useSnapshot();
   // Debounced: a burst of edits redraws the widgets once.
   useEffect(() => {
     if (!ready) return;
-    const id = setTimeout(() => void saveWidgetSnapshot(snapshot), 800);
+    const id = setTimeout(() => void saveWidgetSnapshot(make()), 800);
     return () => clearTimeout(id);
-  }, [snapshot, ready]);
+  }, [make, ready]);
 }

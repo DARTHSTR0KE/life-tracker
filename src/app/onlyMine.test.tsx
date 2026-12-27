@@ -177,7 +177,7 @@ describe('with "Only my own things" on', () => {
         at(hm, day);
         useThemeStore.setState({ theme });
         saved.last = null;
-        const laptop = () => void (saved.last = useSnapshot());
+        const laptop = () => void (saved.last = useSnapshot()());
         const { unmount } = renderHook(from === 'phone' ? () => useWidgets() : laptop, { wrapper: ({ children }) => <MemoryRouter><HiddenAs value={from === 'phone' ? null : true}>{children}</HiddenAs></MemoryRouter> });
         // Everything has been read from the database.
         if (from === 'laptop') await act(async () => void (await new Promise((r) => setTimeout(r, 900))));

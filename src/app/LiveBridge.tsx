@@ -1,4 +1,4 @@
-import { memo, useEffect, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { takeAnswers } from '../data/answers';
 import { phoneListens, saveLive, wake } from '../data/live';
 import { HiddenAs } from '../data/onlyMine';
@@ -65,8 +65,8 @@ function usePhoneAnswers() {
 }
 
 function Teller() {
-  const [all, setAll] = useState<WidgetSnapshot | null>(null);
-  const [mine, setMine] = useState<WidgetSnapshot | null>(null);
+  const makes = useRef<{ all?: Make; mine?: Make }>({});
+  const [n, setN] = useState(0);
   const synced = useSync((s) => s.lastSyncedAt);
   const teller = useRef<ReturnType<typeof createTeller>>(undefined);
   teller.current ??= createTeller({
@@ -81,26 +81,32 @@ function Teller() {
   useEffect(() => onLocalWrites(() => teller.current!.here()), []);
   useEffect(() => {
     // Only what is up to date: a laptop that was offline must not tell the phone of yesterday.
+    const { all, mine } = makes.current;
     if (!all || !mine || !synced || Date.now() - Date.parse(synced) > FRESH_MS) return;
     // A burst of changes is one row. Again after every sync, for what could not be saved.
-    const id = setTimeout(() => void teller.current!.tell(all, mine), 800);
+    const id = setTimeout(() => void teller.current!.tell(all(), mine()), 800);
     return () => clearTimeout(id);
-  }, [all, mine, synced]);
+  }, [n, synced]);
+  const give = useCallback((which: 'all' | 'mine', make: Make) => {
+    makes.current[which] = make;
+    setN((x) => x + 1);
+  }, []);
   return (
     <>
       <HiddenAs value={false}>
-        <Shot give={setAll} />
+        <Shot which="all" give={give} />
       </HiddenAs>
       <HiddenAs value={true}>
-        <Shot give={setMine} />
+        <Shot which="mine" give={give} />
       </HiddenAs>
     </>
   );
 }
 
-/** Memo: a snapshot handed over must not make a new one by itself. */
-const Shot = memo(function Shot({ give }: { give: (s: WidgetSnapshot) => void }) {
-  const s = useSnapshot();
-  useEffect(() => give(s), [s, give]);
+type Make = () => WidgetSnapshot;
+/** Memo: what is handed over must not make it draw again by itself. */
+const Shot = memo(function Shot({ which, give }: { which: 'all' | 'mine'; give: (which: 'all' | 'mine', make: Make) => void }) {
+  const make = useSnapshot();
+  useEffect(() => give(which, make), [which, make, give]);
   return null;
 });

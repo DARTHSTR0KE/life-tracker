@@ -15,7 +15,7 @@ import { useNotes } from './useNotes';
 const D = '2026-12-22';
 const at = (s: string) => vi.setSystemTime(new Date(`${s}:00+05:30`));
 const ms = (s: string) => Date.parse(`${s}:00+05:30`);
-const notes = () => renderHook(() => useNotes()).result;
+const notes = () => renderHook(() => useNotes()()).result;
 
 beforeEach(async () => {
   vi.useFakeTimers({ toFake: ['Date'] });
