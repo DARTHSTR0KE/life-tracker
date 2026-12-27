@@ -21,5 +21,7 @@ export default defineConfig({
     command: 'node node_modules/vite/bin/vite.js --port 5199 --strictPort --bypass-lock',
     url: 'http://localhost:5199',
     reuseExistingServer: !process.env.CI,
+    // No real database: only so that the app offers to sign in, on every machine alike.
+    env: { VITE_SUPABASE_URL: 'http://localhost:9', VITE_SUPABASE_ANON_KEY: 'nobody' },
   },
 });

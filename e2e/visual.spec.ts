@@ -92,6 +92,8 @@ async function open(page: Page, theme: string, s: Pick<Shot, 'at' | 'timer' | 'p
   // Seeding celebrates and unlocks things: a fresh load shows the day as you would open it.
   await page.goto(`${file}?seeded${file === '/' ? '#/me/settings/about' : '#/panel'}`);
   await page.waitForFunction(() => !!(window as unknown as Partial<Lt>).__lt?.db);
+  // Until it knows that there is data, the app covers itself (src/app/Onboarding.tsx).
+  if (file === '/') await page.waitForFunction(() => localStorage.getItem('lt-onboarded') === '1');
 }
 /** Goes to a page of the app that is open. */
 async function go(page: Page, hash: string) {
