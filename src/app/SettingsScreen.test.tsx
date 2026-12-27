@@ -123,9 +123,9 @@ describe('Settings', () => {
     };
     expect(await see({})).toMatchObject({ text: expect.stringContaining('No watch near'), button: false });
     expect(await see({ watch: 'Galaxy Watch6', app: false })).toMatchObject({ text: expect.stringContaining('goes on once from the laptop'), button: false });
-    const all = await see({ watch: 'Galaxy Watch6', face: 'skylinedate', sentAt: Date.parse('2026-12-22T14:05:00+05:30') });
+    const all = await see({ watch: 'Galaxy Watch6', face: 'skylinespecial', sentAt: Date.parse('2026-12-22T14:05:00+05:30') });
     expect(all.button).toBe(true);
-    expect(all.text).toContain('Skyline, date day');
+    expect(all.text).toContain('Skyline, a day for two');
     expect(all.text).toMatch(/, 14:05/);
     expect((await see({ watch: 'Galaxy Watch6', face: 'vice', active: false })).text).toContain('hold your watch face and choose Round trip');
   });

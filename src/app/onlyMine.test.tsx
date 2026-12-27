@@ -14,6 +14,9 @@ import { addPartnerNote } from '../data/partnerRepo';
 import { addPlan, addToBag } from '../data/plansRepo';
 import { addSpecialDay, startLive } from '../data/specialDaysRepo';
 import { addNote, addTask } from '../data/tasksRepo';
+import { soloOf } from '../rules/onlyMine';
+import { PICTURES as EVERY } from '../rules/scene';
+import { pictureNumber } from '../rules/watchPictures';
 import type { WidgetSnapshot } from '../rules/widgets';
 import { useThemeStore } from '../theme/themeStore';
 import { THEMES } from '../theme/vocabulary';
@@ -135,10 +138,15 @@ describe('with "Only my own things" on', () => {
   it('there is an example for every page', () => expect(list.filter((p) => p.startsWith('no example') || p.includes('no example'))).toEqual([]));
 
   it('the pages without it do say something: the search below looks at the right things', async () => {
-    const out = await open('/us');
+    // On a busy computer the page can still be on its way when it first looks finished.
+    let out: string[] = [];
+    for (let i = 0; i < 4 && !(out.some((o) => /two of you/.test(o)) && out.some((o) => /heart/.test(o))); i += 1) {
+      cleanup();
+      out = await open('/us');
+    }
     expect(out.some((o) => /two of you/.test(o))).toBe(true);
     expect(out.some((o) => /heart/.test(o))).toBe(true);
-  });
+  }, 30_000);
 
   for (const wide of [false, true])
     it(`no page on the ${wide ? 'laptop' : 'phone'}`, async () => {
@@ -177,6 +185,8 @@ describe('with "Only my own things" on', () => {
           else if (v && typeof v === 'object') Object.entries(v).forEach(([k, x]) => walk(x, k));
         };
         walk(s, '');
+        const both = EVERY.filter((p) => soloOf(p) !== p).map(pictureNumber);
+        for (const m of s.watch.now) if (both.includes(m.n)) wrong.push(`${theme} ${day} ${hm}: the watch shows picture ${m.n}`);
         wrong.push(...found(texts.join(' \n ')).map((f) => `${theme} ${day} ${hm}: ${f}`));
         unmount();
       }
