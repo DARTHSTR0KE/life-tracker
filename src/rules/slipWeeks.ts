@@ -7,7 +7,7 @@ import { kindOf, USUAL_LENGTH } from './planKinds';
 import { planSpan, spellOut, type TimedPlan } from './planTime';
 import { hmToMin } from './route';
 import { titleOf, toJudge, weeksOn, type TryRow } from './tries';
-import { whoOfPlan, whoOfSpecial, type Who } from './who';
+import { forBoth, whoOfPlan, whoOfSpecial, type Who } from './who';
 import { count } from './words';
 
 const MIN = 60_000;
@@ -126,6 +126,7 @@ export const traitWords = (code: string): string => TRAITS.find((t) => t.code ==
 /* ---- When the talk comes ---- */
 interface PlanForTwo extends TimedPlan {
   who?: Who | null;
+  quiet?: true;
   with_name?: string | null;
 }
 interface DayForTwo {
@@ -133,6 +134,7 @@ interface DayForTwo {
   date: string | null;
   time: string | null;
   who?: Who | null;
+  quiet?: true;
   with_name?: string | null;
   started_at?: string | null;
   deleted_at?: string | null;
@@ -144,14 +146,14 @@ export function forTwo(day: string, plans: readonly PlanForTwo[], days: readonly
   const evening = (min: number) => ({ from: zero + EVENING * MIN, to: zero + (EVENING + min) * MIN });
   const out = [];
   for (const p of spellOut(plans, day, day)) {
-    if (p.deleted_at || whoOfPlan(p, partner) !== 'both') continue;
+    if (p.deleted_at || !forBoth(whoOfPlan(p, partner), p)) continue;
     const s = planSpan(p);
     const usual = USUAL_LENGTH[kindOf(p)];
     if (s.first > day || s.last < day) continue;
     out.push(p.time || usual === null ? { from: s.leave, to: s.to } : evening(usual));
   }
   for (const d of days) {
-    if (d.deleted_at || d.date !== day || (d.kind !== 'date_day' && d.kind !== 'movie_night') || whoOfSpecial(d, partner) !== 'both') continue;
+    if (d.deleted_at || d.date !== day || (d.kind !== 'date_day' && d.kind !== 'movie_night') || !forBoth(whoOfSpecial(d, partner), d)) continue;
     if (d.kind === 'date_day') out.push({ from: zero, to: zero + 24 * 60 * MIN });
     else {
       const from = d.started_at ? Date.parse(d.started_at) : d.time ? zero + hmToMin(d.time) * MIN : null;
@@ -239,7 +241,7 @@ export function trendOf(bars: readonly WeekBar[]): Trend {
   return up((b) => b.n) && up(all) ? 'more' : 'same';
 }
 export const TREND_WORDS: Record<Trend, string> = {
-  soon: 'Comes together after three weeks',
+  soon: 'More to see after three weeks',
   first: 'What got in the way so far',
   fewer: 'Fewer things slip now',
   same: 'About the same',

@@ -6,6 +6,8 @@ import type { SpecialKind } from '../rules/notify';
 import { lateUntil } from '../rules/myDay';
 import { getSettings, newRow, now, seedRow, today, touched, updateSettings } from './base';
 import { db, type PlanStop, type SpecialDay } from './db';
+import { hiddenName } from './onlyMine';
+import { keepWords, plainDays } from '../rules/onlyMine';
 import { stableId } from './sync/ids';
 
 const uuid = () => crypto.randomUUID();
@@ -82,10 +84,16 @@ export type SpecialDayPatch = Partial<
   Pick<SpecialDay, 'kind' | 'title' | 'group' | 'since_year' | 'time' | 'with_name' | 'film' | 'reminders' | 'plan_final' | 'apart' | 'who' | 'travel_min'>
 > & { date?: string; repeat_yearly?: boolean };
 
+/** While only his own things show, what he saves unchanged keeps its words. */
+async function itsWords<P extends object>(day: SpecialDay, patch: P): Promise<P> {
+  const name = await hiddenName();
+  return name === null ? patch : keepWords(day, plainDays([day], name)[0], patch);
+}
+
 export async function updateSpecialDay(id: string, patch: SpecialDayPatch): Promise<void> {
   const cur = await db.special_days.get(id);
   if (!cur) return;
-  const { date, repeat_yearly, ...rest } = patch;
+  const { date, repeat_yearly, ...rest } = await itsWords(cur, patch);
   const next: Partial<SpecialDay> = { ...rest };
   if (typeof rest.title === 'string') next.title = rest.title.trim();
   const yearly = repeat_yearly ?? cur.repeat_yearly;
@@ -119,7 +127,9 @@ export async function restoreSpecialDay(id: string): Promise<void> {
 
 // --- The date-day plan ----------------------------------------------------------------------
 
-export async function savePlan(id: string, plan: PlanStop[]): Promise<void> {
+export async function savePlan(id: string, stops: PlanStop[]): Promise<void> {
+  const cur = await db.special_days.get(id);
+  const { plan } = cur ? await itsWords(cur, { plan: stops }) : { plan: stops };
   await db.special_days.update(id, touched({ plan: sortPlan(plan, lateUntil((await getSettings()).myDay)) }));
 }
 

@@ -4,7 +4,7 @@ import { linesFor } from '../content/messages';
 import { NO_BLAME, said } from '../content/mentor';
 import { db } from '../data/db';
 import { factOf } from '../data/factsRepo';
-import { useHabitDay, useLastNight, useSpecialDays, useStreakInfo, useTargets } from '../data/hooks';
+import { useEveryDay, useHabitDay, useHiddenName, useLastNight, useSpecialDays, useStreakInfo, useTargets } from '../data/hooks';
 import { WALK } from '../data/noteActions';
 import { bedtimeAt, ruleOf } from '../data/settings';
 import { pausedUntil } from '../platform/nudgeLog';
@@ -17,6 +17,8 @@ import { morningNotes, NOTES, notesAhead, reminderNote, talkNote, watchAsks, typ
 import { istAt, planBedtime, planReminders } from '../rules/notify';
 import { dayOff, noNudgeSpans } from '../rules/planTime';
 import { flagsFor, movieNightPause, titleOn } from '../rules/specialDays';
+import { aboutBoth, plainTitle } from '../rules/onlyMine';
+import { whoOfSpecial } from '../rules/who';
 import { firstOpenStep, orderedSteps } from '../rules/steps';
 import { todayTasks } from '../rules/route';
 import { taskDay } from '../rules/tasks';
@@ -58,6 +60,8 @@ export function useNotes(): { notes: NotePart; asks: WatchAsk[]; clock: WatchClo
   const nightTargets = useTargets(night ?? d.day);
   const { streak } = useStreakInfo(d.day);
   const specialDays = useSpecialDays();
+  const everyDay = useEveryDay();
+  const hidden = useHiddenName();
   const { coming } = useUs();
   const talk = useTalk(d);
   const theme = useThemeStore((s) => s.theme);
@@ -136,9 +140,10 @@ export function useNotes(): { notes: NotePart; asks: WatchAsk[]; clock: WatchClo
       title: v.characterName, body: late[Number(d.day.replace(/-/g, '')) % Math.max(1, late.length)] ?? '',
     });
     const special = planReminders({
-      now, days: settings.remind.special ? specialDays : [], quiet: settings.quietHours, pausedUntil: film,
+      now, days: settings.remind.special ? everyDay : [], quiet: settings.quietHours, pausedUntil: film,
       leaves: new Set(settings.remind.plans ? coming.filter((o) => o.table === 'day' && o.leave).map((o) => o.id) : []),
-      text: { partnerName: d.partner, when: (n) => (n === 0 ? 'Today.' : n === 1 ? 'Tomorrow.' : `In ${n} days.`), title: (x, date) => titleOn(x, date, d.partner) },
+      hushed: (x) => hidden !== null && (aboutBoth(x, hidden) || ((x.kind === 'date_day' || x.kind === 'movie_night') && whoOfSpecial(x, hidden) === 'both')),
+      text: { partnerName: d.partner, when: (n) => (n === 0 ? 'Today.' : n === 1 ? 'Tomorrow.' : `In ${n} days.`), title: (x, date) => (hidden === null ? titleOn(x, date, d.partner) : plainTitle(titleOn(x, date, d.partner), hidden)) },
     });
     const all = [...list, ...mornings, ...sunday, ...[...(bed ? [bed] : []), ...special].map(reminderNote)].sort((x, y) => x.at - y.at);
     const f = d.focus;
@@ -153,5 +158,5 @@ export function useNotes(): { notes: NotePart; asks: WatchAsk[]; clock: WatchClo
       }),
       clock: f && end > now ? { id: f.task_id ?? '', line: doing ? said(doing.title) : 'Your book', from: Date.parse(f.started_at), min: f.planned_min } : null,
     };
-  }, [m, d, a, settings, paused, row, targets, night, nightRow, nightTargets, streak, specialDays, coming, theme, v, pack, gameRunning, talk]);
+  }, [m, d, a, settings, paused, row, targets, night, nightRow, nightTargets, streak, specialDays, everyDay, hidden, coming, theme, v, pack, gameRunning, talk]);
 }

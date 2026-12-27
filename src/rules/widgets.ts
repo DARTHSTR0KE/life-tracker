@@ -131,6 +131,8 @@ export interface WidgetInput {
   /** A date day or film ended by hand. */
   ended?: Ended | null;
   partner: string;
+  /** "Only my own things" is on (rules/onlyMine.ts): the rows come without the two of them already. */
+  onlyMine?: boolean;
 }
 
 const clamp01 = (x: number) => (Number.isFinite(x) ? Math.max(0, Math.min(1, x)) : 0);
@@ -176,7 +178,7 @@ export function buildWidgetSnapshot(i: WidgetInput): WidgetSnapshot {
   const part: Record<HabitId, number> = { walk: i.habits.steps / i.targets.steps, pushups: 0, plank: 0, read: i.habits.pages_read / i.targets.pages };
   const official = officialDay(i.specialDays);
   const now = i.now.getTime();
-  const shared = { now, rolloverMin: i.rolloverMin, myDay: i.myDay, specialDays: i.specialDays, partner: i.partner, light: i.light };
+  const shared = { now, rolloverMin: i.rolloverMin, myDay: i.myDay, specialDays: i.specialDays, partner: i.partner, light: i.light, onlyMine: i.onlyMine };
   const on = (p: object) => !('id' in p) || !i.gone?.has(p.id as string);
   const running = i.focus?.task_id ? (i.tasks.find((t) => t.id === i.focus!.task_id)?.title ?? '') : 'Reading';
   return {
@@ -207,10 +209,10 @@ export function buildWidgetSnapshot(i: WidgetInput): WidgetSnapshot {
     }),
     next: nextPlanMoments({ ...shared, plans: (i.plans ?? []).filter(on) }),
     since: official ? `${official.since_year}-${String(official.month).padStart(2, '0')}-${String(official.day).padStart(2, '0')}` : null,
-    watch: buildWatchPart({ now: i.now, day: i.day, rolloverMin: i.rolloverMin, myDay: i.myDay, theme: i.watchWorld ?? i.theme, asks: i.watchAsks, clock: i.watchClock, round: i.round, tasks: i.tasks, plans: i.plans ?? [], specialDays: i.specialDays, events: i.calendar, hideTitles: i.hideTitles, ended: i.ended, partner: i.partner }),
+    watch: buildWatchPart({ now: i.now, day: i.day, rolloverMin: i.rolloverMin, myDay: i.myDay, theme: i.watchWorld ?? i.theme, asks: i.watchAsks, clock: i.watchClock, round: i.round, tasks: i.tasks, plans: i.plans ?? [], specialDays: i.specialDays, events: i.calendar, hideTitles: i.hideTitles, ended: i.ended, partner: i.partner, onlyMine: i.onlyMine }),
     evening: [...(i.evening ?? [])],
     notes: i.notes ?? { max: 0, asked: 0, list: [] },
     calendar: { busy: i.hideTitles ? BUSY : null, skip: [...(i.calendarSkip ?? [])] },
-    words: { stale: 'A new day', staleLine: 'Open the app to plan it', noSince: 'The two of you', noSinceLine: 'Add a plan' },
+    words: { stale: 'A new day', staleLine: 'Open the app to plan it', noSince: i.onlyMine ? 'Nothing planned yet' : 'The two of you', noSinceLine: 'Add a plan' },
   };
 }

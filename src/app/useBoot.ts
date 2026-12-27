@@ -4,6 +4,8 @@ import { seedSpecialDays } from '../data/specialDaysRepo';
 import { ensureSeeded } from '../data/base';
 import { settleDays } from '../data/habitsRepo';
 import { noteWorld } from '../data/factsRepo';
+import { watchOnlyMine } from '../data/onlyMine';
+import { isPanelWindow } from '../platform/desktop';
 import { followSavedTheme } from '../data/theme';
 import { useThemeStore } from '../theme/themeStore';
 import { useSettings } from '../data/hooks';
@@ -24,6 +26,9 @@ export function useBoot(): void {
       window.removeEventListener('focus', seen);
     };
   }, []);
+
+  // "Only my own things" ends when the app comes back after its time, never while he looks at it.
+  useEffect(() => watchOnlyMine(isPanelWindow()), []);
 
   useEffect(() => {
     let cancelled = false;

@@ -1,6 +1,7 @@
 // Which little secrets are out in the picture now (rules/secrets.ts), and what a tap on one does.
 import { useEffect, useMemo, useState } from 'react';
 import { useSpecialDays, useStreakInfo, useTasks } from '../data/hooks';
+import { useHidden } from '../data/onlyMine';
 import { findSecret } from '../data/secretsRepo';
 import { ruleOf } from '../data/settings';
 import { dayFrom, dayKey, istClock, minuteOfDay } from '../rules/day';
@@ -29,6 +30,7 @@ export function useSecretsOut(d: Day): SecretsOut | null {
   const rule = ruleOf(settings);
   const specialDays = useSpecialDays();
   const tasks = useTasks();
+  const hidden = useHidden();
   const { streak, best, doneCount } = useStreakInfo(day);
   const paused = usePaused(theme === 'skyline');
   const week = weekStart(day);
@@ -49,11 +51,11 @@ export function useSecretsOut(d: Day): SecretsOut | null {
       clearedBySix: clearedBySix(todayTasks(tasks, day).length, minutes),
       doneOnLastDay: !!last && last.due_date === day && now.getTime() - Date.parse(last.completed_at!) < HANG_MIN * 60_000,
       bestToday: doneCount >= 3 && streak >= 3 && streak >= best,
-      dateDay: specialDays.some((s) => s.kind === 'date_day' && s.date === day),
+      dateDay: !hidden && specialDays.some((s) => s.kind === 'date_day' && s.date === day),
       hardestFirst: done[0]?.quadrant === 1,
     });
     return [...out, ...(paused ? ['thread_spider'] : [])].join(' ');
-  }, [tasks, day, theme, clockMin, streak, best, doneCount, specialDays, now, paused, week, rule]);
+  }, [tasks, day, theme, clockMin, streak, best, doneCount, specialDays, hidden, now, paused, week, rule]);
   // Same set, same object: nothing is drawn again when nothing changed.
   return useMemo(() => (settings.secrets ? { codes: new Set(codes.split(' ').filter(Boolean)), hat: hatOfWeek(week), spot: briefcaseSpot(week), onFind: (code: string) => void tapSecret(code) } : null), [codes, week, settings.secrets]);
 }

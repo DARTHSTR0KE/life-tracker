@@ -177,7 +177,7 @@ object Notes {
     /** One channel for all of them; its old name goes with the next one shown. */
     fun channel(c: Context): NotificationManagerCompat = NotificationManagerCompat.from(c).also {
         val ch = NotificationChannel(CHANNEL, "Reminders", NotificationManager.IMPORTANCE_HIGH)
-        ch.description = "What is next, when to leave, habits and special days"
+        ch.description = "What is next, when to leave, and your habits"
         it.createNotificationChannel(ch)
     }
     fun mayShow(c: Context): Boolean = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || ContextCompat.checkSelfPermission(c, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED

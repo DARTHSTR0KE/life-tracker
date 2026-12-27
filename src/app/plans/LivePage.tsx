@@ -18,6 +18,7 @@ import { useWide } from '../../theme/useWide';
 import { backToWork, type Outing } from './outings';
 import { weekday } from './planText';
 import { useBack } from './PlanPage';
+import { fullDay } from '../useDay';
 import { stopNote } from './Stops';
 import { useOuting } from './useOuting';
 import css from './plan.module.css';
@@ -108,7 +109,7 @@ function DayOn({ o }: { o: Outing }) {
     </>
   );
   return (
-    <ListPage title={together ? `Day ${together.toLocaleString('en-IN')}` : o.title} sub={`${o.title}, just the two of you`} picture="date" cols="minmax(0, 880px)">
+    <ListPage title={together ? `Day ${together.toLocaleString('en-IN')}` : o.title} sub={o.quiet ? fullDay(o.date) : `${o.title}, just the two of you`} picture="date" cols="minmax(0, 880px)">
       <Card label="The day" className={css.next}>
         {wide ? (
           <div className={css.liveWide}>

@@ -1,7 +1,6 @@
 // Add a task: what, how long, when. Then the first gap that is long enough, which he can drag, move by
 // five minutes or type; or another day. Everything else sits under More.
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
-import { useLiveQuery } from 'dexie-react-hooks';
 import { useNavigate } from 'react-router-dom';
 import { BoxPicker } from '../../components/BoxPicker';
 import { Icon } from '../../components/Icon';
@@ -11,8 +10,8 @@ import { Ask, Chips, Option, Options } from '../../components/rows';
 import { StepsEditor, type EditableStep } from '../../components/StepsEditor';
 import { TimeField } from '../../components/TimeField';
 import ui from '../../components/ui.module.css';
-import { db, type Task } from '../../data/db';
-import { useHelps, useSettings, useTasks } from '../../data/hooks';
+import type { Task } from '../../data/db';
+import { useHelps, useNotes, useSettings, useTasks } from '../../data/hooks';
 import { ruleOf } from '../../data/settings';
 import { addTask, BoxFullError, type NewTask } from '../../data/tasksRepo';
 import { RULES, type Quadrant } from '../../rules/config';
@@ -62,7 +61,7 @@ export function AddTask({ start = {}, onClose }: { start?: AddStart; onClose: (a
   const rule = ruleOf(settings);
   const say = useFeedback((s) => s.say);
   const navigate = useNavigate();
-  const note = useLiveQuery(() => (start.noteId ? db.brain_dump.get(start.noteId) : undefined), [start.noteId]);
+  const note = useNotes().find((n) => n.id === start.noteId);
   const [step, setStep] = useState<'what' | 'fit' | 'other'>('what');
   const [text, setText] = useState(start.title ?? '');
   const [minutes, setMinutes] = useState<number | null>(start.minutes ?? null);

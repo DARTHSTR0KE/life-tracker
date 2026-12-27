@@ -3,9 +3,10 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Navigate, useParams, useSearchParams } from 'react-router-dom';
 import { exampleYear } from '../../content/yearExample';
 import { now } from '../../data/base';
+import { useHidden } from '../../data/onlyMine';
 import { noteWrap, readYear, useWrapNote } from '../../data/yearRepo';
 import { RULES } from '../../rules/config';
-import { wrapYear, type WrapWish, type Year } from '../../rules/year';
+import { onlyMineYear, wrapYear, type WrapWish, type Year } from '../../rules/year';
 import { useThemeStore } from '../../theme/themeStore';
 import { THEMES, type ThemeId } from '../../theme/vocabulary';
 import { useBack } from '../plans/PlanPage';
@@ -28,7 +29,8 @@ export function WrapScreen() {
 function Example({ world, from }: { world: ThemeId; from: string | null }) {
   const close = useBack('/me/year');
   const [wish, setWish] = useState<WrapWish>();
-  const y = useMemo(() => exampleYear(world), [world]);
+  const hidden = useHidden();
+  const y = useMemo(() => (hidden ? onlyMineYear(exampleYear(world)) : exampleYear(world)), [world, hidden]);
   return <WrapPlayer y={y} example from={from} onClose={close} wish={wish} onWish={setWish} />;
 }
 
@@ -57,6 +59,8 @@ function Mine({ year, world }: { year: number; world: ThemeId }) {
   }, [year]); // eslint-disable-line react-hooks/exhaustive-deps
   const [from] = useState(() => placeOf(year));
   const onPlace = useCallback((card: string) => (card === 'keep' ? localStorage.removeItem(PLACE) : localStorage.setItem(PLACE, JSON.stringify({ year, card }))), [year]);
-  if (!y) return null;
-  return <WrapPlayer y={y} from={from} onPlace={onPlace} onClose={close} wish={note?.more} onWish={(more) => void noteWrap(year, { more })} />;
+  const hidden = useHidden();
+  const shown = useMemo(() => y && (hidden ? onlyMineYear(y) : y), [y, hidden]);
+  if (!shown) return null;
+  return <WrapPlayer y={shown} from={from} onPlace={onPlace} onClose={close} wish={note?.more} onWish={(more) => void noteWrap(year, { more })} />;
 }

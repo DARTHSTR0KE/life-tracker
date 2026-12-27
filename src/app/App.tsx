@@ -72,6 +72,7 @@ const WhyPage = screen(() => import('./why/WhyPage').then((m) => ({ default: m.W
 const WhyScreen = screen(() => import('./why/WhyScreen').then((m) => ({ default: m.WhyScreen })));
 const WrapScreen = screen(() => import('./year/WrapScreen').then((m) => ({ default: m.WrapScreen })));
 const YearPage = screen(() => import('./year/YearPage').then((m) => ({ default: m.YearPage })));
+const SavedPage = screen(() => import('./SavedPage').then((m) => ({ default: m.SavedPage })));
 const UsScreen = screen(() => import('./us/UsScreen').then((m) => ({ default: m.UsScreen })));
 
 /** Addresses from before Phase 8: widgets, notifications and shortcuts may still use them. */
@@ -140,6 +141,7 @@ export function AppRoutes() {
             <Route path="us/plan/:id" element={<PlanPage />} />
             <Route path="us/plan/:id/edit" element={<EditPlanScreen />} />
             <Route path="us/plan/:id/bag" element={<BagPage />} />
+            <Route path="saved/:id" element={<SavedPage />} />
             <Route path="us/days" element={<DaysPage />} />
             <Route path="us/two" element={<TwoPage />} />
             <Route path="us/days/:id" element={<DayPage />} />

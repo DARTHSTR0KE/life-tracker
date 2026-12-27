@@ -8,7 +8,10 @@ import { helpsOf, type Helps } from '../rules/tries';
 import { eventPlan, withoutPlans, withoutTasks, type CalEvent, type EventPlan } from '../rules/calendar';
 import { now } from './base';
 import type { CalendarState } from './calendarState';
-import { db, ME, type HabitDay, type Inventory, type Plan, type SpecialDay, type Task, type Slip, type TaskStep, type Try } from './db';
+import { db, ME, type BrainDumpNote, type HabitDay, type Inventory, type PartnerNote, type Plan, type Reward, type SpecialDay, type Task, type Slip, type TaskStep, type Try } from './db';
+import { plainDays, plainPlan, plainTitle } from '../rules/onlyMine';
+import { partnerName } from '../rules/partner';
+import { useHidden } from './onlyMine';
 import { kept, type Read, type Reads } from './reads';
 import { DEFAULT_SETTINGS, ruleOf, type Settings } from './settings';
 import { firstDay, knownFresh } from './sync/fresh';
@@ -32,6 +35,23 @@ function useKept<K extends keyof Reads, F>(name: K, args: Parameters<Reads[K]>, 
 export function useSettings(): Settings {
   return useKept('settings', [], DEFAULT_SETTINGS);
 }
+
+/** While "Only my own things" is on: the name nothing may say (rules/onlyMine.ts). Else null. */
+export function useHiddenName(): string | null {
+  const hidden = useHidden();
+  const name = partnerName(useSettings().partnerName);
+  return hidden ? name : null;
+}
+/** Every row the screens get passes here: as it is, or as anyone may see it. The same rows give the same answer. */
+function useView<T>(rows: T, plain: (rows: NonNullable<T>, name: string) => T): T {
+  const name = useHiddenName();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  return useMemo(() => (name === null || rows === undefined || rows === null ? rows : plain(rows!, name)), [rows, name]);
+}
+const plainTask = <T extends Task>(t: T, name: string): T => ({
+  ...t, title: plainTitle(t.title, name, { none: 'A task' }), wait_who: t.wait_who && (plainTitle(t.wait_who, name, { none: '' }) || null), hold_line: t.hold_line && plainTitle(t.hold_line, name, { none: '' }),
+});
+const plainSteps = (steps: TaskStep[], name: string) => steps.map((s) => ({ ...s, title: plainTitle(s.title, name, { none: 'A step' }) }));
 
 export function useTodayKey(): string {
   const settings = useSettings();
@@ -72,8 +92,11 @@ export function useStreakInfo(day: string): { streak: number; best: number; done
 }
 
 export function useTasks(): Task[] {
-  return useKept('tasks', [], []);
+  return useView(useAllTasks(), (rows, name) => rows.map((t) => plainTask(t, name)));
 }
+const NO_TASKS: Task[] = [];
+/** With every word in them; only for what nobody sees. */
+const useAllTasks = (): Task[] => useKept('tasks', [], NO_TASKS);
 
 /** False until the tasks have been read for the first time, so an empty list means empty. */
 export function useTasksRead(): boolean {
@@ -83,37 +106,38 @@ export function useTasksRead(): boolean {
 const gone = <T extends { deleted_at?: string | null }>(row: T | null | undefined): T | null => (row && !row.deleted_at ? row : null);
 /** undefined while it loads, null when there is no such task (an old link to a deleted one). */
 export function useTask(id: string | null) {
-  return useLiveQuery(async () => gone(id ? await db.tasks.get(id) : null), [id]);
+  return useView(useLiveQuery(async () => gone(id ? await db.tasks.get(id) : null), [id]), plainTask);
 }
 
 export function useSteps(taskId: string | null): TaskStep[] {
-  return useLiveQuery(
-    async () => (taskId ? (await db.task_steps.where('task_id').equals(taskId).sortBy('sort_order')).filter((s) => !s.deleted_at) : []),
-    [taskId],
-    [],
-  );
+  const steps = useLiveQuery(async () => (taskId ? (await db.task_steps.where('task_id').equals(taskId).sortBy('sort_order')).filter((s) => !s.deleted_at) : []), [taskId], NO_STEPS);
+  return useView(steps, plainSteps);
 }
+const NO_STEPS: TaskStep[] = [];
 
 export function useAllSteps() {
-  return useKept('steps', [], []);
+  return useView(useKept('steps', [], NO_STEPS), plainSteps);
 }
 
-export function useNotes() {
-  return useKept('notes', [], []);
+export function useNotes(): BrainDumpNote[] {
+  return useView(useKept('notes', [], NO_NOTES), (rows, name) => rows.map((n) => ({ ...n, text: plainTitle(n.text, name, { none: 'A note' }) })));
 }
+const NO_NOTES: BrainDumpNote[] = [];
 
-export function useRewards() {
-  return useKept('rewards', [], []);
+export function useRewards(): Reward[] {
+  return useView(useKept('rewards', [], NO_REWARDS), (rows, name) => rows.map((r) => ({ ...r, name: plainTitle(r.name, name, { none: 'A treat' }) })));
 }
+const NO_REWARDS: Reward[] = [];
 
 export function useLastRedemption() {
-  return useLiveQuery(async () => {
+  const last = useLiveQuery(async () => {
     const all = await db.redemptions.toArray();
     const last = all.sort((a, b) => b.claimed_at.localeCompare(a.claimed_at))[0];
     if (!last) return null;
     const reward = await db.rewards.get(last.reward_id);
     return { ...last, name: reward?.name ?? '' };
   }, []);
+  return useView(last, (r, name) => ({ ...r!, name: plainTitle(r!.name, name, { none: 'A treat' }) }));
 }
 
 export function useUnlocked(): Set<string> {
@@ -122,7 +146,7 @@ export function useUnlocked(): Set<string> {
 }
 
 export function useActiveFocus() {
-  return useKept('focus', [], undefined);
+  return useView(useKept('focus', [], undefined), (f, name) => ({ ...f, title: plainTitle(f.title, name, { none: 'A task' }) }));
 }
 
 /** When a clock was last started, running or not. */
@@ -152,7 +176,7 @@ export function useLastPagesAt(day: string): string | null {
 
 /** Everything that ever slipped, with its answers. */
 export function useSlips(): Slip[] {
-  return useLiveQuery(() => db.slips.filter((s) => !s.deleted_at).toArray(), [], NO_SLIPS);
+  return useView(useLiveQuery(() => db.slips.filter((s) => !s.deleted_at).toArray(), [], NO_SLIPS), (rows, name) => rows.map((s) => ({ ...s, title: plainTitle(s.title, name, { none: 'A task' }) })));
 }
 const NO_SLIPS: Slip[] = [];
 
@@ -174,7 +198,7 @@ export function useFocusSessions() {
 
 /** Every task ever made, done and deleted ones too (to name rows in the time view). */
 export function useAllTaskTitles(): Map<string, string> {
-  const rows = useLiveQuery(() => db.tasks.toArray(), [], []);
+  const rows = useView(useLiveQuery(() => db.tasks.toArray(), [], NO_TASKS), (all, name) => all.map((t) => plainTask(t, name)));
   return new Map(rows.map((t) => [t.id, t.title]));
 }
 
@@ -185,18 +209,21 @@ export function useSpecialDays() {
 const NO_DAYS: SpecialDay[] = [];
 
 /** Undefined while loading, so screens don't flash their empty state. */
-export function useSpecialDaysLoading() {
-  return useKept('specialDays', [], undefined);
+export function useSpecialDaysLoading(): SpecialDay[] | undefined {
+  return useView(useKept('specialDays', [], undefined), plainDays);
 }
+/** All of them, also while only his own things show: for the times of their reminders, never for their words. */
+export const useEveryDay = (): SpecialDay[] => useKept('specialDays', [], undefined) ?? NO_DAYS;
 
 /** undefined while it loads, null when there is no such day. */
-export function useSpecialDay(id: string | undefined) {
-  return useLiveQuery(async () => gone(id ? await db.special_days.get(id) : null), [id]);
+export function useSpecialDay(id: string | undefined): SpecialDay | null | undefined {
+  return useView(useLiveQuery(async () => gone(id ? await db.special_days.get(id) : null), [id]), (d, name) => plainDays([d], name)[0] ?? null);
 }
 
-export function usePartnerNotes() {
-  return useKept('partnerNotes', [], []);
+export function usePartnerNotes(): PartnerNote[] {
+  return useView(useKept('partnerNotes', [], NO_ABOUT), () => NO_ABOUT);
 }
+const NO_ABOUT: PartnerNote[] = [];
 
 /** True once it is sure that this book or game is not there (an old link, or just taken away). */
 export function useGone(table: 'books' | 'games', id: string): boolean {
@@ -226,16 +253,18 @@ const NO_EVENTS: CalEvent[] = [];
 /** Events from the calendars he picked, by time, without the ones that are his plans or tasks already. */
 export function useCalendarEvents(): CalEvent[] {
   const events = useKept('events', [], undefined) ?? NO_EVENTS;
-  const plans = usePlans();
-  const tasks = useTasks();
+  // Found again by their words, so with all of them.
+  const plans = useAllPlans();
+  const tasks = useAllTasks();
   const { show } = useSettings().calendar;
-  return useMemo(() => (events.length ? withoutTasks(withoutPlans(events.filter((e) => show[e.calendar] !== false), plans), tasks) : NO_EVENTS), [events, plans, tasks, show]);
+  const rest = useMemo(() => (events.length ? withoutTasks(withoutPlans(events.filter((e) => show[e.calendar] !== false), plans), tasks) : NO_EVENTS), [events, plans, tasks, show]);
+  return useView(rest, (rows, name) => rows.map((e) => ({ ...e, title: plainTitle(e.title, name), place: e.place && plainTitle(e.place, name, { none: '' }) })));
 }
 /** The ones that are his plans or tasks ("event@begin"), for the phone's 15-minute job. */
 export function useCalendarSkips(): string[] {
   const all = useKept('events', [], undefined) ?? NO_EVENTS;
   const left = useCalendarEvents();
-  return useMemo(() => all.filter((e) => e.event_id && !left.includes(e)).map((e) => `${e.event_id}@${Date.parse(e.starts_at)}`), [all, left]);
+  return useMemo(() => all.filter((e) => e.event_id && !left.some((x) => x.id === e.id)).map((e) => `${e.event_id}@${Date.parse(e.starts_at)}`), [all, left]);
 }
 /** The same events as the day sees them, with the scene their title asks for. */
 export function useEventPlans(): EventPlan[] {
@@ -251,5 +280,6 @@ export function useCalendars(): CalendarState | null {
 const NO_PLANS: Plan[] = [];
 /** Plans (trips and events), not deleted. */
 export function usePlans(): Plan[] {
-  return useKept('plans', [], undefined) ?? NO_PLANS;
+  return useView(useAllPlans(), (rows, name) => rows.map((p) => plainPlan(p, name)));
 }
+const useAllPlans = (): Plan[] => useKept('plans', [], undefined) ?? NO_PLANS;

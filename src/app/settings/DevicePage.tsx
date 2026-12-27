@@ -21,7 +21,7 @@ import css from './settings.module.css';
 
 const WIDGETS: { kind: PinWidget; name: string; hint: string }[] = [
   { kind: 'now', name: 'Now', hint: 'What is on, with a tick' },
-  { kind: 'plan', name: 'Next plan', hint: 'Or your days together' },
+  { kind: 'plan', name: 'Next plan', hint: 'What you have planned next' },
   { kind: 'habits', name: 'Your four habits', hint: 'Tick push-ups and the plank there' },
   { kind: 'note', name: 'Quick note', hint: 'Jot something down' },
 ];

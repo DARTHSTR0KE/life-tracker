@@ -14,9 +14,9 @@ it('not said: date day and movie night are for two', () => {
   expect(whoOfSpecial({ kind: 'other', with_name: 'Coony' }, 'Coony')).toBe('both');
 });
 it('not said on a plan: the partner’s name, the kind friends, else just him', () => {
-  for (const with_name of [PARTNER, 'Coony', 'coony and Vicky']) expect(whoOfPlan(plan({ with_name }), 'Coony')).toBe('both');
+  for (const with_name of [PARTNER, 'Coony', 'coony and Kabir']) expect(whoOfPlan(plan({ with_name }), 'Coony')).toBe('both');
   expect(whoOfPlan(plan({ with_name: 'Coonyverse' }), 'Coony')).toBe('me');
-  expect(whoOfPlan(plan({ with_name: 'Vicky' }), 'Coony')).toBe('me');
+  expect(whoOfPlan(plan({ with_name: 'Kabir' }), 'Coony')).toBe('me');
   expect(whoOfPlan(plan({ with_name: FRIENDS }), 'Coony')).toBe('friends');
   expect(whoOfPlan(plan({ kind: 'friends' }), 'Coony')).toBe('friends');
   expect(whoOfPlan(plan({ kind: 'friends', with_name: PARTNER }), 'Coony')).toBe('both');

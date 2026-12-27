@@ -136,9 +136,9 @@ object WidgetModel {
     }
 
     fun planView(s: Snapshot, today: String, nowMs: Long): PlanView {
-        val m = s.next.lastOrNull { it.from <= nowMs } ?: NextMoment(0, "date-day", DAYS, "Together", "us")
+        val m = s.next.lastOrNull { it.from <= nowMs } ?: NextMoment(0, "walk-day", "Nothing planned yet", "Add a plan", "us/plans/new")
         if (!m.title.contains(DAYS)) return PlanView(m.art, m.title, m.line, m.route.ifEmpty { "us" })
-        val n = togetherDays(s.since, today) ?: return PlanView(m.art, s.word("noSinceLine", "Add a plan"), s.word("noSince", "The two of you"), "us")
+        val n = togetherDays(s.since, today) ?: return PlanView(m.art, s.word("noSinceLine", "Add a plan"), s.word("noSince", "Nothing planned yet"), "us")
         return PlanView(m.art, daysText(n), m.line, m.route)
     }
     private const val DAYS = "{days}"

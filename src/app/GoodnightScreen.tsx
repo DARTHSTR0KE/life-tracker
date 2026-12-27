@@ -9,6 +9,7 @@ import { said, SAY, type Lesson } from '../content/mentor';
 import { now, updateSettings } from '../data/base';
 import { db, type Slip, type Task } from '../data/db';
 import { factOf, noteAsleep, setHeart } from '../data/factsRepo';
+import { useHidden } from '../data/onlyMine';
 import { useHabitDay, useStreakInfo, useTargets } from '../data/hooks';
 import { takeBack } from '../data/mentorRepo';
 import { merge, NOTHING } from '../data/outcome';
@@ -215,6 +216,7 @@ function Last({ m, closed, lesson, onNight, onBack }: { m: Mentor; closed: Close
   const row = useHabitDay(eve);
   const targets = useTargets(eve);
   const { streak } = useStreakInfo(d.day);
+  const hidden = useHidden();
   const pts = useLiveQuery(async () => (await db.ledger.where('day').equals(eve).toArray()).reduce((n, r) => n + r.pts_delta, 0), [eve], 0);
   const heart = useLiveQuery(async () => (await factOf(eve, 'heart')) === '1', [eve], false);
   const habits = d.dateDay || !row ? 0 : habitsDoneCount(row, targets);
@@ -247,11 +249,13 @@ function Last({ m, closed, lesson, onNight, onBack }: { m: Mentor; closed: Close
       <Btn block size="lg" className={css.button} onClick={onNight}>
         Good night
       </Btn>
-      <div className={css.links}>
-        <TextLink icon="us" quiet={!heart} onClick={() => void setHeart(eve, !heart)} pressed={heart}>
-          {heart ? 'You will remember this day' : 'Remember this day'}
-        </TextLink>
-      </div>
+      {!hidden && (
+        <div className={css.links}>
+          <TextLink icon="us" quiet={!heart} onClick={() => void setHeart(eve, !heart)} pressed={heart}>
+            {heart ? 'You will remember this day' : 'Remember this day'}
+          </TextLink>
+        </div>
+      )}
     </CardPage>
   );
 }

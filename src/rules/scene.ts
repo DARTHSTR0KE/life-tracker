@@ -120,7 +120,7 @@ export interface PictureInput {
   /** What he did last at home. */
   lastFun?: 'game' | 'read' | null;
 }
-/** "Lunch", "Lunch with Vicky", "Team lunch": then his usual lunch is not on the day a second time. */
+/** "Lunch", "Lunch with Kabir", "Team lunch": then his usual lunch is not on the day a second time. */
 export const isLunch = (title: string): boolean => /^(team |office |family |birthday )?lunch\b/i.test(title.trim());
 export const LUNCH_MIN = 45;
 /** Packing begins at this hour on the day before. */

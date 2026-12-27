@@ -66,6 +66,7 @@ export const FACE_DAYS = 30;
 const MIN = 60_000;
 /** No name in a title: what it is, and once it is on, that they are at it. */
 const CALLED = { date: 'Date day', movie: 'Movie night', apart: 'Movie night' } as const;
+const CALLED_PLAIN = { date: 'Day out', movie: 'Film', apart: 'Film' } as const;
 function saidOf(kind: Exclude<WatchKind, ''>, together: number | null): string {
   if (kind === 'apart') return 'Each at home';
   return kind === 'date' && together ? `Day ${together.toLocaleString('en-IN')} together` : 'Together';
@@ -100,6 +101,8 @@ export interface WatchInput {
   hideTitles?: boolean;
   ended?: Ended | null;
   partner: string;
+  /** "Only my own things": a day out and a film are just that. */
+  onlyMine?: boolean;
   asks?: readonly WatchAsk[];
   clock?: WatchClock | null;
   round?: number;
@@ -142,6 +145,7 @@ function specials(i: WatchInput): Special[] {
 
 /** Which face from when on; a date day goes before a film. */
 export function watchFaces(i: WatchInput): WatchPart['faces'] {
+  if (i.onlyMine) return [{ from: i.now.getTime(), kind: '' }];
   const list = specials(i);
   const now = i.now.getTime();
   const times = [now, ...new Set(list.flatMap((s) => [s.from, s.to]).filter((t) => t > now))].sort((a, b) => a - b);
@@ -175,7 +179,7 @@ function plansOf(i: WatchInput, day: string): WatchPlan[] {
     if (stops.length) {
       const at = stops.map((p) => thatNight(day, p.time!, my));
       stops.forEach((p, n) => out.push({ id: `${s.d.id}:${p.id}`, title: stopTitle(p.title), at: at[n], doneAt: at[n + 1] ?? s.to, until: at[n + 1] ?? s.to, route }));
-    } else if (s.d.time || s.kind !== 'date') out.push({ id: s.d.id, title: CALLED[s.kind], on: saidOf(s.kind, daysTogether(i.specialDays, day)), at: s.d.time ? (s.kind === 'date' ? thatNight(day, s.d.time, my) : atTime(day, s.d.time)) : s.from, doneAt: s.to, until: s.to, route });
+    } else if (s.d.time || s.kind !== 'date') out.push({ id: s.d.id, ...(i.onlyMine ? { title: CALLED_PLAIN[s.kind] } : { title: CALLED[s.kind], on: saidOf(s.kind, daysTogether(i.specialDays, day)) }), at: s.d.time ? (s.kind === 'date' ? thatNight(day, s.d.time, my) : atTime(day, s.d.time)) : s.from, doneAt: s.to, until: s.to, route });
   }
   for (const p of plansOfDay(i.plans, day, i.rolloverMin)) {
     const s = planSpan(p, i.rolloverMin);

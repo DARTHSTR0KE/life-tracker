@@ -66,7 +66,7 @@ describe('plans, for each who', () => {
   it('a call from the calendar, only while it is on', () => {
     const call = [plan('other', null as never, { event: true, title: 'Client call', end_time: '16:30' })];
     expect([pic({ plans: call }), pic({ plans: call }, '16:30')]).toEqual(['call', 'work']);
-    expect(['Weekly stand-up', 'Zoom with Naveed', '1:1 with Pritika', 'Called off', 'Callback list'].map(isCall)).toEqual([true, true, true, false, false]);
+    expect(['Weekly stand-up', 'Zoom with Naveed', '1:1 with Meher', 'Called off', 'Callback list'].map(isCall)).toEqual([true, true, true, false, false]);
   });
 });
 

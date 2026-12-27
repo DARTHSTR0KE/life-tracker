@@ -15,9 +15,9 @@ beforeEach(async () => {
 
 describe('saving a plan', () => {
   it('goes to plans, with who goes, and remembers that for the next one', async () => {
-    const s = await saveOuting(draft({ who: 'friends', name: 'Vicky', travel: 40 }));
+    const s = await saveOuting(draft({ who: 'friends', name: 'Kabir', travel: 40 }));
     expect(s.table).toBe('plan');
-    expect(await db.plans.get(s.id)).toMatchObject({ title: 'Dinner', who: 'friends', with_name: 'Vicky', travel_min: 40, leave_at: '19:10' });
+    expect(await db.plans.get(s.id)).toMatchObject({ title: 'Dinner', who: 'friends', with_name: 'Kabir', travel_min: 40, leave_at: '19:10' });
     expect((await getSettings()).whoFor.dinner).toBe('friends');
   });
   it('a day out and a movie night for both are special days', async () => {

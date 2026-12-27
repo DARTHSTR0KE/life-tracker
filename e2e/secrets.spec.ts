@@ -40,7 +40,7 @@ const CASES: Case[] = [
   { theme: 'vice', code: 'secret_station', at: '2026-12-22T15:40', find: hold },
   { theme: 'vice', code: 'alligator_hat', at: '2026-12-22T10:00' },
   { theme: 'skyline', code: 'thread_spider', at: '2026-12-22T10:00', find: async (page) => { await page.waitForSelector('[data-secret=thread_spider]', { state: 'attached', timeout: 16_000 }); await tap(page, 'thread_spider'); } },
-  { theme: 'skyline', code: 'upside_down', at: '2026-12-22T10:00', setup: finish('Reply to Pritika') },
+  { theme: 'skyline', code: 'upside_down', at: '2026-12-22T10:00', setup: finish('Reply to Meher') },
   { theme: 'skyline', code: 'photo_of_the_day', at: '2026-12-22T10:00', setup: async (page) => void (await repo(page, `await habits.updateToday({ steps: 12000, plank_done: true, pages_read: 12 }); const t = (await db.tasks.toArray()).find((x) => x.title === 'Edit the event reel'); await tasks.startFocus(t.id, 45);`)) },
   { theme: 'skyline', code: 'ledge_pizza', at: '2026-12-27T12:15' },
   { theme: 'skyline', code: 'two_of_them', at: '2026-12-22T10:00', setup: async (page) => void (await repo(page, `await days.addSpecialDay({ kind: 'date_day', title: 'Date day', date: '2026-12-22' });`)) },

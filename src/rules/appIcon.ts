@@ -71,6 +71,8 @@ export interface IconInput {
   special?: SpecialDayFlags;
   /** Tomorrow's special days, for the plan Android follows while the app is closed. */
   specialTomorrow?: SpecialDayFlags;
+  /** "Only my own things": nothing on the icon points to the two of them. */
+  onlyMine?: boolean;
 }
 
 export function festivalOn(day: string): Festival | null {
@@ -83,15 +85,15 @@ export function festivalOn(day: string): Festival | null {
 }
 
 /** The occasion for the day, or null. Order: date, movie, partner's birthday, friend's birthday, anniversary, milestone, festival. */
-export function occasionFor(i: Pick<IconInput, 'now' | 'day' | 'streak' | 'special'>): Occasion | null {
-  const sp = i.special ?? {};
+export function occasionFor(i: Pick<IconInput, 'now' | 'day' | 'streak' | 'special' | 'onlyMine'>): Occasion | null {
+  const sp: SpecialDayFlags = i.onlyMine ? { friendBirthday: i.special?.friendBirthday } : (i.special ?? {});
   if (sp.dateDay) return 'date';
   if (sp.movieNight) {
     const c = istClock(i.now);
     if (c.hour * 60 + c.minute >= MOVIE_FROM_MIN) return 'movie';
   }
   if (sp.partnerBirthday || sp.friendBirthday) return 'birthday';
-  if (ANNIVERSARIES.includes(i.day.slice(5))) return 'date';
+  if (!i.onlyMine && ANNIVERSARIES.includes(i.day.slice(5))) return 'date';
   if (STREAK_MILESTONES.includes(i.streak)) return 'milestone';
   return festivalOn(i.day);
 }

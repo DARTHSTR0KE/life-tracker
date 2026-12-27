@@ -2,7 +2,8 @@ import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useFeedback } from '../app/feedback';
 import { useSecrets } from '../data/hooks';
-import { secretInfo, SECRETS, secretsFound } from '../rules/secrets';
+import { useHidden } from '../data/onlyMine';
+import { secretInfo, secretsFound, secretsShown } from '../rules/secrets';
 import { worldArt } from '../scenes/pictures';
 import { useThemeStore } from '../theme/themeStore';
 import { TOAST_MS } from '../rules/moments';
@@ -14,6 +15,7 @@ import css from './Overlays.module.css';
 export function SecretCard() {
   const theme = useThemeStore((s) => s.theme);
   const found = useSecrets();
+  const secrets = secretsShown(useHidden());
   const secret = useFeedback((s) => s.secret);
   const dismiss = useFeedback((s) => s.dismissSecret);
   useEffect(() => {
@@ -32,7 +34,7 @@ export function SecretCard() {
         </Heading>
         <span className={ui.faint}>
           {info.found}
-          {secret.first && ` ${secretsFound(found)} of ${SECRETS.length} found.`}
+          {secret.first && ` ${secretsFound(found, secrets)} of ${secrets.length} found.`}
         </span>
       </span>
       {secret.first && (

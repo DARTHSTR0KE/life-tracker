@@ -1209,6 +1209,8 @@
 
     <!-- Permissions -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- A small buzz when he holds Plans in the bar. -->
+    <uses-permission android:name="android.permission.VIBRATE" />
     <!-- Google Calendar through the phone (PhoneCalendars.kt): asked only from Settings > Calendar, or the first time a plan is to go there. -->
     <uses-permission android:name="android.permission.READ_CALENDAR" />
     <uses-permission android:name="android.permission.WRITE_CALENDAR" />

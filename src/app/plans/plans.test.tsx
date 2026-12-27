@@ -132,9 +132,9 @@ describe('a plan’s page', () => {
     await click('End the day');
     await waitFor(async () => expect((await db.special_days.get(d.id))!.started_at).toBeNull());
   });
-  it('something that is gone opens Coming up', async () => {
+  it('something that is gone opens Everything ahead', async () => {
     open('/us/plan/gone');
-    await heading('Coming up');
+    await heading('Everything ahead');
   });
 });
 

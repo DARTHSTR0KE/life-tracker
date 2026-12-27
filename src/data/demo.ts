@@ -16,6 +16,11 @@ import { PARTNER } from '../rules/planKinds';
 import { MY_DAY } from '../rules/myDay';
 import { useThemeStore } from '../theme/themeStore';
 
+const BIRTHDAYS = [
+  ['Meher', '01-10'], ['Omi', '01-24'], ['Tarini', '01-27'], ['Kabir', '02-14'], ['Leela', '03-08'], ['Farhan', '03-30'], ['Ishika', '04-19'], ['Joel', '06-02'], ['', '06-21'],
+  ['Zoya', '07-11'], ['Bram', '08-14'], ['Anouk', '08-28'], ['Yusuf', '09-05'], ['Lotte', '09-23'], ['Wen', '10-12'], ['Hana', '11-02'], ['Theo', '11-19'], ['Pia', '12-06'],
+] as const;
+
 /**
  * Dev-only demo data for screenshot checks and trying the look in a browser: the day in the
  * pages in design/new-look. Goes through the normal repositories (and so the rules), never
@@ -28,6 +33,9 @@ export async function seedDemo({ timer = false } = {}): Promise<void> {
   await addSampleHistory();
   await updateSettings({ partnerName: 'Coony', theme: useThemeStore.getState().theme });
   await updateToday({ pushups_done: true, steps: 6200 });
+  // Made-up birthdays: nobody he knows stands in a screenshot.
+  await db.special_days.clear();
+  for (const [name, on] of BIRTHDAYS) await addSpecialDay({ kind: 'birthday', group: name ? 'friend' : 'partner', title: `${name || '{partner}'}’s birthday`, date: `2000-${on}`, repeat_yearly: true });
 
   for (const [title, quadrant] of [['Morning walk', 4], ['Website copy', 1]] as const) await completeTask((await addTask({ ...task, title, quadrant, estimate_min: 30 })).id);
   // Done at 08:00 and 09:30, unless it is earlier than that now.
@@ -54,7 +62,7 @@ export async function seedDemo({ timer = false } = {}): Promise<void> {
   }
   await addTask({ ...task, title: 'Lunch, away from the desk', quadrant: 1, plan_day: day, plan_time: '13:00' });
   await addTask({ ...task, title: 'Call the bank', quadrant: 1, estimate_min: 15, plan_day: day, plan_time: '16:00' });
-  await addTask({ ...task, title: 'Reply to Pritika', quadrant: 3, estimate_min: 5 });
+  await addTask({ ...task, title: 'Reply to Meher', quadrant: 3, estimate_min: 5 });
   await addTask({ ...task, title: 'Water the plants', quadrant: 3, estimate_min: 5 });
   await addTask({ ...task, title: 'Pack for Alibaug', quadrant: 2, estimate_min: 120, steps: ['Clothes', 'Chargers', 'Snacks', 'Ferry tickets'] });
   await addTask({ ...task, title: 'Order the present', quadrant: 2, due_date: addDays(day, 3) });
@@ -138,9 +146,9 @@ export async function seedCalendar(): Promise<void> {
   const events = toEvents(
     [
       e('1', '2', 'Edit review call', 0, '11:30', '12:15'),
-      e('2', '1', 'Game night with Vicky', 0, '21:00', '23:30', 'Vicky’s place'),
+      e('2', '1', 'Game night with Kabir', 0, '21:00', '23:30', 'Kabir’s place'),
       e('3', '2', 'Client review', 1, '15:00', '16:00'),
-      e('4', '1', 'Vicky’s birthday lunch', 3, '13:30', '15:00'),
+      e('4', '1', 'Kabir’s birthday lunch', 3, '13:30', '15:00'),
       { id: '5', calendar: '3', title: 'Christmas', begin: Date.parse(`${day.slice(0, 4)}-12-25T00:00:00Z`), end: Date.parse(`${day.slice(0, 4)}-12-26T00:00:00Z`), allDay: true, place: '' },
       e('6', '2', 'Flight to Delhi', 16, '10:10', '12:25'),
     ],

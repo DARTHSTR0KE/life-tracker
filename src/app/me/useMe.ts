@@ -4,7 +4,8 @@ import { db } from '../../data/db';
 import { useBalances, useInventory, useRewards, useSecrets, useStreakInfo, useTodayKey, useUnlocked } from '../../data/hooks';
 import { BADGES, STREAK_MILESTONES } from '../../rules/achievements';
 import { levelProgress } from '../../rules/levels';
-import { SECRETS, secretsFound } from '../../rules/secrets';
+import { useHidden } from '../../data/onlyMine';
+import { secretsFound, secretsShown } from '../../rules/secrets';
 import { lastSevenDays } from '../../rules/week';
 
 export type DayMark = 'done' | 'freeze' | 'none' | 'today';
@@ -19,6 +20,7 @@ export function useMe() {
   const rewards = useRewards();
   const unlocked = useUnlocked();
   const found = useSecrets();
+  const secrets = secretsShown(useHidden());
   const from = `${day.slice(0, 7)}-01`;
   const days = lastSevenDays(day);
   const first = days[0] < from ? days[0] : from;
@@ -43,6 +45,6 @@ export function useMe() {
     // What he can have now first, then the next ones.
     treats: [...rewards].sort((a, b) => Number(b.cost <= pts) - Number(a.cost <= pts) || a.cost - b.cost),
     badges: { have: unlocked.size, all: BADGES.length + STREAK_MILESTONES.length },
-    secrets: { have: secretsFound(found), all: SECRETS.length },
+    secrets: { have: secretsFound(found, secrets), all: secrets.length },
   };
 }

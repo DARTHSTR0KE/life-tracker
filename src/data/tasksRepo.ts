@@ -12,6 +12,8 @@ import { checkAchievements } from './achievementsRepo';
 import { appendLedger, getInventory, getSettings, newRow, now, today, touched, updateSettings } from './base';
 import { db, type Task } from './db';
 import { NOTHING, type Outcome } from './outcome';
+import { hiddenName } from './onlyMine';
+import { plainTitle } from '../rules/onlyMine';
 import { noteDone, noteMove } from './slipsRepo';
 import { ruleOf } from './settings';
 
@@ -67,13 +69,16 @@ export interface NewTask {
 }
 
 export async function addTask(input: NewTask): Promise<Task> {
+  // A note he sorts while only his own things show keeps its words.
+  const [note, name] = [input.fromNoteId && (await db.brain_dump.get(input.fromNoteId)), await hiddenName()];
+  const title = note && name !== null && input.title.trim() === plainTitle(note.text, name, { none: 'A note' }) ? note.text : input.title;
   return db.transaction('rw', TABLES, async () => {
     if (!(await boxHasRoom(input.list, input.quadrant))) throw new BoxFullError(input.list, input.quadrant);
     const task: Task = {
       ...newRow(),
       list: input.list,
       quadrant: input.quadrant,
-      title: input.title.trim(),
+      title: title.trim(),
       estimate_min: input.estimate_min,
       due_date: input.due_date,
       status: 'open',

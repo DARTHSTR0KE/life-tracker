@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useNow, useSettings, useSpecialDays, useSpecialDaysLoading, useStreakInfo, useTodayKey } from '../data/hooks';
 import { isAndroid, sendIconPlan } from '../platform/appIcon';
+import { useHidden } from '../data/onlyMine';
 import { iconPlan } from '../rules/appIcon';
 import { addDays, dayStart } from '../rules/day';
 import { flagsFor } from '../rules/specialDays';
@@ -18,8 +19,9 @@ function Planner() {
   const days = useSpecialDays();
   const loading = useSpecialDaysLoading();
   const { streak } = useStreakInfo(day);
+  const onlyMine = useHidden();
   const plan = JSON.stringify(
-    iconPlan({ now, day, theme, settings: settings.appIcon, streak, special: flagsFor(days, day), specialTomorrow: flagsFor(days, addDays(day, 1)) }, (d) => dayStart(d, ruleOf(settings)).getTime()),
+    iconPlan({ now, day, theme, settings: settings.appIcon, streak, special: flagsFor(days, day), specialTomorrow: flagsFor(days, addDays(day, 1)), onlyMine }, (d) => dayStart(d, ruleOf(settings)).getTime()),
   );
   useEffect(() => {
     if (!loading) void sendIconPlan(JSON.parse(plan)).catch(() => {});

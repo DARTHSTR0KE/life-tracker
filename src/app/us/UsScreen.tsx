@@ -14,7 +14,7 @@ import { weekday } from '../plans/planText';
 import { fullDay, shortDay } from '../useDay';
 import { useDots } from './ComingUp';
 import { dayRows, type DayRow } from './DaysPage';
-import { useHidden } from '../onlyMine';
+import { useHidden } from '../../data/onlyMine';
 import { Month } from './Month';
 import { ideasFrom } from './NotesPage';
 import { useUs, type Us } from './useUs';
@@ -49,6 +49,7 @@ const small = (s: string) => s[0].toLowerCase() + s.slice(1);
 /** The next thing for both, or a kind nudge. */
 function Next({ us, wide }: { us: Us; wide?: boolean }) {
   const navigate = useNavigate();
+  const hidden = useHidden();
   const o = us.next;
   if (!o) {
     const free = us.free;
@@ -63,8 +64,8 @@ function Next({ us, wide }: { us: Us; wide?: boolean }) {
           <Btn size="mid" to={`/us/plans/new?what=day_out${free ? `&day=${free}` : ''}`}>
             Plan a day
           </Btn>
-          <Btn size="mid" line to="/us/plans/new?what=movie_night">
-            Movie night
+          <Btn size="mid" line to={`/us/plans/new?what=${hidden ? 'cinema' : 'movie_night'}`}>
+            {hidden ? 'Cinema' : 'Movie night'}
           </Btn>
         </div>
       </div>

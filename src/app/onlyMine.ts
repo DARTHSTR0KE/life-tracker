@@ -1,22 +1,16 @@
-import { create } from 'zustand';
-import { endsAt, stillHidden, type OnlyMine } from '../rules/onlyMine';
+// Turning "Only my own things" on and off, from Settings, by holding Plans, and from the search.
+import { hideFor, isHidden } from '../data/onlyMine';
+import { now } from '../data/base';
+import type { OnlyMine } from '../rules/onlyMine';
+import { untilWords } from '../rules/onlyMine';
+import { useFeedback } from './feedback';
 
-const KEY = 'lt-only-mine';
-const read = (): number | null => {
-  const until = Number(localStorage.getItem(KEY));
-  return until && stillHidden(until, Date.now(), Date.now()) ? until : null;
-};
-/** On this device only; it is never synced. Prototype: "tomorrow" is nine in the morning. */
-export const useOnlyMine = create<{ until: number | null; set: (m: OnlyMine) => void }>()((set) => ({
-  until: read(),
-  set: (mode) => {
-    const nine = new Date();
-    nine.setDate(nine.getDate() + 1);
-    nine.setHours(9, 0, 0, 0);
-    const until = endsAt(mode, Date.now(), nine.getTime());
-    if (until) localStorage.setItem(KEY, String(until));
-    else localStorage.removeItem(KEY);
-    set({ until });
-  },
-}));
-export const useHidden = (): boolean => useOnlyMine((s) => s.until !== null);
+/** A small buzz: it works with a finger on the phone, elsewhere nothing happens. */
+const buzz = () => void navigator.vibrate?.(30);
+
+/** For so long; or, when it is on, off again. */
+export async function switchOnlyMine(mode: OnlyMine = isHidden() ? 'off' : 'hour'): Promise<void> {
+  const until = await hideFor(mode);
+  buzz();
+  useFeedback.getState().say(until === null ? 'Everything is back' : `Only your own things, ${untilWords(until, now().getTime())}`);
+}

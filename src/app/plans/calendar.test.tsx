@@ -35,7 +35,7 @@ describe('events from the phone’s calendars', () => {
   it('are on Today without a box, and in Coming up', async () => {
     show(<TodayScreen />);
     await act(async () => void fireEvent.click(await screen.findByRole('button', { name: /^See the whole day/ })));
-    expect((await screen.findAllByText('Game night with Vicky')).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText('Game night with Kabir')).length).toBeGreaterThan(0);
     expect(screen.queryByRole('checkbox', { name: /Game night/ })).toBeNull();
     cleanup();
     open('/us/plans');
@@ -88,8 +88,8 @@ describe('"Make it a task"', () => {
   });
   it('from a personal calendar the plan comes first', async () => {
     open('/us/plans');
-    await openAll(/Vicky’s birthday lunch/);
-    fireEvent.click(await screen.findByRole('button', { name: /Vicky’s birthday lunch/ }));
+    await openAll(/Kabir’s birthday lunch/);
+    fireEvent.click(await screen.findByRole('button', { name: /Kabir’s birthday lunch/ }));
     expect((await screen.findAllByRole('button', { name: /^Make it a/ })).map((b) => b.textContent)).toEqual(['Make it a plan', 'Make it a task']);
   });
 });

@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { create } from 'zustand';
 import { Icon, type IconName } from '../components/Icon';
 import { cx } from '../components/kit';
+import { useHidden } from '../data/onlyMine';
 import { useBooks, useGames, useNotes, usePlans, useSettings, useSpecialDays, useTasks, useTodayKey } from '../data/hooks';
 import { findIn, findScore } from '../rules/find';
 import { parsePlan } from '../rules/planKinds';
@@ -14,6 +15,7 @@ import { fill } from '../theme/vocabulary';
 import { useVocab } from '../theme/themeStore';
 import { isAndroid } from '../platform/native';
 import { FIND } from './settings/pages';
+import { switchOnlyMine } from './onlyMine';
 import { QuickAddChips, useQuickAdd } from './QuickAdd';
 import { fullDay } from './useDay';
 import css from './commandBox.module.css';
@@ -33,12 +35,14 @@ interface Hit {
   also?: string;
   note: string;
   to: string;
+  /** Instead of going there. */
+  run?: () => void;
 }
 const FIRST = 4;
 const MOST = 7;
 
 /** The places and settings you can go to by name. */
-const places = (partner: string): Hit[] =>
+const places = (partner: string, hidden: boolean): Hit[] =>
   (
     [
       ['today', 'Today', '', '/', 'home'],
@@ -46,12 +50,17 @@ const places = (partner: string): Hit[] =>
       ['moon', 'Wrap up the day', 'Goodnight', '/goodnight', 'evening sleep'],
       ['tasks', 'Tasks', '', '/tasks', ''],
       ['shelf', 'Shelf', 'Books and games', '/shelf', 'reading playing'],
-      ['us', 'Us', '', '/us', partner],
-      ['cake', 'Special days', 'Birthdays and round days', '/us/days', 'anniversary'],
-      ['cal', 'Coming up', 'Everything planned', '/us/plans', 'holiday travel trips calendar date day movie night'],
-      ['plus', 'Add a plan', 'A film, a dinner, a trip', '/us/plans/new', 'date day movie night'],
-      ['note', 'Things about Ar', 'What to remember', '/us/notes', `partner notes about ${partner}`],
-      ['idea', 'Ideas for a day out', '', '/us/ideas', 'presents gifts food'],
+      ['cal', 'Plans', 'What’s next', '/us', hidden ? '' : `us ${partner}`],
+      ['cal', 'Everything ahead', 'The month, and all plans', '/us/plans', `coming up holiday travel trips calendar${hidden ? '' : ' date day movie night'}`],
+      ['gift', 'Birthdays', 'Family and friends', '/us/days', 'special days'],
+      ['plus', 'Add a plan', 'A film, a dinner, a trip', '/us/plans/new', hidden ? '' : 'date day movie night'],
+      ...(hidden
+        ? []
+        : ([
+            ['us', 'The two of you', 'Every round day', '/us/two', `special days anniversary days together ${partner}`],
+            ['note', 'Things about Ar', 'What to remember', '/us/notes', `partner notes about ${partner}`],
+            ['idea', 'Ideas for a day out', '', '/us/ideas', 'presents gifts food'],
+          ] as const)),
       ['me', 'Me', 'Points, streak and level', '/me', 'your place xp'],
       ['gift', 'Treats', 'Spend your points', '/me/treats', 'shop rewards freeze'],
       ['star', 'Badges', '', '/me/badges', 'achievements'],
@@ -63,7 +72,8 @@ const places = (partner: string): Hit[] =>
     ] as const
   )
     .map(([icon, title, note, to, also]): Hit => ({ id: `${to}:${title}`, icon, title, note, to, also }))
-    .concat(FIND.filter((f) => !f.on || (f.on === 'phone') === isAndroid()).map((f) => ({ id: `${f.to}:${f.title}`, icon: 'gear', title: f.title, note: f.note ?? 'Settings', to: f.to, also: f.also })));
+    .concat({ id: 'only-mine', icon: 'eye_off', title: 'Only my own things', note: hidden ? 'Bring everything back' : 'For an hour, on this device', to: '', also: 'hide private show the app to someone', run: () => void switchOnlyMine() })
+    .concat(FIND.filter((f) => (!f.on || (f.on === 'phone') === isAndroid()) && !(hidden && f.two)).map((f) => ({ id: `${f.to}:${f.title}`, icon: 'gear', title: f.title, note: f.note ?? 'Settings', to: f.to, also: hidden ? f.also.replace(/ ?(date day|movie night|girlfriend wife)/g, '') : f.also })));
 
 /** Add or find anything (Ctrl K): one line that finds things and adds tasks. */
 export function CommandBox() {
@@ -91,6 +101,7 @@ function Finder({ onClose }: { onClose: () => void }) {
   const settings = useSettings();
   const partner = partnerName(settings.partnerName);
   const [tasks, notes, books, games, days, plans] = [useTasks(), useNotes(), useBooks(), useGames(), useSpecialDays(), usePlans()];
+  const hidden = useHidden();
   const a = useQuickAdd('today');
   const [at, setAt] = useState<number | null>(null);
   const list = useRef<HTMLUListElement>(null);
@@ -108,14 +119,14 @@ function Finder({ onClose }: { onClose: () => void }) {
         ...days.map((d): Hit => {
           const u = soon.get(d.id);
           const date = u?.date ?? d.date;
-          return { id: d.id, icon: d.kind === 'birthday' ? 'cake' : d.kind === 'movie_night' ? 'film' : 'us', title: u?.title ?? titleOn(d, d.date ?? today, partner), also: d.kind.replace('_', ' '), note: date ? fullDay(date) : 'No date yet', to: `/us/days?open=${d.id}` };
+          return { id: d.id, icon: d.kind === 'birthday' ? 'cake' : d.kind === 'movie_night' ? 'film' : hidden ? 'cal' : 'us', title: u?.title ?? titleOn(d, d.date ?? today, partner), also: hidden ? '' : d.kind.replace('_', ' '), note: date ? fullDay(date) : 'No date yet', to: `/us/days?open=${d.id}` };
         }),
         ...plans.map((p): Hit => ({ id: p.id, icon: 'pin', title: p.title, also: p.place ?? '', note: fullDay(p.start_date), to: `/us/plan/${p.id}` })),
         ...tasks.filter((t) => t.status === 'done').map((t): Hit => ({ id: t.id, icon: 'tick', title: t.title, note: 'Done', to: `/tasks?task=${t.id}` })),
       ],
-      places: places(partner),
+      places: places(partner, hidden),
     };
-  }, [tasks, notes, books, games, days, plans, today, partner, v]);
+  }, [tasks, notes, books, games, days, plans, today, partner, hidden, v]);
 
   const hits = typed ? [...findIn(typed, all.things, MOST), ...findIn(typed, all.places, FIRST)].slice(0, MOST + 1) : all.places.slice(1, 3);
   // A clear match opens; anything else (a new name, or words with a day or a time) is added.
@@ -145,7 +156,8 @@ function Finder({ onClose }: { onClose: () => void }) {
   };
   const go = (h: Hit) => {
     onClose();
-    navigate(h.to);
+    if (h.run) h.run();
+    else navigate(h.to);
   };
   return (
     <div className={css.over} onClick={onClose}>

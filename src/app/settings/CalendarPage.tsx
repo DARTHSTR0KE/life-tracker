@@ -79,7 +79,7 @@ export function CalendarPage() {
   const row = (c: CalendarInfo) => (
     <div key={c.key} className={css.calRow}>
       <span className={css.dot} style={{ background: c.colour }} aria-hidden />
-      <SwitchRow label={c.name} hint={c.birthdays ? 'Already in Special days' : (c.address ?? (c.name.includes('@') ? undefined : c.where))} on={isShown(c, calendar.show)} onChange={(on) => void showCalendar(c.key, on)} />
+      <SwitchRow label={c.name} hint={c.birthdays ? 'Already under Birthdays' : (c.address ?? (c.name.includes('@') ? undefined : c.where))} on={isShown(c, calendar.show)} onChange={(on) => void showCalendar(c.key, on)} />
     </div>
   );
   const chip = (key: string, label: ReactNode, on: boolean) => (

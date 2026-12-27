@@ -1,5 +1,6 @@
 import { Link, useLocation } from 'react-router-dom';
 import { useActiveFocus, useNow, useSettings, useSpecialDays } from '../data/hooks';
+import { useHidden } from '../data/onlyMine';
 import { ruleOf } from '../data/settings';
 import { endedMsLeft, mmss } from '../rules/panel';
 import { liveDay } from '../rules/scene';
@@ -14,12 +15,13 @@ export function LiveChips() {
   const focus = useActiveFocus();
   const s = useSettings();
   const live = liveDay(useSpecialDays(), useNow(30_000), ruleOf(s), s.myDay);
+  const hidden = useHidden();
   return (
     <div className={css.chips} data-under>
       {live && (
         <Link to={`/us/live/${live.id}`} className={cx(ui.btn, ui.primary, css.chip)}>
-          <Icon name={live.kind === 'movie_night' ? 'film' : 'us'} size={18} />
-          {live.kind === 'movie_night' ? 'Movie night is on' : 'Your day out is on'}
+          <Icon name={live.kind === 'movie_night' ? 'film' : hidden ? 'today' : 'us'} size={18} />
+          {live.kind === 'movie_night' ? hidden ? 'The film is on' : 'Movie night is on' : 'Your day out is on'}
         </Link>
       )}
       {focus && pathname !== '/' && (

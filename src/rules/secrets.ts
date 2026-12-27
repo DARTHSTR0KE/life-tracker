@@ -31,10 +31,11 @@ export const SECRETS: readonly SecretInfo[] = [
   { code: 'dressed_up', theme: 'firstlight', name: 'Dressed up', done: 'Saw him dressed up', found: 'After eight, the tie comes loose.', hint: 'See him after eight' },
   { code: 'getaway_car', theme: 'firstlight', name: 'The getaway car', done: 'Found the getaway car', found: 'Hardest thing first. Your car is here.', hint: 'Start with what matters' },
 ];
+/** The one about the two of them is not there while only his own things show. */
+export const secretsShown = (onlyMine: boolean): readonly SecretInfo[] => (onlyMine ? SECRETS.filter((s) => s.code !== 'two_of_them') : SECRETS);
 export const secretInfo = (code: string): SecretInfo | undefined => SECRETS.find((s) => s.code === code);
-const CODES = new Set(SECRETS.map((s) => s.code));
 /** How many of the known ones are found (codes from a newer version are left out). */
-export const secretsFound = (codes: Iterable<string>): number => [...codes].filter((c) => CODES.has(c)).length;
+export const secretsFound = (codes: Iterable<string>, of: readonly SecretInfo[] = SECRETS): number => [...codes].filter((c) => of.some((s) => s.code === c)).length;
 
 /** The same small number for the same text, always. */
 export function hash(text: string): number {

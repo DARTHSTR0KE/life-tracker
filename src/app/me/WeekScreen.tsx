@@ -10,6 +10,7 @@ import { useAllTaskTitles, useFocusSessions, useNow, usePlans, useSettings, useS
 import { ruleOf } from '../../data/settings';
 import { addDays } from '../../rules/day';
 import { formatDuration } from '../../rules/panel';
+import { useHidden } from '../../data/onlyMine';
 import { partnerName } from '../../rules/partner';
 import { ACCURACY_TASKS, estimateAccuracy, minutesByTask, timeReport, type TimeRange } from '../../rules/time';
 import { lastSevenDays, slipCounts, weekHours, weekWords, type WeekDay } from '../../rules/week';
@@ -21,10 +22,10 @@ const LONG = new Intl.DateTimeFormat('en-IN', { weekday: 'long', timeZone: 'UTC'
 const LETTER = new Intl.DateTimeFormat('en-IN', { weekday: 'narrow', timeZone: 'UTC' });
 const asDate = (day: string) => new Date(`${day}T00:00:00Z`);
 
-const KINDS = [
+const kindsOf = (hidden: boolean) => [
   { id: 'work', label: 'Work' },
   { id: 'play', label: 'Games and books' },
-  { id: 'together', label: 'Together' },
+  { id: 'together', label: hidden ? 'Out' : 'Together' },
 ] as const;
 
 /** Where the last seven days went, what got in the way, the four habits, and time per task. */
@@ -45,9 +46,10 @@ export function WeekScreen() {
     [days[0], today],
   );
   const week = weekHours({ today, now: now.getTime(), rule: ruleOf(settings), partner: partnerName(settings.partnerName), sessions, games: got?.games ?? [], logs: got?.logs ?? [], plans, special });
+  const hidden = useHidden();
   const slips = slipCounts(got?.slips ?? [], days);
   return (
-    <ListPage title="Your week" sub={weekWords(week)} back="/me" picture="home">
+    <ListPage title="Your week" sub={weekWords(week, hidden ? 'out' : undefined)} back="/me" picture="home">
       <Card label="Where the days went">
         <Bars week={week} />
       </Card>
@@ -76,6 +78,7 @@ export function WeekScreen() {
 /** Seven bars of three colours. */
 const BARS = 98;
 function Bars({ week }: { week: readonly WeekDay[] }) {
+  const KINDS = kindsOf(useHidden());
   const most = Math.max(8 * 60, ...week.map((d) => d.work + d.play + d.together));
   return (
     <>

@@ -88,7 +88,7 @@ describe('plans for the watch', () => {
     ]);
   });
   it('a date day or film without stops says what it is, never a name, and once it is on that they are at it', () => {
-    const one = (over: Partial<WatchSpecial>) => today({ specialDays: [special({ with_name: 'Vicky', ...over })] })[0];
+    const one = (over: Partial<WatchSpecial>) => today({ specialDays: [special({ with_name: 'Kabir', ...over })] })[0];
     expect(one({})).toMatchObject({ title: 'Date day', on: 'Together', at: ist('2026-12-22T17:00') });
     expect(one({ kind: 'movie_night' })).toMatchObject({ title: 'Movie night', on: 'Together' });
     expect(one({ kind: 'movie_night', apart: true })).toMatchObject({ title: 'Movie night', on: 'Each at home' });

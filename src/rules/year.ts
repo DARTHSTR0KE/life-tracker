@@ -299,6 +299,8 @@ export const partOf = (id: WrapCard): string => WRAP_CARDS.find((c) => c.id === 
 
 export const litDays = (y: Pick<Year, 'lit'>): number => sum(y.lit.map((m) => m.length));
 export const kmOf = (steps: number): number => Math.round(steps / W.stepsPerKm);
+/** A year without what they did together ("Only my own things"): its two cards, its name and its number go. */
+export const onlyMineYear = (y: Year): Year => ({ ...y, out: { days: 0, kinds: [], movies: 0, apart: 0, together: null }, day: null });
 /** What there is something to tell about. */
 export function cardsOf(y: Year): WrapCard[] {
   const has: Partial<Record<WrapCard, boolean>> = {

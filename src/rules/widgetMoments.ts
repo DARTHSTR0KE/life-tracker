@@ -11,6 +11,7 @@ import { dayOff, planMoment, planSpan, shortName, spellOut, type PlanMoment, typ
 import { isLunch, lightOf, liveDay, LUNCH_MIN, MOVIE_MAX_MIN, pictureNow, planPicture, READING_MIN, type LiveDay, type Picture, type PictureInput } from './scene';
 import { titleOn, type SpecialDayData } from './specialDays';
 import { lightAt, sunTimes, type Light, type LightMode } from './sun';
+import { soloOf } from './onlyMine';
 import type { Who } from './who';
 
 /** How far ahead the changes are worked out. */
@@ -89,6 +90,8 @@ export type SceneAhead = Omit<PictureInput, 'now' | 'focusOn' | 'specialDays' | 
   lunchDays?: ReadonlySet<string>;
   light?: LightMode;
   hideTitles?: boolean;
+  /** "Only my own things": only him in every picture. */
+  onlyMine?: boolean;
 };
 
 /** What Ro is doing on the Now widget, and what stands there instead of the first task. */
@@ -124,7 +127,7 @@ export function sceneMoments(i: SceneAhead): SceneMoment[] {
       const still = day === today;
       const off = i.specialDays.some((d) => !d.deleted_at && d.kind === 'date_day' && d.date === day) || !!dayOff(plans, t, rule);
       const lunch = off || i.lunchDays?.has(day) || [...plans, ...calendar].some((p) => p.start_date === day && isLunch(p.title)) ? null : (i.lunch ?? null);
-      const picture = pictureNow({
+      const p = pictureNow({
         ...i, now: t, focusOn, lunch,
         gameRunning: i.gameRunning && t < i.now + 4 * HOUR,
         // Only true for today; tomorrow is a new day.
@@ -132,6 +135,7 @@ export function sceneMoments(i: SceneAhead): SceneMoment[] {
         allDone: still && !!i.allDone,
         stepsMissing: still ? i.stepsMissing : true,
       });
+      const picture = i.onlyMine ? soloOf(p) : p;
       const m: SceneMoment = { from: t, art: `${picture}-${lightOf(picture, lightAt(t, i.light))}` };
       if (focusOn !== null) return m;
       const said = wordsAt({ t, day, rule, my, plans, calendar, lunch, specialDays: i.specialDays, partner });
@@ -201,8 +205,9 @@ const whenLine = (date: string, inDays: number, time?: string | null) => {
 };
 
 /** The next-plan widget: what is on, the next one, or the days together. */
-export function nextPlanMoments(i: { now: number; rolloverMin?: DayRule; myDay?: MyDay | null; specialDays: readonly WidgetDay[]; plans?: readonly (TimedPlan & { who?: Who | null })[]; partner: string; light?: LightMode }): NextPlanMoment[] {
-  const { rolloverMin: rule = 0, partner } = i;
+export function nextPlanMoments(i: { now: number; rolloverMin?: DayRule; myDay?: MyDay | null; specialDays: readonly WidgetDay[]; plans?: readonly (TimedPlan & { who?: Who | null })[]; partner: string; light?: LightMode; onlyMine?: boolean }): NextPlanMoment[] {
+  const { rolloverMin: rule = 0, partner, onlyMine } = i;
+  const only = <P extends Picture>(p: P): P => (onlyMine ? soloOf(p) : p);
   const plans = i.plans ?? [];
   const today = dayKey(i.now, rule);
   const last = addDays(today, 366);
@@ -222,7 +227,7 @@ export function nextPlanMoments(i: { now: number; rolloverMin?: DayRule; myDay?:
     times.map((t): NextPlanMoment => {
       const day = dayKey(t, rule);
       const live = liveDay(i.specialDays, t, rule, i.myDay ?? null);
-      if (live) return { from: t, art: `${live.kind === 'date_day' ? 'date' : live.apart ? 'apart' : 'movie'}-${lightAt(t, i.light)}`, title: titleOn(live, day, partner), line: 'Now', route: `us/live/${live.id}` };
+      if (live) return { from: t, art: `${only<Picture>(live.kind === 'date_day' ? 'date' : live.apart ? 'apart' : 'movie')}-${lightAt(t, i.light)}` as WidgetArt, title: titleOn(live, day, partner), line: 'Now', route: `us/live/${live.id}` };
       // Her birthday and your anniversaries show on the day itself, dates and films before too.
       const next = booked.find((b) => (b.theirs ? b.date === day : b.date >= day));
       const plan = coming.filter(({ s }) => s.to > t).sort((a, b) => a.s.leave - b.s.leave)[0];
@@ -230,13 +235,14 @@ export function nextPlanMoments(i: { now: number; rolloverMin?: DayRule; myDay?:
         const { p, s } = plan;
         const on = s.leave <= t;
         const title = kindOf(p) === 'trip' ? shortName(p) : p.title;
-        const picture = planPicture(p, partner) ?? 'walk';
+        const picture = only(planPicture(p, partner) ?? 'walk');
         return { from: t, art: art(picture, s.first, p.time, 'day'), title, line: on ? (s.last > day ? `Until ${WEEKDAY.format(new Date(`${s.last}T12:00:00Z`))}` : 'Now') : whenLine(s.first, daysBetween(day, s.first), p.time), route: `us/plan/${p.id}` };
       }
+      if (!next && onlyMine) return { from: t, art: `walk-${lightAt(t, i.light)}`, title: 'Nothing planned yet', line: 'Add a plan', route: 'us/plans/new' };
       if (!next) return { from: t, art: `date-${lightAt(t, i.light)}`, title: '{days}', line: 'Together', route: 'us' };
       const { d, date } = next;
       if (next.theirs) return { from: t, art: `date-${lightAt(t, i.light)}`, title: titleOn(d, date, partner), line: 'Today', route: `us/days/${d.id}` };
-      return { from: t, art: art(d.kind === 'date_day' ? 'date' : d.apart ? 'apart' : 'movie', date, d.time, 'night'), title: titleOn(d, date, partner), line: whenLine(date, daysBetween(day, date), d.time), route: `us/plan/${d.id}` };
+      return { from: t, art: art(only<Picture>(d.kind === 'date_day' ? 'date' : d.apart ? 'apart' : 'movie'), date, d.time, 'night'), title: titleOn(d, date, partner), line: whenLine(date, daysBetween(day, date), d.time), route: `us/plan/${d.id}` };
     }),
   );
 }

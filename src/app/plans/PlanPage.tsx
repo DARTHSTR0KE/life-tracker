@@ -47,7 +47,7 @@ export function PlanPage() {
   return o.what === 'trip' ? <Trip o={o} /> : <Day o={o} />;
 }
 
-const whoText = (o: Outing) => (o.name && o.who === 'friends' ? `with ${o.name}` : WHO_WORDS[o.who]);
+const whoText = (o: Outing) => (o.quiet ? '' : o.name && o.who === 'friends' ? `with ${o.name}` : WHO_WORDS[o.who]);
 const inWordsAhead = (n: number, day: string) => (n < 0 ? '' : n === 0 ? 'today' : n === 1 ? 'tomorrow' : n < 7 ? `on ${weekday(day)}` : `in ${n} days`);
 
 function Day({ o }: { o: Outing }) {
@@ -185,7 +185,7 @@ function Trip({ o }: { o: Outing }) {
   const left = (o.bag ?? []).length - packed(o);
   const canGo = !over && n === 0 && !!o.time && !o.left;
   return (
-    <CardPage picture={n > 0 && n <= 1 ? 'pack' : o.picture} back={back} say={say} sub={[n > 1 || over ? `${shortDay(o.date)}${long ? ` to ${shortDay(last)}` : ''}` : long ? `${inWords(long + 1)} days` : 'There and back', whoText(o)].join(', ')}>
+    <CardPage picture={n > 0 && n <= 1 ? 'pack' : o.picture} back={back} say={say} sub={[n > 1 || over ? `${shortDay(o.date)}${long ? ` to ${shortDay(last)}` : ''}` : long ? `${inWords(long + 1)} days` : 'There and back', whoText(o)].filter(Boolean).join(', ')}>
       <div className={css.facts}>
         {(o.leave || o.time) && <Row title={o.leave ? `Leave by ${o.leave}` : `Sets off at ${o.time}`} small={[o.leave && o.time && `${WAY_NAME[o.goingBy ?? 'flight']} at ${o.time}`, o.place !== place && o.place].filter(Boolean).join(', ') || undefined} />}
         {(o.endTime || o.endDate) && (

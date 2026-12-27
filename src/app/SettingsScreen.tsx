@@ -36,8 +36,10 @@ import { RemindersPage } from './settings/RemindersPage';
 import { usePhoneState } from './settings/usePhoneState';
 import { useWatchStatus, WatchPage } from './settings/WatchPage';
 import { PickRow } from './settings/parts';
-import { useOnlyMine } from './onlyMine';
-import type { OnlyMine } from '../rules/onlyMine';
+import { switchOnlyMine } from './onlyMine';
+import { useOnlyMine } from '../data/onlyMine';
+import { now } from '../data/base';
+import { untilWords, type OnlyMine } from '../rules/onlyMine';
 import css from './settings/settings.module.css';
 
 const PAGES: Record<PageId, () => ReactNode> = { account: AccountPage, look: LookPage, day: MyDayPage, habits: HabitsPage, reminders: RemindersPage, calendar: CalendarPage, device: DevicePage, watch: WatchPage, backup: BackupPage, problem: ProblemPage, about: AboutPage, fresh: FreshPage };
@@ -133,9 +135,12 @@ const MINE: { value: OnlyMine; label: string }[] = [
 ];
 /** For showing the app to someone: everything about the two of them is out of sight, on this device. */
 function Mine() {
-  const { until, set } = useOnlyMine();
-  const on = { value: 'on' as OnlyMine, label: until ? `Until ${new Date(until).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: false })}` : '' };
-  return <PickRow label="Only my own things" hint={until ? undefined : 'For when you show the app to someone'} value={until ? on.value : 'off'} options={until ? [on, ...MINE] : MINE} onChange={set} />;
+  const until = useOnlyMine((s) => s.until);
+  const words = until === null ? '' : untilWords(until, now().getTime());
+  const options: { value: OnlyMine | 'on'; label: string }[] = until === null ? MINE : [{ value: 'on', label: `U${words.slice(1)}` }, ...MINE];
+  return (
+    <PickRow label="Only my own things" hint={until === null ? 'For when you show the app to someone. Quick way: hold Plans for a second.' : undefined} value={until === null ? 'off' : 'on'} options={options} onChange={(m) => m !== 'on' && void switchOnlyMine(m)} />
+  );
 }
 
 /** The eight pages, each with what it is set to now. */
@@ -204,6 +209,8 @@ function WideSettings({ id }: { id: PageId }) {
           {MENU.map((m) => (
             <GoRow key={m.id} plain icon={m.id === 'device' && !isAndroid() ? 'laptop' : m.icon} title={menuName(m.id)} to={pageTo(m.id)} current={m.id === id || (m.id === 'device' && behind(id))} />
           ))}
+          <hr className={css.rule} />
+          <Mine />
           <GoRow plain icon="again" title="Start fresh" to={pageTo('fresh')} />
         </nav>
         <section key={id} className={css.pane} aria-label={titleOf(id)}>

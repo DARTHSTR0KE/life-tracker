@@ -6,7 +6,7 @@ import { useHabitDay, useLastPagesAt, useRunningSession, useSpecialDays, useTarg
 import { ruleOf } from '../data/settings';
 import { pictureNow, type Picture } from '../rules/scene';
 import { soloOf } from '../rules/onlyMine';
-import { useHidden } from './onlyMine';
+import { useHidden } from '../data/onlyMine';
 import type { Day } from './useDay';
 
 /** Push-ups or the plank are open just now. */

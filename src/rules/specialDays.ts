@@ -72,6 +72,19 @@ export function upcoming<T extends SpecialDayData>(days: readonly T[], today: st
   return out.sort((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title));
 }
 
+/**
+ * Two days that count the same years on the same date ("Made it official", "The day we made it official")
+ * are one, with the words he wrote himself; the ones from the start carry the oldest time.
+ */
+export function onceEach<T extends SpecialDayData & { updated_at?: string }>(list: readonly Upcoming<T>[]): Upcoming<T>[] {
+  const counts = (u: Upcoming<T>) => (u.day.kind === 'anniversary' ? `${u.date}:${yearsOn(u.day, u.date) ?? ''}` : null);
+  const own = (u: Upcoming<T>) => u.day.updated_at ?? '';
+  return list.filter((u, i) => {
+    const same = counts(u);
+    return !same || !list.some((o, k) => k !== i && counts(o) === same && (own(o) > own(u) || (own(o) === own(u) && k < i)));
+  });
+}
+
 /** Days that fall on one date. */
 export function onDate<T extends SpecialDayData>(days: readonly T[], date: string): T[] {
   return days.filter((d) => !d.deleted_at && occurrences(d, date, date).length > 0);

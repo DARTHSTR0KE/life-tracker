@@ -7,14 +7,15 @@ import { CardPage } from '../../components/Page';
 import { Ask, Chips, GoRow, Row, Switch } from '../../components/rows';
 import ui from '../../components/ui.module.css';
 import type { SpecialDay } from '../../data/db';
+import { useHidden } from '../../data/onlyMine';
 import { useSettings, useSpecialDay, useSpecialDaysLoading, useTodayKey } from '../../data/hooks';
 import { NOTHING } from '../../data/outcome';
 import { addSpecialDay, deleteSpecialDay, restoreSpecialDay, updateSpecialDay } from '../../data/specialDaysRepo';
 import { DEFAULT_REMINDERS, type ReminderSpec, type SpecialKind } from '../../rules/notify';
 import { nextRoundDay } from '../../rules/outing';
 import { partnerName } from '../../rules/partner';
-import { fillPartner, officialDay, upcoming, yearsOn, type SpecialGroup } from '../../rules/specialDays';
-import { count, inWords } from '../../rules/words';
+import { fillPartner, officialDay, onceEach, upcoming, type SpecialGroup } from '../../rules/specialDays';
+import { count } from '../../rules/words';
 import { useFeedback } from '../feedback';
 import { isOuting } from '../plans/outings';
 import { useBack } from '../plans/PlanPage';
@@ -40,12 +41,11 @@ const ahead = (n: number) => (n === 0 ? 'today' : n === 1 ? 'tomorrow' : n < 0 ?
 export function dayRows({ days, since, today, partner, together }: Pick<Us, 'days' | 'since' | 'today' | 'partner' | 'together'>, only?: 'friends' | 'two'): DayRow[] {
   const theirs = (d: SpecialDay) => d.group === 'partner' || d.group === 'anniversary';
   const off = officialDay(days);
-  const rows = upcoming(days.filter((d) => !isOuting(d) && (!only || (only === 'two') === theirs(d))), today, partner).map(({ day, date, inDays, title }): DayRow => {
-    const years = yearsOn(day, date);
+  const rows = onceEach(upcoming(days.filter((d) => !isOuting(d) && (!only || (only === 'two') === theirs(d))), today, partner)).map(({ day, date, inDays, title }): DayRow => {
     const hers = day.kind === 'birthday' && day.group === 'partner';
     return {
       key: day.id,
-      title: day.id === off?.id && years ? `${inWords(years)} ${years === 1 ? 'year' : 'years'}` : title,
+      title,
       date,
       small: hers && inDays > 21 ? 'I ask for ideas three weeks before' : fullDay(date),
       end: ahead(inDays),
@@ -67,6 +67,7 @@ export const DaysPage = () => <Days only="friends" />;
 export const TwoPage = () => <Days only="two" />;
 
 function Days({ only }: { only: 'friends' | 'two' }) {
+  const hidden = useHidden();
   const us = useUs();
   const back = useBack('/us');
   const [all, setAll] = useState(false);
@@ -78,6 +79,7 @@ function Days({ only }: { only: 'friends' | 'two' }) {
   if (day) return <Navigate to={isOuting(day) ? `/us/plan/${day.id}` : `/us/days/${day.id}`} replace />;
   const rows = dayRows(us, only);
   const two = only === 'two';
+  if (two && hidden) return <Navigate to="/us" replace />;
   const next = rows.filter((r) => r.inDays >= 0);
   const was = rows.filter((r) => r.inDays < 0);
   const shown = all ? next : next.slice(0, FIRST);
@@ -94,7 +96,7 @@ function Days({ only }: { only: 'friends' | 'two' }) {
           ),
         )}
       </div>
-      {rows.length === 0 && <p className={css.none}>Birthdays, the day it began, anything you want to be told about in time.</p>}
+      {rows.length === 0 && <p className={css.none}>{two ? 'The day it began, her birthday, the years. I count them, and tell you in time.' : 'Birthdays, and anything you want to be told about in time.'}</p>}
       <Btn block size="lg" className={css.save} to="/us/days/new">
         {two ? 'Add a day' : 'Add a birthday'}
       </Btn>
@@ -141,6 +143,7 @@ function DayForm({ day }: { day?: SpecialDay }) {
   const navigate = useNavigate();
   const back = useBack('/us/days');
   const report = useFeedback((s) => s.report);
+  const hidden = useHidden();
   const [kind, setKind] = useState<Kind>((day?.kind as Kind | undefined) ?? 'birthday');
   const [title, setTitle] = useState(day?.title.replace(/^Anniversary:\s*/i, '') ?? '');
   const [date, setDate] = useState(dateOf(day, today));
@@ -183,7 +186,7 @@ function DayForm({ day }: { day?: SpecialDay }) {
           <Chips
             label="What is it?"
             value={kind}
-            options={KINDS}
+            options={hidden ? KINDS.filter((k) => k.value !== 'anniversary' || kind === 'anniversary') : KINDS}
             onChange={(k) => {
               setKind(k);
               setYearly(k !== 'other');
@@ -198,7 +201,7 @@ function DayForm({ day }: { day?: SpecialDay }) {
                 label="Whose?"
                 value={group}
                 options={[
-                  { value: 'partner', label: partner },
+                  ...(hidden ? [] : [{ value: 'partner' as const, label: partner }]),
                   { value: 'family', label: 'Family' },
                   { value: 'friend', label: 'A friend' },
                 ]}

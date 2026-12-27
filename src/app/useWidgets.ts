@@ -3,6 +3,7 @@ import { now } from '../data/base';
 import { useActiveFocus, useAllSteps, useCalendarEvents, useCalendarSkips, useHabitDay, useLastPagesAt, useNow, usePlans, useRunningSession, useSettings, useSpecialDays, useTasks, useTodayKey, useTargets } from '../data/hooks';
 import { clockOf, ruleOf } from '../data/settings';
 import { partnerName } from '../rules/partner';
+import { useHidden } from '../data/onlyMine';
 import { applyWidgetActions } from '../data/widgetActions';
 import { buildWidgetSnapshot } from '../rules/widgets';
 import { clearWidgetActions, onWidgetAction, pendingWidgetActions, saveWidgetSnapshot } from '../platform/widgets';
@@ -73,6 +74,7 @@ export function useWidgets() {
   const calendar = useCalendarEvents();
   const calendarSkip = useCalendarSkips();
   const evening = useEvening();
+  const onlyMine = useHidden();
   const { notes, asks, clock } = useNotes();
 
   const snapshot = useMemo(
@@ -116,9 +118,10 @@ export function useWidgets() {
         hideTitles: settings.calendar.hideTitles,
         ended: settings.liveEnded,
         partner: partnerName(settings.partnerName),
+        onlyMine,
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [theme, v, day, settings, targets, row, tasks, steps, unplanned, allDone, lunch, lastFun, focus, running, lastPagesAt, tick, specialDays, plans, mine, gone, events, calendar, calendarSkip, evening, notes, asks, clock],
+    [theme, v, day, settings, targets, row, tasks, steps, unplanned, allDone, lunch, lastFun, focus, running, lastPagesAt, tick, specialDays, plans, mine, gone, events, calendar, calendarSkip, evening, notes, asks, clock, onlyMine],
   );
 
   // Debounced: a burst of edits redraws the widgets once.

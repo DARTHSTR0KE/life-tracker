@@ -19,7 +19,7 @@ describe('typing a plan', () => {
   it('knows who with', () => {
     expect(read('movie with Coony thursday 21:30')).toMatchObject({ title: 'Movie with Coony', with_name: '{partner}' });
     expect(read('dinner with my friends friday 20:00')?.with_name).toBe('friends');
-    expect(read('concert with Vicky on 2 jan 7 pm')).toMatchObject({ kind: 'show', with_name: 'Vicky', day: '2027-01-02' });
+    expect(read('concert with Kabir on 2 jan 7 pm')).toMatchObject({ kind: 'show', with_name: 'Kabir', day: '2027-01-02' });
     expect(read('date with Coony sunday')).toMatchObject({ date: true });
   });
   it('things to do stay tasks', () => {
@@ -34,7 +34,7 @@ describe('words in a title', () => {
   it('give an event its scene', () => {
     const cases: [string, string | null][] = [
       ['Flight to Delhi', 'flight'], ['Fly BLR-DEL', 'flight'], ['Train to Pune', 'train'], ['Vande Bharat to Surat', 'train'], ['Ferry to Alibaug', 'ferry'], ['Volvo to Goa', 'bus'], ['Road trip', 'car'], ['Bike ride to Lonavala', 'two-wheeler'],
-      ['Movie with Coony', 'cinema'], ['PVR Juhu', 'cinema'], ['Prateek concert', 'show'], ['Stand-up comedy', 'show'], ['Dinner by the beach', 'dinner'], ['Game night with Vicky', 'friends'], ['Gym', 'gym'], ['Riya’s wedding', 'wedding'], ['Comic Con', 'comic-con'], ['Goa trip', null],
+      ['Movie with Coony', 'cinema'], ['PVR Juhu', 'cinema'], ['Prateek concert', 'show'], ['Stand-up comedy', 'show'], ['Dinner by the beach', 'dinner'], ['Game night with Kabir', 'friends'], ['Gym', 'gym'], ['Riya’s wedding', 'wedding'], ['Comic Con', 'comic-con'], ['Goa trip', null],
     ];
     for (const [t, scene] of cases) expect(sceneOf({ title: t, kind: null }), t).toBe(scene);
   });
@@ -47,7 +47,7 @@ describe('plans from before kinds existed', () => {
   it('say it in their title; a chosen kind wins', () => {
     expect(kindOf({ title: 'Goa trip' })).toBe('trip');
     expect(wayOf({ title: 'Flight to Goa' })).toBe('flight');
-    expect(kindOf({ title: 'Vicky’s place' })).toBe('other');
+    expect(kindOf({ title: 'Kabir’s place' })).toBe('other');
     expect(kindOf({ title: 'Goa trip', kind: 'friends' })).toBe('friends');
     expect(wayOf({ title: 'Flight to Goa', kind: 'trip', going_by: null })).toBeNull();
   });

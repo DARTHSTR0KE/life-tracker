@@ -5,6 +5,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { factOf } from '../data/factsRepo';
 import { longerOf } from '../data/noteActions';
 import { useActiveFocus, useAllSteps, useEventPlans, useHelps, useLastNight, useLastStart, useNow, usePlans, useSettings, useSpecialDays, useTasks, useTodayKey } from '../data/hooks';
+import { useHidden } from '../data/onlyMine';
 import { ruleOf, hoursOf } from '../data/settings';
 import { addDays, dayFrom, dayKey, istClock, minuteOfDay, type DayRule } from '../rules/day';
 import { dayPart, isWorkDay, lateUntil, wrapUpNow } from '../rules/myDay';
@@ -34,6 +35,7 @@ export function useDay() {
   const tasks = useTasks();
   const steps = useAllSteps();
   const passed = usePassed(settings.passed, day);
+  const hidden = useHidden();
   const [allPlans, allEvents] = [usePlans(), useEventPlans()];
   const longer = useLongerToday(day);
   const plans = useMemo(() => allPlans.filter((p) => !passed.has(p.id)).map((p) => goesOn(p, longer)), [allPlans, passed, longer]);
@@ -71,7 +73,7 @@ export function useDay() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const route = useMemo(() => {
     const { dateDay, movie } = special;
-    const events = [...eventsOn({ day, dateDay, movie, plans, calendar, partner, rule, cardId, late }), ...(lunch && !dateDay && !away ? [{ id: LUNCH, kind: 'lunch' as const, title: 'Lunch', time: lunch }] : [])];
+    const events = [...eventsOn({ day, dateDay, movie, plans, calendar, partner, rule, cardId, late, hidden }), ...(lunch && !dateDay && !away ? [{ id: LUNCH, kind: 'lunch' as const, title: 'Lunch', time: lunch }] : [])];
     const doneToday = tasks.filter((t) => t.status === 'done' && t.completed_at && dayKey(t.completed_at, rule) === day).sort((a, b) => a.completed_at!.localeCompare(b.completed_at!));
     // On a date day work is out of sight: the route is the date (docs/SPEC.md "Special days"). In the
     // night before it, what he planned for tonight is still there.
@@ -85,7 +87,7 @@ export function useDay() {
     const next = addDays(day, 1);
     const on = onDate(specialDays, next);
     const dateDay = on.find((d) => d.kind === 'date_day') ?? null;
-    const events = eventsOn({ day: next, dateDay, movie: on.find((d) => d.kind === 'movie_night') ?? null, plans, calendar, partner, rule, cardId, late: 0 });
+    const events = eventsOn({ day: next, dateDay, movie: on.find((d) => d.kind === 'movie_night') ?? null, plans, calendar, partner, rule, cardId, late: 0, hidden });
     const mine = tasks.filter((t) => t.status === 'open' && t.plan_day === next && t.plan_time);
     return [...events.map((e) => ({ ...e, task: null })), ...mine.map((t) => ({ id: t.id, kind: 'task' as const, title: t.title, time: t.plan_time!, task: t }))]
       .filter((s) => s.time && hmToMin(s.time) < late)
@@ -192,12 +194,12 @@ function usePassed(passed: { day: string; ids: string[] } | null, day: string): 
 }
 
 /** Everything of a date that is not a task. */
-function eventsOn(i: { day: string; dateDay: SpecialDay | null; movie: SpecialDay | null; plans: readonly Plan[]; calendar: ReturnType<typeof useEventPlans>; partner: string; rule: DayRule; cardId: string | null; late: number }): RouteEvent[] {
+function eventsOn(i: { day: string; dateDay: SpecialDay | null; movie: SpecialDay | null; plans: readonly Plan[]; calendar: ReturnType<typeof useEventPlans>; partner: string; rule: DayRule; cardId: string | null; late: number; hidden: boolean }): RouteEvent[] {
   const { day, dateDay, movie, rule } = i;
   return [
     // A date day is its plan; without one, the day itself.
     ...(dateDay ? (dateDay.plan.length ? dateDay.plan.map((p) => ({ id: `${dateDay.id}:${p.id}`, kind: 'date' as const, title: p.place ? `${p.title}, ${p.place}` : p.title, time: p.time, late: !!p.time && hmToMin(p.time) < i.late })) : [{ id: dateDay.id, kind: 'date' as const, title: titleOn(dateDay, day, i.partner), time: dateDay.time }]) : []),
-    ...(movie ? [{ id: movie.id, kind: 'movie' as const, title: movie.film ? `Movie night, ${movie.film}` : movie.apart ? 'Movie night, apart' : 'Movie night', time: movie.time }] : []),
+    ...(movie ? [{ id: movie.id, kind: 'movie' as const, title: i.hidden ? [movie.title, movie.film].filter(Boolean).join(', ') : movie.film ? `Movie night, ${movie.film}` : movie.apart ? 'Movie night, apart' : 'Movie night', time: movie.time }] : []),
     ...plansOfDay(i.plans, day, rule).flatMap((p) => {
       const s = planSpan(p, rule);
       // In between, a trip is only the line under the date; on its last day it is the way home.

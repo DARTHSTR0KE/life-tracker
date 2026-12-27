@@ -12,7 +12,7 @@ import {
   seedRows,
   sortPlan,
   titleOn,
-  upcoming,
+  upcoming, onceEach,
   type SpecialDayData,
 } from './specialDays';
 
@@ -109,3 +109,9 @@ describe('the plan', () => {
   });
 });
 
+
+it('two days that count the same years on the same date are one, with his own words', () => {
+  const d = (id: string, title: string, updated_at: string, date = '2026-05-17') => ({ id, kind: 'anniversary' as const, title, date, repeat_yearly: true, since_year: 2026, updated_at });
+  const list = upcoming([d('a', 'Made it official', '2020-01-01'), d('b', 'The day we met by the sea', '2026-08-01'), d('c', 'First trip', '2026-08-01', '2026-06-01')] as never, '2026-12-22', 'Meera');
+  expect(onceEach(list).map((u) => (u.day as unknown as { id: string }).id)).toEqual(['b', 'c']);
+});

@@ -35,7 +35,7 @@ export const OLD_GROUPS: Record<string, string> = {
 };
 
 /** What you can look for: the setting's name now, where it is, and other words for it (its old name too). */
-export const FIND: { title: string; to: string; also: string; note?: string; on?: 'phone' | 'laptop' }[] = [
+export const FIND: { title: string; to: string; also: string; note?: string; on?: 'phone' | 'laptop'; /** About the two of them: not there while only his own things show. */ two?: true }[] = [
   { title: 'World', to: pageTo('look'), also: 'theme how it looks look colours vice nights skyline first light' },
   { title: 'Day and night', to: pageTo('look'), also: 'dark mode light follows the sun always' },
   { title: 'Pictures move', to: pageTo('look'), also: 'reduce motion less motion animation film still' },
@@ -59,12 +59,12 @@ export const FIND: { title: string; to: string; also: string; note?: string; on?
   { title: 'Clock', to: pageTo('reminders'), also: 'focus timer and breaks minutes break reminder pause' },
   { title: 'Quiet while I sleep', to: pageTo('reminders'), also: 'quiet hours do not disturb' },
   { title: 'Bedtime', to: pageTo('reminders'), also: 'bedtime reminder sleep notification' },
-  { title: 'Reminders for special days and trips', to: pageTo('reminders'), also: 'birthday date day movie night plans' },
+  { title: 'Reminders for birthdays and plans', to: pageTo('reminders'), also: 'special days trips date day movie night' },
   { title: 'Calendars', to: pageTo('calendar'), also: 'google calendar show events personal work holidays birthdays' },
   { title: 'Where new plans go', to: pageTo('calendar'), also: 'google calendar add plans' },
   { title: 'Hide titles on the lock screen', to: pageTo('calendar'), also: 'calendar widgets private event' },
   { title: 'Notifications', to: pageTo('device'), also: 'phone notifications permission allow turn on', on: 'phone' },
-  { title: 'App icon', to: pageTo('device'), also: 'follows my theme special days', on: 'phone' },
+  { title: 'App icon', to: pageTo('device'), also: 'follows my world festivals birthdays', on: 'phone' },
   { title: 'Widgets', to: pageTo('device'), also: 'home screen add', on: 'phone' },
   { title: 'Quick note', to: pageTo('device'), also: 'side button lock screen capture' },
   { title: 'Watch', to: pageTo('watch'), also: 'watch face round trip galaxy send to my watch plans buzz' },
@@ -76,5 +76,5 @@ export const FIND: { title: string; to: string; also: string; note?: string; on?
   { title: 'Report a problem', to: pageTo('problem'), also: 'error bug wrong help' },
   { title: 'About', to: pageTo('about'), also: 'version testing sample days' },
   { title: 'Start fresh', to: pageTo('fresh'), also: 'reset local data delete everything clear begin again' },
-  { title: 'Partner’s name', to: pageTo('account'), also: 'people girlfriend wife birthday' },
+  { title: 'Partner’s name', to: pageTo('account'), also: 'people girlfriend wife birthday', two: true },
 ];

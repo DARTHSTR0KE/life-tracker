@@ -34,7 +34,7 @@ export function RemindersPage() {
           {st.remind.evening && <TimeRow label="Tell me at" value={st.remind.eveningAt} onChange={(eveningAt) => remind({ eveningAt })} />}
           <SwitchRow label="Bedtime" hint={plainTime(bedtimeAt(st))} on={st.remind.bedtime} onChange={(bedtime) => remind({ bedtime })} />
           <SwitchRow label="Trips and plans" hint="The day before, and when to leave" on={st.remind.plans} onChange={(plans) => remind({ plans })} />
-          <SwitchRow label="Special days" hint="Birthdays, date days, movie nights" on={st.remind.special} onChange={(special) => remind({ special })} />
+          <SwitchRow label="Birthdays and days out" hint="Films at home too" on={st.remind.special} onChange={(special) => remind({ special })} />
         </More>
       </Part>
     </>

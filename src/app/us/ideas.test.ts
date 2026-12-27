@@ -27,7 +27,7 @@ describe('no title has a name in it', () => {
   const plan = (title: string, with_name: string | null) => namelessPlan({ title, with_name }).title;
   it('drops "with …" when it is known who goes', () => {
     expect(plan('Movie with Coony', PARTNER)).toBe('Movie');
-    expect(plan('Dinner with Vicky', 'Vicky')).toBe('Dinner');
+    expect(plan('Dinner with Kabir', 'Kabir')).toBe('Dinner');
   });
   it('leaves what he wrote when nobody is set', () => expect(plan('Call with the bank', null)).toBe('Call with the bank'));
 });
