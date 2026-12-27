@@ -15,15 +15,15 @@ const at = (over: Omit<Partial<IconInput>, 'settings'> & { settings?: Partial<Ap
 const start = (d: string) => Date.parse(`${d}T00:00:00+05:30`);
 
 describe('app icon ids', () => {
-  it('has the 27 icons drawn in design/final/icons/phone', () => {
+  it('has the 27 icons drawn in design/icons/phone', () => {
     expect(ALL_ICONS).toHaveLength(27);
-    for (const id of ALL_ICONS) expect(existsSync(`design/final/icons/phone/foreground-${id}.svg`), id).toBe(true);
+    for (const id of ALL_ICONS) expect(existsSync(`design/icons/phone/foreground-${id}.svg`), id).toBe(true);
   });
 });
 
 describe('the pictures', () => {
   it('are drawn from the current SVGs (npm run icons:art)', () => {
-    for (const [f, hash] of Object.entries(art)) expect(createHash('sha256').update(readFileSync(`design/final/icons/${f}`)).digest('hex').slice(0, 16), f).toBe(hash);
+    for (const [f, hash] of Object.entries(art)) expect(createHash('sha256').update(readFileSync(`design/icons/${f}`)).digest('hex').slice(0, 16), f).toBe(hash);
   });
   const manifest = readFileSync('android/app/src/main/AndroidManifest.xml', 'utf8');
   const aliases = [...manifest.matchAll(/<activity-alias\s+android:name="\.icon\.(\w+)"[\s\S]*?android:icon="@mipmap\/(\w+)"[\s\S]*?android:enabled="(\w+)"/g)].map(([, name, icon, on]) => ({ name, icon, on: on === 'true' }));

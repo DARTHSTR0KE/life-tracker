@@ -1,4 +1,4 @@
-// Draws every app icon from design/final/icons (docs/DESIGN.md "App icons"):
+// Draws every app icon from design/icons (docs/DESIGN.md "App icons"):
 //   phone: 27 adaptive icons, res/drawable-nodpi/appicon_*.webp (108 dp layers at 4x) and
 //          res/mipmap-anydpi-v26/appicon_*.xml, plus the monochrome layer for themed icons
 //   the <activity-alias> list in AndroidManifest.xml (between app-icons:start and :end)
@@ -10,7 +10,7 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { chromium } from '@playwright/test';
 
-const SRC = 'design/final/icons';
+const SRC = 'design/icons';
 const FACE = 'art/icons/ro-face-vice.png';
 const RES = 'android/app/src/main/res';
 const TAURI = 'src-tauri/icons';

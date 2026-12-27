@@ -18,7 +18,7 @@ import { useThemeStore } from '../theme/themeStore';
 
 /**
  * Dev-only demo data for screenshot checks and trying the look in a browser: the day in the
- * pictures in design/final. Goes through the normal repositories (and so the rules), never
+ * pages in design/new-look. Goes through the normal repositories (and so the rules), never
  * writes balances directly.
  */
 export async function seedDemo({ timer = false } = {}): Promise<void> {
@@ -102,7 +102,7 @@ export async function seedDemo({ timer = false } = {}): Promise<void> {
   await findSecret('painted_egg');
 }
 
-/** The plans in the pictures in design/plans: packing, the travel day, or only what is coming. */
+/** The plans the pages are drawn with: packing, the travel day, or only what is coming. */
 export async function seedPlans(show: 'eve' | 'day' | 'coming' = 'coming'): Promise<void> {
   const day = await today();
   const D = (n: number) => addDays(day, n);

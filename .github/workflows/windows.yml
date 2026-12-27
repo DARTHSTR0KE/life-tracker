@@ -18,7 +18,7 @@ on:
       - '!design/**'
       - '!**/*.md'
       - 'docs/messages.json'
-      - 'design/final/**'
+      - 'design/icons/**'
       - 'art/watch/**'
   pull_request:
     # Only with the label `build` (see the job's `if`): put it on when a part is ready for his phone.
@@ -31,7 +31,7 @@ on:
       - '!design/**'
       - '!**/*.md'
       - 'docs/messages.json'
-      - 'design/final/**'
+      - 'design/icons/**'
       - 'art/watch/**'
   workflow_dispatch:
 
