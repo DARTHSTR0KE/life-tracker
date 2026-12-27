@@ -49,7 +49,7 @@ def base(th,mood=''):
         for i in range(26): x,y=R.uniform(84,456),R.uniform(84,330); a=R.uniform(0,3); s.ln([(x,y),(x+16*math.cos(a),y+16*S_(a))],9,R.choice(('#ff5f94','#ffffff','#2cc4b4','#8a5cf0','#e8412f')),taper=.05)
     return s
 def face_layer(th,k=1.1,dx=0,dy=0):
-    a=cv2.imread(f'/home/claude/r3b/art/icons/ro-face-{FILE[th]}.png',-1); n=int(720*k); f=cv2.resize(a,(n,n),interpolation=cv2.INTER_AREA); C=np.zeros((1080+400,1080+400,4),np.uint8); x=200+540-int(n*.44)+dx; y=200+186+dy; C[y:y+n,x:x+n]=f[:C.shape[0]-y]; C[y+n-3:, x:x+n]=f[-4]; return C,(x-200,y-200,n)
+    a=cv2.imread(f'/home/claude/r3b/art/icons/ro-face-{FILE[th]}.png',-1); n=int(720*k); f=cv2.resize(a,(n,n),interpolation=cv2.INTER_AREA); C=np.zeros((1080+400,1080+400,4),np.uint8); x=200+540-int(n*.44)+dx; y=200+186+dy; C[y:y+n,x:x+n]=f[:C.shape[0]-y]; C[y+n-3:, x:x+n]=f[-4]; C[y:, :x+3]=C[y:, x+3:x+4]; return C,(x-200,y-200,n)
 def ontop(a,b):
     al=b[...,3:]/255.; o=a.astype(float); oa=al+o[...,3:]/255.*(1-al); rgb_=(b[...,:3]*al+o[...,:3]*(o[...,3:]/255.)*(1-al))/np.maximum(oa,1e-4); return np.dstack([rgb_,oa*255]).clip(0,255).astype(np.uint8)
 def props(th,mood,pos):
