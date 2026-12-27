@@ -180,7 +180,7 @@ function tasksOf(i: WidgetInput, day: string): WidgetTasks {
       const line = at !== null ? `Next, at ${t.plan_time}` : open ? `Step ${done + 1} of ${steps.length}, ${open.title}` : steps.length ? 'All steps done' : len ? `Next, about ${spell(len)}` : 'Next';
       return { id: t.id, title: t.title, line, from: at, until: at !== null && len ? at + len * 60_000 : null };
     }),
-    empty: today && i.allDone ? { title: `Free ${partOfDay(istClock(i.now).hour)}`, line: 'Everything for today is done' } : { title: 'One small thing is enough', line: 'Nothing planned yet' },
+    empty: today && i.allDone ? { title: `Free ${partOfDay(istClock(i.now).hour)}`, line: 'All done for today' } : { title: 'One small thing is enough', line: 'Nothing planned yet' },
   };
 }
 

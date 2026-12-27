@@ -13,7 +13,9 @@ import { getCurrentWindow } from '@tauri-apps/api/window';
 export type DesktopEvent =
   | 'panel:capture' // Ctrl+Shift+Space: show the pop-up with the field to jot something down
   | 'panel:pill' // the pop-up came back after × (30 min): show it as a strip
+  | 'panel:open' // tray "Show panel", or the button in Settings: all of it
   | 'panel:shown' // the pop-up is on the screen again
+  | 'panel:hidden' // it isn't: ×, or it is small and the app itself is in front
   | 'nudges:pause' // tray "Pause nudges 1 h"
   | 'main:navigate'; // open a route in the main window (payload: hash path)
 
@@ -54,10 +56,10 @@ export function onDesktopEvent<T = unknown>(name: DesktopEvent, cb: (payload: T)
 /**
  * Make the pop-up's window as big as what it shows (panelBox in rules/panel.ts). Called once per
  * change, never from a size observer: following the content made Windows loop. True when what belongs
- * above the strip has room there.
+ * above the strip has room there. `small`: it hides while the app itself is in front.
  */
-export async function setPanelWindowSize(box: { width: number; height: number; above: number }): Promise<boolean> {
-  return isTauri() ? invoke<boolean>('panel_resize', { ...box }) : box.above > 0;
+export async function setPanelWindowSize(box: { width: number; height: number; above: number }, small: boolean): Promise<boolean> {
+  return isTauri() ? invoke<boolean>('panel_resize', { ...box, small }) : box.above > 0;
 }
 
 /**

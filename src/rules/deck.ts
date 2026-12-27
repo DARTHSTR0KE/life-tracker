@@ -164,7 +164,7 @@ function tops(i: DeckInput): DeckCard[] {
   }
   if (out.length) return out;
   if (i.late) return [closeCard(i)];
-  if (i.allDone) return [{ id: 'free', kind: 'free', sub: 'Everything for today is done', title: `Free ${partOfDay(i.hour)}`, f: null, act: 'ideas' }];
+  if (i.allDone) return [{ id: 'free', kind: 'free', sub: 'All done for today', title: `Free ${partOfDay(i.hour)}`, f: null, act: 'ideas' }];
   return [{ id: 'empty', kind: 'empty', sub: 'Nothing planned yet', title: 'One small thing is enough', f: null, act: 'add' }];
 }
 

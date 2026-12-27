@@ -2,6 +2,7 @@
 // round it, what is on, its one button. Light paper by day, dark at night. After an hour in one go it
 // says something above it.
 import { Icon, type IconName } from '../../components/Icon';
+import { Fit } from '../../components/Fit';
 import { Btn, cx } from '../../components/kit';
 import ui from '../../components/ui.module.css';
 import { startPanelDrag } from '../../platform/desktop';
@@ -46,8 +47,12 @@ export function Strip({ sub, title, f, act, onOpen, talk, below, picture, light 
       {!below && says}
       <div className={s.strip} data-strip data-preview={theme} data-light={light} onPointerDown={startPanelDrag}>
         <button type="button" className={s.stripOpen} data-drag onClick={onOpen} aria-label={`${title}. ${sub}. Open the pop-up`}>
-          <span className={s.stripSub}>{sub}</span>
-          <span className={cx(s.stripTitle, ui.cut)}>{title}</span>
+          <span className={s.stripSub}>
+            <Fit>{sub}</Fit>
+          </span>
+          <span className={s.stripTitle}>
+            <Fit least={0.88}>{title}</Fit>
+          </span>
         </button>
         {act && (
           <button type="button" className={cx(ui.btn, act.quiet ? ui.line : ui.primary, s.stripAct)} onClick={act.run} aria-label={act.label}>

@@ -57,10 +57,20 @@ function Win({ name, show, children }: { name: string; show: PanelShow; children
 }
 const STRIP: PanelShow = { kind: 'strip', talk: false };
 const TALK: PanelShow = { kind: 'strip', talk: true };
+/** Sentences of the app on the strip: they are never cut. */
+const SAID: [string, string][] = [
+  ['All done for today', 'Free afternoon'],
+  ['Nothing planned yet', 'One small thing is enough'],
+  ['Nothing buzzes till you stop', 'A film'],
+  ['Playing, 2 hr 25, till 21:45', 'Out for a walk'],
+  ['11,400 steps to go', 'Afternoon walk'],
+  ['The film is paused', 'Plan your day'],
+];
 const all = [
   { name: 'strip', show: STRIP, node: <Strip {...strip(TITLE.short)} /> },
   { name: 'strip long', show: STRIP, node: <Strip {...strip(TITLE.long)} /> },
   { name: 'strip undo', show: STRIP, node: <Strip {...strip(TITLE.short, { f: null, sub: 'Done, +140 pts', act: { label: 'Undo', icon: 'undo', quiet: true, run: nothing } })} /> },
+  ...SAID.map(([sub, title]) => ({ name: `strip says ${sub}`, show: STRIP, node: <Strip {...strip(title, { sub })} /> })),
   { name: 'strip talk', show: TALK, node: <Strip {...strip(TITLE.short, { talk })} /> },
   { name: 'strip talk below', show: TALK, node: <Strip {...strip(TITLE.short, { talk, below: true })} /> },
   ...cards.map(({ name, card }) => ({

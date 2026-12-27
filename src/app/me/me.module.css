@@ -52,3 +52,5 @@ button.treatName { cursor: pointer; }
 .nav p { text-align: center; font-size: 15.5px; color: var(--soft); }
 .nav b { display: block; font-size: 21px; color: var(--ink); }
 .gap { width: 44px; }
+/* All of them at once on the laptop, Settings too. */
+@media (min-width: 1000px) { .more { display: grid; grid-template-columns: 1fr 1fr; align-content: center; column-gap: 36px; } }

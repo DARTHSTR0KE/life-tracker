@@ -48,7 +48,7 @@ export function usePanelWindow(want: Look, big: boolean): ReactNode {
         for (const step of now.current ? windowSteps(now.current, box) : (['draw', 'resize'] as const)) {
           if (step === 'draw') flushSync(() => setDrawn(want));
           else {
-            const room = await setPanelWindowSize(box).catch(() => true);
+            const room = await setPanelWindowSize(box, want.show.kind !== 'open').catch(() => true);
             if (box.above) setAbove(room);
           }
         }

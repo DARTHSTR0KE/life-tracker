@@ -83,7 +83,7 @@ describe('the card on top', () => {
     expect(top('22:40', { read: { title: 'The Long Tide', done: 5, of: 10 }, late: true })).toMatchObject({ sub: '5 of 10 pages', f: 0.5, act: 'pages' });
   });
   it('is never empty', () => {
-    expect(top('18:40', { allDone: true, doneToday: 5 })).toMatchObject({ sub: 'Everything for today is done', title: 'Free evening', act: 'ideas' });
+    expect(top('18:40', { allDone: true, doneToday: 5 })).toMatchObject({ sub: 'All done for today', title: 'Free evening', act: 'ideas' });
     expect(top('15:00', { allDone: true }).title).toBe('Free afternoon');
     expect(top('00:52', { late: true, doneToday: 5 })).toMatchObject({ sub: 'Five things today', title: 'Good night', act: 'close' });
     expect(top('00:52', { late: true, doneToday: 1 }).sub).toBe('One thing today');

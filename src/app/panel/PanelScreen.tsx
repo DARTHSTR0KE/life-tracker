@@ -74,7 +74,9 @@ export function PanelScreen() {
     const offs = [
       onDesktopEvent('panel:capture', () => (setHidden(false), small(false), setView('jot'))),
       onDesktopEvent('panel:pill', () => (setHidden(false), small(true))),
+      onDesktopEvent('panel:open', () => (setHidden(false), small(false))),
       onDesktopEvent('panel:shown', () => setHidden(false)),
+      onDesktopEvent('panel:hidden', () => setHidden(true)),
       onDesktopEvent<number>('nudges:pause', (min) => pauseNudges(min || RULES.panel.pauseNudgesMin, new Date())),
     ];
     return () => offs.forEach((off) => off());

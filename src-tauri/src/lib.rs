@@ -42,7 +42,34 @@ struct PanelState {
     /// Where the pop-up is (y) and how far up it was moved to get there, to fit on the screen or to
     /// make room above the strip. The next change of size brings it back, unless he moved it since.
     lifted: Mutex<Option<(f64, f64)>>,
+    /// Bumped on every change of focus: those that follow each other quickly count once.
+    focus_generation: AtomicU64,
+    seen: Mutex<Seen>,
 }
+
+/// Whether the pop-up is on the screen, and why not. Windows itself hides and shows it (appear), so
+/// that it comes back without taking the keyboard from the window he is in.
+#[derive(Default, Clone, Copy)]
+struct Seen {
+    /// The app's own window is in front.
+    front: bool,
+    /// It is made small: the strip, or what the mentor says on it.
+    small: bool,
+    /// × was pressed.
+    away: bool,
+}
+impl Seen {
+    /// While the app is in front, the strip would only say again what is there already. The pop-up he opened stays.
+    fn shows(self) -> bool {
+        !self.away && !(self.front && self.small)
+    }
+    /// `main`, `panel`: which of the two windows is in front now. A tap on the pop-up isn't leaving the app.
+    fn in_front(self, main: bool, panel: bool) -> bool {
+        main || (panel && self.front)
+    }
+}
+/// Changes of focus within this time count once.
+const SETTLED: Duration = Duration::from_millis(300);
 
 /// The app window waits for the page's first colours (title_bar) before it is shown, so that it never
 /// flashes white. False once it was shown, and when Windows itself started the app (only the panel).
@@ -59,13 +86,74 @@ fn main_window(app: &AppHandle) -> Option<WebviewWindow> {
     app.get_webview_window("main")
 }
 
-fn show_panel_window(app: &AppHandle) {
-    app.state::<PanelState>().hide_generation.fetch_add(1, Ordering::SeqCst);
-    if let Some(p) = panel(app) {
-        let _ = p.show();
-        let _ = p.set_always_on_top(true);
-        let _ = app.emit_to("panel", "panel:shown", ());
+/// Changes what is known, and shows or hides the pop-up if that makes a difference.
+fn see(app: &AppHandle, change: impl FnOnce(&mut Seen)) {
+    let state = app.state::<PanelState>();
+    let mut seen = state.seen.lock().unwrap_or_else(|e| e.into_inner());
+    let before = seen.shows();
+    change(&mut seen);
+    let now = seen.shows();
+    drop(seen);
+    if before != now {
+        appear(app, now);
     }
+}
+
+fn appear(app: &AppHandle, on: bool) {
+    let Some(p) = panel(app) else { return };
+    #[cfg(windows)]
+    if let Ok(hwnd) = p.hwnd() {
+        use windows::Win32::UI::WindowsAndMessaging::{ShowWindow, SW_HIDE, SW_SHOWNOACTIVATE};
+        // SAFETY: a plain Win32 call on our own live window. Tauri's own show() would take the focus.
+        let _ = unsafe { ShowWindow(hwnd, if on { SW_SHOWNOACTIVATE } else { SW_HIDE }) };
+    }
+    #[cfg(not(windows))]
+    let _ = if on { p.show() } else { p.hide() };
+    let _ = app.emit_to("panel", if on { "panel:shown" } else { "panel:hidden" }, ());
+}
+
+/// The window in front, asked of Windows: the web page inside a window has the focus itself, which
+/// would look like leaving it.
+fn is_front(w: Option<WebviewWindow>) -> bool {
+    let Some(w) = w else { return false };
+    #[cfg(windows)]
+    {
+        // SAFETY: a plain Win32 call without arguments.
+        w.hwnd().is_ok_and(|h| h == unsafe { windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow() })
+    }
+    #[cfg(not(windows))]
+    w.is_focused().unwrap_or(false)
+}
+
+/// Another window came to the front, or the app was minimised or closed: looked at once it has settled.
+fn focus_changed(app: &AppHandle) {
+    let generation = app.state::<PanelState>().focus_generation.fetch_add(1, Ordering::SeqCst) + 1;
+    let handle = app.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(SETTLED);
+        if handle.state::<PanelState>().focus_generation.load(Ordering::SeqCst) != generation {
+            return;
+        }
+        let (main, panel) = (is_front(main_window(&handle)), is_front(panel(&handle)));
+        see(&handle, |x| x.front = x.in_front(main, panel));
+    });
+}
+
+/// × no longer counts.
+fn back_from_away(app: &AppHandle) {
+    app.state::<PanelState>().hide_generation.fetch_add(1, Ordering::SeqCst);
+    see(app, |x| x.away = false);
+}
+
+/// He asked for it himself (tray, Settings): all of it, so it stays also while the app is in front.
+fn show_panel_window(app: &AppHandle) {
+    let _ = size_panel(app, PANEL_OPEN.0, PANEL_OPEN.1, 0.0);
+    app.state::<PanelState>().hide_generation.fetch_add(1, Ordering::SeqCst);
+    see(app, |x| (x.away, x.small) = (false, false));
+    if let Some(p) = panel(app) {
+        let _ = p.set_always_on_top(true);
+    }
+    let _ = app.emit_to("panel", "panel:open", ());
 }
 
 fn show_main_window(app: &AppHandle) {
@@ -170,9 +258,12 @@ fn show_panel(app: AppHandle) {
 /// Set once per change of what the pop-up shows (panelBox in src/rules/panel.ts says how big), never
 /// while its content changes. `above`: so much of the new height belongs above the strip, which stays
 /// where it is on the screen. Answers whether there was room for that.
+/// `small`: it is the strip now, which hides while the app is in front.
 #[tauri::command]
-fn panel_resize(app: AppHandle, width: f64, height: f64, above: f64) -> Result<bool, String> {
-    size_panel(&app, width, height, above)
+fn panel_resize(app: AppHandle, width: f64, height: f64, above: f64, small: bool) -> Result<bool, String> {
+    let room = size_panel(&app, width, height, above);
+    see(&app, |x| x.small = small);
+    room
 }
 
 /// How far up the pop-up goes for its new height, and whether what belongs above the strip is there.
@@ -222,8 +313,7 @@ fn size_panel(app: &AppHandle, width: f64, height: f64, above: f64) -> Result<bo
 /// × on the panel: hide it, then bring it back as a pill after `minutes` (unless shown before that).
 #[tauri::command]
 fn hide_panel_for(app: AppHandle, minutes: u64) -> Result<(), String> {
-    let p = panel(&app).ok_or("no panel window")?;
-    p.hide().map_err(|e| e.to_string())?;
+    see(&app, |x| x.away = true);
     let generation = app.state::<PanelState>().hide_generation.fetch_add(1, Ordering::SeqCst) + 1;
     let handle = app.clone();
     std::thread::spawn(move || {
@@ -232,7 +322,7 @@ fn hide_panel_for(app: AppHandle, minutes: u64) -> Result<(), String> {
             return;
         }
         let _ = handle.emit_to("panel", "panel:pill", ());
-        show_panel_window(&handle);
+        back_from_away(&handle);
     });
     Ok(())
 }
@@ -343,7 +433,6 @@ pub fn run() {
                     if event.state() == ShortcutState::Pressed && shortcut == &capture_shortcut() {
                         // Open it before showing, so there is no in-between size; the web side
                         // then draws the open view with the field to jot something down.
-                        let _ = size_panel(app, PANEL_OPEN.0, PANEL_OPEN.1, 0.0);
                         show_panel_window(app);
                         if let Some(p) = panel(app) {
                             let _ = p.set_focus();
@@ -372,7 +461,9 @@ pub fn run() {
             // Only the position is remembered for the panel; the size is always a fixed one
             // (the web side shrinks it to the strip once on load if that was the last mode).
             let _ = size_panel(&handle, PANEL_OPEN.0, PANEL_OPEN.1, 0.0);
-            show_panel_window(&handle);
+            if let Some(p) = panel(&handle) {
+                let _ = p.set_always_on_top(true);
+            }
             // Started with Windows: only the panel. Started by hand: the app too.
             if !std::env::args().any(|a| a == AUTOSTART_ARG) {
                 handle.state::<WaitsForColours>().0.store(true, Ordering::SeqCst);
@@ -388,7 +479,9 @@ pub fn run() {
             WindowEvent::CloseRequested { api, .. } => {
                 api.prevent_close();
                 let _ = window.hide();
+                focus_changed(window.app_handle());
             }
+            WindowEvent::Focused(_) => focus_changed(window.app_handle()),
             WindowEvent::Moved(_) if window.label() == "panel" => {
                 let app = window.app_handle();
                 let state = app.state::<PanelState>();
@@ -416,7 +509,27 @@ pub fn run() {
 
 #[cfg(test)]
 mod tests {
-    use super::{colorref, lift_for, rgb};
+    use super::{colorref, lift_for, rgb, Seen};
+
+    #[test]
+    fn the_strip_is_gone_while_the_app_is_in_front() {
+        let strip = Seen { small: true, ..Seen::default() };
+        assert!(strip.shows());
+        assert!(!Seen { front: true, ..strip }.shows());
+        // The pop-up he opened stays.
+        assert!(Seen { front: true, small: false, away: false }.shows());
+        // × counts whatever is in front.
+        assert!(!Seen { away: true, ..strip }.shows());
+        assert!(!Seen { away: true, ..Seen::default() }.shows());
+    }
+    #[test]
+    fn a_tap_on_the_pop_up_is_not_leaving_the_app() {
+        let app = Seen { front: true, ..Seen::default() };
+        assert!(app.in_front(false, true));
+        assert!(!app.in_front(false, false));
+        assert!(!Seen::default().in_front(false, true));
+        assert!(Seen::default().in_front(true, false));
+    }
 
     #[test]
     fn colours_as_windows_counts_them() {

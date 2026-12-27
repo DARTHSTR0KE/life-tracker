@@ -27,6 +27,8 @@ for (const theme of ['vice', 'skyline', 'firstlight'])
             // Words that need more room than their button has. (The mentor's head leans out of its row.)
             if (!b.querySelector('img') && (b.scrollWidth > b.clientWidth + 1 || b.scrollHeight > b.clientHeight + 1)) out.push(`${name}: "${b.textContent}" is cut off`);
           }
+          // What the app says is never cut, not even in the strip; a long title of his has two lines.
+          if (!name.endsWith('long')) for (const t of w.querySelectorAll('[data-strip] button > span')) if (t.scrollWidth > t.clientWidth + 1 || t.scrollHeight > t.clientHeight + 9) out.push(`${name}: "${t.textContent}" is cut off`);
           // Room for the shadow, and no more than that.
           const last = Math.max(...[...w.querySelectorAll('section, [data-strip]')].map((e) => e.getBoundingClientRect().bottom));
           if (box.bottom - last < 14 || box.bottom - last > 18) out.push(`${name}: ${(box.bottom - last).toFixed(0)} px under it`);

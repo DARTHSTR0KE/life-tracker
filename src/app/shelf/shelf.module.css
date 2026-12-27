@@ -18,7 +18,9 @@
 .many .row { min-height: 82px; }
 .many .sub { margin-bottom: 6px; }
 .wideRows .row { min-height: 128px; gap: 20px; }
-.wideRows.many .row { min-height: 86px; }
+/* As high as the card has room for three, whatever the cover's shape. */
+.wideRows.many .row { height: 82px; min-height: 0; padding: 3px 0; }
+.wideRows.many .cover { height: 76px !important; }
 .wideRows.many .sub { margin: 1px 0 6px; }
 .wideRows .main { gap: 20px; }
 .wideRows .name { font-size: 22px; }
