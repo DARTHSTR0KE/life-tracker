@@ -1,0 +1,134 @@
+diff --git a/src/scenes/BackdropLayer.tsx b/src/scenes/BackdropLayer.tsx
+index 1f04835..bbb5652 100644
+--- a/src/scenes/BackdropLayer.tsx
++++ b/src/scenes/BackdropLayer.tsx
+@@ -3,15 +3,12 @@ import type { Picture } from '../rules/scene';
+ import { useWide } from '../theme/useWide';
+ import { useBackdrop } from './backdrop';
+ import type { PictureName } from './pictures';
++import { placeOf } from './place';
+ import { ScenePlayer } from './ScenePlayer';
+ import { SecretLayer } from './SecretLayer';
+ import { Stones } from './Stones';
+ import css from './scene.module.css';
+ 
+-/** On the laptop: how much bigger the picture gets, from its lower edge up, so that his feet stand
+- *  above the cards. In every wide picture they stand 41.3% above the edge. */
+-export const liftFor = (cards: number, w: number, h: number): number => Math.min(1.14, Math.max(1, cards / (0.4133 * Math.max(h, w / 1.6))));
+-
+ function useWindowSize(): [number, number] {
+   const [size, setSize] = useState<[number, number]>(() => [window.innerWidth, window.innerHeight]);
+   useEffect(() => {
+@@ -31,8 +28,9 @@ export function BackdropLayer() {
+   const wide = useWide();
+   const [w, h] = useWindowSize();
+   if (!b) return null;
++  const at = wide && !b.blur ? placeOf(b.cards ?? 0, w, h) : { down: 0, lift: 1 };
+   return (
+-    <div style={{ '--cards': `${b.cards ?? 0}px`, '--from': `${b.from ?? 114.4}vw`, '--up': `${b.up ?? 34}px`, '--lift': wide && b.cards ? liftFor(b.cards, w, h) : 1 } as CSSProperties}>
++    <div style={{ '--cards': `${b.cards ?? 0}px`, '--from': `${b.from ?? 114.4}vw`, '--up': `${b.up ?? 34}px`, '--down': `${at.down}px`, '--lift': at.lift } as CSSProperties}>
+       <ScenePlayer key={wide ? 'laptop' : 'phone'} device={wide ? 'laptop' : 'phone'} name={b.name} blur={b.blur} light={b.light} still={b.still} className={wide && b.aside ? css.aside : undefined} />
+       {b.secrets && !b.blur && <SecretLayer picture={b.name as Picture} device={wide ? 'laptop' : 'phone'} out={b.secrets} />}
+       {b.stones && !b.blur && <Stones device={wide ? 'laptop' : 'phone'} aside={wide && b.aside} light="night" out={b.stones} />}
+diff --git a/src/scenes/place.test.ts b/src/scenes/place.test.ts
+new file mode 100644
+index 0000000..0fff7a7
+--- /dev/null
++++ b/src/scenes/place.test.ts
+@@ -0,0 +1,30 @@
++import { describe, expect, it } from 'vitest';
++import { DRAWN, MENU, placeOf } from './place';
++
++const CARDS = 372;
++const WINDOWS = [[1000, 640], [1100, 800], [1280, 672], [1366, 680], [1440, 900], [1536, 816], [1600, 852], [1920, 1032], [1920, 1048], [2560, 1392], [3440, 1392]] as const;
++/** Where a height of the drawing lands in the window. */
++const at = (y: number, w: number, h: number, cards: number) => {
++  const { down, lift } = placeOf(cards, w, h);
++  const s = Math.max(w / DRAWN.w, h / DRAWN.h);
++  return h + down - (DRAWN.h - y) * s * lift;
++};
++
++describe('where the wide picture stands', () => {
++  it.each(WINDOWS)('his head stays clear of the menu at %i × %i', (w, h) => {
++    if (DRAWN.head * Math.max(w / DRAWN.w, h / DRAWN.h) < MENU) return; // The window shows the drawing from its very top already.
++    expect(at(DRAWN.head, w, h, CARDS)).toBeGreaterThanOrEqual(MENU - 1);
++  });
++  it.each(WINDOWS)('it always covers the window at %i × %i', (w, h) => {
++    for (const c of [0, CARDS]) {
++      expect(at(0, w, h, c)).toBeLessThanOrEqual(0.5);
++      expect(at(DRAWN.h, w, h, c)).toBeGreaterThanOrEqual(h);
++    }
++  });
++  it('on a full screen his feet stand just above the cards', () => {
++    expect(Math.abs(at(DRAWN.feet, 1920, 1048, CARDS) - (1048 - CARDS))).toBeLessThanOrEqual(1);
++  });
++  it('the window it was drawn for stays as it was', () => {
++    expect(placeOf(CARDS, 1440, 900)).toEqual({ down: 0, lift: 1 });
++  });
++});
+diff --git a/src/scenes/place.ts b/src/scenes/place.ts
+new file mode 100644
+index 0000000..a24eb4e
+--- /dev/null
++++ b/src/scenes/place.ts
+@@ -0,0 +1,30 @@
++// Where the wide picture stands on the laptop (docs/FEATURE-ROUND-3.md § 15). It always covers the
++// window. A window wider than the drawing cuts it off above or below, and this says how much where:
++// his feet stand just above the cards, and his head never goes behind the menu.
++
++/** The drawing, and in it the line his feet stand on and the top of the tallest head. Every wide picture shares both. */
++export const DRAWN = { w: 1440, h: 900, feet: 528, head: 126 };
++/** The menu's lower edge, with a little air under it. */
++export const MENU = 106;
++
++export interface Place {
++  /** How far below "on the window's lower edge" the picture sits, in px. */
++  down: number;
++  /** How much bigger it gets, from its lower edge up. */
++  lift: number;
++}
++
++/** `cards`: how much room the cards take from the lower edge up; 0 on a page with its one card at the side. */
++export function placeOf(cards: number, w: number, h: number): Place {
++  const s = Math.max(w / DRAWN.w, h / DRAWN.h);
++  const over = DRAWN.h * s - h;
++  // With the card at the side there is only floor under him: the whole top of the drawing may show.
++  if (!cards) return { down: Math.round(over), lift: 1 };
++  const forHead = MENU - (DRAWN.head * s - over);
++  const forFeet = h - cards - (DRAWN.feet * s - over);
++  const down = Math.min(over, Math.max(0, forHead, forFeet));
++  if (down > 0) return { down: Math.round(down), lift: 1 };
++  const feet = cards / ((DRAWN.h - DRAWN.feet) * s);
++  const head = (h - MENU) / ((DRAWN.h - DRAWN.head) * s);
++  return { down: 0, lift: Math.min(1.14, Math.max(1, Math.min(feet, head))) };
++}
+diff --git a/src/scenes/scene.module.css b/src/scenes/scene.module.css
+index ea11daa..de5ef1a 100644
+--- a/src/scenes/scene.module.css
++++ b/src/scenes/scene.module.css
+@@ -4,8 +4,8 @@
+ .pic, .next, .fade { position: absolute; inset: 0; }
+ /* As wide as the screen, from the top. Where the cards need more room than the screen has, it moves up a little. */
+ .phone .img { position: absolute; left: 0; top: min(0px, max(calc(-1 * var(--up, 34px)), calc(100dvh - var(--cards, 0px) - var(--from, 114.4vw)))); width: 100%; height: auto; display: block; }
+-/* On the laptop it covers the window and stands on its lower edge. */
+-.laptop .img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 100%; display: block; transform: scale(var(--lift, 1)); transform-origin: 50% 100%; }
++/* On the laptop it covers the window. Where it is taller than the window, place.ts says how far down it sits. */
++.laptop .img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% calc(100% + var(--down, 0px)); display: block; transform: scale(var(--lift, 1)); transform-origin: 50% 100%; }
+ @media (min-width: 1000px) and (max-width: 1399px) {
+   .aside:not(.blur) .img { transform: scale(1.15); transform-origin: 100% 40%; }
+ }
+@@ -32,12 +32,13 @@
+ /* The little secrets, in the drawing's own measures. */
+ .over { background: none; }
+ .stage .secrets { aspect-ratio: 390 / 844; }
+-.laptop .secrets { inset: auto auto 0 50%; width: max(100vw, 160vh); height: auto; aspect-ratio: 1440 / 900; margin-left: calc(max(100vw, 160vh) / -2); }
++.laptop .secrets { inset: auto auto calc(-1 * var(--down, 0px)) 50%; width: max(100vw, 160vh); height: auto; aspect-ratio: 1440 / 900; margin-left: calc(max(100vw, 160vh) / -2); }
+ .secrets > * { position: absolute; }
+ .secret img { width: 100%; display: block; }
+ .hangs { animation: down 0.9s var(--out); }
+ .hangs::before { content: ''; position: absolute; left: var(--rope); bottom: 100%; width: 1.5px; height: 100vh; background: var(--ink); opacity: 0.7; }
+ /* The stones of a week or a year, each falling or rolling into its place (art/wrap/layers.json). */
++.laptop .stones { transform: translateY(var(--down, 0px)); }
+ .stones { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+ .stone, .stone > g { transform-box: fill-box; transform-origin: 50% 100%; }
+ .stone text { fill: #fff3dd; stroke: var(--why-line); stroke-width: 4.4px; paint-order: stroke fill; text-anchor: middle; font-family: var(--font-head); font-weight: var(--head-weight); font-variant-numeric: lining-nums; }

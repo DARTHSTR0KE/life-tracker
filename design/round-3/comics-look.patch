@@ -1,0 +1,226 @@
+diff --git a/src/app/App.tsx b/src/app/App.tsx
+index 432eb54..1aebe1c 100644
+--- a/src/app/App.tsx
++++ b/src/app/App.tsx
+@@ -56,6 +56,9 @@ const PlanPage = screen(() => import('./plans/PlanPage').then((m) => ({ default:
+ const QuickNoteScreen = screen(() => import('./QuickNoteScreen').then((m) => ({ default: m.QuickNoteScreen })));
+ const SecretsScreen = screen(() => import('./me/SecretsScreen').then((m) => ({ default: m.SecretsScreen })));
+ const SettingsScreen = screen(() => import('./SettingsScreen').then((m) => ({ default: m.SettingsScreen })));
++const ComicPage = screen(() => import('./shelf/Comics').then((m) => ({ default: m.ComicPage })));
++const ComicAdd = screen(() => import('./shelf/Comics').then((m) => ({ default: m.ComicAdd })));
++const ComicAll = screen(() => import('./shelf/Comics').then((m) => ({ default: m.ComicAll })));
+ const ShelfScreen = screen(() => import('./shelf/ShelfScreen').then((m) => ({ default: m.ShelfScreen })));
+ const AllShelf = screen(() => import('./shelf/AllShelf').then((m) => ({ default: m.AllShelf })));
+ const AddShelf = screen(() => import('./shelf/AddShelf').then((m) => ({ default: m.AddShelf })));
+@@ -129,6 +132,9 @@ export function AppRoutes() {
+             <Route path="tasks/sort" element={<SortScreen />} />
+             <Route path="tasks/:id" element={<OneTaskPage />} />
+             <Route path="shelf" element={<ShelfScreen />} />
++            <Route path="shelf/comic/:id" element={<ComicPage />} />
++            <Route path="shelf/comicadd/:step" element={<ComicAdd />} />
++            <Route path="shelf/comics" element={<ComicAll />} />
+             <Route path="shelf/all" element={<AllShelf />} />
+             <Route path="shelf/add" element={<AddShelf />} />
+             <Route path="shelf/find" element={<FindOne />} />
+diff --git a/src/app/shelf/Comics.tsx b/src/app/shelf/Comics.tsx
+new file mode 100644
+index 0000000..8c272e3
+--- /dev/null
++++ b/src/app/shelf/Comics.tsx
+@@ -0,0 +1,136 @@
++// Trial for docs/FEATURE-COMICS.md: how it looks, with made-up comics. No data behind it yet.
++import { useState } from 'react';
++import { Link, useNavigate, useParams } from 'react-router-dom';
++import { Icon } from '../../components/Icon';
++import { Btn, cx, TextLink } from '../../components/kit';
++import { Card, CardPage, ListPage } from '../../components/Page';
++import { Ask, Chips, GoRow, Row, Stepper } from '../../components/rows';
++import ui from '../../components/ui.module.css';
++import tasks from '../tasks/tasks.module.css';
++import { Cover } from './Cover';
++import css from './shelf.module.css';
++
++export interface Trial { id: string; title: string; kind: string; day: string | null; at: number; out: number; look: number; status?: string }
++export const TRIAL: Trial[] = [
++  { id: 'a', title: 'The Last Ferryman', kind: 'Manhwa', day: 'Tuesday', at: 213, out: 214, look: 1 },
++  { id: 'b', title: 'Kite School', kind: 'Manga', day: 'Sunday', at: 86, out: 89, look: 3 },
++  { id: 'c', title: 'Captain Monsoon', kind: 'Comic', day: 'Wednesday', at: 12, out: 12, look: 5 },
++];
++const word = (x: Trial) => (x.kind === 'Comic' ? 'Issue' : 'Chapter');
++export const comicLine = (x: Trial): string => {
++  const n = x.out - x.at;
++  if (n <= 0) return x.day ? `Up to date. Next on ${x.day}` : 'Up to date';
++  return n === 1 ? `${word(x)} ${x.out} is out` : n > 9 ? `${word(x)} ${x.at + 1} is next` : `${word(x)}s ${x.at + 1} to ${x.out} are out`;
++};
++export function ComicRows({ list, w }: { list: Trial[]; w: number }) {
++  return (
++    <ul className={cx(css.rows, css.many)}>
++      {list.map((x) => (
++        <li key={x.id} className={css.row}>
++          <Link to={`/shelf/comic/${x.id}`} className={css.main}>
++            <Cover item={x} w={w} look={x.look} />
++            <span className={ui.grow}>
++              <span className={css.name}>{x.title}</span>
++              <span className={css.sub} style={{ marginBottom: 0 }}>{comicLine(x)}</span>
++            </span>
++          </Link>
++          {x.out > x.at && <Btn line size="mid" className={css.quick}>+1</Btn>}
++        </li>
++      ))}
++    </ul>
++  );
++}
++export function ComicsCard({ wide }: { wide?: boolean }) {
++  return (
++    <Card label="New chapters" className={wide ? undefined : css.going}>
++      <div className={css.head}>
++        <Link to="/shelf/all?kind=comics" className={css.headLink}><h2 style={{ fontSize: wide ? 23 : 19, margin: 0 }}>New chapters</h2></Link>
++        <TextLink className={css.add} to="/shelf/add">Add</TextLink>
++      </div>
++      <ComicRows list={TRIAL} w={54} />
++    </Card>
++  );
++}
++export function ComicPage() {
++  const { id } = useParams();
++  const navigate = useNavigate();
++  const x = TRIAL.find((t) => t.id === id) ?? TRIAL[0];
++  const [more, setMore] = useState(id === 'b');
++  const n = x.out - x.at;
++  return (
++    <CardPage picture="read" back={() => navigate('/shelf')} say={x.title}>
++      <div className={css.about}>
++        <Cover item={x} w={96} look={x.look} />
++        <div className={css.aboutText}>
++          <p className={css.where}>{n > 0 ? `${word(x)} ${x.at + 1} is next` : 'Up to date'}</p>
++          <p className={css.say}>{n === 1 ? 'It came out on Tuesday. About five minutes.' : n > 1 ? `${n} are out. One is enough for tonight.` : `The next one comes on ${x.day}.`}</p>
++        </div>
++      </div>
++      <div className={css.set}>
++        <Row title="I’ve read up to"><Stepper label="I’ve read up to" value={x.at} less={() => {}} more={() => {}} /></Row>
++      </div>
++      {n > 0 && <Btn block size="lg" className={tasks.save}>Read {x.at + 1}</Btn>}
++      <div className={tasks.links}>
++        <TextLink>Open where I read it</TextLink>
++        <TextLink quiet onClick={() => setMore(!more)}>{more ? 'Less' : 'More'}</TextLink>
++      </div>
++      {more && (
++        <div className={css.more}>
++          <GoRow line title="New ones come on" note={x.day ?? 'Not set'} onClick={() => {}} />
++          <GoRow line title="Tell me when one is out" note="Off" onClick={() => {}} />
++          <GoRow line title="Where I read it" note="Set" onClick={() => {}} />
++          <GoRow line plain title="Put it aside" onClick={() => {}} />
++          <GoRow line plain title="It has ended, I’m through" onClick={() => {}} />
++        </div>
++      )}
++    </CardPage>
++  );
++}
++const HITS = [
++  { title: 'The Last Ferryman', sub: 'Manhwa, weekly, chapter 214', look: 1 },
++  { title: 'The Last Ferry Home', sub: 'Book, S. Pillai, 2014', look: 0 },
++  { title: 'Last Ferry', sub: 'Manga, ended, 48 chapters', look: 4 },
++];
++export function ComicAdd() {
++  const { step } = useParams();
++  const [kind, setKind] = useState('comic');
++  const [day, setDay] = useState('tue');
++  return (
++    <CardPage picture="game" back={() => {}} say={step === '2' ? 'The Last Ferryman' : 'What’s it called?'}>
++      {step === '2' ? (
++        <>
++          <div className={css.about}>
++            <Cover item={HITS[0]} w={96} look={1} />
++            <div className={css.aboutText}>
++              <p className={css.where}>Manhwa, chapter 214 is out</p>
++              <p className={css.say}>Where are you in it?</p>
++              <span style={{ display: 'block', marginTop: 8 }}><input className={ui.input} defaultValue="213" aria-label="Chapter" /></span>
++            </div>
++          </div>
++          <Ask>New ones come on</Ask>
++          <Chips label="Day" value={day} options={[['mon', 'Mon'], ['tue', 'Tue'], ['wed', 'Wed'], ['thu', 'Thu'], ['fri', 'Fri'], ['sat', 'Sat'], ['sun', 'Sun'], ['no', 'No fixed day']].map(([value, label]) => ({ value, label }))} onChange={setDay} />
++        </>
++      ) : (
++        <>
++          <input className={cx(ui.input, css.what)} defaultValue="Last ferry" aria-label="Name" />
++          <ul className={css.hits}>
++            {HITS.map((h) => (
++              <li key={h.title}><button type="button" className={css.hit}><Cover item={h} w={38} look={h.look} /><span className={ui.grow}><span className={css.hitName}>{h.title}</span><span className={css.sub}>{h.sub}</span></span><Icon name="plus" size={20} /></button></li>
++            ))}
++          </ul>
++          <Ask>Not there? Put it on as it is</Ask>
++          <Chips label="What is it?" value={kind} options={[{ value: 'game', label: 'A game' }, { value: 'book', label: 'A book' }, { value: 'comic', label: 'Manga or comic' }]} onChange={setKind} />
++        </>
++      )}
++      <Btn block size="lg" className={tasks.save}>Put it on the shelf</Btn>
++    </CardPage>
++  );
++}
++export function ComicAll() {
++  return (
++    <ListPage title="On the shelf" sub="2 with new chapters" back="/shelf" picture="read" blur>
++      <Card label="Find"><div className={css.filter}><Chips label="Show" value="comics" options={[{ value: 'all', label: 'All' }, { value: 'books', label: 'Books' }, { value: 'games', label: 'Games' }, { value: 'comics', label: 'Comics' }]} onChange={() => {}} /><GoRow plain icon="plus" title="Add one" to="/shelf/add" /></div></Card>
++      <Card title="Following" note={3}><ComicRows list={TRIAL} w={42} /></Card>
++    </ListPage>
++  );
++}
+diff --git a/src/app/shelf/ShelfScreen.tsx b/src/app/shelf/ShelfScreen.tsx
+index 81e36ba..ebebe2b 100644
+--- a/src/app/shelf/ShelfScreen.tsx
++++ b/src/app/shelf/ShelfScreen.tsx
+@@ -6,6 +6,7 @@ import { Card, ListPage } from '../../components/Page';
+ import ui from '../../components/ui.module.css';
+ import { useWide } from '../../theme/useWide';
+ import { ForYesterday } from '../ForYesterday';
++import { ComicsCard } from './Comics';
+ import { Cover } from './Cover';
+ import { MoodForm } from './FindOne';
+ import { itemLine, itemPath, itemProgress, readOut, useShelf, type Item, type Shelf } from './useShelf';
+@@ -28,10 +29,11 @@ export function ShelfScreen() {
+   const sub = [n ? `${n} on the go` : 'Nothing on the go', wide && waiting ? `${waiting} waiting` : ''].filter(Boolean).join(', ');
+   if (wide)
+     return (
+-      <ListPage title="Shelf" sub={sub} picture="read" cols="660fr 318fr 318fr">
++      <ListPage title="Shelf" sub={sub} picture="read" cols="398fr 378fr 192fr 304fr">
+         <Card title="On the go" note={n ? <span className={css.count}>{n}</span> : undefined}>
+-          <OnTheGo s={s} w={82} />
++          <OnTheGo s={s} w={66} />
+         </Card>
++        <ComicsCard wide />
+         <Card label="Up next">
+           <div className={css.head}>
+             <Link to="/shelf/all" className={css.headLink}>
+@@ -41,10 +43,10 @@ export function ShelfScreen() {
+               Add
+             </TextLink>
+           </div>
+-          {waiting ? <Covers items={s.next.slice(0, 2)} w={112} /> : <p className={css.none}>Nothing waiting. Add one for later.</p>}
++          {waiting ? <Covers items={s.next.slice(0, 1)} w={112} /> : <p className={css.none}>Nothing waiting. Add one for later.</p>}
+           {waiting > 2 && (
+             <TextLink className={css.rest} to="/shelf/all">
+-              All {waiting} on the shelf
++              All {waiting}
+             </TextLink>
+           )}
+           {waiting <= 2 && s.booksDone.length + s.gamesDone.length > 0 && (
+@@ -64,6 +66,7 @@ export function ShelfScreen() {
+         <OnTheGo s={s} w={66} />
+         {s.reading.length > 0 && <ForYesterday className={css.yesterday} />}
+       </Card>
++      <ComicsCard />
+       <Card label="Up next">
+         <Link to="/shelf/all" className={css.next}>
+           <span className={ui.grow}>
+diff --git a/src/app/shelf/shelf.module.css b/src/app/shelf/shelf.module.css
+index 067c1a3..53bed26 100644
+--- a/src/app/shelf/shelf.module.css
++++ b/src/app/shelf/shelf.module.css
+@@ -74,6 +74,8 @@
+ /* The whole shelf */
+ .filter { padding: 6px 0; display: grid; gap: 10px; }
+ .filter > :first-child { margin-top: 0; }
++.filter [role='radiogroup'] { gap: 6px; }
++.filter [role='radio'] { padding: 0 14px; }
+ .listed + .listed { border-top: 1.3px solid var(--ln); }
+ .small { min-height: 72px; gap: 14px; }
+ .mood { margin-top: 18px; }
