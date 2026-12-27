@@ -1,5 +1,7 @@
 # Part E: the yearly wrap
 
+> **Built (Dec 2026):** `src/app/year/`, `src/rules/year.ts`, `src/content/year.ts`, limits in `RULES.wrap`. Differs from this page: bars are coloured from 80% of the highest, as page [131] draws it; [133] says "slipped before" and "after" with "Both numbers are four weeks."; more than four reasons give one small extra line on [132]; on the laptop "Save this picture" asks where to; the example plays in the world he picks.
+
 A story of the year in seventeen pictures that he taps through, about a minute and a half. Pages [128] to [145] and [153]; the films `design/new-look/films/wrap-vice.mp4`, `wrap-skyline.mp4` and `wrap-first-light.mp4` show every movement and its timing. The numbers in them are made up. The film's own code, with every delay, is `design/new-look/source/screens/ui11.py` and `revwrap.py`.
 
 ## 1. When
@@ -68,10 +70,10 @@ The limits are in `src/rules/config.ts`.
 - Works offline with what is on the device.
 
 ## 7. Done when
-- [ ] The example looks and moves like the three films, on phone and laptop.
-- [ ] A test builds a pretend year of 365 days and checks each number of § 3 by hand-worked results; also a year with one day, a year that starts in November, and a leap year.
-- [ ] Changing the world in December doesn't change the world of the wrap.
-- [ ] Two devices show the same numbers.
-- [ ] Nothing from before 1 January 2027 is in it, also not the hours his games had before.
-- [ ] Ar's poster has none of his own numbers.
-- [ ] It opens once, on 31 December, and not during a date.
+- [x] The example looks and moves like the three films, on phone and laptop.
+- [x] A test builds a pretend year of 365 days and checks each number of § 3 by hand-worked results; also a year with one day, a year that starts in November, and a leap year.
+- [x] Changing the world in December doesn't change the world of the wrap.
+- [x] Two devices show the same numbers.
+- [x] Nothing from before 1 January 2027 is in it, also not the hours his games had before.
+- [x] Ar's poster has none of his own numbers.
+- [x] It opens once, on 31 December, and not during a date.

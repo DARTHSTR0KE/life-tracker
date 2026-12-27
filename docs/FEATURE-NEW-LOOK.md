@@ -1,5 +1,7 @@
 # Parts B and C: the new look
 
+> **Built (Dec 2026).** Where things are: `DESIGN.md`, `SPEC.md`, and the table in `PHASE-12.md`. Left out: photos ("Add a photo" on [52], § 4 allows it). Differs from the pages: the clock [25] also has a back arrow and "More" (Pause, +10, steps); a held note has two buttons, "Get back in" and "Later"; on the laptop's day line things finished around the same time are one block, "3 done"; three small ticks before a thing goes out [30] only for work, with steps, or when it was to be "ready to send"; the laptop keeps "Still open today" as a Windows toast without a mentor picture.
+
 Hand-drawn pictures that fill the screen, one card with one button, and a mentor who asks. It replaces how every screen looks. What the app can do today stays, unless § 11 says it goes.
 
 ## 1. Where to look
@@ -207,11 +209,11 @@ Sync, offline use, backup and import from every older version, points, XP, badge
 The moving street made of layers and its art (`src/scenes/worlds.ts`, `rooms.ts`, `travel.ts`, `outings.ts`, `stage.ts`…), the old Ro and Ar (`src/characters/`), the route drawings and the old timer dials, the cute moments' old drawings (the moments themselves go too: the pictures do this now), the laptop's rail, fixed nudge slots. Delete what nothing uses any more, with its tests, in the last step of part C. `design/final/` and the older design folders move to `design/history/`.
 
 ## 12. Done when
-- [ ] Each page in the list of § 4, 5 and 6 looks like its picture in all three worlds, by day and by night. The visual tests compare the app with `design/new-look/pages` side by side, and someone has looked at every one.
-- [ ] Nothing jumps when a picture starts or stops moving, and it rests after 30 seconds.
-- [ ] The picture follows the day through a whole pretend Thursday [9], on phone, laptop, pop-up, widget and watch alike.
-- [ ] A plan of each kind can be made for each "who", and no title has a name in it.
-- [ ] The mentor's rules pass their tests, and a day can be planned, interrupted, picked up again and closed without a dead end.
-- [ ] Nothing of § 10 got lost: a table in the pull request says where each old feature is now.
-- [ ] Installed over the version before, on phone, laptop and watch, with all data.
-- [ ] A first look at Today takes under 2 seconds on the phone, and scrolling stays smooth while the picture moves.
+- [x] Each page in the list of § 4, 5 and 6 looks like its picture in all three worlds, by day and by night. The visual tests compare the app with `design/new-look/pages` side by side, and someone has looked at every one.
+- [x] Nothing jumps when a picture starts or stops moving, and it rests after 30 seconds.
+- [x] The picture follows the day through a whole pretend Thursday [9], on phone, laptop, pop-up, widget and watch alike.
+- [x] A plan of each kind can be made for each "who", and no title has a name in it.
+- [x] The mentor's rules pass their tests, and a day can be planned, interrupted, picked up again and closed without a dead end.
+- [x] Nothing of § 10 got lost: a table in the pull request says where each old feature is now.
+- [ ] Installed over the version before, on phone, laptop and watch, with all data. *(he does this himself)*
+- [ ] A first look at Today takes under 2 seconds on the phone, and scrolling stays smooth while the picture moves. *(measured in a browser only, the phone is his to check)*

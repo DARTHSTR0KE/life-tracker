@@ -1,5 +1,7 @@
 # Part A: write it down from 1 January, and clear the test data
 
+> **Built (Dec 2026)** in pull request 16: `src/rules/dayFacts.ts`, `slips.ts`, `who.ts`, `src/data/factsRepo.ts`, `slipsRepo.ts`, migration `phase12_record`. The question of § 2 got its new look in part C (`src/app/WhySlipped.tsx`).
+
 Two small things in the look the app has today. No screen changes its place. Has to be installed on phone and laptop before 1 January 2027.
 
 ## 1. What is missing for the wrap and for "why things slip"
@@ -66,11 +68,11 @@ The new SQL is a new migration that replaces `lt_start_fresh` with `create or re
 With the switches: "Keep my hours and pages" on, "Notes about {name}" on, all others off. **No session runs Start fresh on his account or deletes a row of it, also not with SQL.** A session may read counts (`select count(*)`) to write him a list of what will go and what will stay.
 
 ## 5. Done when
-- [ ] The migrations only add things, and an app from before keeps syncing.
-- [ ] Opening the app in Skyline and later in First Light leaves one `world` row for the day, `firstlight`, on both devices.
-- [ ] Ticking and undoing push-ups and plank writes and removes the fact.
-- [ ] Goodnight at 01:20 on 5 January counts for 4 January.
-- [ ] Moving an open task to tomorrow asks once, can be skipped, and gives one `slips` row also when done on two devices.
-- [ ] Start fresh in the tests keeps hours and page, clears the notes, keeps the special days, and nothing old comes back from another device.
-- [ ] All tests pass as if it were 23:59 on 31 December 2026 and 00:01 on 1 January 2027 (`TEST_NOW`).
-- [ ] The backup file has the new tables, and an older backup still imports.
+- [x] The migrations only add things, and an app from before keeps syncing.
+- [x] Opening the app in Skyline and later in First Light leaves one `world` row for the day, `firstlight`, on both devices.
+- [x] Ticking and undoing push-ups and plank writes and removes the fact.
+- [x] Goodnight at 01:20 on 5 January counts for 4 January.
+- [x] Moving an open task to tomorrow asks once, can be skipped, and gives one `slips` row also when done on two devices.
+- [x] Start fresh in the tests keeps hours and page, clears the notes, keeps the special days, and nothing old comes back from another device.
+- [x] All tests pass as if it were 23:59 on 31 December 2026 and 00:01 on 1 January 2027 (`TEST_NOW`).
+- [x] The backup file has the new tables, and an older backup still imports.

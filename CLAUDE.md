@@ -6,12 +6,13 @@ Personal, non-commercial project. Not affiliated with any game publisher.
 ## Read these before any work
 - `docs/SPEC.md` — what every screen does (source of truth for behaviour)
 - `docs/RULES.md` — points, XP, streaks, achievements (source of truth for numbers)
-- `docs/DATA-MODEL.md` — tables, sync, Supabase schema, the widget and icon bridges
-- `docs/DESIGN.md` — the look: three themes' tokens, layout, Ro and Ar, scenes, icons, widgets
-- `design/final/` — the pictures of the final look and the programs they were drawn with. Reference only; the app draws its own.
-- `docs/messages.json` — character lines per theme and moment
+- `docs/DATA-MODEL.md` — tables, sync, Supabase schema, the widget, watch and icon bridges
+- `docs/DESIGN.md` — the look: three worlds' tokens by day and night, layout, the pictures and how they play, icons, widgets, watch
+- `design/new-look/` — the 153 approved pages, the same screens as HTML, films, and the programs the pictures are drawn with. `design/history/` is old and unused
+- `docs/messages.json` — the short lines Ro says, per theme; the mentor's sentences are in `src/content/`
 - `docs/FEATURE-PLANS-CALENDAR-SETTINGS.md`, `docs/FEATURE-WATCH-FACE.md` — plans, calendar and Settings; the watch face
 - `docs/FEATURE-ROUND-2.md` — round 2, after testing on real devices; it wins over the two above
+- `docs/PHASE-12.md` — the new look, the mentor, why things slip and the yearly wrap: its four documents win over everything older
 - `docs/PHASES.md` — how it was built, phase by phase; only build the phase you are asked to build
 - `.claude/skills/` holds design skills for UI work (see its README). They guide the work; the project's own docs always win. Impeccable's hooks stay off and usage sharing stays off.
 - UI changes are drawn and approved first. Build a new look only from a spec in `docs/`.
@@ -24,23 +25,23 @@ Personal, non-commercial project. Not affiliated with any game publisher.
 - Android app: Capacitor 8 (`android/`). Health Connect via `@capgo/capacitor-health`. Home-screen widgets in Kotlin with Jetpack Glance inside `android/`.
 - Local-first data: Dexie (IndexedDB) in the app; sync to Supabase (Postgres + Auth + Realtime). Supabase Edge Functions in `supabase/functions/` for IGDB and HowLongToBeat lookups.
 - State: Zustand. Routing: React Router (hash router, works in Tauri and Capacitor).
-- Styling: CSS variables per theme (`src/theme/`), plain CSS modules. Fonts bundled locally via `@fontsource` (Anton, Saira, Rajdhani, Inter) so the app works offline.
+- Styling: CSS variables per theme (`src/theme/`), plain CSS modules. Fonts bundled locally via `@fontsource` (Sansita Swashed, Bowlby One, Bodoni Moda; Figtree, Barlow, Jost), icons from Phosphor, so the app works offline. The pictures and films are in `art/`; each build carries only what its device needs.
 - Tests: Vitest. The rules engine (`src/rules/`) must have unit tests for every rule in `docs/RULES.md`.
 - Package manager: npm. Node 22+.
 
 ## Folder layout
 ```
 src/
-  app/            routes and screens (today, focus, tasks, shelf, us, me, goodnight, live), wide/ (laptop), panel/
-  components/     shared UI (kit, Icon, Sheet, StepsEditor, ...)
-  characters/     Ro and Ar: pure functions that return SVG
-  scenes/         streets, rooms and the player that moves them
-  theme/          tokens.css (all three themes), theme store, vocabulary
-  rules/          pure functions: streaks, points, achievements, day boundary, what Ro is doing (+ tests)
+  app/            routes and screens: today, mentor/, tasks/, shelf/, us/, plans/, me/, why/, year/, settings/, wide/ (laptop), panel/ (pop-up)
+  components/     shared UI (kit, rows, Page, Deck, Icon, Sheet, StepsEditor, ...)
+  scenes/         the player of the pictures, the turn, the little secrets, Sunday's stones
+  theme/          tokens.css (three worlds, day and night), theme store, vocabulary
+  rules/          pure functions: streaks, points, day boundary, which picture when, the mentor, slips, the wrap (+ tests)
   data/           Dexie db, repositories, sync engine, Supabase client
   platform/       adapters: health (Capacitor), notifications, widgets bridge, desktop (Tauri)
-  content/        messages loader (docs/messages.json copied at build)
+  content/        sentences: the mentors, why things slip, the wrap, messages (docs/messages.json copied at build)
 src-tauri/        Tauri app (Rust): windows, tray, global shortcut, autostart
+art/              pictures and films of phone and laptop, wrap, widgets, watch
 android/          Capacitor Android project + Glance widgets + WidgetBridge plugin
   wear/           the watch app; watch-shared/ is compiled into both; watch-installer/ goes in the zip
 supabase/         migrations/, functions/, tests/
@@ -48,10 +49,11 @@ supabase/         migrations/, functions/, tests/
 
 ## Conventions
 - Indian English in all user-facing copy (colour, organise, programme). Currency ₹. Time zone Asia/Kolkata.
-- Words that differ per theme (character lines, badges, the currency: "pts", "tokens", "CR") come from `src/theme/vocabulary.ts`, never hard-coded in screens. Places, titles and buttons are the same in every theme.
+- Words that differ per theme (badges, the mentor's name, the currency: "pts", "tokens", "CR") come from `src/theme/vocabulary.ts`, never hard-coded in screens. Places, titles and buttons are the same in every theme.
 - All points/XP changes go through `rules/` and are written to the append-only `ledger` table. Never mutate a balance directly.
 - The date changes at midnight. "My day" only says when he is up; a day is settled when he sleeps (`src/rules/myDay.ts`).
 - Never call `lt_start_fresh` on the real account, not even to test. Its checks: `src/data/fresh.test.ts` and `supabase/tests/run.sh` (a throwaway Postgres).
+- In pictures and texts about her the partner is always Ar; her real name (Settings) only in notes, birthdays and reminders, never in a plan's title.
 - No guilt copy: never red "failed" states, no countdowns-to-doom. Missed days are neutral; returning is rewarded.
 - Every tap target ≥ 44 px. Respect "Reduce motion".
 - Secrets only in `.env` (never committed). `.env.example` lists the keys.
@@ -60,15 +62,15 @@ supabase/         migrations/, functions/, tests/
 ## Commands
 - `npm run dev` — web app in the browser (fastest way to test UI)
 - `npm test` — Vitest; `TEST_NOW=2026-12-24T00:30 npm test` runs it as if it were then (Indian time)
-- `npm run test:visual` — Playwright: screenshots, scenes against the design, the little secrets
-- `npm run icons:art`, `npm run widgets:art` — draw the icons and the widget pictures again after a drawing changes
+- `npm run test:visual` — Playwright: every screen in three worlds, the little secrets; `SIDE=1` puts each screen next to its approved page
+- `npm run look:base`, `npm run icons:art`, `npm run widgets:art` — make the fonts and icons, the app icons, and the widgets' small drawings again
 - `node scripts/watch-faces.mjs --xml && node scripts/watch-preview.mjs <folder>` — draw the watch faces in a browser and check the wrist-down light
 - `npm run tauri dev` — Windows app (only on the laptop; in the cloud the Windows build runs in GitHub Actions)
 - `npx cap sync android` — update the Android project (the APK itself is built by GitHub Actions; signing keys in `docs/ANDROID-KEYSTORE.md`; never touch either of them)
 
 ## Cloud sessions (how this project is usually worked on)
 - Sessions run in Claude Code's cloud VM against the GitHub repo; the user reviews from a phone. There is no phone or Windows machine attached.
-- Test UI with `npm run dev` / `npm run build` + the Vercel preview, and with Vitest. Android and Windows builds happen in GitHub Actions (`.github/workflows/`), not in the session.
+- Test UI with `npm run dev` / `npm run build` + the Vercel preview, and with Vitest. Android and Windows builds happen in GitHub Actions (`.github/workflows/`), not in the session. Build minutes are limited: test here first, push seldom, and put the label `build` on a pull request only when it is ready for his phone (`docs/PHASE-12.md`).
 - Keys come from environment variables. Required: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `SUPABASE_PROJECT_REF`, `TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET`. If a required one is missing, say which and stop; never ask the user to paste secrets into chat.
 - Optional: `SUPABASE_ACCESS_TOKEN` (only for the Supabase CLI). It is not needed: the **Supabase connector** (MCP) covers migrations, SQL, Edge Function deploys and Edge Function secrets for the project in `SUPABASE_PROJECT_REF`. Still keep every migration as a file in `supabase/migrations/` and every function in `supabase/functions/`, then apply/deploy that file with the connector. This replaces the "Supabase CLI" / `supabase secrets set` steps in `docs/PHASES.md`.
 - Vercel is connected to the repo (project `life-tracker`) and already has `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`; every pull request gets a preview link.

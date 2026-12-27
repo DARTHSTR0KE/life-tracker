@@ -1,6 +1,8 @@
 # Phase 9: plans and trips, Google Calendar, My day, and a cleaner Settings
 
-Pictures and drawings: `design/plans/` (start with its `README.md`). Names, dates and numbers in them are samples. No AI, no paid
+> The look, "Add a plan" and the names of the Settings pages changed in Phase 12 (`FEATURE-NEW-LOOK.md` § 4 and § 7), which wins over this page.
+
+Pictures and drawings: `design/history/plans/` (start with its `README.md`). Names, dates and numbers in them are samples. No AI, no paid
 services, no Google sign-in inside the app, and plans and calendar events never earn or cost points.
 
 > Changed by round 2 (`FEATURE-ROUND-2.md`): the date changes at midnight again, and "A new day starts at 03:00" is gone. My day only says when he is up.

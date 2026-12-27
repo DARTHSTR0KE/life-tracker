@@ -1,5 +1,7 @@
 # Part D: why things slip
 
+> **Built (Dec 2026):** `src/app/WhySlipped.tsx` (the question), `src/app/why/` (the talk and the page), `src/rules/slips.ts`, `slipWeeks.ts`, `tries.ts`, sentences in `src/content/why.ts`. Added to the pages: [149] has a chip "Something else", as § 2 asks; every reason has its own colour, on the stones and in the bars; the pages follow the real light, the stones are always in the evening. A new idea takes the place of the running one; kept ones stay on.
+
 One tap when something slips, five minutes with the mentor on Sunday, and one thing to try for a week. The aim is that he can talk about what gets in the way and change one thing at a time. No AI: everything below is counting and fixed sentences. No points, no blame, nothing red.
 
 Pages [146] to [152] in `design/new-look/`. What a slip is, the six reasons, the tables `slips` and `tries`: `FEATURE-RECORD-AND-CLEAR.md` § 2.
@@ -49,9 +51,9 @@ You, "Why things slip": the last twelve weeks as stacked bars, a dashed line whe
 - Tasks he deleted still count. Undo of a move takes the slip away.
 
 ## 6. Done when
-- [ ] A task that slips asks once, in the evening or when it is moved, on one device only, and Skip is really the end of it.
-- [ ] The whole Sunday talk works with 3, 11 and 60 slips, with one reason only, with all six equally often, and with no reason ever given.
-- [ ] Every idea in § 3 changes what the app does while it is on, and everything is back as before when he stops it.
-- [ ] The second Sunday shows both weeks with the right numbers.
-- [ ] The words never say failed, overdue, late, should have, or give up.
-- [ ] Tests for all counting in § 5, also over New Year.
+- [x] A task that slips asks once, in the evening or when it is moved, on one device only, and Skip is really the end of it.
+- [x] The whole Sunday talk works with 3, 11 and 60 slips, with one reason only, with all six equally often, and with no reason ever given.
+- [x] Every idea in § 3 changes what the app does while it is on, and everything is back as before when he stops it.
+- [x] The second Sunday shows both weeks with the right numbers.
+- [x] The words never say failed, overdue, late, should have, or give up.
+- [x] Tests for all counting in § 5, also over New Year.
