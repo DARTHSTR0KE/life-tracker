@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Icon, type IconName } from '../../components/Icon';
+import { useNavigate } from 'react-router-dom';
+import { Icon } from '../../components/Icon';
 import { Btn, cx, TextLink } from '../../components/kit';
 import { Sheet } from '../../components/Sheet';
 import ui from '../../components/ui.module.css';
@@ -8,15 +9,11 @@ import { openEvent } from '../../platform/calendar';
 import { isAndroid } from '../../platform/native';
 import { calendarNote, eventAt, eventLink, fromEvent, looksWork, type EventPlan } from '../../rules/calendar';
 import { mins, until } from '../../rules/myDay';
-import { NewTaskSheet } from '../NewTaskSheet';
+import { AddTask } from '../tasks/AddTask';
 import { manyDays } from '../../rules/planTime';
 import { CalendarName } from './CalendarName';
-import { PlanSheet } from './PlanSheet';
-import { dateRange, planIcon, shortDate } from './planText';
+import { dateRange, shortDate } from './planText';
 import css from './plans.module.css';
-
-/** The picture for an event without a scene. */
-export const eventIcon = (p: EventPlan): IconName => (p.kind !== 'other' ? planIcon(p) : /\b(lunch|breakfast|coffee|tea|birthday|drinks)\b/i.test(p.title) ? 'party' : looksWork(p.cal) ? 'work' : 'cal');
 
 /** "Wed 23 Dec, 15:00 to 16:00" */
 export const eventWhen = (p: EventPlan): string => {
@@ -25,28 +22,32 @@ export const eventWhen = (p: EventPlan): string => {
 };
 
 /** An event from the calendar: when and where, a way to the calendar, and "Make it a task" or a plan. Never a tick. */
-export function EventSheet({ id, onClose }: { id: string; onClose: () => void }) {
+/** task: straight to "Make it a task". */
+export function EventSheet({ id, task: atOnce, onClose }: { id: string; task?: boolean; onClose: () => void }) {
   const p = useEventPlans().find((e) => e.id === id);
-  const [planning, setPlanning] = useState<EventPlan | null>(null);
-  const [tasking, setTasking] = useState<EventPlan | null>(null);
+  const navigate = useNavigate();
+  const [tasking, setTasking] = useState<EventPlan | null>(atOnce ? (p ?? null) : null);
   const [note, setNote] = useState<string | null>(null);
   const today = useTodayKey();
   const calendars = useCalendars()?.calendars;
   const calendar = calendars?.find((c) => c.key === (p ?? tasking)?.cal.calendar);
   const work = calendar?.work ?? !!(p && looksWork(p.cal));
-  if (planning) {
-    const { title, start_date, end_date, time, end_time, place, kind, going_by, cal } = planning;
-    return <PlanSheet open from={{ title, start_date, end_date, time, end_time: end_time ?? null, place, kind, going_by: going_by ?? null, calendar_event: fromEvent(cal) }} onClose={onClose} />;
-  }
+  /** The plan is made on its own page, with everything the event already says. */
+  const makePlan = ({ title, start_date, end_date, time, end_time, place, kind, going_by, cal }: EventPlan) => {
+    onClose();
+    navigate('/us/plans/new', { state: { from: { title, start_date, end_date, time, end_time: end_time ?? null, place, kind, going_by: going_by ?? null, calendar_event: fromEvent(cal) } } });
+  };
   if (tasking) {
     const { title, start_date, time, end_time, cal } = tasking;
     return (
-      <NewTaskSheet
-        startTitle={title}
-        startList={work ? 'work' : 'personal'}
-        startWhen={start_date >= today ? { day: start_date, time } : undefined}
-        startMinutes={time && end_time ? until(mins(time), mins(end_time)) : null}
-        event={{ link: eventLink(cal), at: eventAt(cal) }}
+      <AddTask
+        start={{
+          title,
+          list: work ? 'work' : 'personal',
+          when: start_date >= today ? { day: start_date, time } : undefined,
+          minutes: time && end_time ? until(mins(time), mins(end_time)) : null,
+          event: { link: eventLink(cal), at: eventAt(cal) },
+        }}
         onClose={onClose}
       />
     );
@@ -58,7 +59,7 @@ export function EventSheet({ id, onClose }: { id: string; onClose: () => void })
     </Btn>
   );
   const plan = (
-    <Btn key="plan" ghost={work} onClick={() => setPlanning(p)}>
+    <Btn key="plan" ghost={work} onClick={() => makePlan(p)}>
       Make it a plan
     </Btn>
   );

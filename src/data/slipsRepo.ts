@@ -1,9 +1,10 @@
 // Writes down when a task slips (rules/slips.ts). Called inside the move's own transaction, so the
 // two never part. Nothing here touches points, XP or streaks.
-import { nthSlip, slipOf, type SlipEasier, type SlipReason } from '../rules/slips';
+import { biggest, mayAsk, nthSlip, slipOf, type SlipEasier, type SlipReason, type WhyNote } from '../rules/slips';
 import { taskDay } from '../rules/tasks';
 import { newRow, now, today, touched } from './base';
 import { db, type Slip, type Task } from './db';
+import { factOf, setFact } from './factsRepo';
 import { ids } from './sync/ids';
 
 type Undo = () => Promise<void>;
@@ -75,4 +76,13 @@ export async function slipSince(taskId: string, since: string): Promise<Slip | n
 
 export async function answerSlip(id: string, answer: { reason: SlipReason } | { easier: SlipEasier }): Promise<void> {
   await db.slips.update(id, touched(answer));
+}
+
+/** Whether he may be asked now: one question an evening, none after "Skip" (rules/slips.ts). */
+export const mayAskWhy = async (day: string, evening: boolean): Promise<boolean> => mayAsk(await factOf(day, 'why'), evening);
+export const noteWhy = (day: string, note: Exclude<WhyNote, null>): Promise<void> => setFact(day, 'why', note);
+
+/** Closing the day: the biggest of what slipped tonight, written since `since`. */
+export async function eveningSlip(evening: string, since: string): Promise<Slip | null> {
+  return biggest(await db.slips.where('day').equals(evening).filter((s) => s.updated_at >= since).toArray());
 }

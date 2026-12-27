@@ -63,18 +63,18 @@ class NextPlanSource : PlansSource() {
 
     override fun data(type: ComplicationType, part: WatchPart, now: Long): ComplicationData {
         val next = WatchModel.next(part, now, minuteOf(now)) ?: return NoDataComplicationData()
-        val paint = Paint().apply {
-            typeface = resources.getFont(R.font.text_inter_600)
-            textSize = if (type == ComplicationType.LONG_TEXT) 24f else 25f
-        }
-        val room = if (type == ComplicationType.LONG_TEXT) 186f else 264f
+        val up = type == ComplicationType.LONG_TEXT
+        val (font, scale) = LETTERS.getValue(part.theme)
+        // As the face draws it (scripts/watch-faces.mjs): "4 left" goes after the plan on the everyday face.
+        val paint = Paint().apply { typeface = resources.getFont(font); textSize = (if (up) 20.5f else 24f) * scale }
+        val room = 290f - if (up && next.left != null) paint.measureText(", ${next.left}") else 0f
         return build(type, WatchModel.fit(next.title, next.at?.let { clock(this, it) }) { paint.measureText(it) <= room }, tap(next), next.left)
     }
 
     private fun build(type: ComplicationType, words: String, tap: PendingIntent?, left: String? = null): ComplicationData {
         fun plain(s: String) = PlainComplicationText.Builder(s).build()
         val text = plain(words)
-        // "4 left" is the title: the face puts it small under the plan. Not on the faces of a date day or film.
+        // "4 left" is the title: the face puts it after the plan. Not on the faces of a date day or film.
         return if (type == ComplicationType.LONG_TEXT) LongTextComplicationData.Builder(text, plain(listOfNotNull(words, left).joinToString(", "))).setTitle(left?.let(::plain)).setTapAction(tap).build()
         else ShortTextComplicationData.Builder(text, text).build()
     }
@@ -82,6 +82,11 @@ class NextPlanSource : PlansSource() {
     private fun tap(next: NextLine): PendingIntent {
         val intent = Intent(this, OpenOnPhone::class.java).putExtra(OpenOnPhone.ROUTE, next.route).addFlags(Intent.FLAG_RECEIVER_FOREGROUND)
         return PendingIntent.getBroadcast(this, next.route.hashCode(), intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+    }
+
+    private companion object {
+        /** The letters of each world, and how much larger they are drawn. */
+        val LETTERS = mapOf("vice" to (R.font.text_vice to 1f), "skyline" to (R.font.text_skyline to 1.05f), "firstlight" to (R.font.text_firstlight to 1.05f))
     }
 
     private fun clock(c: Context, ms: Long): String =

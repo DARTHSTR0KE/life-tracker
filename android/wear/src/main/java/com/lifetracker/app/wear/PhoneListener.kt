@@ -22,6 +22,7 @@ class PhoneListener : WearableListenerService() {
         val json = events.filter { it.type == DataEvent.TYPE_CHANGED && it.dataItem.uri.path == WatchModel.PLANS }
             .mapNotNull { DataMapItem.fromDataItem(it.dataItem).dataMap.getString("json") }.lastOrNull() ?: return
         Store.savePlans(this, json)
+        Asks.check(this)
         Faces.refresh(this)
         apply()
     }

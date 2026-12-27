@@ -26,3 +26,7 @@ export async function updatePartnerNote(id: string, patch: { text?: string; cate
 export async function deletePartnerNote(id: string): Promise<void> {
   await db.partner_notes.update(id, touched({ deleted_at: now().toISOString() }));
 }
+/** Undo for Delete. */
+export async function restorePartnerNote(id: string): Promise<void> {
+  await db.partner_notes.update(id, touched({ deleted_at: null }));
+}

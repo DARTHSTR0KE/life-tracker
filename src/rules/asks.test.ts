@@ -1,0 +1,12 @@
+import { expect, it } from 'vitest';
+import { askNote, askNoteOf, NO_ASKS } from './asks';
+
+it('one line holds the questions of a day', () => {
+  const a = { n: 3, at: '2026-12-24T06:30:00.000Z', open: true, why: 'held', id: 'abc-1' } as const;
+  expect(askNoteOf(a)).toBe('3 2026-12-24T06:30:00.000Z open held abc-1');
+  expect(askNote(askNoteOf(a))).toEqual(a);
+  expect(askNote(askNoteOf({ ...a, open: false, why: 'quiet', id: null }))).toEqual({ ...a, open: false, why: 'quiet', id: null });
+  expect([askNote(null), askNote(''), askNote('x')]).toEqual([NO_ASKS, NO_ASKS, NO_ASKS]);
+  // Only the number, as an older version might write it.
+  expect(askNote('2')).toMatchObject({ n: 2, open: false });
+});

@@ -1,10 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Btn } from './kit';
 import { Sheet } from './Sheet';
 import ui from './ui.module.css';
 
 /** Type a number, or tap a quick amount. */
-export function NumberSheet({ open, title, initial, onClose, onSave, quick, label = 'Save', note }: { open: boolean; title: string; initial: number; onClose: () => void; onSave: (n: number) => void; quick?: { label: string; run: () => void }[]; label?: string; note?: string }) {
+export function NumberSheet({ open, title, initial, onClose, onSave, quick, label = 'Save', note, extra }: { open: boolean; title: string; initial: number; onClose: () => void; onSave: (n: number) => void; quick?: { label: string; run: () => void }[]; label?: string; note?: string; /** Under everything. */ extra?: ReactNode }) {
   const [text, setText] = useState('');
   useEffect(() => {
     if (open) setText(String(initial || ''));
@@ -43,6 +43,7 @@ export function NumberSheet({ open, title, initial, onClose, onSave, quick, labe
         </Btn>
         {note && <p className={ui.faint}>{note}</p>}
       </form>
+      {extra}
     </Sheet>
   );
 }

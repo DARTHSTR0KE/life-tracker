@@ -107,3 +107,12 @@ export async function updateSettings(patch: Partial<Settings>): Promise<void> {
   if (profile) await db.profiles.update(ME, touched({ settings: next }));
   else await db.profiles.put({ ...newRow(), id: ME, settings: next });
 }
+
+/** Done with something that is not a task (lunch, a plan, a call). Returns how to take it back. */
+export async function passOn(id: string): Promise<() => Promise<void>> {
+  const day = await today();
+  const { passed } = await getSettings();
+  const ids = passed?.day === day ? passed.ids : [];
+  await updateSettings({ passed: { day, ids: [...ids.filter((x) => x !== id), id] } });
+  return () => updateSettings({ passed: ids.length ? { day, ids } : null });
+}

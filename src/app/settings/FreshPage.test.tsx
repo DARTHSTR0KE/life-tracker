@@ -41,8 +41,9 @@ beforeEach(async () => {
       </Routes>
     </MemoryRouter>,
   );
-  fireEvent.click(await screen.findByRole('link', { name: 'Open' }));
-  await screen.findByRole('heading', { name: 'Start fresh' });
+  fireEvent.click(await screen.findByRole('link', { name: /Start fresh/ }));
+  expect(document.body.textContent).toMatch(/Start fresh\?.*Books, games, special days, things about Ar/s);
+  fireEvent.click(await screen.findByRole('button', { name: 'Yes, start fresh' }));
 });
 afterEach(() => {
   cleanup();

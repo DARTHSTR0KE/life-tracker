@@ -4,6 +4,7 @@ import { THEMES, vocabulary, type ThemeId } from '../theme/vocabulary';
 import { widgetPalette } from '../theme/widgetPalette';
 import { buildWidgetSnapshot } from './widgets';
 import { seedRows } from './specialDays';
+import { MY_DAY } from './myDay';
 import seed from '../../seed/special-days.json';
 
 const SPECIAL = [
@@ -40,8 +41,9 @@ function fixture(theme: ThemeId): string {
       { ...TASK, id: 't3', title: 'Buy the cake', list: 'personal', quadrant: 2, due_date: '2026-12-19' },
     ],
     steps: [{ id: 's1', task_id: 't1', title: 'open last month’s proposal', done: false, sort_order: 0, est_min: 2 }],
-    book: { title: 'The Long Walk Home', current_page: 142, pages_total: 320 },
-    game: { title: 'Harbour Lights', hours_logged: 21.3, hltb_main_hours: 30, est_hours: null },
+    lunch: '13:00',
+    myDay: MY_DAY,
+    rolloverMin: 0,
     focus: { id: 'f1', task_id: 't1', started_at: '2026-12-18T05:20:00Z', planned_min: 25 },
     gameRunning: false,
     lastPagesAt: null,

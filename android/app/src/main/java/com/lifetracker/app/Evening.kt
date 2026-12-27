@@ -1,19 +1,13 @@
 package com.lifetracker.app
 
-import android.Manifest
 import android.app.AlarmManager
-import android.app.NotificationChannel
-import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import androidx.core.app.NotificationCompat
-import androidx.core.app.NotificationManagerCompat
-import androidx.core.content.ContextCompat
 import com.lifetracker.app.widgets.WidgetModel
 import com.lifetracker.app.widgets.WidgetStore
 import org.json.JSONArray
@@ -30,8 +24,6 @@ object Evening {
     private const val NAMES = 3
     private const val PREFS = "lt-evening"
     private const val ID = 2130
-    /** The same channel as the other reminders (src/platform/notifications.ts). */
-    private const val CHANNEL = "life-tracker"
 
     data class Due(val day: String, val at: Long)
     data class Words(val title: String, val body: String)
@@ -88,19 +80,18 @@ object Evening {
     }
 
     private fun show(c: Context, w: Words) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && ContextCompat.checkSelfPermission(c, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
+        if (!Notes.mayShow(c)) return
         val open = Intent(Intent.ACTION_VIEW, Uri.parse("lifetracker://evening")).setClass(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        val note = NotificationCompat.Builder(c, CHANNEL)
+        val note = NotificationCompat.Builder(c, Notes.CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_notify)
+            .setLargeIcon(Notes.head(c, WidgetModel.parse(WidgetStore.snapshotJson(c))?.theme ?: "vice"))
             .setContentTitle(w.title)
             .setContentText(w.body.substringBefore('\n'))
             .setStyle(NotificationCompat.BigTextStyle().bigText(w.body))
             .setContentIntent(PendingIntent.getActivity(c, ID, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
             .setAutoCancel(true)
             .build()
-        val manager = NotificationManagerCompat.from(c)
-        if (manager.getNotificationChannel(CHANNEL) == null) manager.createNotificationChannel(NotificationChannel(CHANNEL, "Nudges and reminders", NotificationManager.IMPORTANCE_HIGH))
-        manager.notify(ID, note)
+        Notes.channel(c).notify(ID, note)
     }
 }
 

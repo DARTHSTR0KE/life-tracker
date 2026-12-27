@@ -28,8 +28,3 @@ export function whoOfSpecial(d: { who?: Who | null; kind: SpecialKind; with_name
   return d.kind === 'date_day' || d.kind === 'movie_night' || named(d.with_name, partner) ? 'both' : 'me';
 }
 
-/** `with_name` after picking one of the three: a name he typed stays, the app's own words follow. */
-export function withNameFor(who: Who, old: string | null): string | null {
-  if (old && old !== PARTNER && old !== FRIENDS) return old;
-  return who === 'both' ? PARTNER : who === 'friends' ? FRIENDS : null;
-}

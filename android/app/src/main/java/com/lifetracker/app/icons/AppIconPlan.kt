@@ -8,7 +8,7 @@ import java.time.ZoneId
  * The app works out which icon to show (src/rules/appIcon.ts) and hands over a short plan:
  * [{ fromMs, id }, ...], e.g. today's icon now, the movie-night icon from 17:00 and tomorrow's
  * icon from midnight. Here: what the phone should show from that. Pure, so it is unit tested on
- * the JVM. Ids are "vice", "vice-date", ...: the names in design/final/icons/phone.
+ * the JVM. Ids are "vice", "vice-date", ...: the names in design/icons/phone.
  */
 object AppIconPlan {
     const val DEFAULT_ID = "vice"

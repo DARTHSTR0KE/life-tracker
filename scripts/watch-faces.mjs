@@ -14,10 +14,10 @@ import { availableParallelism } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
-import { ROAD, SCENES, WATCH_KINDS } from '../src/rules/watchHours.ts';
+import { DAWN, ROAD, SCENES, SUNSET, WATCH_KINDS } from '../src/rules/watchHours.ts';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const ART = join(ROOT, 'design/watch');
+const ART = join(ROOT, 'art/watch');
 const OUT = join(ROOT, 'android/watch-faces');
 const PHONE = join(ROOT, 'android/app/src/main/assets/watch');
 const WEAR = join(ROOT, 'android/wear/src/main');
@@ -33,118 +33,206 @@ const arg = (name) => {
 const VERSION = Number(arg('version') ?? 1);
 const XML_ONLY = process.argv.includes('--xml');
 
-// ── The look, per theme (§ 3) ────────────────────────────────────────────────────────────────
-/** up: from the middle of a line of text to its baseline, in font sizes (the font's own metrics). */
+// ── The look, per theme (design/new-look/watch/README.md) ────────────────────────────────────
+/**
+ * time: its size, as a share of the 68 of the design; words: the text's. ink: the ring; dark: words on a
+ * bright picture; accent: the part of the day that has passed, and now with the wrist down.
+ */
 const THEMES = {
-  vice: { name: 'Vice Nights', accent: '#FFC23D', dim: '#FF6FA8', font: 'time_vice_anton', up: 0.4236, time: { size: 84, base: 178 }, down: 116 },
-  skyline: { name: 'Skyline', accent: '#FF8C93', dim: '#45D7F5', font: 'time_skyline_saira', up: 0.348, time: { size: 77, base: 174 }, down: 93 },
-  firstlight: { name: 'First Light', accent: '#FFF1DC', dim: '#F0B45F', font: 'time_firstlight_rajdhani', up: 0.292, time: { size: 98, base: 174 }, down: 118 },
+  vice: { name: 'Vice Nights', font: 'time_vice_sansita_swashed', text: 'text_vice_figtree_700', quiet: 'words_vice_600', time: 1, words: 1, ink: '#2A1145', dark: '#241433', accent: '#FFC08F' },
+  skyline: { name: 'Skyline', font: 'time_skyline_bowlby_one', text: 'text_skyline_barlow_700', quiet: 'words_skyline_600', time: 0.8, words: 1.05, ink: '#0E1C38', dark: '#15233A', accent: '#FFCF4A' },
+  firstlight: { name: 'First Light', font: 'time_firstlight_bodoni_moda', text: 'text_firstlight_jost_700', quiet: 'words_firstlight_600', time: 1.02, words: 1.05, ink: '#17262A', dark: '#1C2B2E', accent: '#F0C878' },
 };
-const TEXT = { font: 'text_inter_600', up: 0.3638 };
-const PASSED = '#5CE0A4';
-const LEFT = '#FFFFFF';
-const BATTERY = '#7A7391';
+const LIGHT = '#FFF8F0';
+const SUN = '#FFC23D';
+const DOWN = { time: '#CFC9DE', plan: '#8F88A6', battery: '#7A7391', road: '#6D6684' };
 const KIND_LABEL = { '': '', date: ', date day', movie: ', movie night', apart: ', movie night apart' };
-/** Frames and frames a second: a loop is 3 seconds. */
-const FRAMES = { walk: [24, 8], date: [24, 8], work: [12, 4], read: [12, 4], game: [12, 4], sleep: [12, 4], movie: [12, 4], apart: [12, 4] };
+/** Said in place of the date on a special day. */
+const KIND_DATE = { date: 'Date day', movie: 'Movie night', apart: 'Movie night' };
+/** Frames, frames a second and how often it plays when the wrist comes up: about ten seconds. */
+const FRAMES = { walk: [42, 8, 2], date: [42, 8, 2], datenight: [42, 8, 2], work: [18, 3, 2], evening: [18, 3, 2], read: [18, 3, 2], game: [18, 3, 2], movie: [18, 3, 2], apart: [12, 3, 3], sleep: [12, 3, 3] };
+const SCENES_OF = { '': ['walk', 'work', 'evening', 'read', 'game', 'sleep'], date: ['date', 'datenight'], movie: ['movie'], apart: ['apart'] };
 
 // ── The time, as Watch Face Format reads it ──────────────────────────────────────────────────
 const NIGHT = ROAD.to - 24;
-const parkedNow = `[HOUR_0_23] >= ${NIGHT} && [HOUR_0_23] < ${ROAD.from}`;
-/** 0 at the top, clockwise; while the car is parked: the end of the road. */
+/** 0 at the top, clockwise; while he sleeps: the end of the road, where it stands. */
 const angleNow = `${ROAD.angle} + (clamp(([HOUR_0_23] < ${NIGHT} ? [HOUR_0_23] + 24 : ([HOUR_0_23] < ${ROAD.from} ? ${ROAD.to} : [HOUR_0_23])) + ([MINUTE] / 60.0), ${ROAD.from}, ${ROAD.to}) - ${ROAD.from}) * ${ROAD.sweep}.0 / ${ROAD.to - ROAD.from}.0`;
 const during = ({ from, to }) => `[HOUR_0_23] >= ${from} && [HOUR_0_23] < ${to}`;
 const weekend = '([DAY_OF_WEEK] == 1 || [DAY_OF_WEEK] == 7)';
+/** After sunset (sunsetOn in watchHours.ts, worked out by the watch itself) or before dawn. */
+const wave = (fn, n) => `${fn}([DAY_OF_YEAR] * ${(SUNSET.year * n).toFixed(7)})`;
+const dark = `([HOUR_0_23] < ${DAWN} || ([HOUR_0_23] * 60 + [MINUTE]) >= (${SUNSET.at[0]} - ${-SUNSET.at[1]} * ${wave('cos', 1)} + ${SUNSET.at[2]} * ${wave('sin', 1)} + ${SUNSET.at[3]} * ${wave('cos', 2)} + ${SUNSET.at[4]} * ${wave('sin', 2)}))`;
+/** What Ro does: by the clock on the everyday face, always the same on the others (§ 2). First match wins, the last is for the rest. */
+const WHEN = {
+  '': [
+    ['sleep', during(SCENES.sleep)],
+    ['walk', during(SCENES.walk)],
+    ['read', `${weekend} && ${during(SCENES.read)}`],
+    ['work', `!${weekend} && ${during(SCENES.work)} && !${dark}`],
+    ['evening', `!${weekend} && ${during(SCENES.work)}`],
+    ['game', null],
+  ],
+  date: [['datenight', dark], ['date', null]],
+  movie: [['movie', null]],
+  apart: [['apart', null]],
+};
+/** When the picture is bright, so the words on it have to be dark. Null: never. */
+const BRIGHT_WHEN = {
+  '': `(${during(SCENES.walk)}) || (${weekend} && ${during(SCENES.read)}) || (!${weekend} && ${during(SCENES.work)} && !${dark})`,
+  date: `!${dark}`,
+  movie: null,
+  apart: null,
+};
 
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const AMBIENT_OFF = '<Variant mode="AMBIENT" target="alpha" value="0"/>';
 const AMBIENT_ON = '<Variant mode="AMBIENT" target="alpha" value="255"/>';
+const n1 = (x) => String(Math.round(x * 10) / 10);
 
-/** A box for one line of text whose baseline is at `base`. */
-function box(base, size, up, cx = 225, w = 450) {
-  const mid = base - up * size;
-  const h = Math.ceil(size * 1.6);
-  return `x="${Math.round(cx - w / 2)}" y="${Math.round(mid - h / 2)}" width="${w}" height="${h}"`;
-}
-const text = (name, at, size, colour, body, { font = TEXT.font, extra = '' } = {}) => `
+/** A box for one line of text round `mid`, the middle of the line. */
+const box = (mid, size, { x = 0, w = 450 } = {}) => `x="${x}" y="${Math.round(mid - Math.ceil(size * 1.6) / 2)}" width="${w}" height="${Math.ceil(size * 1.6)}"`;
+const text = (name, at, font, size, colour, body, align = 'CENTER') => `
     <PartText name="${name}" ${at}>
-      <Text align="CENTER" ellipsis="TRUE" maxLines="1"><Font family="${font}" size="${size}" color="${colour}">${body}</Font></Text>${extra}
+      <Text align="${align}" ellipsis="TRUE" maxLines="1"><Font family="${font}" size="${n1(size)}" color="${colour}">${body}</Font></Text>
     </PartText>`;
 const template = (format, ...values) => `<Template>${format}${values.map((v) => `<Parameter expression="${esc(v)}"/>`).join('')}</Template>`;
-const clock = (t, { size, base }, colour) => `
-    <DigitalClock ${box(base, size, t.up)}>
+const clock = (t, size, mid, colour) => `
+    <DigitalClock ${box(mid, size)}>
       <TimeText x="0" y="0" width="450" height="${Math.ceil(size * 1.6)}" align="CENTER" format="hh:mm" hourFormat="SYNC_TO_DEVICE">
-        <Font family="${t.font}" size="${size}" color="${colour}"/>
+        <Font family="${t.font}" size="${n1(size)}" color="${colour}"/>
       </TimeText>
     </DigitalClock>`;
+/** Where the lines sit: date, time and next plan under each other from 50 on; with the wrist down from 158 on. */
+function lines(t) {
+  const [date, time, plan] = [19 * t.words, 68 * t.time, 20.5 * t.words];
+  const [timeDown, planDown] = [86 * t.time, 24 * t.words];
+  return {
+    date: [date, 50 + date * 0.65],
+    time: [time, 52 + date * 1.3 + time / 2],
+    plan: [plan, 59 + date * 1.3 + time + plan * 0.65],
+    timeDown: [timeDown, 158 + timeDown * 0.56],
+    planDown: [planDown, 170 + timeDown * 1.12 + planDown * 0.65],
+  };
+}
+/** Words for the picture behind them: dark on a bright one, light on the others. */
+function onPicture(theme, kind, body, w = 450, h = 450) {
+  const group = (name, colour) => `<Group name="${name}" x="0" y="0" width="${w}" height="${h}">${body(colour)}
+        </Group>`;
+  if (!BRIGHT_WHEN[kind]) return group('light words', LIGHT);
+  return `
+      <Condition>
+        <Expressions><Expression name="bright"><![CDATA[${BRIGHT_WHEN[kind]}]]></Expression></Expressions>
+        <Compare expression="bright">${group('dark words', THEMES[theme].dark)}</Compare>
+        <Default>${group('light words', LIGHT)}</Default>
+      </Condition>`;
+}
 
-/** Turns with the road: what is inside sits at the top, at 225,25. The box is larger so nothing is cut off. */
-const onRoad = (name, angle, body) => `
-    <Group name="${name}" x="-75" y="-75" width="600" height="600" pivotX="0.5" pivotY="0.5" angle="${typeof angle === 'number' ? angle : 0}">${typeof angle === 'number' ? '' : `
-      <Transform target="angle" value="${esc(angle)}"/>`}${body}
+/** Turns with the road: what is inside sits at the top, at 225,20. The box is larger so nothing is cut off. */
+const onRoad = (name, body) => `
+    <Group name="${name}" x="-75" y="-75" width="600" height="600" pivotX="0.5" pivotY="0.5" angle="0">
+      <Transform target="angle" value="${esc(angleNow)}"/>${body}
     </Group>`;
-/** The car's picture points up, with its middle at 48,96 of 96 × 144 (drawn for 480: 45,90 of 90 × 135 here). */
-const ride = (picture) => `
-      <PartImage name="${picture}" x="255" y="10" width="90" height="135" pivotX="0.5" pivotY="0.66667" angle="90"><Image resource="${picture}"/></PartImage>`;
+/** An arc along the road from its start to now. `from` and `more`: degrees to begin and end earlier or later. */
+const passed = (r, stroke, { from = 0, more = 0 } = {}) => `
+        <Arc centerX="225" centerY="225" width="${2 * r}" height="${2 * r}" startAngle="${(ROAD.angle - from).toFixed(3)}" endAngle="${(ROAD.angle - from).toFixed(3)}" direction="CLOCKWISE">
+          <Transform target="endAngle" value="${esc(more ? `${angleNow} + ${more.toFixed(3)}` : angleNow)}"/>
+          ${stroke}
+        </Arc>`;
+const draw = (name, body, alpha = 255) => `
+      <PartDraw name="${name}" x="0" y="0" width="450" height="450"${alpha === 255 ? '' : ` alpha="${alpha}"`}>${body}
+      </PartDraw>`;
+const disc = (x, y, r, colour) => `
+        <Ellipse x="${n1(x - r)}" y="${n1(y - r)}" width="${2 * r}" height="${2 * r}"><Fill color="${colour}"/></Ellipse>`;
+/** Marks across the road, one every `hours`: an arc in dashes as thin as a mark. */
+function marks(hours, inner, width, colour) {
+  const r = (inner + 221) / 2;
+  const every = ((hours * ROAD.sweep) / (ROAD.to - ROAD.from)) * (Math.PI / 180) * r;
+  const half = (width / 2 / r) * (180 / Math.PI);
+  return passed(r, `<Stroke color="${colour}" thickness="${221 - inner}" dashIntervals="${width} ${(every - width).toFixed(4)}" cap="BUTT"/>`, { from: half, more: half });
+}
+/** What has passed of the day: the road behind the car, the thread behind the spider, the marks behind the marker. */
+function behind(theme) {
+  const t = THEMES[theme];
+  const [sx, sy] = [ROAD.angle].map((a) => (a * Math.PI) / 180).flatMap((a) => [225 + 205 * Math.sin(a), 225 - 205 * Math.cos(a)]);
+  const sun = draw('sun', disc(sx, sy, 12.5, t.ink) + disc(sx, sy, 9.5, SUN));
+  if (theme === 'firstlight') return draw('passed', marks(0.25, 213, 2.2, t.accent) + marks(1, 205, 3.8, t.accent)) + sun;
+  const line = draw('passed', passed(205, `<Stroke color="${t.accent}" thickness="${theme === 'vice' ? 10 : 5}" cap="ROUND"/>`));
+  return theme === 'vice' ? `${line}${draw('dashes', passed(205, '<Stroke color="#FFF8EE" thickness="2.6" dashIntervals="11 11" cap="BUTT"/>'), 230)}${sun}` : line + sun;
+}
 
 const animation = (scene) => {
-  const [frames, rate] = FRAMES[scene];
+  const [frames, rate, loops] = FRAMES[scene];
   const list = Array.from({ length: frames }, (_, i) => `<Image resource="scene_${scene}_${String(i).padStart(2, '0')}"/>`);
-  return `<PartAnimatedImage name="${scene}" x="53" y="53" width="344" height="344">
-          <AnimationController play="ON_VISIBLE TAP" loopCount="3" resumePlayBack="FALSE" beforePlaying="FIRST_FRAME" afterPlaying="FIRST_FRAME"/>
+  return `<PartAnimatedImage name="${scene}" x="0" y="0" width="450" height="450">
+          <AnimationController play="ON_VISIBLE TAP" loopCount="${loops}" resumePlayBack="FALSE" beforePlaying="FIRST_FRAME" afterPlaying="FIRST_FRAME"/>
           <SequenceImages frameRate="${rate}" loopCount="1" thumbnail="scene_${scene}_00">${list.join('')}</SequenceImages>
         </PartAnimatedImage>`;
 };
-
-/** What Ro does: by the clock on the everyday face, always the same on the others (§ 2). */
 function scene(kind) {
-  if (kind) return `
-      ${animation(kind)}`;
-  const when = [
-    ['sleep', during(SCENES.sleep)],
-    ['walk', during(SCENES.walk)],
-    ['read', `${weekend} && ${during(SCENES.read)}`],
-    ['work', `!${weekend} && ${during(SCENES.work)}`],
-  ];
+  const when = WHEN[kind].slice(0, -1);
+  const [rest] = WHEN[kind].at(-1);
+  if (!when.length) return `
+      ${animation(rest)}`;
   return `
       <Condition>
         <Expressions>${when.map(([name, is]) => `<Expression name="${name}"><![CDATA[${is}]]></Expression>`).join('')}</Expressions>${when.map(([name]) => `
         <Compare expression="${name}">${animation(name)}</Compare>`).join('')}
-        <Default>${animation('game')}</Default>
+        <Default>${animation(rest)}</Default>
       </Condition>`;
 }
 
 const source = (service, type) => `<DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="EMPTY" primaryProvider="${APP}/${APP}.wear.${service}" primaryProviderType="${type}"/>`;
-const words = (name, w, size, colour) => text(name, `x="0" y="0" width="${w}" height="${Math.ceil(size * 1.6)}"`, size, colour, template('%s', '[COMPLICATION.TEXT]'));
+/** The next plan is this wide at most (Sources.kt measures the same), and this tall for a finger. */
+const PLAN = { w: 300, h: 50 };
 
-/** The plan, and on the everyday face "4 left" small under it (the title, when there is one). */
-function planLine(kind) {
-  const alone = words('next', 190, 24, '#FFFFFF');
-  if (kind) return alone;
-  return `
+/** The plan, and on the everyday face "4 left" after it (the title, when there is one). */
+function planLine(theme, kind) {
+  const t = THEMES[theme];
+  const [size] = lines(t).plan;
+  const at = box(PLAN.h / 2, size, { w: PLAN.w });
+  return onPicture(theme, kind, (colour) => {
+    const alone = text('next', at, t.text, size, colour, template('%s', '[COMPLICATION.TEXT]'));
+    if (kind) return alone;
+    return `
         <Condition>
           <Expressions><Expression name="left"><![CDATA[[COMPLICATION.TITLE] != null]]></Expression></Expressions>
-          <Compare expression="left"><Group name="plan and left" x="0" y="0" width="190" height="50">${text('next', 'x="0" y="-3" width="190" height="39"', 24, '#FFFFFF', template('%s', '[COMPLICATION.TEXT]'))}${text('left', 'x="0" y="24" width="190" height="28"', 17, LEFT, template('%s', '[COMPLICATION.TITLE]'))}
-          </Group></Compare>
+          <Compare expression="left">${text('next and left', at, t.text, size, colour, template('%s, %s', '[COMPLICATION.TEXT]', '[COMPLICATION.TITLE]'))}</Compare>
           <Default>${alone}</Default>
         </Condition>`;
+  }, PLAN.w, PLAN.h);
+}
+
+/** The shoe and the steps stay in the middle together, however many digits there are. */
+function steps(t) {
+  const size = 20 * t.words;
+  const total = (digits) => 28 + size * (0.6 * digits + (digits > 3 ? 0.25 : 0));
+  const x = (digits) => n1(225 - total(digits) / 2);
+  const by = `[STEP_COUNT] >= 10000 ? ${x(5)} : ([STEP_COUNT] >= 1000 ? ${x(4)} : ([STEP_COUNT] >= 100 ? ${x(3)} : ([STEP_COUNT] >= 10 ? ${x(2)} : ${x(1)})))`;
+  const mid = 436 - size * 0.65;
+  return `
+      <Group name="steps" x="186" y="${Math.round(mid - 20)}" width="140" height="40">
+        <Transform target="x" value="${esc(by)}"/>
+        <PartImage name="shoe" x="0" y="9" width="22" height="22"><Image resource="shoe"/></PartImage>${text('step count', box(20, size, { x: 28, w: 110 }), t.text, size, LIGHT, template('%s', 'numberFormat("#,###", [STEP_COUNT])'), 'START')}
+      </Group>`;
 }
 
 function watchface(theme, kind) {
   const t = THEMES[theme];
+  const at = lines(t);
+  const [planSize, planMid] = at.planDown;
   // With the wrist down: under the scene, so a tap on Ro never lands on it.
   const slotDown = `
-    <ComplicationSlot slotId="3" name="next plan, wrist down" displayName="next_plan" supportedTypes="SHORT_TEXT EMPTY" isCustomizable="FALSE" x="90" y="259" width="270" height="40">
+    <ComplicationSlot slotId="3" name="next plan, wrist down" displayName="next_plan" supportedTypes="SHORT_TEXT EMPTY" isCustomizable="FALSE" x="65" y="${Math.round(planMid - 20)}" width="320" height="40">
       ${source('NextPlanSource', 'SHORT_TEXT')}
-      <BoundingBox x="0" y="0" width="270" height="40"/>
-      <Complication type="SHORT_TEXT"><Group name="words" x="0" y="0" width="270" height="40" alpha="0">${AMBIENT_ON}${words('next', 270, 25, '#8F88A6')}</Group></Complication>
+      <BoundingBox x="0" y="0" width="320" height="40"/>
+      <Complication type="SHORT_TEXT"><Group name="words" x="0" y="0" width="320" height="40" alpha="0">${AMBIENT_ON}${text('next', box(20, planSize, { w: 320 }), t.quiet, planSize, DOWN.plan, template('%s', '[COMPLICATION.TEXT]'))}</Group></Complication>
       <Complication type="EMPTY"/>
     </ComplicationSlot>`;
   // The watch cuts the picture off at this shape: the road (measured from its outer edge), and not a full circle (that counts as nothing). A box would take the taps on the plan line.
   const slotDots = `
     <ComplicationSlot slotId="1" name="plans" displayName="plans" supportedTypes="SMALL_IMAGE EMPTY" isCustomizable="FALSE" x="0" y="0" width="450" height="450">
       ${source('DotsSource', 'SMALL_IMAGE')}
-      <BoundingArc centerX="225" centerY="225" width="444" height="444" thickness="44" startAngle="${ROAD.angle - 12}" endAngle="${ROAD.angle + ROAD.sweep + 12}"/>
+      <BoundingArc centerX="225" centerY="225" width="450" height="450" thickness="42" startAngle="${ROAD.angle - 12}" endAngle="${ROAD.angle + ROAD.sweep + 12}"/>
       <Complication type="SMALL_IMAGE">
         <PartImage name="dots" x="0" y="0" width="450" height="450">${AMBIENT_OFF}<Image resource="[COMPLICATION.SMALL_IMAGE]"/></PartImage>
         <PartImage name="dots, wrist down" x="0" y="0" width="450" height="450" alpha="0">${AMBIENT_ON}<Image resource="[COMPLICATION.SMALL_IMAGE_AMBIENT]"/></PartImage>
@@ -152,48 +240,37 @@ function watchface(theme, kind) {
       <Complication type="EMPTY"/>
     </ComplicationSlot>`;
   const slotNext = `
-    <ComplicationSlot slotId="2" name="next plan" displayName="next_plan" supportedTypes="LONG_TEXT EMPTY" isCustomizable="FALSE" x="130" y="181" width="190" height="50">${AMBIENT_OFF}
+    <ComplicationSlot slotId="2" name="next plan" displayName="next_plan" supportedTypes="LONG_TEXT EMPTY" isCustomizable="FALSE" x="${225 - PLAN.w / 2}" y="${Math.round(at.plan[1] - PLAN.h / 2)}" width="${PLAN.w}" height="${PLAN.h}">${AMBIENT_OFF}
       ${source('NextPlanSource', 'LONG_TEXT')}
-      <BoundingBox x="0" y="0" width="190" height="50"/>
-      <Complication type="LONG_TEXT">${planLine(kind)}</Complication>
+      <BoundingBox x="0" y="0" width="${PLAN.w}" height="${PLAN.h}"/>
+      <Complication type="LONG_TEXT">${planLine(theme, kind)}</Complication>
       <Complication type="EMPTY"/>
     </ComplicationSlot>`;
+  const date = KIND_DATE[kind] ?? template('%s %d %s', '[DAY_OF_WEEK_S]', '[DAY]', '[MONTH_S]');
+  const battery = 20 * t.words;
+  const batteryMid = 416 - battery * 0.65;
   return `<?xml version="1.0" encoding="utf-8"?>
 <!-- Made by scripts/watch-faces.mjs. Change it there. -->
 <WatchFace width="450" height="450" clipShape="CIRCLE">
   <Metadata key="CLOCK_TYPE" value="DIGITAL"/>
-  <Metadata key="PREVIEW_TIME" value="09:40:00"/>
+  <Metadata key="PREVIEW_TIME" value="11:52:00"/>
   <Scene backgroundColor="#000000">${slotDown}
     <Group name="day" x="0" y="0" width="450" height="450">${AMBIENT_OFF}${scene(kind)}
-      <PartImage name="road" x="0" y="0" width="450" height="450"><Image resource="ring"/></PartImage>
-      <PartDraw name="passed" x="0" y="0" width="450" height="450">
-        <Arc centerX="225" centerY="225" width="400" height="400" startAngle="217" endAngle="217" direction="CLOCKWISE">
-          <Transform target="endAngle" value="${esc(`clamp(${angleNow}, 217, 490)`)}"/>
-          <Stroke color="${PASSED}" thickness="7" cap="ROUND"/>
-        </Arc>
-      </PartDraw>
+      <PartImage name="road" x="0" y="0" width="450" height="450"><Image resource="ring"/></PartImage>${behind(theme)}
     </Group>
     <Group name="wrist down" x="0" y="0" width="450" height="450" alpha="0">${AMBIENT_ON}
-      <PartDraw name="road" x="0" y="0" width="450" height="450" alpha="178">
-        <Arc centerX="225" centerY="225" width="400" height="400" startAngle="${ROAD.angle}" endAngle="${ROAD.angle + ROAD.sweep}" direction="CLOCKWISE">
-          <Stroke color="${t.dim}" thickness="3" dashIntervals="12 20" cap="ROUND"/>
+      <PartDraw name="road" x="0" y="0" width="450" height="450">
+        <Arc centerX="225" centerY="225" width="410" height="410" startAngle="${ROAD.angle}" endAngle="${ROAD.angle + ROAD.sweep}" direction="CLOCKWISE">
+          <Stroke color="${DOWN.road}" thickness="2.4" dashIntervals="3 12" cap="BUTT"/>
         </Arc>
-      </PartDraw>${clock(t, { size: t.down, base: 238 }, '#CFC9DE')}
-      <PartDraw name="battery" x="181" y="412" width="28" height="18">
-        <RoundRectangle x="2" y="3" width="20" height="12" cornerRadiusX="3" cornerRadiusY="3"><Stroke color="${BATTERY}" thickness="2"/></RoundRectangle>
-        <RoundRectangle x="23" y="7" width="3" height="4" cornerRadiusX="1" cornerRadiusY="1"><Fill color="${BATTERY}"/></RoundRectangle>
-      </PartDraw>${text('battery percent', box(429, 21, TEXT.up, 239, 64), 21, BATTERY, template('%s%s', '[BATTERY_PERCENT]', '"%"'))}
+      </PartDraw>${clock(t, ...at.timeDown, DOWN.time)}
+      <PartImage name="battery" x="190" y="${Math.round(batteryMid - 12)}" width="24" height="24"><Image resource="battery"/></PartImage>${text('battery percent', box(batteryMid, battery, { x: 222, w: 80 }), t.quiet, battery, DOWN.battery, template('%s%s', '[BATTERY_PERCENT]', '"%"'), 'START')}
     </Group>${slotDots}
-    <Group name="now" x="0" y="0" width="450" height="450">${AMBIENT_OFF}
-      <Condition>
-        <Expressions><Expression name="parked"><![CDATA[${parkedNow}]]></Expression></Expressions>
-        <Compare expression="parked">${onRoad('parked', ROAD.angle + ROAD.sweep - 20 - 360, ride('ride_parked'))}</Compare>
-        <Default>${onRoad('car', angleNow, ride('ride'))}</Default>
-      </Condition>${text('date', box(90, 23, TEXT.up), 23, t.accent, template('%s %d %s', '[DAY_OF_WEEK_S]', '[DAY]', '[MONTH_S]'))}${clock(t, t.time, '#FFFFFF')}
-      <PartImage name="shoe" x="175" y="405" width="30" height="30"><Image resource="shoe"/></PartImage>${text('steps', box(429, 24, TEXT.up, 243, 90), 24, '#FFFFFF', template('%s', 'numberFormat("#,###", [STEP_COUNT])'))}
+    <Group name="now" x="0" y="0" width="450" height="450">${AMBIENT_OFF}${onRoad('car', `
+      <PartImage name="ride" x="255" y="5" width="90" height="135" pivotX="0.5" pivotY="0.66667" angle="90"><Image resource="ride"/></PartImage>`)}${onPicture(theme, kind, (colour) => `${text('date', box(at.date[1], at.date[0]), t.text, at.date[0], colour, date)}${clock(t, ...at.time, colour)}`)}${steps(t)}
     </Group>
-    <Group name="now, wrist down" x="0" y="0" width="450" height="450" alpha="0">${AMBIENT_ON}${onRoad('dot', angleNow, `
-      <PartDraw name="now" x="289" y="89" width="22" height="22"><Ellipse x="0" y="0" width="22" height="22"><Fill color="#E8E3F2"/></Ellipse></PartDraw>`)}
+    <Group name="now, wrist down" x="0" y="0" width="450" height="450" alpha="0">${AMBIENT_ON}${onRoad('dot', `
+      <PartDraw name="now" x="293" y="88" width="14" height="14" alpha="217"><Ellipse x="0" y="0" width="14" height="14"><Fill color="${t.accent}"/></Ellipse></PartDraw>`)}
     </Group>${slotNext}
   </Scene>
 </WatchFace>
@@ -217,18 +294,16 @@ function resources(theme, kind) {
   const files = new Map();
   const put = (to, from) => files.set(to, readFileSync(join(ART, from)));
   const xml = (to, body) => files.set(to, Buffer.from(body));
-  for (const s of kind ? [kind] : ['walk', 'work', 'read', 'game', 'sleep'])
+  for (const s of SCENES_OF[kind])
     for (let i = 0; i < FRAMES[s][0]; i++) {
       const nn = String(i).padStart(2, '0');
       put(`drawable-nodpi/scene_${s}_${nn}.webp`, `scenes/${theme}-${s}-${nn}.webp`);
     }
   put('drawable-nodpi/ring.png', `parts/${theme}-ring.png`);
   put('drawable-nodpi/ride.png', `parts/${theme}-ride.png`);
-  put('drawable-nodpi/ride_parked.png', `parts/${theme}-ride-parked.png`);
-  put('drawable-nodpi/shoe.png', 'parts/shoe.png');
-  put('drawable-nodpi/preview.png', `reference/${theme}-${kind || 'walk'}.png`);
-  put(`font/${THEMES[theme].font}.ttf`, `fonts/${THEMES[theme].font.replaceAll('_', '-')}.ttf`);
-  put(`font/${TEXT.font}.ttf`, `fonts/${TEXT.font.replaceAll('_', '-')}.ttf`);
+  for (const part of ['shoe', 'battery']) put(`drawable-nodpi/${part}.png`, `parts/${part}.png`);
+  put('drawable-nodpi/preview.webp', `preview/${theme}${kind}.webp`);
+  for (const f of [THEMES[theme].font, THEMES[theme].text, THEMES[theme].quiet]) put(`font/${f}.ttf`, `fonts/${f.replaceAll('_', '-')}.ttf`);
   xml('raw/watchface.xml', watchface(theme, kind));
   xml('xml/watch_face_info.xml', '<?xml version="1.0" encoding="utf-8"?>\n<WatchFaceInfo><Preview value="@drawable/preview"/><Category value="CATEGORY_EMPTY"/><Editable value="false"/></WatchFaceInfo>\n');
   xml('values/strings.xml', `<?xml version="1.0" encoding="utf-8"?>\n<resources><string name="name">Round trip</string><string name="about">${THEMES[theme].name}${KIND_LABEL[kind]}</string><string name="plans">Plans</string><string name="next_plan">Next plan</string></resources>\n`);

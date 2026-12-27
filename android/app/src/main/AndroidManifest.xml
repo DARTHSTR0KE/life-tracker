@@ -1117,7 +1117,7 @@
         <!-- Home-screen widgets (Phase 5): java/com/lifetracker/app/widgets/ -->
         <receiver
             android:name=".widgets.DateDayWidgetReceiver"
-            android:label="@string/widget_dateday_label"
+            android:label="@string/widget_plan_label"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
@@ -1128,7 +1128,7 @@
         </receiver>
         <receiver
             android:name=".widgets.TogetherWidgetReceiver"
-            android:label="@string/widget_together_label"
+            android:label="@string/widget_plan_label"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
@@ -1139,7 +1139,7 @@
         </receiver>
         <receiver
             android:name=".widgets.DayWidgetReceiver"
-            android:label="@string/widget_day_label"
+            android:label="@string/widget_now_label"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
@@ -1148,9 +1148,36 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_day" />
         </receiver>
+        <receiver
+            android:name=".widgets.HabitsWidgetReceiver"
+            android:label="@string/widget_habits_label"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_habits" />
+        </receiver>
+        <receiver
+            android:name=".widgets.NoteWidgetReceiver"
+            android:label="@string/widget_note_label"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_note" />
+        </receiver>
+        <!-- Draws them again when they change by themselves (WidgetTicker.kt) -->
+        <receiver android:name=".widgets.WidgetTicker" android:exported="false" />
 
         <!-- The alarm of the evening reminder (Evening.kt). -->
         <receiver android:name=".EveningReceiver" android:exported="false" />
+        <!-- The other notes: their alarm, and the buttons that need no screen (Notes.kt). -->
+        <receiver android:name=".NotesReceiver" android:exported="false" />
+        <receiver android:name=".NoteReceiver" android:exported="false" />
 
         <provider
             android:name="androidx.core.content.FileProvider"
@@ -1167,6 +1194,11 @@
             <intent-filter>
                 <action android:name="com.google.android.gms.wearable.DATA_CHANGED" />
                 <data android:scheme="wear" android:host="*" android:pathPrefix="/watch-state" />
+            </intent-filter>
+            <!-- An answer given on the wrist. -->
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.DATA_CHANGED" />
+                <data android:scheme="wear" android:host="*" android:pathPrefix="/answer" />
             </intent-filter>
             <intent-filter>
                 <action android:name="com.google.android.gms.wearable.CAPABILITY_CHANGED" />

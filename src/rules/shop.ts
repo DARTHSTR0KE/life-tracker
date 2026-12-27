@@ -2,10 +2,6 @@ import { RULES } from './config';
 
 export type PowerUp = 'freeze' | 'repair' | 'doubleXp';
 
-export function powerUpCost(p: PowerUp): number {
-  return RULES.shop[p];
-}
-
 export function canAfford(balance: number, cost: number): boolean {
   return balance >= cost;
 }
@@ -25,8 +21,3 @@ export function treatBudget(pts: number, factor: number = RULES.treatFactor): nu
   return Math.max(0, Math.floor(pts * factor));
 }
 
-/** The cheapest reward still out of reach, for the progress bar. */
-export function nextReward<T extends { cost: number }>(balance: number, rewards: readonly T[]): T | null {
-  const ahead = rewards.filter((r) => r.cost > balance).sort((a, b) => a.cost - b.cost);
-  return ahead[0] ?? null;
-}

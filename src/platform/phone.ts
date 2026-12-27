@@ -6,9 +6,11 @@ interface PhonePlugin {
   openAppSettings(): Promise<void>;
   /** Android's own "save as". saved: he picked a place and the file is there. */
   saveFile(o: { name: string; text: string }): Promise<{ saved: boolean }>;
+  /** A PNG into the phone's gallery, under Pictures. */
+  savePicture(o: { name: string; data: string }): Promise<{ saved: boolean }>;
   version(): Promise<{ version: string; android: string; model: string }>;
 }
-export type PinWidget = 'day' | 'dateday' | 'together';
+export type PinWidget = 'now' | 'plan' | 'habits' | 'note';
 const Phone = registerPlugin<PhonePlugin>('Phone');
 
 /** Asks Android to put a widget on the home screen. False: this home screen can't be asked. */
@@ -25,4 +27,8 @@ export async function phoneVersion(): Promise<{ version: string; android: string
 /** Android's own "save as" page. False: he went back, or it could not be written. */
 export async function savePhoneFile(name: string, text: string): Promise<boolean> {
   return Phone.saveFile({ name, text }).then((r) => r.saved, () => false);
+}
+/** `data`: a PNG in base64. False: it could not be written. */
+export async function savePhonePicture(name: string, data: string): Promise<boolean> {
+  return Phone.savePicture({ name, data }).then((r) => r.saved, () => false);
 }

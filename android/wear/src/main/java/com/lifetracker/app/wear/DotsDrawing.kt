@@ -8,40 +8,40 @@ import com.lifetracker.app.watch.DotLook
 import kotlin.math.cos
 import kotlin.math.sin
 
-/** The plans as dots on the road (docs/FEATURE-WATCH-FACE.md § 3). */
+/** The plans as dots on the road (design/new-look/watch/README.md). */
 object DotsDrawing {
     private const val SIZE = 450
+    private const val ROAD = 205
     private const val DONE = 0xFF5CE0A4.toInt()
+    private const val NEXT = 0xFFFFC23D.toInt()
     private const val WHITE = 0xFFFFFFFF.toInt()
     private const val QUIET = 0xFF8F88A6.toInt()
-    /** The road, and the next plan. */
-    private val LOOK = mapOf(
-        "vice" to (0xFF2A1A4E.toInt() to 0xFFFFC23D.toInt()),
-        "skyline" to (0xFF0B2C3B.toInt() to 0xFFFF8C93.toInt()),
-        "firstlight" to (0xFF221A14.toInt() to 0xFFFFF1DC.toInt()),
-    )
+    private const val DOWN = 0xFF6D6684.toInt()
+    /** The ring, for the rim round each dot. */
+    private val RIM = mapOf("vice" to 0xFF2A1145.toInt(), "skyline" to 0xFF0E1C38.toInt(), "firstlight" to 0xFF17262A.toInt())
 
     /** down: the wrist is down; only what is still to come. */
     fun draw(theme: String, dots: List<Dot>, down: Boolean): Bitmap {
         val bitmap = Bitmap.createBitmap(SIZE, SIZE, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-        val (road, accent) = LOOK.getValue(theme)
+        val fill = Paint(Paint.ANTI_ALIAS_FLAG)
+        val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 2.4f; color = DOWN }
+        val rim = RIM.getValue(theme)
         // The next one on top.
         for (d in dots.sortedBy { it.look == DotLook.NEXT }) {
             val a = Math.toRadians(d.angle)
-            val x = (SIZE / 2 + 200 * sin(a)).toFloat()
-            val y = (SIZE / 2 - 200 * cos(a)).toFloat()
-            fun circle(r: Float, colour: Int) = canvas.drawCircle(x, y, r, paint.apply { color = colour })
+            val x = (SIZE / 2 + ROAD * sin(a)).toFloat()
+            val y = (SIZE / 2 - ROAD * cos(a)).toFloat()
+            fun circle(r: Float, colour: Int) = canvas.drawCircle(x, y, r, fill.apply { color = colour })
             if (down) {
-                if (d.look == DotLook.NEXT || d.look == DotLook.LATER) circle(6f, QUIET)
+                if (d.look == DotLook.NEXT || d.look == DotLook.LATER) canvas.drawCircle(x, y, 4.5f, line)
                 continue
             }
             when (d.look) {
-                DotLook.DONE -> { circle(11f, road); circle(8f, DONE) }
-                DotLook.NEXT -> { circle(15f, road); circle(12f, accent); circle(5f, road) }
-                DotLook.LATER -> { circle(11f, road); circle(8f, WHITE) }
-                DotLook.PASSED -> { circle(8f, road); circle(5f, QUIET) }
+                DotLook.DONE -> { circle(9.5f, rim); circle(6.5f, DONE) }
+                DotLook.NEXT -> { circle(14f, rim); circle(12.5f, NEXT); circle(6.5f, rim) }
+                DotLook.LATER -> { circle(8f, rim); circle(5f, WHITE) }
+                DotLook.PASSED -> { circle(7f, rim); circle(4f, QUIET) }
             }
         }
         return bitmap

@@ -56,7 +56,7 @@ describe('steps from Health Connect', () => {
 describe('habits through the ledger', () => {
   it('ticking gives points and XP; undo reverses with a new row', async () => {
     const out = await updateToday({ pushups_done: true });
-    expect(out).toMatchObject({ xp: 30, pts: 30, moment: 'win' });
+    expect(out).toMatchObject({ xp: 30, pts: 30 });
     await updateToday({ pushups_done: false });
     expect(await pointsBalance()).toBe(0);
     expect(await db.ledger.count()).toBe(2);
@@ -64,8 +64,7 @@ describe('habits through the ledger', () => {
 
   it('4 of 4 gives the full-day bonus', async () => {
     await updateToday({ steps: 10_000, pushups_done: true, plank_done: true });
-    const out = await updateToday({ pages_read: 12 });
-    expect(out.moment).toBe('full_day');
+    await updateToday({ pages_read: 12 });
     expect(await pointsBalance()).toBe(50 + 30 + 30 + 30 + 4 + 50);
   });
 
@@ -97,8 +96,7 @@ describe('midnight boundary (00:00 India time)', () => {
   it('the full-day bonus is paid on the day the fourth habit is ticked, before midnight', async () => {
     await updateToday({ steps: 10_000, pushups_done: true, plank_done: true });
     at('2026-12-17T18:29:00Z'); // 23:59 IST
-    const out = await updateToday({ pages_read: 12 });
-    expect(out.moment).toBe('full_day');
+    await updateToday({ pages_read: 12 });
     const bonus = await db.ledger.filter((r) => r.kind === 'full_day').toArray();
     expect(bonus.map((r) => r.day)).toEqual(['2026-12-17']);
   });
@@ -107,8 +105,7 @@ describe('midnight boundary (00:00 India time)', () => {
     await updateToday({ steps: 10_000, pushups_done: true, plank_done: true });
     at('2026-12-17T18:31:00Z'); // 00:01 IST on the 18th
     await settleDays();
-    const out = await updateToday({ pages_read: 12 });
-    expect(out.moment).not.toBe('full_day');
+    await updateToday({ pages_read: 12 });
     expect(await db.ledger.filter((r) => r.kind === 'full_day').count()).toBe(0);
   });
 
@@ -137,8 +134,7 @@ describe('day rollover', () => {
     at('2026-12-18T04:30:00Z');
     await settleDays();
     at('2026-12-19T04:30:00Z');
-    const out = await settleDays();
-    expect(out.moment).toBe('miss');
+    await settleDays();
     const days = await db.habit_days.orderBy('day').toArray();
     expect(days.map((d) => [d.day, d.status])).toEqual([
       ['2026-12-17', 'done'],
@@ -260,10 +256,9 @@ describe('books', () => {
     const b = await addBook({ title: 'A', pages_total: 300 });
     await readPages(b.id, 5);
     await readPages(b.id, 1);
-    const out = await setPage(b.id, 20);
+    await setPage(b.id, 20);
     expect((await db.books.get(b.id))?.current_page).toBe(20);
     expect((await db.habit_days.where('day').equals('2026-12-17').first())?.pages_read).toBe(20);
-    expect(out.moment).toBe('win'); // crossing 10 pages ticks the habit
     expect(await pointsBalance()).toBe(30 + 10 * 2); // habit + 10 extra pages
     await setPage(b.id, 5); // moving back keeps the pages read
     expect((await db.habit_days.where('day').equals('2026-12-17').first())?.pages_read).toBe(20);

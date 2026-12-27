@@ -1,25 +1,24 @@
 // The kinds of plans, and plain words that say which one it is ("flight to Goa", "movie with
 // Coony"). Word matching only; it also gives calendar events their scene.
-import type { PlanScene } from '../scenes/plans';
 import type { DayRule } from './day';
 import { parseQuickAdd } from './quickAdd';
 
-export type PlanKind = 'trip' | 'movie' | 'show' | 'dinner' | 'friends' | 'gym' | 'wedding' | 'comic_con' | 'other';
+export type PlanKind = 'day_out' | 'trip' | 'movie' | 'show' | 'dinner' | 'friends' | 'gym' | 'wedding' | 'comic_con' | 'other';
+/** Which picture stands for it. */
+export type PlanScene = 'flight' | 'train' | 'bus' | 'car' | 'ferry' | 'two-wheeler' | 'cinema' | 'show' | 'dinner' | 'friends' | 'gym' | 'wedding' | 'comic-con' | 'packing';
 export type GoingBy = 'flight' | 'train' | 'bus' | 'car' | 'ferry' | 'two_wheeler';
 
-export const PLAN_KINDS: readonly PlanKind[] = ['trip', 'movie', 'show', 'dinner', 'friends', 'gym', 'wedding', 'comic_con', 'other'];
-export const KIND_NAME: Record<PlanKind, string> = { trip: 'Trip', movie: 'Movie', show: 'Show', dinner: 'Dinner', friends: 'Friends', gym: 'Gym', wedding: 'Wedding', comic_con: 'Comic con', other: 'Other' };
 export const WAYS: readonly GoingBy[] = ['flight', 'train', 'bus', 'car', 'ferry', 'two_wheeler'];
 export const WAY_NAME: Record<GoingBy, string> = { flight: 'Flight', train: 'Train', bus: 'Bus', car: 'Car', ferry: 'Ferry', two_wheeler: 'Two-wheeler' };
 export const WAY_SCENE: Record<GoingBy, PlanScene> = { flight: 'flight', train: 'train', bus: 'bus', car: 'car', ferry: 'ferry', two_wheeler: 'two-wheeler' };
-const KIND_SCENE: Record<PlanKind, PlanScene | null> = { trip: null, movie: 'cinema', show: 'show', dinner: 'dinner', friends: 'friends', gym: 'gym', wedding: 'wedding', comic_con: 'comic-con', other: null };
+const KIND_SCENE: Record<PlanKind, PlanScene | null> = { day_out: null, trip: null, movie: 'cinema', show: 'show', dinner: 'dinner', friends: 'friends', gym: 'gym', wedding: 'wedding', comic_con: 'comic-con', other: null };
 
 /** Minutes a plan lasts when no end is given; null: the whole day. */
-export const USUAL_LENGTH: Record<PlanKind, number | null> = { trip: null, movie: 180, show: 240, dinner: 120, friends: 240, gym: 90, wedding: null, comic_con: null, other: 60 };
+export const USUAL_LENGTH: Record<PlanKind, number | null> = { day_out: null, trip: null, movie: 180, show: 240, dinner: 120, friends: 240, gym: 90, wedding: null, comic_con: null, other: 60 };
 /** Days that belong to the plan: tasks move under "The rest can wait". */
 export const REST_WAITS: readonly PlanKind[] = ['trip', 'wedding', 'comic_con'];
 /** No nudges while one of these is on. */
-export const NO_NUDGES: readonly PlanKind[] = ['trip', 'wedding', 'show', 'movie'];
+export const NO_NUDGES: readonly PlanKind[] = ['trip', 'day_out', 'wedding', 'show', 'movie'];
 /** Can go on for several days. */
 export const MORE_DAYS: readonly PlanKind[] = ['trip', 'wedding', 'comic_con', 'other'];
 
@@ -43,6 +42,7 @@ const KIND_WORDS: readonly (readonly [PlanKind, RegExp])[] = [
   ['dinner', /\b(dinner|supper|brunch|dine)\b/],
   ['gym', /\b(gym|work ?out|leg day)\b/],
   ['friends', /\b(friends|hang ?out|house ?party|party|game night|reunion|get[- ]together)\b/],
+  ['day_out', /\b(day out|picnic)\b/],
   ['trip', /\b(trip|holiday|vacation|getaway|trek|travel(ling)? to)\b/],
 ];
 
@@ -74,8 +74,6 @@ export function sceneOf(p: KindLike): PlanScene | null {
 export const PARTNER = '{partner}';
 export const FRIENDS = 'friends';
 export const withPartner = (p: { with_name?: string | null }): boolean => p.with_name === PARTNER;
-/** "Coony", "Friends", "Vicky", or null for just me. */
-export const withText = (p: { with_name?: string | null }, partner: string): string | null => (!p.with_name ? null : withPartner(p) ? partner : p.with_name === FRIENDS ? 'Friends' : p.with_name);
 
 /** Where a trip goes, for "Goa in 4 days" and "In Goa until Monday": from "Flight to Goa", "Goa trip", "Goa with Coony". */
 export function placeOf(p: { title: string; place?: string | null }): string {
@@ -118,4 +116,12 @@ export function parsePlan(text: string, now: Date | number, partner: string, rul
   const who = /\bwith (?:my )?(.+)$/i.exec(q.title)?.[1]?.trim() ?? null;
   const named = who && (new RegExp(`^${partner.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').test(who) ? PARTNER : /^friends\b/i.test(who) ? FRIENDS : who);
   return { ...words, date, title: q.title, day: q.day, time: q.time, endDay: endDay && (!q.day || endDay > q.day) ? endDay : null, endTime: end?.time ?? null, with_name: named, sure: !!q.day && words.kind !== 'gym' };
+}
+
+/** No title has a name in it: "Dinner with Vicky" of earlier versions reads "Dinner". Who comes along
+ *  is kept next to it (`with_name`). What is saved stays as it is. */
+export function namelessPlan<T extends { title: string; with_name?: string | null }>(p: T): T {
+  if (!p.with_name) return p;
+  const title = p.title.replace(/\s*,?\s*\b(with|w\/)\s+.+$/i, '').trim();
+  return title && title !== p.title ? { ...p, title } : p;
 }

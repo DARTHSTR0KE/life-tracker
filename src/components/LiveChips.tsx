@@ -1,7 +1,8 @@
 import { Link, useLocation } from 'react-router-dom';
-import { useWorld } from '../app/useWorld';
-import { useActiveFocus, useNow } from '../data/hooks';
+import { useActiveFocus, useNow, useSettings, useSpecialDays } from '../data/hooks';
+import { ruleOf } from '../data/settings';
 import { endedMsLeft, mmss } from '../rules/panel';
+import { liveDay } from '../rules/scene';
 import { cx } from './kit';
 import { Icon } from './Icon';
 import ui from './ui.module.css';
@@ -11,17 +12,18 @@ import css from './Overlays.module.css';
 export function LiveChips() {
   const { pathname } = useLocation();
   const focus = useActiveFocus();
-  const { live } = useWorld();
+  const s = useSettings();
+  const live = liveDay(useSpecialDays(), useNow(30_000), ruleOf(s), s.myDay);
   return (
-    <div className={css.chips}>
+    <div className={css.chips} data-under>
       {live && (
-        <Link to={`/live/${live.id}`} className={cx(ui.small, css.chip)}>
+        <Link to={`/us/live/${live.id}`} className={cx(ui.btn, ui.primary, css.chip)}>
           <Icon name={live.kind === 'movie_night' ? 'film' : 'us'} size={18} />
-          {live.kind === 'movie_night' ? 'Movie night is on' : 'Date day is on'}
+          {live.kind === 'movie_night' ? 'Movie night is on' : 'Your day out is on'}
         </Link>
       )}
-      {focus && pathname !== '/' && pathname !== '/plan' && (
-        <Link to={`/focus/${focus.task_id ?? ''}`} className={cx(ui.small, css.chip)} aria-label={`Focus on ${focus.title}`}>
+      {focus && pathname !== '/' && (
+        <Link to={`/focus/${focus.task_id ?? ''}`} className={cx(ui.btn, ui.primary, css.chip)} aria-label={`Focus on ${focus.title}`}>
           <Icon name="clock" size={18} />
           <span className={ui.cut}>{focus.title}</span>
           <TimeLeft startedAt={focus.started_at} plannedMin={focus.planned_min} />

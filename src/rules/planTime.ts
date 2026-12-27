@@ -1,8 +1,7 @@
 // When a plan shows up: the line a week before, packing the day before, the day itself, while it is
 // on, and in between leaving and the way back. Used by Today, the scenes, reminders and the widgets.
-import type { PlanScene } from '../scenes/plans';
 import { addDays, dayKey, dayStart, daysBetween, type DayRule } from './day';
-import { kindOf, MORE_DAYS, NO_NUDGES, placeOf, REST_WAITS, sceneOf, USUAL_LENGTH, withPartner, type GoingBy, type PlanKind } from './planKinds';
+import { kindOf, MORE_DAYS, NO_NUDGES, placeOf, REST_WAITS, sceneOf, USUAL_LENGTH, withPartner, type GoingBy, type PlanKind, type PlanScene } from './planKinds';
 import type { PlanLike } from './plans';
 
 export interface TimedPlan extends PlanLike {
@@ -24,8 +23,6 @@ const at = (date: string, hm: string) => Date.parse(`${date}T${hm}:00+05:30`);
 export const LINE_DAYS = 7;
 /** A night train or a wedding does not end at midnight: it lasts at least this long. */
 const LATE_MIN = 6 * 60;
-/** The reminder comes this long before "leave home at". */
-export const LEAVE_BEFORE = 30;
 
 export interface PlanSpan {
   /** When it starts (ms). Without a time: when its day starts. */
@@ -67,6 +64,14 @@ export function planSpan(p: TimedPlan, rule?: DayRule): PlanSpan {
   }
   return { from, leave, to, first, last: dayKey(to - 1, rule), timed: !!p.time };
 }
+
+/** "30 more min" (dayFacts `longer`): the plan or event that goes on, and until when. */
+export interface GoesOn {
+  id: string;
+  until: number;
+}
+export const goesOn = <T extends TimedPlan & { id: string }>(p: T, longer: GoesOn | null): T =>
+  longer && p.id === longer.id && p.time && longer.until > planSpan(p).to ? { ...p, end_time: new Date(longer.until + 330 * MIN).toISOString().slice(11, 16) } : p;
 
 /** Has a last day of its own (a film past midnight has not). */
 export const manyDays = (p: TimedPlan): boolean => !!p.end_date && p.end_date > p.start_date;
@@ -191,19 +196,6 @@ export function noNudgeSpans(plans: readonly TimedPlan[], now: number, rule?: Da
     .map((p) => planSpan(p, rule))
     .filter((s) => s.to > now)
     .map((s) => ({ from: s.leave, to: s.to }));
-}
-
-/** When to say "leave home at 11:30": 30 minutes before, for the days ahead. */
-export function leaveTimes<T extends TimedPlan>(plans: readonly T[], now: number, days: number, rule?: DayRule): { plan: T; at: number; leave: number }[] {
-  const day = dayKey(now, rule);
-  return spellOut(plans, day, addDays(day, days))
-    .filter((p) => p.leave_at && !p.event)
-    .map((p) => ({ plan: p, s: planSpan({ ...p, left_at: null }, rule) }))
-    // Already on the way: nothing to say.
-    .filter(({ plan, s }) => !(plan.left_at && Date.parse(plan.left_at) > s.leave - DAY / 2))
-    .map(({ plan, s }) => ({ plan, at: s.leave - LEAVE_BEFORE * MIN, leave: s.leave }))
-    .filter((x) => x.at > now && dayKey(x.at, rule) <= addDays(day, days))
-    .sort((a, b) => a.at - b.at);
 }
 
 /** Can this kind have a last day? */

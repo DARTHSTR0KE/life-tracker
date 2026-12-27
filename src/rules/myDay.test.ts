@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { asleepAt, barPlaces, bedtimeOf, between, fitDay, moveBar, dayPart, lineHours, MY_DAY, plainTime, shift, usualActivity, wakingDay, workDaysText, wrapUpNow, type MyDay } from './myDay';
+import { asleepAt, bedtimeOf, between, fitDay, dayPart, lineHours, MY_DAY, plainTime, shift, wakingDay, workDaysText, wrapUpNow, type MyDay } from './myDay';
 
 const at = (s: string) => Date.parse(`${s}:00+05:30`);
 // 21 Dec 2026 is a Monday; 26 and 27 are the weekend.
-const does = (s: string, my: MyDay = MY_DAY) => usualActivity(at(s), my);
+const part = (s: string, my: MyDay = MY_DAY) => dayPart(at(s), my);
 
 describe('clock windows', () => {
   it.each([
@@ -24,35 +24,30 @@ describe('clock windows', () => {
   });
 });
 
-describe('what Ro does when nothing else is on', () => {
+describe('the parts of his day', () => {
   it.each([
     ['2026-12-22T08:59', 'sleep'],
-    ['2026-12-22T09:00', 'walk'],
-    ['2026-12-22T10:59', 'walk'],
+    ['2026-12-22T09:00', 'before'],
+    ['2026-12-22T10:59', 'before'],
     ['2026-12-22T11:00', 'work'],
     ['2026-12-22T22:59', 'work'],
-    ['2026-12-22T23:00', 'game'],
-    ['2026-12-23T00:30', 'game'],
-    ['2026-12-23T01:59', 'game'],
+    ['2026-12-22T23:00', 'after'],
+    ['2026-12-23T00:30', 'after'],
+    ['2026-12-23T01:59', 'after'],
     ['2026-12-23T02:00', 'sleep'],
     // Friday night runs into Saturday; Sunday night into Monday.
-    ['2026-12-26T01:00', 'game'],
-    ['2026-12-26T12:00', 'game'],
-    ['2026-12-28T00:30', 'game'],
+    ['2026-12-26T01:00', 'after'],
+    ['2026-12-26T12:00', 'weekend'],
+    ['2026-12-28T00:30', 'weekend'],
     ['2026-12-28T12:00', 'work'],
-  ])('%s: %s', (t, a) => expect(does(t)).toBe(a));
-  it('weekends follow the choice', () => {
-    expect(does('2026-12-26T15:00', { ...MY_DAY, weekend: 'out' })).toBe('walk');
-    expect(does('2026-12-26T15:00', { ...MY_DAY, weekend: 'read' })).toBe('read');
-    expect(does('2026-12-26T03:00', { ...MY_DAY, weekend: 'read' })).toBe('sleep');
-  });
+  ])('%s: %s', (t, a) => expect(part(t)).toBe(a));
   it('work may cross midnight', () => {
     const night: MyDay = { ...MY_DAY, wake: '14:00', sleep: '06:00', work: { start: '18:00', end: '02:00' } };
-    expect(does('2026-12-22T15:00', night)).toBe('walk');
-    expect(does('2026-12-23T01:00', night)).toBe('work');
-    expect(does('2026-12-23T03:00', night)).toBe('game');
+    expect(part('2026-12-22T15:00', night)).toBe('before');
+    expect(part('2026-12-23T01:00', night)).toBe('work');
+    expect(part('2026-12-23T03:00', night)).toBe('after');
     // Friday's shift still counts after midnight on Saturday.
-    expect(does('2026-12-26T01:00', night)).toBe('work');
+    expect(part('2026-12-26T01:00', night)).toBe('work');
   });
   it('knows whose day a night belongs to', () => {
     expect(wakingDay(at('2026-12-26T01:00'), MY_DAY)).toBe('2026-12-25');
@@ -69,6 +64,13 @@ describe('the wrap up', () => {
     expect(up('2026-12-23T00:00')).toBe(true);
     expect(up('2026-12-23T01:59')).toBe(true);
     expect(up('2026-12-23T02:00')).toBe(false);
+  });
+  it('starts at the time he chose, also after midnight; one outside his evening does not count', () => {
+    const from = (t: string, closeAt: string, my = MY_DAY) => wrapUpNow(at(t), my, closeAt);
+    expect([from('2026-12-22T23:14', '23:15'), from('2026-12-22T23:15', '23:15'), from('2026-12-23T01:59', '23:15'), from('2026-12-23T02:00', '23:15')]).toEqual([false, true, true, false]);
+    expect([from('2026-12-23T00:10', '00:30'), from('2026-12-23T00:30', '00:30')]).toEqual([false, true]);
+    const early = { ...MY_DAY, sleep: '22:30', wake: '07:30' };
+    expect([from('2026-12-22T20:29', '23:15', early), from('2026-12-22T20:30', '23:15', early)]).toEqual([false, true]);
   });
   it('ends at midnight for someone who sleeps before it', () => {
     const early = { ...MY_DAY, sleep: '22:30', wake: '07:30' };
@@ -92,14 +94,6 @@ it('says the working days plainly', () => {
 
 describe('changing the hours', () => {
   const hours = (m: MyDay) => [m.wake, m.work.start, m.work.end, m.sleep];
-  it('the bar moves in quarter hours and its lines never pass each other', () => {
-    expect(barPlaces(MY_DAY)).toEqual({ start: 120, end: 840, sleep: 1020 });
-    expect(hours(moveBar(MY_DAY, 'end', 1000))).toEqual(['09:00', '11:00', '01:45', '02:00']);
-    expect(hours(moveBar(MY_DAY, 'end', 5000))).toEqual(['09:00', '11:00', '02:00', '02:00']);
-    expect(hours(moveBar(MY_DAY, 'start', -50))).toEqual(['09:00', '09:00', '23:00', '02:00']);
-    expect(hours(moveBar(MY_DAY, 'sleep', 100))).toEqual(['09:00', '11:00', '23:00', '23:00']);
-    expect(hours(moveBar(MY_DAY, 'sleep', 5000))).toEqual(['09:00', '11:00', '23:00', '08:45']);
-  });
   it('typed times keep the order: the others give way', () => {
     expect(hours(fitDay({ ...MY_DAY, wake: '12:00' }, 'wake'))).toEqual(['12:00', '12:00', '23:00', '02:00']);
     expect(hours(fitDay({ ...MY_DAY, sleep: '22:00' }, 'sleep'))).toEqual(['09:00', '11:00', '22:00', '22:00']);

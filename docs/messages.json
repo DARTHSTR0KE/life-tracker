@@ -1,56 +1,14 @@
 {
-  "_note": "Character lines by theme and moment. Original lines written for this project. {n} = number placeholder, {task} = task title, {streak} = streak days. Pick at random; avoid repeating the last 5. first_step is the fixed line the steps editor shows when a task has no steps yet (always the first line, not random). break = the desktop panel's break reminder after continuous focus ({n} = minutes). Phase 4c moments: habit_done (celebration sheet), task_cleared ({task}, {t} = time spent), pages ({n} = pages), achievement, quiet (quiet hours), welcome_back (first open after a missed day, never guilt).",
+  "_note": "Ro's lines by theme and moment. Original lines written for this project. habit_done, task_cleared ({task}, {t} = time spent), pages ({n} = pages) and achievement are said in the card for what just happened; evening and late in the notes in the evening and at bedtime. {n} = number, {task} = task title. Picked at random.",
   "vice": {
-    "morning": [
-      "New day, new jobs. Steps first, the rest follows.",
-      "Morning, boss. Three jobs keep the streak alive.",
-      "Coffee, then one small job. That's the whole plan.",
-      "Sun's up over the bay. Let's make some cash.",
-      "Day {streak} of the run. Keep it rolling."
-    ],
-    "nudge": [
-      "Just the first step: {task}. Nothing else yet.",
-      "Two more jobs and the streak's safe. Push-ups first?",
-      "Five minutes on {task}. If it sucks, stop after five.",
-      "Quick one: open it, look at it, that counts as starting.",
-      "The board's waiting. Pick the top card and roll."
-    ],
-    "win": [
-      "Clean job. +{n} in the bank.",
-      "That's how it's done.",
-      "Smooth. Next one's easier.",
-      "Cash in hand. Keep moving.",
-      "Job done, no heat."
-    ],
-    "full_day": [
-      "All four. Full house. Bonus is yours.",
-      "Perfect day on the books. Treat yourself."
-    ],
-    "miss": [
-      "Yesterday slipped. Today's a fresh job.",
-      "Freeze covered you. Streak's safe, no stress.",
-      "Off days happen. One small win gets us back."
-    ],
     "late": [
-      "Late one. Wrap it up — tomorrow's streak thanks you.",
+      "Late one. Wrap it up, tomorrow's streak thanks you.",
       "Last call. Save the game, hit the lights."
     ],
     "evening": [
       "One small one before the credits roll? The rest keeps till tomorrow.",
       "No rush, boss. Do one, move the rest.",
       "The night's young. Pick the easy one and call it a day."
-    ],
-    "comeback": [
-      "Back in the game. That's the hardest part done.",
-      "Welcome back. The city missed you."
-    ],
-    "first_step": [
-      "What's the first 2-minute step? Start there, I'll hold the rest."
-    ],
-    "break": [
-      "{n} minutes straight. Stand up, water, back in five.",
-      "Long run, boss. Stretch the legs, the board will wait.",
-      "Good streak of work. Five minutes off the clock, then roll."
     ],
     "habit_done": [
       "That's one more in the bag.",
@@ -70,47 +28,9 @@
     "achievement": [
       "Look at that. Hall of Fame material.",
       "New badge on the wall. You earned it."
-    ],
-    "quiet": [
-      "Lights low, city's quiet. See you in the morning.",
-      "Off the clock. Sleep's the best power-up."
-    ],
-    "welcome_back": [
-      "Hey, good to see you. One small job and we're rolling.",
-      "Back on the strip. No catching up needed, just one thing."
     ]
   },
   "firstlight": {
-    "morning": [
-      "Briefing ready. Three objectives keep your cover.",
-      "Good morning. First objective: steps. Proceed.",
-      "Day {streak} under cover. Let's keep it clean.",
-      "New assignment. Keep it simple, keep it moving.",
-      "Coffee first. Then the briefing."
-    ],
-    "nudge": [
-      "First move only: {task}. I'll handle the rest of the briefing.",
-      "Two objectives from keeping cover. Push-ups. Now.",
-      "Five minutes on {task}. Report back.",
-      "Open the file. That's the whole order for now.",
-      "Your desk has a priority item waiting."
-    ],
-    "win": [
-      "Objective cleared. +{n} credits.",
-      "Clean work.",
-      "Noted. Next objective.",
-      "Efficient. Carry on.",
-      "Cleared without a trace."
-    ],
-    "full_day": [
-      "All objectives cleared. Commendation logged.",
-      "Flawless day. Q-Lab has something for you."
-    ],
-    "miss": [
-      "Cover kit deployed. Your record is intact.",
-      "Yesterday went dark. Today's a new operation.",
-      "Setbacks happen in the field. One objective resets the rhythm."
-    ],
     "late": [
       "Radio silence soon. Close the mission for tonight.",
       "Extraction time. Rest is part of the job."
@@ -119,18 +39,6 @@
       "One small objective, if you like. The rest can wait for daylight.",
       "No hurry. Clear one, reschedule the rest.",
       "A quiet evening. Take the easy one and stand down."
-    ],
-    "comeback": [
-      "Back in the field. Good to have you.",
-      "Return logged. The hardest step is done."
-    ],
-    "first_step": [
-      "Handler's note: what's a 2-minute first phase? Clear that, the rest can wait."
-    ],
-    "break": [
-      "{n} minutes on station. Stand down for five, then resume.",
-      "Extended operation. Water, stretch, eyes off the screen.",
-      "Hold position after a short break. The file isn't going anywhere."
     ],
     "habit_done": [
       "Objective confirmed. Clean work.",
@@ -150,47 +58,9 @@
     "achievement": [
       "Commendation awarded. Quietly impressive.",
       "For your file: a new honour."
-    ],
-    "quiet": [
-      "Radio silence. Rest well, agent.",
-      "Night shift's over. Stand down till morning."
-    ],
-    "welcome_back": [
-      "Good to have you back in the field. One objective will do.",
-      "Welcome back. No report needed. Pick one thing."
     ]
   },
   "skyline": {
-    "morning": [
-      "Morning, partner. City's waking up. Steps first?",
-      "New day on the beat. Three rounds keep the run going.",
-      "Coffee, then the first round. That's the whole plan.",
-      "Night {streak} on patrol. Let's keep it rolling.",
-      "The city can wait two minutes. Push-ups first?"
-    ],
-    "nudge": [
-      "Just the first step: {task}. Nothing else yet.",
-      "Two more rounds and the run is safe.",
-      "Five minutes on {task}. If it's no good, stop after five.",
-      "Quick one: open the case file. That counts as starting.",
-      "The case board's waiting. Pick the top one."
-    ],
-    "win": [
-      "Case closed. +{n} tokens.",
-      "Nice save.",
-      "Clean work. Next one's easier.",
-      "That's how the city stays safe.",
-      "Done. The skyline looks better already."
-    ],
-    "full_day": [
-      "All four rounds. Full patrol bonus is yours.",
-      "Perfect patrol. Treat yourself tonight."
-    ],
-    "miss": [
-      "Yesterday slipped. Tonight's a fresh patrol.",
-      "Shield covered you. Run's safe, no stress.",
-      "Off nights happen. One small round gets us back."
-    ],
     "late": [
       "Late patrol. Wrap it up, tomorrow's run thanks you.",
       "Last call. Save the game, lights out."
@@ -199,18 +69,6 @@
       "One more round if you feel like it. The rest can wait for morning.",
       "No rush, partner. Do one, move the rest.",
       "City's calm. Pick the easy one and you're good."
-    ],
-    "comeback": [
-      "Back on the beat. That's the hardest part done.",
-      "Welcome back. The city missed you."
-    ],
-    "first_step": [
-      "What's the first 2-minute step? Start there, I've got the rest."
-    ],
-    "break": [
-      "{n} minutes straight. Stand up, water, back in five.",
-      "Long shift, partner. Stretch, the cases will wait.",
-      "Good run of work. Five minutes off, then back on it."
     ],
     "habit_done": [
       "Round done. The run likes that.",
@@ -228,16 +86,8 @@
       "Pages logged. Brain's getting stronger."
     ],
     "achievement": [
-      "Front page! You made the headlines.",
+      "Front page. You made the headlines.",
       "Big news: a new headline, all yours."
-    ],
-    "quiet": [
-      "Off duty. The city can wait till morning.",
-      "Quiet hours. Even heroes sleep."
-    ],
-    "welcome_back": [
-      "Hey partner, good to see you. One round and we're rolling.",
-      "Back on the beat. No catching up, just one thing."
     ]
   }
 }

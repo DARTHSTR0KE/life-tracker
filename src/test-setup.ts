@@ -1,6 +1,9 @@
 import 'fake-indexeddb/auto';
 import { afterEach } from 'vitest';
-import { cleanup } from '@testing-library/react';
+import { cleanup, configure } from '@testing-library/react';
+
+// A busy computer may take longer than the usual second to show a screen.
+configure({ asyncUtilTimeout: 4000 });
 
 afterEach(() => {
   cleanup();

@@ -43,7 +43,7 @@ export function minutesLeft(t: { id: string; estimate_min?: number | null }, ste
   return t.estimate_min ?? null;
 }
 
-export type StopKind = 'task' | 'plan' | 'event' | 'date' | 'movie';
+export type StopKind = 'task' | 'plan' | 'event' | 'date' | 'movie' | 'lunch';
 export interface RouteEvent {
   id: string;
   kind: Exclude<StopKind, 'task'>;
@@ -117,14 +117,6 @@ export function dayRoute<T extends RouteTask>(i: {
   };
 }
 
-/** "about 2 hours", "about 45 min": rounded, never exact. */
-export function aboutTime(min: number | null): string {
-  if (!min) return '';
-  if (min < 55) return `about ${Math.max(5, Math.round(min / 5) * 5)} min`;
-  const half = Math.round(min / 30) / 2;
-  return `about ${Number.isInteger(half) ? half : `${Math.floor(half)}½`} hour${half === 1 ? '' : 's'}`;
-}
-
 /** "15 min", "1 hr 30", "2 hr": how long a list takes. */
 export function lengthLabel(min: number | null): string {
   if (!min) return '';
@@ -172,17 +164,6 @@ export function suggestTimes(minutes: readonly (number | null)[], busy: readonly
 export function hourRange(times: readonly string[], from = 8, to = 22, dayFrom = 0): [number, number] {
   const hours = times.map((t) => minuteOfDay(t, dayFrom) / 60);
   return [Math.min(from, ...hours.map(Math.floor)), Math.max(to, ...hours.map((h) => Math.min(24 + dayFrom / 60, Math.ceil(h + 0.01))))];
-}
-
-/** Rows for things on the day line so that close ones stack instead of overlapping. */
-export function stackRows(positions: readonly { x: number; w: number }[], gap = 8): number[] {
-  const ends: number[] = [];
-  return positions.map(({ x, w }) => {
-    let row = ends.findIndex((e) => e + gap <= x);
-    if (row < 0) row = ends.length;
-    ends[row] = x + w;
-    return row;
-  });
 }
 
 // ---------- quick checks on the day (secrets, the wrap up) ----------

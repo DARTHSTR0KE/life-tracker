@@ -40,9 +40,9 @@ describe('AccountSheet', () => {
   it('keeps the email code as a fallback', async () => {
     const onClose = vi.fn();
     render(<AccountSheet open onClose={onClose} />);
-    fireEvent.click(screen.getByRole('radio', { name: 'Email code' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Send me a code instead' }));
     fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'me@example.com' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Email me a code' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Send me a code' }));
     await waitFor(() => expect(auth.sendCode).toHaveBeenCalledWith('me@example.com'));
     fireEvent.change(await screen.findByLabelText('Code from the email'), { target: { value: '123456' } });
     fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));

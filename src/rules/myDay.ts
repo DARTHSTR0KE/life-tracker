@@ -56,13 +56,6 @@ export function dayPart(ts: Date | number, my: MyDay): DayPart {
   if (between(m, my.work.start, my.work.end)) return 'work';
   return until(mins(my.wake), m) < until(mins(my.wake), mins(my.work.start)) ? 'before' : 'after';
 }
-const WEEKEND_DOES = { game: 'game', out: 'walk', read: 'read' } as const;
-/** What Ro does when nothing else is on. */
-export function usualActivity(ts: Date | number, my: MyDay): 'sleep' | 'walk' | 'work' | 'game' | 'read' {
-  const part = dayPart(ts, my);
-  if (part === 'weekend') return WEEKEND_DOES[my.weekend];
-  return { sleep: 'sleep', before: 'walk', work: 'work', after: 'game' } [part] as 'sleep' | 'walk' | 'work' | 'game';
-}
 /** The clock times at which that can change. */
 export const changesAt = (my: MyDay): string[] => [my.wake, my.work.start, my.work.end, my.sleep];
 
@@ -85,10 +78,21 @@ export function lastNight(ts: Date | number, rule: DayRule, my: Hours | null): s
 /** The day his evening belongs to: 01:00 is still yesterday's evening. For what follows his hours and not the date. */
 export const eveningOf = (ts: Date | number, rule: DayRule, my: Hours | null): string => lastNight(ts, rule, my) ?? dayKey(ts, rule);
 
-/** From two hours before sleep until he sleeps, or until midnight when that is later. */
-export function wrapUpNow(ts: Date | number, my: Hours): boolean {
-  const start = shift(my.sleep, -WRAP_UP_BEFORE);
+/**
+ * When the day is closed: from the time he chose ("Ask me to close the day") until he sleeps, or until
+ * midnight when that is later. A time outside his evening counts as two hours before sleep.
+ */
+export function wrapUpNow(ts: Date | number, my: Hours, closeAt: string | null = null): boolean {
+  const last = shift(my.sleep, -WRAP_UP_BEFORE);
+  const start = closeAt && between(mins(closeAt), '17:00', my.sleep) ? closeAt : last;
   return between(clockMin(ts), start, lateUntil(my) ? my.sleep : '00:00');
+}
+/** When he goes to sleep after `day` (ms), also when that is before midnight. */
+export const sleepsFrom = (day: string, my: Hours): number => dayStart(lateUntil(my) ? addDays(day, 1) : day, 0).getTime() + mins(my.sleep) * 60_000;
+/** When the evening of `day` is closed (ms), by the same rule. */
+export function closesAt(day: string, my: Hours, closeAt: string | null = null): number {
+  const hm = closeAt && between(mins(closeAt), '17:00', my.sleep) ? closeAt : shift(my.sleep, -WRAP_UP_BEFORE);
+  return dayStart(mins(hm) < 12 * 60 ? addDays(day, 1) : day, 0).getTime() + mins(hm) * 60_000;
 }
 export const bedtimeOf = (my: Pick<MyDay, 'sleep'>): string => shift(my.sleep, -BEDTIME_BEFORE);
 
@@ -110,22 +114,6 @@ export function workDaysText(days: readonly number[]): string {
   return run && list.length > 2 ? `${list[0]} to ${list.at(-1)}` : list.join(', ');
 }
 
-
-/** Quarter hours: what the bar on My day can be dragged to. */
-export const BAR_STEP = 15;
-export type BarHandle = 'start' | 'end' | 'sleep';
-/** Where work starts, ends and sleep begins, in minutes after waking up. */
-export const barPlaces = (my: MyDay): Record<BarHandle, number> => {
-  const at = (t: string) => until(mins(my.wake), mins(t));
-  return { start: at(my.work.start), end: at(my.work.end), sleep: at(my.sleep) };
-};
-/** One line of the bar moved to `at` minutes after waking; it stops at its neighbours. */
-export function moveBar(my: MyDay, handle: BarHandle, at: number): MyDay {
-  const p = barPlaces(my);
-  const [lo, hi] = { start: [0, p.end], end: [p.start, p.sleep], sleep: [p.end, DAY - BAR_STEP] }[handle];
-  const time = shift(my.wake, Math.max(lo, Math.min(hi, Math.round(at / BAR_STEP) * BAR_STEP)));
-  return handle === 'sleep' ? { ...my, sleep: time } : { ...my, work: { ...my.work, [handle]: time } };
-}
 /**
  * A typed time: the others give way so that waking, work and sleep stay in this order. Work outside
  * the waking hours moves waking or sleep; a new waking or sleep time cuts work short.

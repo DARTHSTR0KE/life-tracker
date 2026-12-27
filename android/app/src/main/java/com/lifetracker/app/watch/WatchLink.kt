@@ -49,6 +49,11 @@ object WatchLink {
         emptyList()
     }
 
+    /** Does the watch ask by itself? Then the phone keeps those notes to itself. */
+    fun asks(c: Context): Boolean = prefs(c).getInt("knows", 0) >= WatchModel.ASKS
+    /** Kept, so a note can look without waiting. */
+    private fun know(c: Context, s: WatchModel.State?): WatchModel.State? = s?.also { prefs(c).edit().putInt("knows", it.knows).apply() }
+
     /** From anywhere, without waiting. */
     fun soon(c: Context) {
         val app = c.applicationContext
@@ -83,7 +88,7 @@ object WatchLink {
     private suspend fun state(c: Context): WatchModel.State? {
         val items = Wearable.getDataClient(c).dataItems.await()
         return try {
-            items.filter { it.uri.path == WatchModel.STATE }.firstNotNullOfOrNull { WatchModel.parseState(DataMapItem.fromDataItem(it).dataMap.getString("json")) }
+            know(c, items.filter { it.uri.path == WatchModel.STATE }.firstNotNullOfOrNull { WatchModel.parseState(DataMapItem.fromDataItem(it).dataMap.getString("json")) })
         } finally {
             items.release()
         }

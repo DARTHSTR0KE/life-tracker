@@ -1,0 +1,4 @@
+/* The pictures change for good reasons (art/), and would make the comparison pictures heavy. Where a
+   test is about the page and not about the picture behind it, only its ground is left. */
+[data-picture] img, [data-picture] video, [data-secret] { visibility: hidden !important; }
+[data-picture] * { background-image: none !important; }

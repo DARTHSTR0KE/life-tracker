@@ -1,11 +1,14 @@
+import { targetArgs } from './targets';
+import type { HabitTargets } from '../rules/habits';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useMemo, useState } from 'react';
 import { dayKey } from '../rules/day';
 import { lastNight } from '../rules/myDay';
+import { helpsOf, type Helps } from '../rules/tries';
 import { eventPlan, withoutPlans, withoutTasks, type CalEvent, type EventPlan } from '../rules/calendar';
 import { now } from './base';
 import type { CalendarState } from './calendarState';
-import { db, ME, type HabitDay, type Inventory, type Plan, type SpecialDay, type Task } from './db';
+import { db, ME, type HabitDay, type Inventory, type Plan, type SpecialDay, type Task, type Slip, type TaskStep, type Try } from './db';
 import { kept, type Read, type Reads } from './reads';
 import { DEFAULT_SETTINGS, ruleOf, type Settings } from './settings';
 import { firstDay, knownFresh } from './sync/fresh';
@@ -56,14 +59,25 @@ export function useInventory(): Inventory | undefined {
   return useLiveQuery(() => db.inventory.get(ME), []);
 }
 
+/** What this day asks for: his targets, or half of them after a break (rules/again.ts). */
+export function useTargets(day: string): HabitTargets {
+  const settings = useSettings();
+  return useKept('targets', [day, ...targetArgs(settings)], settings.targets);
+}
+
 export function useStreakInfo(day: string): { streak: number; best: number; doneCount: number; repairable: string | null } {
-  const { targets } = useSettings();
+  const settings = useSettings();
   const night = useLastNight();
-  return useKept('streak', [day, targets.steps, targets.pages, night && night < day ? night : ''], { streak: 0, best: 0, doneCount: 0, repairable: null });
+  return useKept('streak', [day, ...targetArgs(settings), night && night < day ? night : ''], { streak: 0, best: 0, doneCount: 0, repairable: null });
 }
 
 export function useTasks(): Task[] {
   return useKept('tasks', [], []);
+}
+
+/** False until the tasks have been read for the first time, so an empty list means empty. */
+export function useTasksRead(): boolean {
+  return useKept('tasks', [], null) !== null;
 }
 
 const gone = <T extends { deleted_at?: string | null }>(row: T | null | undefined): T | null => (row && !row.deleted_at ? row : null);
@@ -72,7 +86,7 @@ export function useTask(id: string | null) {
   return useLiveQuery(async () => gone(id ? await db.tasks.get(id) : null), [id]);
 }
 
-export function useSteps(taskId: string | null) {
+export function useSteps(taskId: string | null): TaskStep[] {
   return useLiveQuery(
     async () => (taskId ? (await db.task_steps.where('task_id').equals(taskId).sortBy('sort_order')).filter((s) => !s.deleted_at) : []),
     [taskId],
@@ -111,6 +125,11 @@ export function useActiveFocus() {
   return useKept('focus', [], undefined);
 }
 
+/** When a clock was last started, running or not. */
+export function useLastStart() {
+  return useKept('lastStart', [], null);
+}
+
 export function useBooks() {
   return useKept('books', [], []);
 }
@@ -129,6 +148,23 @@ export function useLastPagesAt(day: string): string | null {
     [day],
     null,
   );
+}
+
+/** Everything that ever slipped, with its answers. */
+export function useSlips(): Slip[] {
+  return useLiveQuery(() => db.slips.filter((s) => !s.deleted_at).toArray(), [], NO_SLIPS);
+}
+const NO_SLIPS: Slip[] = [];
+
+/** What he tries or tried against a reason (rules/tries.ts). */
+export function useTries(): Try[] {
+  return useLiveQuery(() => db.tries.filter((t) => !t.deleted_at).toArray(), [], NO_TRIES);
+}
+const NO_TRIES: Try[] = [];
+/** What all that is on does. */
+export function useHelps(): Helps {
+  const tries = useTries();
+  return useMemo(() => helpsOf(tries), [tries]);
 }
 
 /** Every focus session (time tracking, Phase 4b). */
@@ -162,14 +198,23 @@ export function usePartnerNotes() {
   return useKept('partnerNotes', [], []);
 }
 
+/** True once it is sure that this book or game is not there (an old link, or just taken away). */
+export function useGone(table: 'books' | 'games', id: string): boolean {
+  return useLiveQuery(async () => !(await db[table].get(id)) || !!(await db[table].get(id))!.deleted_at, [table, id], false);
+}
+
 export function useGames() {
   return useKept('games', [], []);
 }
 
 /** Codes of the little secrets found so far. */
 export function useSecrets(): Set<string> {
+  return new Set(useSecretDays().keys());
+}
+/** The same, with when each was found. */
+export function useSecretDays(): Map<string, string> {
   const rows = useKept('secrets', [], []);
-  return new Set(rows.map((r) => r.code));
+  return useMemo(() => new Map(rows.map((r) => [r.code, r.found_at])), [rows]);
 }
 
 /** The game session timer that is running, if any. */

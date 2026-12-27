@@ -114,14 +114,13 @@ describe('native plugins that answer to every name, like Capacitor’s', () => {
   it('asks for and schedules reminders', async () => {
     expect(await finishes(notifications.notificationPermission())).toBe('granted');
     expect(await finishes(notifications.requestNotificationPermission())).toBe('granted');
-    const plan = [{ id: 7, at: NOW.getTime(), title: 'T', body: 'B', route: '/', key: 'k' }];
-    expect(await finishes(notifications.reschedule(plan as unknown as Parameters<typeof notifications.reschedule>[0]))).toBeUndefined();
-    expect(calls.list).toEqual(expect.arrayContaining(['LocalNotifications.cancel', 'LocalNotifications.schedule']));
+    expect(await finishes(notifications.dropOldNotifications())).toBeUndefined();
+    expect(calls.list).toContain('LocalNotifications.cancel');
   });
 
-  it('listens for taps on a reminder', async () => {
-    const off = notifications.onNotificationTap(() => {});
-    await vi.waitFor(() => expect(calls.list).toContain('LocalNotifications.addListener'), 500);
+  it('listens for an answer given on a notification or the watch', async () => {
+    const off = widgets.onWidgetAction(() => {});
+    await vi.waitFor(() => expect(calls.list).toContain('WidgetBridge.addListener'), 500);
     off();
   });
 

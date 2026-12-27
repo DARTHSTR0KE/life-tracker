@@ -2,8 +2,10 @@ import { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { Task } from '../data/db';
 import { NOTHING } from '../data/outcome';
-import { allToSomeday, allToToday, BoxFullError, completeTask, pauseFocus, placeTask, placeHasRoom, planTask, sortNote, startFocus, toggleStep, type BoxPlace, type PickUp, type Place } from '../data/tasksRepo';
+import { allToSomeday, allToToday, BoxFullError, completeTask, pauseFocus, placeTask, placeHasRoom, planTask, sortNote, toggleStep, type BoxPlace, type PickUp, type Place } from '../data/tasksRepo';
 import { useSettings } from '../data/hooks';
+import { startOn } from '../data/mentorRepo';
+import { clockOf } from '../data/settings';
 import type { Quadrant } from '../rules/config';
 import type { TaskList } from '../rules/tasks';
 import { useVocab } from '../theme/themeStore';
@@ -11,6 +13,7 @@ import { fill } from '../theme/vocabulary';
 import { useBoxFull } from './BoxFull';
 import { useFeedback } from './feedback';
 import { celebrateTask } from './moments';
+import { offerTreat } from './TreatAsk';
 import { useWhenAsk } from './WhenSheet';
 import { askWhy, forgetWhy } from './WhySlipped';
 import { now } from '../data/base';
@@ -21,14 +24,15 @@ export function useTaskActions() {
   const navigate = useNavigate();
   const report = useFeedback((s) => s.report);
   const say = useFeedback((s) => s.say);
-  const { focusMin, focusPaused } = useSettings();
+  const clock = clockOf(useSettings());
   return useMemo(() => {
     const open = (id: string) => navigate(`/focus/${id}`);
     const full = (box: string) => say(`${fill(v.boxFull, { box })}. Finish or move one first, so it stays doable.`);
     /** Runs a move with Undo; a full box answers kindly and nothing moves. */
-    const kindly = async (move: () => Promise<() => Promise<void>>): Promise<boolean> => {
+    const kindly = async (move: () => Promise<(() => Promise<void>) | void>): Promise<boolean> => {
       try {
-        report(NOTHING, { undo: await move() });
+        const undo = await move();
+        if (undo) report(NOTHING, { undo });
         return true;
       } catch (e) {
         if (!(e instanceof BoxFullError)) throw e;
@@ -50,6 +54,7 @@ export function useTaskActions() {
     };
     return {
       plan,
+      kindly,
       /** All of "From before" at once, with one Undo. */
       allFromBefore: async (to: 'today' | 'someday') => {
         const r = to === 'today' ? await allToToday() : await allToSomeday();
@@ -59,17 +64,13 @@ export function useTaskActions() {
       },
       done: async (t: Pick<Task, 'id' | 'title'>) => {
         const out = await completeTask(t.id);
-        report(out, { vars: { task: t.title } });
+        report(out);
         void celebrateTask(t.id, t.title, out);
+        void offerTreat(t.id);
       },
       tickStep: async (id: string) => report(await toggleStep(id)),
       /** Start (or go on with) the timer and open Focus. */
-      start: async (t: Pick<Task, 'id'>) => {
-        await startFocus(t.id, focusPaused?.taskId === t.id ? focusPaused.leftMin : focusMin);
-        open(t.id);
-      },
-      /** Start the timer and stay here (the laptop shows it on Today). */
-      startHere: (t: Pick<Task, 'id'>) => startFocus(t.id, focusPaused?.taskId === t.id ? focusPaused.leftMin : focusMin),
+      start: async (t: Pick<Task, 'id' | 'estimate_min'>) => navigate((await startOn(t, clock)) ?? `/focus/${t.id}`),
       pause: (sessionId: string) => pauseFocus(sessionId),
       open,
       /** Move by when it is for. */
@@ -90,5 +91,5 @@ export function useTaskActions() {
         useWhenAsk.getState().show({ title: note.text, start: place === 'week' ? 'open' : 'today', go });
       },
     };
-  }, [navigate, report, say, focusMin, focusPaused, v]);
+  }, [navigate, report, say, clock, v]);
 }

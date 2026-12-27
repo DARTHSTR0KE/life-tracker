@@ -7,6 +7,8 @@ A face for Rohit's **Galaxy Watch6 Classic** (round, Wear OS 6, One UI 8 Watch).
 now, and inside it Ro does what fits the hour. Look: `design/watch/` (start with its `README.md`). Personal use only: nothing goes
 to Google Play, nothing costs money, no AI, and no change to points, XP or streaks (`docs/RULES.md`).
 
+> Phase 12 drew it again (`design/new-look/watch/README.md`): the picture fills the circle, the road became a ring in each world's own way, and the watch can ask three things. Angles, dots, hours and how it gets to the watch are as here. The old drawings are in `design/history/watch/`.
+
 > Round 2 (`FEATURE-ROUND-2.md` § 2) added calendar events, how many tasks are left, and the battery with the wrist down.
 
 ## 1. What it shows

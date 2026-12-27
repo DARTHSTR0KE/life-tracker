@@ -1,17 +1,18 @@
 import { RULES } from './config';
 import { addDays } from './day';
 
-export type DayStatus = 'open' | 'done' | 'full' | 'frozen' | 'missed' | 'repaired';
+export type DayStatus = 'open' | 'done' | 'full' | 'frozen' | 'missed' | 'repaired' | 'rest';
 
 export interface DayRecord {
   day: string;
   status: DayStatus;
 }
 
-/** What a finished day becomes when it is settled (rules/myDay.ts settlesAt). A freeze is used automatically if one is held. */
-export function settleStatus(doneCount: number, freezesHeld: number): { status: DayStatus; freezeUsed: boolean } {
+/** What a finished day becomes when it is settled (rules/myDay.ts settlesAt). A freeze is used automatically if one is held; a rest day needs none. */
+export function settleStatus(doneCount: number, freezesHeld: number, restDay = false): { status: DayStatus; freezeUsed: boolean } {
   if (doneCount >= RULES.streak.fullThreshold) return { status: 'full', freezeUsed: false };
   if (doneCount >= RULES.streak.doneThreshold) return { status: 'done', freezeUsed: false };
+  if (restDay) return { status: 'rest', freezeUsed: false };
   if (freezesHeld > 0) return { status: 'frozen', freezeUsed: true };
   return { status: 'missed', freezeUsed: false };
 }
@@ -22,7 +23,7 @@ function byDay(records: readonly DayRecord[]): Map<string, DayStatus> {
 
 /**
  * Streak ending just before `day`: walks back over closed days.
- * done/full count +1; frozen/repaired keep it without adding; missed (or no record) ends it.
+ * done/full count +1; frozen/repaired/rest keep it without adding; missed (or no record) ends it.
  */
 export function streakBefore(records: readonly DayRecord[], day: string): number {
   const map = byDay(records);
@@ -30,7 +31,7 @@ export function streakBefore(records: readonly DayRecord[], day: string): number
   for (let d = addDays(day, -1); ; d = addDays(d, -1)) {
     const st = map.get(d);
     if (st === 'done' || st === 'full') streak += 1;
-    else if (st === 'frozen' || st === 'repaired') continue;
+    else if (st === 'frozen' || st === 'repaired' || st === 'rest') continue;
     else break;
   }
   return streak;
@@ -103,11 +104,11 @@ export function streakView(all: readonly DayRecord[], today: string, todayCount:
  * A day that was already settled, looked at again: ticks that arrived later from another device, or
  * one made in the last moment. `freeze`: how many freezes come back (or are used).
  */
-export function resettle(status: DayStatus, count: number, freezesHeld: number): { status: DayStatus; freeze: number } {
+export function resettle(status: DayStatus, count: number, freezesHeld: number, restDay = false): { status: DayStatus; freeze: number } {
   if (status === 'open' || status === 'repaired') return { status, freeze: 0 };
   if (isGood(count)) return { status: statusFor(count), freeze: status === 'frozen' ? 1 : 0 };
-  if (status === 'missed' || status === 'frozen') return { status, freeze: 0 };
-  const s = settleStatus(count, freezesHeld);
+  if (status === 'missed' || status === 'frozen' || status === 'rest') return { status, freeze: 0 };
+  const s = settleStatus(count, freezesHeld, restDay);
   return { status: s.status, freeze: s.freezeUsed ? -1 : 0 };
 }
 

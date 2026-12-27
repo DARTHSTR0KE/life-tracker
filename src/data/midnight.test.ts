@@ -25,7 +25,7 @@ const T = '2026-12-24';
 const row = async (day: string) => (await db.habit_days.where('day').equals(day).first()) as HabitDay;
 const pointsOf = async (day: string) => (await db.ledger.where('day').equals(day).toArray()).reduce((n, r) => n + r.pts_delta, 0);
 const xpOf = async (day: string) => (await db.ledger.where('day').equals(day).toArray()).reduce((n, r) => n + r.xp_delta, 0);
-const streak = async (day: string) => kept('streak', [day, 8000, 10, lastNight(current, 0, (await getSettings()).myDay) ?? '']).run();
+const streak = async (day: string) => kept('streak', [day, 8000, 10, '', lastNight(current, 0, (await getSettings()).myDay) ?? '']).run();
 const three = { steps: 9000, pushups_done: true, plank_done: true };
 
 beforeEach(async () => {
@@ -132,13 +132,12 @@ describe('settling', () => {
     let last = 'open';
     for (let m = -5; m <= 125; m++) {
       current = new Date(Date.parse(`${T}T00:00:00+05:30`) + m * 60_000);
-      const out = await settleDays();
+      await settleDays();
       const s = (await row(Y)).status;
       if (s !== last) changes++;
       last = s;
       expect(s).toBe(m < 120 ? 'open' : 'frozen');
       expect((await getInventory()).freezes_held).toBe(m < 120 ? 1 : 0);
-      if (m < 120) expect(out.moment).toBeNull();
       // Nothing says that the streak is gone.
       expect((await streak(await today())).streak).toBe(2);
       expect((await streak(await today())).repairable).toBeNull();

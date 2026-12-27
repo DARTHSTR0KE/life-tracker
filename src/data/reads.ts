@@ -5,7 +5,9 @@ import { dayKey } from '../rules/day';
 import { habitsDoneCount } from '../rules/habits';
 import { eveningOf } from '../rules/myDay';
 import { streakView } from '../rules/streak';
+import { choiceOf, targetArgs, targetsFrom, targetsOn, type TargetArgs } from './targets';
 import { now } from './base';
+import { namelessPlan } from '../rules/planKinds';
 import { db, ME } from './db';
 import { CALENDARS, type CalendarState } from './calendarState';
 import { ruleOf, withDefaults } from './settings';
@@ -25,11 +27,13 @@ const reads = {
   games: () => db.games.filter(alive).toArray(),
   session: () => db.game_sessions.filter((s) => !s.deleted_at && !s.ended_at).first(),
   specialDays: () => db.special_days.filter(alive).toArray(),
-  plans: () => db.plans.filter(alive).toArray(),
+  plans: async () => (await db.plans.filter(alive).toArray()).map(namelessPlan),
   events: () => db.calendar_events.orderBy('starts_at').toArray(),
   calendars: async () => ((await db.meta.get(CALENDARS))?.value ?? null) as CalendarState | null,
   partnerNotes: async () => added(await db.partner_notes.filter(alive).toArray()),
   secrets: () => db.secrets.toArray(),
+  /** When a clock was last started. */
+  lastStart: async () => (await db.focus_sessions.filter(alive).toArray()).map((f) => f.started_at).sort().at(-1) ?? null,
   focus: async () => {
     const f = await db.focus_sessions.filter((s) => s.actual_min === null && !s.deleted_at).first();
     if (!f) return null;
@@ -50,11 +54,13 @@ const reads = {
   },
   habitDay: (day: string) => db.habit_days.where('day').equals(day).first(),
   /** `night`: yesterday, while he is still up (rules/myDay.ts lastNight), else ''. */
-  streak: async (day: string, steps: number, pages: number, night = '') => {
+  /** What a day asks for: his targets, or half of them after a break. */
+  targets: (day: string, ...args: TargetArgs) => targetsOn(day, choiceOf(args)),
+  streak: async (day: string, steps: number, pages: number, small: string, night = '') => {
     const days = await db.habit_days.toArray();
     const count = (on: string) => {
       const row = days.find((d) => d.day === on);
-      return row ? habitsDoneCount(row, { steps, pages }) : 0;
+      return row ? habitsDoneCount(row, targetsFrom(choiceOf([steps, pages, small]), days, on)) : 0;
     };
     const { streak, best, repairable } = streakView(days, day, count(day), night ? { day: night, count: count(night) } : null);
     return { streak, best, doneCount: count(day), repairable };
@@ -84,11 +90,11 @@ export async function warmUp(maxMs = 1500): Promise<void> {
   warm = true;
   const all = async () => {
     const settings = await kept('settings', []).run();
-    const { targets } = settings;
+    const args = targetArgs(settings);
     const day = dayKey(now(), ruleOf(settings));
     const night = eveningOf(now(), ruleOf(settings), settings.myDay);
-    const lists = (Object.keys(reads) as (keyof Reads)[]).filter((k) => k !== 'habitDay' && k !== 'streak');
-    await Promise.all([...lists.map((k) => kept(k, [] as never).run()), kept('habitDay', [day]).run(), kept('streak', [day, targets.steps, targets.pages, night < day ? night : '']).run()]);
+    const lists = (Object.keys(reads) as (keyof Reads)[]).filter((k) => k !== 'habitDay' && k !== 'streak' && k !== 'targets');
+    await Promise.all([...lists.map((k) => kept(k, [] as never).run()), kept('habitDay', [day]).run(), kept('targets', [day, ...args]).run(), kept('streak', [day, ...args, night < day ? night : '']).run()]);
   };
   await Promise.race([all().catch(() => undefined), new Promise((r) => setTimeout(r, maxMs))]);
 }

@@ -6,8 +6,10 @@ import type { LedgerEntry } from '../rules/types';
 import type { PartnerGroup } from '../rules/partner';
 import type { CalEvent } from '../rules/calendar';
 import type { FactKind } from '../rules/dayFacts';
+import type { Enough, Wait } from '../rules/mentor';
 import type { GoingBy, PlanKind } from '../rules/planKinds';
 import type { SlipEasier, SlipReason } from '../rules/slips';
+import type { Verdict } from '../rules/tries';
 import type { Who } from '../rules/who';
 import type { ReminderSpec, SpecialKind } from '../rules/notify';
 import type { Settings } from './settings';
@@ -62,6 +64,14 @@ export interface Task extends Row {
   /** Made from a calendar event: which, and when that was as last seen (rules/calendar.ts). */
   calendar_event: string | null;
   calendar_event_at: string | null;
+  /** What happens if it waits, and who is waiting (rules/mentor.ts). */
+  wait: Wait | null;
+  wait_who: string | null;
+  /** The finish line he chose. */
+  enough: Enough | null;
+  /** "Something came up": when it comes back (ISO), and the line where he was. */
+  hold_at: string | null;
+  hold_line: string | null;
 }
 
 export interface TaskStep extends Row {
@@ -93,6 +103,8 @@ export interface PlanStop {
   place: string;
   /** For a film: tickets booked (null when it doesn't apply). */
   tickets?: boolean | null;
+  /** Ticked off on the day. */
+  done?: boolean;
 }
 
 /** A trip or event on one or more days (Today, the day list, the month view). No points. */
@@ -126,6 +138,10 @@ export interface Plan extends Row {
   who: Who | null;
   /** Minutes on the way. */
   travel_min: number | null;
+  /** What happens on it, stop by stop; null: nothing said. */
+  stops: PlanStop[] | null;
+  /** Tickets booked; null: not asked. */
+  tickets: boolean | null;
 }
 export interface BagItem {
   id: string;
@@ -160,6 +176,8 @@ export interface SpecialDay extends Row {
   apart: boolean;
   /** Who goes along; null: not said (read it with rules/who.ts). */
   who: Who | null;
+  /** Minutes on the way to the first stop. */
+  travel_min: number | null;
 }
 
 export interface FocusSession extends Row {
@@ -272,7 +290,7 @@ export interface Try extends Row {
   own_words: string | null;
   started_on: string;
   ends_on: string;
-  verdict: 'keep' | 'else' | 'stop' | null;
+  verdict: Verdict | null;
   before: number | null;
   after: number | null;
 }
@@ -287,14 +305,15 @@ export interface Meta {
 export function fillNewFields(table: string, row: object): void {
   const r = row as Record<string, unknown>;
   if (table === 'tasks') {
-    for (const f of ['plan_day', 'plan_time', 'calendar_event', 'calendar_event_at']) r[f] ??= null;
+    for (const f of ['plan_day', 'plan_time', 'calendar_event', 'calendar_event_at', 'wait', 'wait_who', 'enough', 'hold_at', 'hold_line']) r[f] ??= null;
   }
   if (table === 'special_days') {
     r.apart ??= false;
     r.who ??= null;
+    r.travel_min ??= null;
   }
   if (table === 'plans') {
-    for (const f of ['kind', 'going_by', 'end_time', 'leave_at', 'with_name', 'bag', 'left_at', 'calendar', 'calendar_event', 'who', 'travel_min']) r[f] ??= null;
+    for (const f of ['kind', 'going_by', 'end_time', 'leave_at', 'with_name', 'bag', 'left_at', 'calendar', 'calendar_event', 'who', 'travel_min', 'stops', 'tickets']) r[f] ??= null;
     r.repeat_weekly ??= false;
   }
 }
@@ -450,6 +469,13 @@ export class LifeDb extends Dexie {
       .upgrade(async (tx) => {
         markRemote(tx);
         for (const name of ['plans', 'special_days'] as const) await tx.table(name).toCollection().modify((r: Row) => fillNewFields(name, r));
+      });
+    // v12 (Phase 12): what the mentor knows about a task, and the words on a plan.
+    this.version(12)
+      .stores({})
+      .upgrade(async (tx) => {
+        markRemote(tx);
+        for (const name of ['tasks', 'plans'] as const) await tx.table(name).toCollection().modify((r: Row) => fillNewFields(name, r));
       });
     installTracking(this);
   }

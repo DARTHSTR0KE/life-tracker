@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Btn, cx, Heading } from '../../components/kit';
+import { Btn } from '../../components/kit';
 import ui from '../../components/ui.module.css';
 import { now as clockNow, today } from '../../data/base';
 import { applyHealthSteps } from '../../data/habitsRepo';
@@ -105,9 +105,9 @@ export function StepsCard() {
   ];
 
   return (
-    <section className={cx(ui.card, css.steps)} aria-label="Steps from your phone">
+    <section className={css.steps} aria-label="Steps from your phone">
       <div className={ui.between}>
-        <Heading>Steps from your phone</Heading>
+        <b>Steps from your phone</b>
         {status && <span className={works ? css.works : css.needs}>{works ? 'Working' : status.kind === 'denied' ? 'Not allowed yet' : 'Not working yet'}</span>}
       </div>
       <p className={css.stepsLine}>{stepsLine(status, noRecords, check, now)}</p>

@@ -8,6 +8,7 @@ import { appendLedger, getInventory, getSettings, newRow, now, today, touched } 
 import { db, ME } from './db';
 import { ruleOf } from './settings';
 import { ids } from './sync/ids';
+import { targetsFrom } from './targets';
 
 /** The streak, as streakView sees it: settled days, last night while he is up, and today. */
 export async function streakNow(): Promise<ReturnType<typeof streakView> & { records: DayRecord[] }> {
@@ -16,7 +17,7 @@ export async function streakNow(): Promise<ReturnType<typeof streakView> & { rec
   const rows = await db.habit_days.filter((d) => !d.deleted_at).toArray();
   const count = (on: string) => {
     const row = rows.find((d) => d.day === on);
-    return row ? habitsDoneCount(row, s.targets) : 0;
+    return row ? habitsDoneCount(row, targetsFrom(s, rows, on)) : 0;
   };
   const night = lastNight(now(), ruleOf(s), s.myDay);
   const records = rows.filter((d) => d.status !== 'open' && d.day < (night ?? day)).map((d) => ({ day: d.day, status: d.status }));

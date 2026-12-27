@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { create } from 'zustand';
-import { Btn } from '../components/kit';
+import { Btn, cx } from '../components/kit';
 import { Sheet } from '../components/Sheet';
 import ui from '../components/ui.module.css';
 import type { Task } from '../data/db';
-import { useAllSteps, useTask, useTodayKey } from '../data/hooks';
+import { useAllSteps, useHelps, useTask, useTodayKey } from '../data/hooks';
 import type { PickUp } from '../data/tasksRepo';
 import { minutesLeft } from '../rules/route';
 import { isLeftover } from '../rules/tasks';
@@ -50,6 +50,7 @@ export function WhenSheet({ task, onClose }: { task: Task; onClose: () => void }
       unsure={!old}
       onClose={onClose}
       go={(w) => void act.plan(task, w.day, w.time)}
+      other={(place) => void act.place(task.id, place)}
     />
   );
 }
@@ -59,8 +60,10 @@ function AskSheet({ title, start, go, onClose }: Ask & { onClose: () => void }) 
   return <TheSheet title={title} first={start === 'today' ? { day: w.today, time: w.gap(w.today, null) } : { day: undefined, time: null }} minutes={null} onClose={onClose} go={go} />;
 }
 
-function TheSheet({ title, first, minutes, taskId, unsure, onClose, go }: { title: string; first: When; minutes: number | null; taskId?: string; unsure?: boolean; onClose: () => void; go: (w: PickUp) => void }) {
+function TheSheet({ title, first, minutes, taskId, unsure, onClose, go, other }: { /** Not on a day at all. */ other?: (place: 'week' | 'someday') => void; title: string; first: When; minutes: number | null; taskId?: string; unsure?: boolean; onClose: () => void; go: (w: PickUp) => void }) {
   const [when, setWhen] = useState(first);
+  // "Give it a time": nothing goes on today without one.
+  const [needsTime, today] = [useHelps().needsTime, useTodayKey()];
   return (
     <Sheet open title="When will you pick it up?" onClose={onClose}>
       <p className={`${ui.muted} ${css.task}`}>{title}</p>
@@ -69,7 +72,7 @@ function TheSheet({ title, first, minutes, taskId, unsure, onClose, go }: { titl
         block
         size="lg"
         className={css.save}
-        disabled={when.day === undefined}
+        disabled={when.day === undefined || (needsTime && when.day === today && !when.time)}
         onClick={() => {
           onClose();
           go({ day: when.day ?? null, time: when.time });
@@ -77,6 +80,18 @@ function TheSheet({ title, first, minutes, taskId, unsure, onClose, go }: { titl
       >
         Save
       </Btn>
+      {other && (
+        <>
+          <span className={cx(ui.label, css.other)}>Or not on a day</span>
+          <div className={ui.chips}>
+            {(['week', 'someday'] as const).map((place) => (
+              <button key={place} type="button" className={ui.chip} onClick={() => (onClose(), other(place))}>
+                {place === 'week' ? 'This week' : 'Someday'}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
     </Sheet>
   );
 }

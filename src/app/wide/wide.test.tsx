@@ -31,9 +31,9 @@ afterEach(() => {
   useCommand.getState().hide();
 });
 
-describe('moving around the four columns', () => {
+describe('moving around the three cards', () => {
   const c = (...ids: string[]) => ids.map((id) => ({ id }));
-  const cards = { sort: c('n1'), today: c('a', 'b', 'c'), week: c(), someday: c('z') };
+  const cards = { today: c('a', 'b', 'c'), week: c(), someday: c('z', 'n1') };
   it('starts on the first thing for today', () => expect(next(cards, null, 'down')).toBe('a'));
   it('goes up and down and stops at the ends', () => {
     expect(next(cards, 'a', 'down')).toBe('b');
@@ -41,14 +41,15 @@ describe('moving around the four columns', () => {
     expect(next(cards, 'c', 'down')).toBe('c');
   });
   it('goes sideways to the same height, past empty columns', () => {
-    expect(next(cards, 'c', 'right')).toBe('z');
-    expect(next(cards, 'b', 'left')).toBe('n1');
-    expect(next(cards, 'n1', 'left')).toBe('n1');
+    expect(next(cards, 'c', 'right')).toBe('n1');
+    expect(next(cards, 'a', 'right')).toBe('z');
+    expect(next(cards, 'n1', 'left')).toBe('b');
+    expect(next(cards, 'b', 'left')).toBe('b');
   });
 });
 
 describe('Tasks on the laptop', () => {
-  it('has the four columns and moves the picked task with W, S and T', async () => {
+  it('has the three cards and moves the picked task with W, S and T', async () => {
     const { id } = await addTask({ ...base, title: 'Call the bank', quadrant: 1 });
     renderAt('/tasks');
     const today = await screen.findByRole('region', { name: 'Today' });
@@ -56,6 +57,10 @@ describe('Tasks on the laptop', () => {
     key('ArrowDown');
     key('w');
     await waitFor(async () => expect((await db.tasks.get(id))!.quadrant).toBe(2));
+    // It was for today: one question, and Skip is really the end of it.
+    const why = await screen.findByRole('dialog');
+    fireEvent.click(within(why).getByRole('button', { name: 'Back' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     await within(screen.getByRole('region', { name: 'This week' })).findByText('Call the bank');
     key('s');
     await waitFor(async () => expect((await db.tasks.get(id))!.quadrant).toBe(4));
@@ -120,27 +125,22 @@ describe('Add or find anything', () => {
 });
 
 describe('Plan the day', () => {
-  it('sorts, picks, sets the times, and is not offered again', async () => {
-    await addNote('New shoes');
+  it('is the mentor’s morning here too, and is not offered again', async () => {
     await addTask({ ...base, title: 'Call the bank', quadrant: 1, estimate_min: 15 });
     renderAt('/plan');
-    expect(await screen.findByRole('heading', { name: 'Anything new?' })).toBeTruthy();
-    expect(screen.getByText('Step 1 of 3')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
-    fireEvent.click(await screen.findByRole('checkbox', { name: 'Call the bank' }).catch(() => screen.findByRole('button', { name: /Call the bank/ })));
-    fireEvent.click(screen.getByRole('button', { name: 'Set the times' }));
-    fireEvent.change(await screen.findByLabelText('Call the bank: time'), { target: { value: '16:00' } });
-    fireEvent.click(screen.getByRole('button', { name: 'The day is set' }));
-    await waitFor(async () => expect((await db.tasks.toArray()).find((t) => t.title === 'Call the bank')!.plan_time).toBe('16:00'));
-    expect(localStorage.getItem('lt-planned-day')).toBeTruthy();
+    fireEvent.click(await screen.findByRole('button', { name: 'Put it all down' }));
+    expect(await screen.findByText('Call the bank')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Back' }));
+    await waitFor(() => expect(localStorage.getItem('lt-planned-day')).toBeTruthy());
   });
 });
 
 it('every place has a laptop screen', async () => {
-  for (const [path, name] of [['/shelf', 'Shelf'], ['/us', 'Us'], ['/me', 'Your place'], ['/tasks', 'Tasks']]) {
+  for (const [path, name] of [['/shelf', 'Shelf'], ['/us', 'Us'], ['/me', 'You'], ['/tasks', 'Tasks']]) {
     const r = renderAt(path);
     expect(await screen.findByRole('heading', { level: 1, name })).toBeTruthy();
-    expect(screen.getByRole('button', { name: /Add or find anything/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Add a task' })).toBeTruthy();
     r.unmount();
   }
 });

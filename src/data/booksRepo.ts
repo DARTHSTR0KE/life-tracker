@@ -64,6 +64,11 @@ export async function removeBook(id: string): Promise<void> {
   await db.books.update(id, touched({ deleted_at: now().toISOString() }));
 }
 
+/** Undo of removing one. */
+export async function restoreBook(id: string): Promise<void> {
+  await db.books.update(id, touched({ deleted_at: null }));
+}
+
 async function pagesOn(day: string): Promise<number> {
   return (await getOrCreateDay(day)).pages_read;
 }
@@ -109,6 +114,6 @@ export async function finishBook(bookId: string): Promise<Outcome> {
     const inv = await getInventory();
     const delta = await appendLedger([grantOnce(bookFinishAward(bookId, day), existing, ts, xpMultiplier(now(), inv.double_xp_until))]);
     const ach = await checkAchievements();
-    return { xp: delta.xp, pts: delta.pts + ach.pts, unlocked: ach.unlocked, moment: 'win' };
+    return { xp: delta.xp, pts: delta.pts + ach.pts, unlocked: ach.unlocked };
   });
 }

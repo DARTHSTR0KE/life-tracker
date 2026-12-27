@@ -2,7 +2,7 @@
 import { newRow, now, touched } from './base';
 import { db, type BagItem, type Plan } from './db';
 
-export type PlanFields = Pick<Plan, 'title' | 'start_date' | 'end_date' | 'time' | 'place' | 'kind' | 'going_by' | 'end_time' | 'leave_at' | 'with_name' | 'repeat_weekly' | 'bag' | 'calendar' | 'who' | 'travel_min'>;
+export type PlanFields = Pick<Plan, 'title' | 'start_date' | 'end_date' | 'time' | 'place' | 'kind' | 'going_by' | 'end_time' | 'leave_at' | 'with_name' | 'repeat_weekly' | 'bag' | 'calendar' | 'who' | 'travel_min' | 'stops' | 'tickets'>;
 export type NewPlan = Pick<Plan, 'title' | 'start_date'> & Partial<PlanFields> & { calendar_event?: string | null };
 
 /** Tidy the fields: an end before the start (or on it) means a one-day plan. */
@@ -25,7 +25,9 @@ function clean(p: NewPlan): PlanFields {
     bag: p.bag ?? null,
     calendar: p.calendar ?? null,
     who: p.who ?? null,
-    travel_min: p.travel_min ?? null,
+    travel_min: p.travel_min || null,
+    stops: p.stops?.length ? p.stops : null,
+    tickets: p.tickets ?? null,
   };
 }
 
@@ -71,7 +73,6 @@ async function changeBag(id: string, change: (bag: BagItem[]) => BagItem[]): Pro
     if (p) await db.plans.update(id, touched({ bag: change(p.bag ?? []) }));
   });
 }
-export const startBag = (id: string) => changeBag(id, (b) => b);
 export const addToBag = (id: string, title: string) => {
   const t = title.replace(/\s+/g, ' ').trim().slice(0, 80);
   return t ? changeBag(id, (b) => [...b, { id: crypto.randomUUID(), title: t, done: false }]) : Promise.resolve();

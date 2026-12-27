@@ -1,4 +1,6 @@
 import { useEffect, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
+import { useCover } from '../scenes/still';
 import { Heading, IconBtn } from './kit';
 import styles from './Sheet.module.css';
 
@@ -21,9 +23,11 @@ export function Sheet({ open, title, onClose, children, variant = 'default', clo
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);
+  useCover(open);
   if (!open) return null;
-  return (
-    <div className={styles.backdrop} onClick={onClose}>
+  // Not inside the glass card that opened it: a blurred card would hold it in.
+  return createPortal(
+    <div className={styles.backdrop} onClick={onClose} data-sheet>
       <div
         className={variant === 'tall' ? `${styles.sheet} ${styles.tall}` : styles.sheet}
         role="dialog"
@@ -33,7 +37,7 @@ export function Sheet({ open, title, onClose, children, variant = 'default', clo
       >
         <span className={styles.handle} aria-hidden />
         <div className={styles.head}>
-          <Heading size={variant === 'tall' ? 'screen' : 'title'} className={styles.title}>
+          <Heading size="say" className={styles.title}>
             {title}
           </Heading>
           {closeLabel ? (
@@ -46,6 +50,7 @@ export function Sheet({ open, title, onClose, children, variant = 'default', clo
         </div>
         <div className={styles.body}>{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

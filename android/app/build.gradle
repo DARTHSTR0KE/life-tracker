@@ -36,6 +36,7 @@ android {
     // What the phone and the watch app both know (watch-shared/).
     sourceSets {
         main.java.srcDirs += '../watch-shared/src'
+        main.res.srcDirs += ['../watch-shared/res', "$buildDir/generated/widget-frames"]
     }
     // The watch faces go to the watch exactly as they were signed.
     androidResources {
@@ -57,6 +58,15 @@ android {
         }
     }
 }
+
+// The moving pictures of the widgets, from art/widgets/<world>/work-day-1.webp to res/drawable-nodpi/wf_vice_work_day_1.webp.
+def widgetFrames = tasks.register('widgetFrames', Sync) {
+    from('../../art/widgets')
+    into("$buildDir/generated/widget-frames/drawable-nodpi")
+    includeEmptyDirs = false
+    eachFile { f -> f.path = 'wf_' + f.path.replace('first-light', 'firstlight').replaceAll('[/-]', '_') }
+}
+preBuild.dependsOn widgetFrames
 
 repositories {
     flatDir{

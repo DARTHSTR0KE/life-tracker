@@ -1,6 +1,7 @@
 import type { MouseEvent, ReactNode } from 'react';
 import { cx } from '../components/kit';
 import ui from '../components/ui.module.css';
+import { useHelps } from '../data/hooks';
 import { addDays } from '../rules/day';
 import { dueLabel } from './taskLabels';
 import { briefDay } from './useDay';
@@ -16,6 +17,7 @@ export interface When {
 /** The day, then a time from his hours. The first free gap is picked for him; one tap changes it. */
 export function WhenPicker({ value, onChange, minutes, taskId, unsure = true }: { value: When; onChange: (w: When) => void; minutes: number | null; taskId?: string; unsure?: boolean }) {
   const w = useWhen(taskId);
+  const { needsTime } = useHelps();
   const tomorrow = addDays(w.today, 1);
   const { day, time } = value;
   const other = day && day !== w.today && day !== tomorrow ? day : null;
@@ -49,9 +51,11 @@ export function WhenPicker({ value, onChange, minutes, taskId, unsure = true }: 
             </Choice>
           ))}
           <Field type="time" label="Pick a time" value={own} show={own} onPick={(t) => onChange({ day, time: t })} />
-          <Choice on={!time} onClick={() => onChange({ day, time: null })}>
-            Any time
-          </Choice>
+          {!(needsTime && day === w.today) && (
+            <Choice on={!time} onClick={() => onChange({ day, time: null })}>
+              Any time
+            </Choice>
+          )}
         </div>
       )}
     </>
@@ -65,7 +69,7 @@ const Choice = ({ on, onClick, children }: { on: boolean; onClick: () => void; c
 );
 
 /** A chip with the phone's own picker under it. */
-function Field({ type, label, value, show, min, onPick }: { type: 'date' | 'time'; label: string; value: string | null; show: string | null; min?: string; onPick: (v: string) => void }) {
+export function Field({ type, label, value, show, min, onPick }: { type: 'date' | 'time'; label: string; value: string | null; show: string | null; min?: string; onPick: (v: string) => void }) {
   const open = (e: MouseEvent<HTMLInputElement>) => {
     try {
       e.currentTarget.showPicker();

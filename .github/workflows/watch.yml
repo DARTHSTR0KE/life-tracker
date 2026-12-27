@@ -10,7 +10,7 @@ on:
   pull_request:
     # Only with the label `build` (see the job's `if`).
     types: [opened, reopened, synchronize, labeled]
-    paths: ['android/wear/**', 'android/watch-*/**', 'android/variables.gradle', 'design/watch/**', 'scripts/watch*/**', 'scripts/watch*', 'src/rules/watch*', '.github/workflows/watch.yml', '!**/*.md']
+    paths: ['android/wear/**', 'android/watch-*/**', 'android/variables.gradle', 'art/watch/**', 'scripts/watch*/**', 'scripts/watch*', 'src/rules/watch*', '.github/workflows/watch.yml', '!**/*.md']
   workflow_dispatch:
 
 concurrency:

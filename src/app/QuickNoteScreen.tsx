@@ -1,128 +1,83 @@
+// [36] A quick note: one line, and where it goes. Opens straight from the home screen, the side button
+// or the assistant gesture (lifetracker://quick-note), so it has no bar and closes the app again.
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CapturePicker } from '../components/CapturePicker';
+import { Btn, TextLink } from '../components/kit';
+import { CardPage } from '../components/Page';
+import { Ask, Chips } from '../components/rows';
 import ui from '../components/ui.module.css';
 import { ensureSeeded } from '../data/base';
-import { useSettings } from '../data/hooks';
 import { addPartnerNote } from '../data/partnerRepo';
-import { cleanCapture } from '../rules/capture';
-import { PARTNER_GROUP_LABELS, PARTNER_GROUPS, partnerName, type PartnerGroup } from '../rules/partner';
+import { addNote } from '../data/tasksRepo';
 import { leaveApp } from '../platform/native';
-import { useVocab } from '../theme/themeStore';
-import s from './quickNote.module.css';
+import { cleanCapture } from '../rules/capture';
+import { PARTNER_GROUP_LABELS, PARTNER_GROUPS, type PartnerGroup } from '../rules/partner';
+import css from './tasks/tasks.module.css';
 
-type Step = { kind: 'type' } | { kind: 'task'; text: string } | { kind: 'partner'; text: string } | { kind: 'done'; message: string };
+type Place = 'sort' | 'task' | 'about';
+const PLACES = [
+  { value: 'sort', label: 'Sort it later' },
+  { value: 'task', label: 'A task' },
+  { value: 'about', label: 'About Ar' },
+] as const satisfies readonly { value: Place; label: string }[];
 
-/**
- * Quick note (Phase 4b): one line, then "Add to my tasks" (box picker) or "Add to {partner}
- * notes" (pick the group). Opens straight from the Android "Quick note" launcher entry, the
- * home-screen shortcut, Samsung's side button / lock-screen shortcut, or the digital-assistant
- * gesture (lifetracker://quick-note). Full screen, no navigation bar, so it's one thumb away.
- */
 export function QuickNoteScreen() {
-  const v = useVocab();
   const navigate = useNavigate();
-  const settings = useSettings();
-  const name = partnerName(settings.partnerName);
   const [text, setText] = useState('');
-  const [step, setStep] = useState<Step>({ kind: 'type' });
-  const inputRef = useRef<HTMLInputElement>(null);
-
+  const [place, setPlace] = useState<Place>('sort');
+  const [group, setGroup] = useState<PartnerGroup>('likes');
+  const [kept, setKept] = useState<string | null>(null);
+  const field = useRef<HTMLInputElement>(null);
   useEffect(() => void ensureSeeded(), []);
   useEffect(() => {
-    if (step.kind === 'type') inputRef.current?.focus();
-  }, [step.kind]);
-
+    if (!kept) field.current?.focus();
+  }, [kept]);
+  // Next time the app opens normally it shows Today, not this.
   const close = async () => {
-    setText('');
-    setStep({ kind: 'type' });
-    // Next time the app opens normally it shows Today, not this screen.
     navigate('/', { replace: true });
     await leaveApp();
   };
-  const again = () => {
-    setText('');
-    setStep({ kind: 'type' });
-  };
   const line = cleanCapture(text);
-
-  return (
-    <main className={s.screen} aria-label="Quick note">
-      <header className={s.head}>
-        <h1 className={s.title}>Quick note</h1>
-        <button type="button" className={ui.btn} onClick={() => void close()}>
+  const keep = async () => {
+    if (!line) return field.current?.focus();
+    if (place === 'task') return navigate(`/tasks/new?text=${encodeURIComponent(line)}`, { replace: true });
+    if (place === 'about') await addPartnerNote(group, line);
+    else await addNote(line);
+    setKept(place === 'about' ? `Kept under ${PARTNER_GROUP_LABELS[group]}.` : 'It waits under Tasks until you sort it.');
+    setText('');
+  };
+  if (kept)
+    return (
+      <CardPage picture="coffee" back={() => void close()} say="Kept" sub={kept}>
+        <Btn block size="lg" className={css.save} onClick={() => void close()}>
           Close
-        </button>
-      </header>
-
-      {step.kind === 'type' && (
-        <form className={ui.stack} onSubmit={(e) => e.preventDefault()}>
-          <input
-            ref={inputRef}
-            className={`${ui.input} ${s.input}`}
-            autoFocus
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            placeholder="What’s on your mind?"
-            aria-label="Quick note"
-            enterKeyHint="done"
-          />
-          <button type="button" className={`${ui.btn} ${ui.primary} ${s.big}`} disabled={!line} onClick={() => line && setStep({ kind: 'task', text: line })}>
-            Add to my tasks
-          </button>
-          <button type="button" className={`${ui.btn} ${s.big}`} disabled={!line} onClick={() => line && setStep({ kind: 'partner', text: line })}>
-            Add to {name} notes
-          </button>
-        </form>
-      )}
-
-      {step.kind === 'task' && (
-        <>
-          <CapturePicker text={step.text} onSaved={(message) => setStep({ kind: 'done', message })} />
-          <button type="button" className={`${ui.btn} ${ui.ghost}`} onClick={() => setStep({ kind: 'type' })}>
-            {v.panel.back}
-          </button>
-        </>
-      )}
-
-      {step.kind === 'partner' && (
-        <div className={ui.stack}>
-          <p className={s.text}>{step.text}</p>
-          <span className={ui.label}>Which group?</span>
-          <div className={s.groups} role="group" aria-label={`${name} notes group`}>
-            {PARTNER_GROUPS.map((g: PartnerGroup) => (
-              <button
-                key={g}
-                type="button"
-                className={`${ui.btn} ${s.groupBtn}`}
-                onClick={async () => {
-                  await addPartnerNote(g, step.text);
-                  setStep({ kind: 'done', message: `Saved to ${name} notes, ${PARTNER_GROUP_LABELS[g]}` });
-                }}
-              >
-                {PARTNER_GROUP_LABELS[g]}
-              </button>
-            ))}
-          </div>
-          <button type="button" className={`${ui.btn} ${ui.ghost}`} onClick={() => setStep({ kind: 'type' })}>
-            {v.panel.back}
-          </button>
+        </Btn>
+        <div className={css.links}>
+          <TextLink onClick={() => setKept(null)}>Another one</TextLink>
         </div>
-      )}
-
-      {step.kind === 'done' && (
-        <div className={ui.stack}>
-          <p className={s.done} role="status">
-            {step.message}
-          </p>
-          <button type="button" className={`${ui.btn} ${ui.primary} ${s.big}`} onClick={() => void close()}>
-            Done
-          </button>
-          <button type="button" className={`${ui.btn} ${s.big}`} onClick={again}>
-            Another note
-          </button>
-        </div>
-      )}
-    </main>
+      </CardPage>
+    );
+  return (
+    <CardPage picture="coffee" back={() => void close()} say="Jot it down" label="Quick note">
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          void keep();
+        }}
+      >
+        <input ref={field} className={`${ui.input} ${css.jot}`} autoFocus value={text} onChange={(e) => setText(e.target.value)} placeholder="Anything" aria-label="Quick note" enterKeyHint="done" autoComplete="off" />
+        <Ask>Where does it go?</Ask>
+        <Chips label="Where does it go?" value={place} options={PLACES} onChange={setPlace} />
+        {place === 'about' && (
+          <>
+            <Ask>What about Ar?</Ask>
+            <Chips label="What about Ar?" value={group} options={PARTNER_GROUPS.map((g) => ({ value: g, label: PARTNER_GROUP_LABELS[g] }))} onChange={setGroup} />
+          </>
+        )}
+        <Btn type="submit" block size="lg" className={css.save} disabled={!line}>
+          Keep it
+        </Btn>
+      </form>
+    </CardPage>
   );
 }

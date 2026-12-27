@@ -1,6 +1,7 @@
 /// <reference types="vitest/config" />
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import { artFiles } from './scripts/art-files.ts';
 
 // Relative base so the same build works on Vercel, inside Tauri and inside Capacitor.
 /** Which build this is, for Settings > About: the short commit, or "local". */
@@ -9,7 +10,7 @@ const build = (process.env.GITHUB_SHA ?? process.env.VERCEL_GIT_COMMIT_SHA ?? 'l
 export default defineConfig({
   base: './',
   define: { __BUILD__: JSON.stringify(build) },
-  plugins: [react()],
+  plugins: [react(), artFiles()],
   // Two pages: the app, and the Windows app's floating panel window (panel.html → #/panel).
   build: {
     rollupOptions: {

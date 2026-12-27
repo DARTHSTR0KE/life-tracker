@@ -1,5 +1,6 @@
 package com.lifetracker.app;
 
+import android.content.Intent;
 import android.os.Bundle;
 import com.getcapacitor.BridgeActivity;
 import com.lifetracker.app.icons.AppIconSwitcher;
@@ -15,6 +16,19 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(PhonePlugin.class);
         registerPlugin(com.lifetracker.app.watch.WatchPlugin.class);
         super.onCreate(savedInstanceState);
+        answered(getIntent());
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        answered(intent);
+    }
+
+    /** Opened with a button of a notification: that one is answered. */
+    private void answered(Intent intent) {
+        String note = intent == null ? null : intent.getStringExtra(Notes.KEY);
+        if (note != null) Notes.INSTANCE.gone(getApplicationContext(), note);
     }
 
     @Override

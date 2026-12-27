@@ -1,0 +1,214 @@
+[
+  {
+    "habits": [
+      {
+        "id": "pushups",
+        "label": "Push-ups",
+        "min": 3
+      },
+      {
+        "id": "plank",
+        "label": "Plank",
+        "min": 1
+      }
+    ],
+    "streak": 0,
+    "says": {
+      "title": "Two habits left",
+      "body": "Push-ups and plank. Four minutes for both."
+    }
+  },
+  {
+    "habits": [
+      {
+        "id": "pushups",
+        "label": "Push-ups",
+        "min": 3
+      },
+      {
+        "id": "plank",
+        "label": "Plank",
+        "min": 1
+      }
+    ],
+    "streak": 12,
+    "says": {
+      "title": "Two habits left",
+      "body": "Push-ups and plank. Four minutes for both. Day 12 of your streak is safe."
+    }
+  },
+  {
+    "habits": [
+      {
+        "id": "walk",
+        "label": "Walk",
+        "min": 30
+      }
+    ],
+    "streak": 0,
+    "says": {
+      "title": "One habit left",
+      "body": "Walk. 30 minutes."
+    }
+  },
+  {
+    "habits": [
+      {
+        "id": "walk",
+        "label": "Walk",
+        "min": 30
+      }
+    ],
+    "streak": 12,
+    "says": {
+      "title": "One habit left",
+      "body": "Walk. 30 minutes. Day 12 of your streak is safe."
+    }
+  },
+  {
+    "habits": [
+      {
+        "id": "read",
+        "label": "Read",
+        "min": 12
+      },
+      {
+        "id": "walk",
+        "label": "Walk",
+        "min": 30
+      }
+    ],
+    "streak": 0,
+    "says": {
+      "title": "Two habits left",
+      "body": "Read and walk. 42 minutes for both."
+    }
+  },
+  {
+    "habits": [
+      {
+        "id": "read",
+        "label": "Read",
+        "min": 12
+      },
+      {
+        "id": "walk",
+        "label": "Walk",
+        "min": 30
+      }
+    ],
+    "streak": 12,
+    "says": {
+      "title": "Two habits left",
+      "body": "Read and walk. 42 minutes for both. Day 12 of your streak is safe."
+    }
+  },
+  {
+    "habits": [
+      {
+        "id": "plank",
+        "label": "Plank",
+        "min": 1
+      }
+    ],
+    "streak": 0,
+    "says": {
+      "title": "One habit left",
+      "body": "Plank. One minute."
+    }
+  },
+  {
+    "habits": [
+      {
+        "id": "plank",
+        "label": "Plank",
+        "min": 1
+      }
+    ],
+    "streak": 12,
+    "says": {
+      "title": "One habit left",
+      "body": "Plank. One minute. Day 12 of your streak is safe."
+    }
+  },
+  {
+    "habits": [],
+    "streak": 0,
+    "says": null
+  },
+  {
+    "habits": [],
+    "streak": 12,
+    "says": null
+  },
+  {
+    "habits": [
+      {
+        "id": "pushups",
+        "label": "Push-ups",
+        "min": 3
+      },
+      {
+        "id": "plank",
+        "label": "Plank",
+        "min": 1
+      },
+      {
+        "id": "read",
+        "label": "Read",
+        "min": 12
+      }
+    ],
+    "streak": 0,
+    "says": null
+  },
+  {
+    "habits": [
+      {
+        "id": "pushups",
+        "label": "Push-ups",
+        "min": 3
+      },
+      {
+        "id": "plank",
+        "label": "Plank",
+        "min": 1
+      },
+      {
+        "id": "read",
+        "label": "Read",
+        "min": 12
+      }
+    ],
+    "streak": 12,
+    "says": null
+  },
+  {
+    "left": 500,
+    "says": {
+      "title": "500 steps to go",
+      "body": "A 5 minute walk does it, with time to spare before dinner."
+    }
+  },
+  {
+    "left": 1400,
+    "says": {
+      "title": "1,400 steps to go",
+      "body": "A 15 minute walk does it, with time to spare before dinner."
+    }
+  },
+  {
+    "left": 1501,
+    "says": {
+      "title": "1,501 steps to go",
+      "body": "A 20 minute walk does it, with time to spare before dinner."
+    }
+  },
+  {
+    "left": 4000,
+    "says": {
+      "title": "4,000 steps to go",
+      "body": "A 40 minute walk does it, with time to spare before dinner."
+    }
+  }
+]

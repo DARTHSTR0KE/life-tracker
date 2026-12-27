@@ -1,8 +1,6 @@
-/* Phone: one column, centred on anything wider (a tablet, a narrow window). */
-.shell { position: relative; max-width: 560px; min-height: 100dvh; margin: 0 auto; }
-.main { padding-bottom: calc(var(--tabs-h) + var(--safe-bottom) + 24px); }
-.wide { max-width: none; padding-left: var(--rail-w); }
-.wide .main { padding-bottom: 0; }
-.full { position: relative; min-height: 100dvh; }
-/* Plain screens (settings, badges, lists) stay a comfortable width to read. */
-.wide .main:has([data-screen-header]) { max-width: 800px; padding: 0 0 40px 16px; }
+/* Phone: one column, centred on anything wider (a tablet, a narrow window). The picture is behind it. */
+.shell { position: relative; z-index: 1; max-width: 560px; min-height: 100dvh; margin: 0 auto; }
+.main { min-height: 100dvh; }
+.wide { max-width: none; }
+.full { position: relative; z-index: 1; max-width: 560px; min-height: 100dvh; margin: 0 auto; }
+.fullWide { max-width: none; }

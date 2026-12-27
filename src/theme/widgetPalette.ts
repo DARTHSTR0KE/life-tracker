@@ -1,31 +1,20 @@
 import css from './tokens.css?raw';
+import type { Light } from '../rules/sun';
 import type { ThemeId } from './vocabulary';
 
 /**
- * Colours for the Android home-screen widgets (Phase 5). Glance can't read CSS, so the app sends
- * these with each widget snapshot. They are read from the theme's own token file, so the widgets
- * can never drift from the app's colours.
+ * Colours for the Android home-screen widgets [74]. Glance can't read CSS, so the app sends these
+ * with each snapshot. The words and accents are read from the world's own token file, so the
+ * widgets can never drift from the app; the light card is the page's, by day and by night.
  */
-export const PALETTE_ROLES = ['bg', 'card', 'card2', 'text', 'muted', 'accent', 'ink', 'points', 'done'] as const;
+export const PALETTE_ROLES = ['card', 'ink', 'acc', 'rest'] as const;
 export type PaletteRole = (typeof PALETTE_ROLES)[number];
 export type WidgetPalette = Record<PaletteRole, string>;
+const CARD: Record<ThemeId, string> = { vice: '#fff6ee', skyline: '#f7fafd', firstlight: '#fbf5e6' };
 
-/** Which token each role reads. */
-const ROLE_TOKENS: Record<PaletteRole, string> = {
-  bg: '--bg',
-  card: '--surface',
-  card2: '--surface-2',
-  text: '--text',
-  muted: '--text-muted',
-  accent: '--accent',
-  ink: '--ink',
-  points: '--points',
-  done: '--done',
-};
-
-/** The tokens of a theme's block in tokens.css, as name → value. */
-export function themeTokens(theme: ThemeId): Map<string, string> {
-  const start = css.indexOf('{', css.indexOf(`:root[data-theme='${theme}']`));
+/** The colours of a world by day or by night in tokens.css, as name → value. */
+export function themeTokens(theme: ThemeId, light: Light): Map<string, string> {
+  const start = css.indexOf('{', css.indexOf(`:root[data-theme='${theme}'][data-light='${light}']`));
   const out = new Map<string, string>();
   for (const m of css.slice(start + 1, css.indexOf('}', start)).matchAll(/(--[a-z0-9-]+)\s*:\s*([^;]+);/gi)) out.set(m[1].toLowerCase(), m[2].trim());
   return out;
@@ -50,7 +39,10 @@ export function androidColour(value: string): string | null {
   return null;
 }
 
+/** `rest`: the part of a dial that is still open. */
 export function widgetPalette(theme: ThemeId): WidgetPalette {
-  const tokens = themeTokens(theme);
-  return Object.fromEntries(PALETTE_ROLES.map((r) => [r, androidColour(tokens.get(ROLE_TOKENS[r]) ?? '') ?? '#FF000000'])) as WidgetPalette;
+  const tokens = themeTokens(theme, 'day');
+  const read = (name: string) => androidColour(tokens.get(name) ?? '') ?? '#FF000000';
+  const ink = read('--ink');
+  return { card: androidColour(CARD[theme])!, ink, acc: read('--acc'), rest: `#33${ink.slice(3)}` };
 }

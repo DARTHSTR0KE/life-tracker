@@ -15,6 +15,7 @@ class ChangeReceiver : BroadcastReceiver() {
         val pending = goAsync()
         CoroutineScope(Dispatchers.Default).launch {
             try {
+                Asks.check(app)
                 Faces.refresh(app)
                 withTimeoutOrNull(50_000) { Faces.apply(app) }
             } finally {

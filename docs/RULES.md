@@ -4,9 +4,9 @@ All numbers here are the single source of truth. Implement them as pure function
 
 ## Currencies
 - **XP** — never spent. Drives level: `level = floor(XP / 1,000) + 1`. You start at Level 1; Level 2 at 1,000 XP, Level 3 at 2,000, then +1,000 per level (flat curve).
-- **Points** (theme names: "pts" / "cash" in Vice Nights, "credits / CR" in First Light) — spendable in the Shop.
+- **Points** ("pts" in Vice Nights, "tokens" in Skyline, "CR" in First Light), spent on treats.
 - Every award writes one `ledger` row: `{ id (uuid, client-generated), ts, kind, xp_delta, pts_delta, ref_type, ref_id, note }`. Balances are sums of the ledger. Awards are idempotent: the same `(kind, ref_type, ref_id, day)` is never awarded twice.
-- Double-XP hour (Shop power-up): XP from any award during the 60 minutes after activation is ×2. Points unchanged.
+- Double-XP hour (a power-up): XP from any award during the 60 minutes after activation is ×2. Points unchanged.
 
 ## The day
 - Time zone Asia/Kolkata. **The date changes at midnight**, like on the phone, and points, XP, tasks, steps and pages go by it. "My day" (awake 9:00 to 2:00) only says when he is up. **A day is settled** (full, freeze used, streak lost) when he sleeps, or at midnight without My day; until then nothing says that a streak is lost, and a badge never counts a day that is still open. **"Count for yesterday"**: between midnight and his sleep time a tick for push-ups, plank or pages can be for the day that just ended (one tick at a time). It gives that day's points and counts for that day's streak, exactly as if ticked before midnight. Steps have no choice: they are always counted by the calendar date. Ticks from a device that was off arrive later and are still right: that day gets the status they ask for, and a freeze it had used comes back, once. (Until round 2 the start of a day was a setting; `rolloverPast` keeps what was done under it where it was.)
@@ -30,22 +30,24 @@ All numbers here are the single source of truth. Implement them as pure function
   - If a **streak freeze** is held → one is consumed automatically; streak is kept (does not increase). Show it neutrally: "Freeze used — streak safe."
   - Else the streak breaks to 0. Until the next day is settled the user may buy a **streak repair** to restore it.
 - Freezes held: max 2 (3 after the 50-day milestone).
+- **Rest day** (Settings, none at first): one day of the week. Missed, it neither ends the streak nor adds to it, uses no freeze and needs no repair. Done, it counts like any other day. It holds from the day it was chosen; days before it stay as they were.
+- **Start small again** (on at first): after three missed days in a row the targets are half as big, rounded up (10,000 steps → 5,000, 10 pages → 5, push-ups and plank too), until the next done day. A freeze, a repaired day or a rest day is not a missed day and doesn't start the count over. Only days from when it was switched on count (`smallAgainFrom` for whoever never touched it). **Points stay the same:** the habits pay as always, and extra pages still pay from the usual number of pages.
 
 ## Tasks (work and personal)
 - Two lists: **Work** and **Personal**. Every task must be put in one of four boxes when created:
-  | Box | Meaning | Vice Nights name | First Light name | XP / Points on completion |
-  |---|---|---|---|---|
-  | Q1 | important & urgent | Do first | Priority | 40 / 40 |
-  | Q2 | important, not urgent | Plan it | Strategy | 30 / 30 |
-  | Q3 | urgent, not important | Quick hit | Delegate | 15 / 15 |
-  | Q4 | neither | Park it | Cold storage | 5 / 5 |
+  | Box | Meaning | On the screen | XP / Points on completion |
+  |---|---|---|---|
+  | Q1 | important & urgent | Today, Matters | 40 / 40 |
+  | Q2 | important, not urgent | This week | 30 / 30 |
+  | Q3 | urgent, not important | Today, Quick | 15 / 15 |
+  | Q4 | neither | Someday | 5 / 5 |
 - **Cap: 7 open tasks per box per list.** Adding an 8th shows a gentle prompt: finish one, move one to another box, or park one. Never block the brain dump. Leftovers take no place.
 - **Leftovers ("From before")**: an open task whose day is before today. Its day is `plan_day`, else `due_date`, else, for a task in Today without either, the date it was added (`leftoverSince` in `src/rules/tasks.ts`). They count in none of today's numbers (left, minutes, panel, widgets, watch, reminder) and are in a quiet group with their own number, closed when there are more than 3. "Today" plans one for today and it counts again; if its box is full the usual question is asked. Finishing one gives its normal points. Something moved to Today gets today as its day.
 - Subtask steps: +5 XP each when ticked (no points).
 - **Clean desk (work):** when every Work task planned for or due today or earlier (not in Q4; the ones from before too) is done, +100 points and +50 XP, once per day.
 - **Clear home (personal):** same rule for Personal, +50 points and +25 XP, once per day.
 - Overdue tasks are never penalised. They simply stay at the top of their box.
-- Estimate chips: 5 / 15 / 30 / 45 / 60+ minutes. Actual minutes come from focus timer sessions; show the estimate vs actual ratio in Settings over the last 30 tasks (time-blindness feedback).
+- Estimate chips: 5 / 15 / 30 / 45 / 60+ minutes. Actual minutes come from focus timer sessions; show the estimate against the actual time in Your week over the last 30 tasks (time-blindness feedback).
 
 ## Books
 - Finishing a book: +500 points, +500 XP. (Pages are already rewarded through the reading habit.)
@@ -59,11 +61,11 @@ All numbers here are the single source of truth. Implement them as pure function
   - **Add time** (each game): hours and minutes (up to 12 h) on Today, Yesterday or a picked day. It is saved as a session (anchored at 12:00 so it never counts as a late night) and can be edited, deleted or undone. Like timed play it pays nothing, so nothing is paid twice, and it never changes streaks for past days.
   - Hours beyond the hours-to-beat never show as finished: the bar stops at 92% and the line reads "N h played". Only **Finished it** finishes a game.
   - A session is **late** (for Night owl reformed) when it was still going after sleep time ("I sleep" in My day): started between sleep and waking (counts for the evening before), or started before sleep time and ended after it. Until My day is answered, sleep is 00:00 and waking 05:00.
-- **Bedtime nudge:** 30 minutes before sleep time (23:30 until My day is answered), if a game session timer is running or today's habits are below 3 of 4, send one gentle notification.
+- **Bedtime:** 30 minutes before sleep time (23:30 until My day is answered), if a game session timer is running or today's habits are below 3 of 4, one gentle notification.
 - **Start fresh:** points, XP, streaks, freezes and badges begin again at zero. Nothing is given for days before it, not for steps either; today's steps count in full.
-- **Still open today:** at 21:30 (he can change it or switch it off), one notification with today's open tasks, the open habits and how many are from before. Nothing of today open: no notification. Not on a date day, during a film or a show, on the way, or while he sleeps. It does not count in the daily limit, and no nudge comes within 90 minutes of it. The bedtime nudge stays.
+- **Still open today:** at 21:30 (he can change it or switch it off), one notification with today's open tasks, the open habits and how many are from before. Nothing of today open: no notification. Not on a date day, during a film or a show, on the way, or while he sleeps. It does not count in the daily limit.
 
-## Shop
+## Treats
 | Item | Cost | Effect |
 |---|---|---|
 | Streak freeze | 300 | +1 freeze held (max 2, or 3 after day 50) |
@@ -84,7 +86,7 @@ Award once; each writes a ledger row and shows a full-screen moment (skippable, 
 - Day 50 also unlocks the third freeze slot.
 
 ### Badges
-| Code | Name (Vice / First Light) | Condition | Points |
+| Code | Name (Vice Nights / First Light) | Condition | Points |
 |---|---|---|---|
 | comeback | Comeback kid / Back in the field | first done day right after a broken (not frozen) day | 200 |
 | first_book | First chapter / First file closed | finish 1 book | 100 |
@@ -98,21 +100,36 @@ Award once; each writes a ledger row and shows a full-screen moment (skippable, 
 | full_week (hidden) | Perfect week / Clean sweep | 7 full days (4/4) in a row | 700 |
 - Hidden badges show as "Secret job · ???" / "CLASSIFIED" until earned.
 
-## Character moments (which line set to show)
-`morning` (first open of the day), `nudge` (a task or habit pending, at most every 90 min, never in quiet hours), `win` (task/habit done), `full_day`, `miss` (after a missed or frozen day — kind, never blaming), `late` (after 22:30), `evening` (the last line of "Still open today"), `comeback`. Lines are in `docs/messages.json`.
+## The mentor
+`src/rules/mentor.ts`, `mentorDay.ts`; the numbers are in `MENTOR` and `ASK` there. Nothing of it earns or costs points.
+- **How much is free:** his hours minus events, lunch (45 min) and breathing space. "Plan at most" 70% of it gets planned (50 to 90).
+- **Weight of a task:** due today 40, someone waits 30, due tomorrow 25, waiting costs something 20, he cares about it 15, due within five days 10, moved again and again 5 a day up to 15. Three big things at most, and one sitting of small ones.
+- **Real time:** his guess times his own average for finished tasks of that list (at least three, between 1 and 2), otherwise times 1.25.
+- **The clock:** 20 minutes (his number). After 60 minutes in a row the first answer is ten minutes off.
+- **When it asks:** at the end of a clock; when something held is due; after 60 minutes without anything, at least 45 after the last time. Not in an event or its ten minutes after, not outside work hours, not on a day off, not during something for both. Six times a day at most (his number). The notes on the phone count in the same number.
+
+## Why things slip
+`src/rules/slips.ts`, `slipWeeks.ts`, `tries.ts`. No points, nothing red.
+- An open task moved from its day to a later one, or still open when he closes the day, is a slip: one per task and day. Undo takes it away. Tasks he deleted still count.
+- One question in an evening at most. The answers work at once: too big or no first step, it asks for the first small piece next time; it took longer, the next guess is his own time × 1.15; no mood, it starts with ten minutes; someone to ask, a two-minute "Ask … about …".
+- Weeks go from Sunday 18:30 to Sunday 18:30. The talk is offered with three slips or more in the seven days before.
+- "Fewer things slip now" only when the last four weeks are at least a quarter under the four before. With less than three weeks of answers nothing is said.
+- An idea runs for a week, one at a time; kept ones stay on. What each changes: `helpsOf`. "Did it help" compares that reason in the seven days before it with the last seven.
+
+## The yearly wrap
+`src/rules/year.ts`; every limit is in `RULES.wrap` (`src/rules/config.ts`). The first is 2027, and nothing from before counts. Pictures without enough behind them are left out. The world is the one with the most days, on every device. The name of the year is the first of these that fits: came back 12 times, 3 million steps, 12 books, 40 days out together, 400 tasks, 200 done days, asleep by one on two of three nights, 200 hours of play, 6 ideas tried, otherwise "The one who began".
 
 ## App icon
 `iconFor` in `src/rules/appIcon.ts`; the pictures and the order are in `docs/DESIGN.md` "App icons". Milestones are streaks of 100, 200 and 365. Diwali and Holi come from the table in `appIcon.ts` (2026 to 2030; add a year when it runs out; Holi shows on both Holika Dahan and Rangwali Holi, since sources differ by a day). The plan the phone follows while the app is closed also uses tomorrow's special days. It switches at most once a day, only while the app is closed; an occasion icon (movie night at 17:00) may be the day's second switch.
 
 ## Special days
-Pure functions in `src/rules/specialDays.ts`, `src/rules/cuteMoments.ts` and `src/rules/widgetMoments.ts`.
+Pure functions in `src/rules/specialDays.ts` and `src/rules/widgetMoments.ts`.
 - **No points.** Special days never write to the ledger and change no streaks, caps or balances. "Clear the day" moves tasks with a normal task edit (due date +1 day), so no points change either.
-- **Reminders** (`DEFAULT_REMINDERS` in `src/rules/notify.ts`): date day the day before at 18:00, again at 21:00 only if the plan isn't final, on the day 09:00; movie night the day before 20:00 (pick a film), on the day 17:00; partner's birthday 7 days before, the evening before at 23:30, on the day 08:00; friend's birthday the evening before 23:30, on the day 09:00; anniversary 7 days before and on the day. Quiet hours hold every reminder except a birthday's 23:30 one, so you can wish at midnight.
-- **Date days are quiet**: no habit nudges and no bedtime reminder that day; Today hides work (no NOW task). Habits still count.
+- **Reminders** (`DEFAULT_REMINDERS` in `src/rules/notify.ts`): date day the day before at 18:00, again at 21:00 only if the plan isn't final, on the day 09:00; movie night the day before 20:00 (pick a film), on the day 17:00; partner's birthday 21 days before ("Any ideas for a present?"), 7 days before, the evening before at 23:30, on the day 08:00; friend's birthday the evening before 23:30, on the day 09:00; anniversary 7 days before and on the day. Quiet hours hold every reminder except a birthday's 23:30 one, so you can wish at midnight.
+- **Date days are quiet**: no questions, no notes about work or habits and no bedtime reminder that day; Today hides work. Habits still count.
 - **Movie night**: "Start movie night" pauses reminders for 3 hours (`MOVIE_PAUSE_MIN = 180`), except a birthday's 23:30 one.
 - **Anniversaries** show the years from `since_year` ("1 year since we made it official"). **Days together** count from the "made it official" anniversary (17 May 2026): 224 on 27 Dec 2026.
-- **Cute moments** on Today: only once a partner's name is set and the switch is on; at most one a day, three on date days and movie nights, at stable random times between 10:00 and 21:30 (the same on every device); never in quiet hours, while a reminder card shows, or while a date, a film, a plan or a trip has the scene; about 4 s, tap to skip. Selfie 12:00–17:00, slow dance from 18:00, high five after 3 habits, twirl on date days, flower and peek-a-boo any time.
-- **Widgets**: the Date day widget counts down to the next date day, movie night or anniversary, says so on the day, and shows the live scene while it is happening.
+- **Widgets**: "Next plan" counts down to the next plan, date day, movie night or anniversary, says so on the day, and shows its picture while it is happening.
 
 ## Estimate vs actual (Phase 7)
 `estimateAccuracy` in `src/rules/time.ts`: the last 30 finished tasks with an estimate and an actual (typed `actual_min`, else timed focus minutes). Shows total planned vs taken, how many came within 25% of the estimate, and one neutral line ("Tasks take about 1.5× your estimate"; within 10% overall: "Your estimates are about right"). No points, no scoring.

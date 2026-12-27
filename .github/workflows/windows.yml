@@ -18,8 +18,8 @@ on:
       - '!design/**'
       - '!**/*.md'
       - 'docs/messages.json'
-      - 'design/final/**'
-      - 'design/watch/**'
+      - 'design/icons/**'
+      - 'art/watch/**'
   pull_request:
     # Only with the label `build` (see the job's `if`): put it on when a part is ready for his phone.
     types: [opened, reopened, synchronize, labeled]
@@ -31,8 +31,8 @@ on:
       - '!design/**'
       - '!**/*.md'
       - 'docs/messages.json'
-      - 'design/final/**'
-      - 'design/watch/**'
+      - 'design/icons/**'
+      - 'art/watch/**'
   workflow_dispatch:
 
 concurrency:
@@ -67,6 +67,7 @@ jobs:
       - name: Build the installer
         run: npx tauri build --bundles nsis
         env:
+          ART: windows
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
 

@@ -58,7 +58,7 @@ export function BoxFullSheet({ list, quadrant, go, word, onClose }: Ask & { word
                 className={ui.chip}
                 onClick={async () => {
                   const out = await completeTask(t.id);
-                  report(out, { vars: { task: t.title } });
+                  report(out);
                   void celebrateTask(t.id, t.title, out);
                 }}
               >

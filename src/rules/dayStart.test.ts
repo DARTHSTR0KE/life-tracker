@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { changeRollover, dayKey, dayStart, minuteOfDay, timeInDay, type DayRule } from './day';
+import { changeRollover, dayKey, dayStart, minuteOfDay, type DayRule } from './day';
 
 const at = (s: string) => Date.parse(`${s}:00+05:30`);
 const D = '2026-12-23';
@@ -59,12 +59,6 @@ describe('changing when a new day starts', () => {
 });
 
 describe('clock times inside a day', () => {
-  it('00:30 belongs to the end of a day that starts at 03:00', () => {
-    expect(timeInDay(D, '00:30', 180)).toBe(at('2026-12-24T00:30'));
-    expect(timeInDay(D, '03:00', 180)).toBe(at('2026-12-23T03:00'));
-    expect(timeInDay(D, '02:59', 180)).toBe(at('2026-12-24T02:59'));
-    expect(timeInDay(D, '00:30', 0)).toBe(at('2026-12-23T00:30'));
-  });
   it('orders times from the start of the day', () => {
     const times = ['00:30', '23:00', '09:00', '02:00'];
     expect([...times].sort((a, b) => minuteOfDay(a, 180) - minuteOfDay(b, 180))).toEqual(['09:00', '23:00', '00:30', '02:00']);

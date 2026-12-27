@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { ensureSeeded } from './base';
 import { db } from './db';
-import { addPlan, addToBag, deletePlan, dropFromBag, onMyWay, restorePlan, startBag, tickBag, updatePlan } from './plansRepo';
+import { addPlan, addToBag, deletePlan, dropFromBag, onMyWay, restorePlan, tickBag, updatePlan } from './plansRepo';
 
 beforeEach(async () => {
   await Promise.all(db.tables.map((t) => t.clear()));
@@ -30,7 +30,6 @@ describe('plans', () => {
   });
   it('the bag list ticks, and earns nothing', async () => {
     const p = await addPlan(goa);
-    await startBag(p.id);
     await Promise.all([addToBag(p.id, ' Tickets '), addToBag(p.id, 'Charger'), addToBag(p.id, '  ')]);
     const bag = (await db.plans.get(p.id))!.bag!;
     expect(bag.map((b) => b.title).sort()).toEqual(['Charger', 'Tickets']);

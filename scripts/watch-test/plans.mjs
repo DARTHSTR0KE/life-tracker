@@ -15,7 +15,7 @@ const usual = [['Stand-up', '09:30', '09:35'], ['Lunch', '13:00', '13:40'], ['Ca
 process.stdout.write(
   JSON.stringify({
     theme,
-    days: [day('2026-12-22', usual), day('2026-12-24', [['Coony', '17:00'], ['Dinner at Oasis', '20:00']]), day('2026-12-25', [['Popcorn', '20:00', '20:05'], ['Film', '21:00']]), day('2026-12-26', [['Film', '21:00']]), day('2026-12-27', [['Lunch', '13:00'], ['Read', '18:00']])],
+    days: [day('2026-12-22', usual), day('2026-12-24', [['Film', '17:00'], ['Dinner at Oasis', '20:00']]), day('2026-12-25', [['Popcorn', '20:00', '20:05'], ['Film', '21:00']]), day('2026-12-26', [['Film', '21:00']]), day('2026-12-27', [['Lunch', '13:00'], ['Read', '18:00']])],
     faces: [
       { from: 0, kind: '' },
       { from: at('2026-12-24T17:00'), kind: 'date' },
@@ -28,6 +28,6 @@ process.stdout.write(
     road: { from: ROAD.from, to: ROAD.to, angle: ROAD.angle, sweep: ROAD.sweep, sleep: 2, wake: 9 },
     counts: ['22', '23', '24', '25', '26', '27'].map((d) => ({ from: at(`2026-12-${d}T00:00`), open: ['23', '24', '25'].includes(d) ? [] : ['a', 'b', 'c', 'd'], done: true })),
     say: { todo: '{n} to do', left: '{n} left', done: 'All done', free: 'Free day' },
-    words: { done: 'All done', free: 'Free day', night: 'Goodnight' },
+    words: { done: 'All done', free: 'Free day', night: 'Good night' },
   }),
 );

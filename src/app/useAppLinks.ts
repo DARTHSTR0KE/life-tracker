@@ -1,17 +1,11 @@
 import { useEffect, useRef } from 'react';
 import { routeFromDeepLink } from '../platform/native';
-import { onNotificationTap } from '../platform/notifications';
 
 /** The launch link (the widget or shortcut that opened the app) is used once per app start. */
 let launchUsed = false;
 
-/** For tests: as if the app had just started. */
-export function resetLaunchLink() {
-  launchUsed = false;
-}
-
 /**
- * Widget and shortcut links (`lifetracker://…`), notification taps and the back button.
+ * Links of widgets, notifications and shortcuts (`lifetracker://…`), and the back button.
  *
  * `navigate` is kept in a ref and the listeners are set up once: with HashRouter, useNavigate
  * returns a new function on every route change, and re-running this effect used to read the same
@@ -48,7 +42,6 @@ export function useAppLinks(navigate: (to: string) => void) {
         void b.remove();
       } else offs.push(() => void a.remove(), () => void b.remove());
     });
-    offs.push(onNotificationTap((route) => nav.current(route)));
     return () => {
       cancelled = true;
       offs.forEach((off) => off());

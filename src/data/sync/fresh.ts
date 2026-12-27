@@ -31,7 +31,7 @@ export function afterFresh<T extends AnyRow>(table: SyncedTable, row: T, also: r
     const updated_at = later(at, justAfter(row.updated_at));
     // The look stays: it is what he sees while he does this.
     if (also.includes('settings')) return { ...row, settings: settings.theme ? { theme: settings.theme } : {}, created_at: at, updated_at };
-    return { ...row, settings: { ...settings, nowPin: null, focusPaused: null, goodnightDay: null, liveEnded: null }, updated_at };
+    return { ...row, settings: { ...settings, nowPin: null, focusPaused: null, goodnightDay: null, liveEnded: null, passed: null }, updated_at };
   }
   if (table === 'inventory') return { ...row, freezes_held: 0, freeze_slots: 2, double_xp_until: null, created_at: at, updated_at: at };
   if (DONE.includes(table) || also.some((a) => ALSO[a].includes(table))) return null;

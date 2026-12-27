@@ -33,6 +33,7 @@ android {
     }
     sourceSets {
         main.java.srcDirs += '../watch-shared/src'
+        main.res.srcDirs += '../watch-shared/res'
     }
     buildFeatures {
         buildConfig = true

@@ -11,6 +11,11 @@ export const RULES = {
     read: { xp: 30, pts: 30 },
   },
   defaultTargets: { steps: 10_000, pages: 10 },
+  /** The short clock, and when it suggests a pause. */
+  clockMin: 20,
+  breakAfterMin: 60,
+  /** Missed days count for "Start small again" from here on, until he switches it himself (rules/again.ts). */
+  smallAgainFrom: '2026-12-25' as string,
   extraPage: { xp: 3, pts: 2, maxPerDay: 50 },
   fullDay: { xp: 50, pts: 50 },
 
@@ -59,20 +64,11 @@ export const RULES = {
 
   earlyBirdBeforeMin: 12 * 60,
 
-  /** Nudges (phone notifications, desktop toasts): a daily cap per nudge style, and a gap between them. */
-  nudges: {
-    maxPerDay: { gentle: 3, normal: 6, persistent: 10 },
-    minGapMin: 90,
-  },
-
   /** Phone local notifications (Phase 4). Clock times are India time. */
   notifications: {
-    morning: '08:30',
     bedtime: '23:30',
     /** "Still open today", until he picks another time. */
     evening: '21:30',
-    /** First nudge of a window comes this long after the window opens. */
-    nudgeFirstOffsetMin: 60,
     /** Special-day reminders are scheduled this many days ahead (rebuilt on every open). */
     planAheadDays: 14,
     /** "N days before" reminders without their own time. */
@@ -95,13 +91,10 @@ export const RULES = {
     focusGapMin: 5,
     /** "Pause nudges" from the tray. */
     pauseNudgesMin: 60,
-    upNextCount: 2,
     /** Tasks in the panel's Switch list. */
     switchMax: 8,
     /** Timer chips on NOW when a task has no estimate (min). */
     timerChips: [10, 25, 45],
-    /** Steps of the NOW task listed with tick boxes on the expanded panel (the rest scroll). */
-    stepsShown: 8,
   },
 
   /** Time tracking (Phase 4b): focus sessions per task. */
@@ -110,6 +103,28 @@ export const RULES = {
     overrunMaxMin: 30,
     /** Weeks start on Monday. */
     weekStartsOn: 1,
+  },
+
+  /** The yearly wrap (rules/year.ts). */
+  wrap: {
+    /** Nothing from before this year is ever in one. */
+    firstYear: 2027,
+    /** It opens by itself from here on 31 December, and for so many days after. */
+    opensAt: 18 * 60,
+    opensDays: 31,
+    /** A picture is left out with less than this. */
+    least: { days: 10, tasks: 10, slips: 5, weeks: 4, km: 100, nights: 20, playMin: 60, pages: 100 },
+    stepsPerKm: 1400,
+    /** From Mumbai to Goa along the drawn coast. */
+    wayKm: 590,
+    /** Hours with at least this share of the most are in colour. */
+    barTop: 0.8,
+    /** A month needs so many nights before it is called the one with the fewest or the most. */
+    monthNights: 10,
+    /** So many days without anything, and the next one is coming back. */
+    awayDays: 3,
+    /** The name of the year: the first that is reached. */
+    names: { back: 12, steps: 3_000_000, books: 12, out: 40, tasks: 400, doneDays: 200, sleepShare: 2 / 3, playMin: 200 * 60, ideas: 6 },
   },
 
   /** Adding from the brain dump / Quick note without picking a box. */

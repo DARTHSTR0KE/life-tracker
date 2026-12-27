@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { canBuyFreeze, doubleXpUntil, nextReward, powerUpCost, treatBudget } from './shop';
+import { RULES } from './config';
+import { canBuyFreeze, doubleXpUntil, treatBudget } from './shop';
 
 describe('shop', () => {
   it('prices', () => {
-    expect([powerUpCost('freeze'), powerUpCost('repair'), powerUpCost('doubleXp')]).toEqual([300, 800, 250]);
+    expect([RULES.shop.freeze, RULES.shop.repair, RULES.shop.doubleXp]).toEqual([300, 800, 250]);
   });
   it('freeze needs a free slot and enough points', () => {
     expect(canBuyFreeze(300, 1, 2)).toBe(true);
@@ -17,9 +18,5 @@ describe('shop', () => {
   });
   it('treat budget is points × 0.5 in ₹', () => {
     expect(treatBudget(1840)).toBe(920);
-  });
-  it('next reward is the cheapest one out of reach', () => {
-    expect(nextReward(1840, [{ cost: 600 }, { cost: 4000 }, { cost: 2500 }])).toEqual({ cost: 2500 });
-    expect(nextReward(5000, [{ cost: 600 }])).toBeNull();
   });
 });

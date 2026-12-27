@@ -1,17 +1,14 @@
-import { useState } from 'react';
-import { Face } from '../../characters/Person';
-import { Btn, cx } from '../../components/kit';
+import { useId, useState } from 'react';
+import { Row } from '../../components/rows';
 import ui from '../../components/ui.module.css';
-import { Link } from 'react-router-dom';
-import { Icon } from '../../components/Icon';
+import { updateSettings } from '../../data/base';
+import { useSettings } from '../../data/hooks';
+import { partnerName } from '../../rules/partner';
 import { signOut, syncNow, useSync, type SyncStatus } from '../../data/sync/syncStore';
 import { AccountSheet } from '../AccountSheet';
-import { pageTo } from './pages';
+import { ButtonRow, Group, ValueRow } from './parts';
 import { agoWords } from './StepsCard';
-import { Row } from './parts';
-import css from './settings.module.css';
 
-const OWNER = 'Rohit';
 
 export function syncLine(status: SyncStatus, pending: number, lastSyncedAt: string | null): string {
   const waiting = pending === 1 ? '1 change waiting' : `${pending} changes waiting`;
@@ -31,52 +28,49 @@ export function syncLine(status: SyncStatus, pending: number, lastSyncedAt: stri
   }
 }
 
-/** Always the first thing in Settings: who is signed in, and the last sync. */
-export function AccountStrip({ on }: { on?: boolean }) {
-  const { status, pending, lastSyncedAt } = useSync();
+/** Used in birthdays, notes and reminders; plans never carry a name. */
+function PartnerRow() {
+  const saved = partnerName(useSettings().partnerName);
+  const id = useId();
   return (
-    <Link to={pageTo('account')} className={cx(ui.big, css.strip, on && css.stripOn)} aria-current={on ? 'page' : undefined}>
-      <span className={css.stripFace}>
-        <Face size={46} />
-      </span>
-      <span className={ui.grow}>
-        <span className={css.stripName}>{OWNER}</span>
-        <span className={cx(css.stripSync, status === 'synced' && css.works)}>{syncLine(status, pending, lastSyncedAt)}</span>
-      </span>
-      <Icon name="chev" size={18} />
-    </Link>
+    <Row title={<label htmlFor={id}>Partner’s name</label>} small="For birthdays and reminders">
+      <input
+        id={id}
+        key={saved}
+        className={ui.input}
+        style={{ width: 132, textAlign: 'right' }}
+        defaultValue={saved}
+        maxLength={40}
+        autoComplete="off"
+        enterKeyHint="done"
+        onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+        onBlur={(e) => {
+          const name = partnerName(e.target.value);
+          if (name !== saved) void updateSettings({ partnerName: name });
+          else e.target.value = saved;
+        }}
+      />
+    </Row>
   );
 }
 
+/** Who is signed in, the last sync, and out again. */
 export function AccountPage() {
   const { status, email, pending, lastSyncedAt } = useSync();
   const [signingIn, setSigningIn] = useState(false);
   return (
-    <>
-      {status === 'off' && <Row label="Sync between devices" hint="Sync isn’t set up in this build. Everything stays on this device." />}
-      {status === 'signed-out' && (
-        <Row label="Sync between devices" hint="Sign in to keep phone and laptop the same.">
-          <Btn size="mid" onClick={() => setSigningIn(true)}>
-            Sign in
-          </Btn>
-        </Row>
-      )}
+    <Group label="Account">
+      <PartnerRow />
+      {status === 'off' && <ValueRow label="Sync between devices" hint="Sync isn’t set up in this build. Everything stays on this device." value={null} />}
+      {status === 'signed-out' && <ButtonRow label="Sync between devices" hint="Sign in to keep phone and laptop the same." action="Sign in" onClick={() => setSigningIn(true)} />}
       {email && (
         <>
-          <Row label={email} hint={syncLine(status, pending, lastSyncedAt)} />
-          <Row label="Phone and laptop" hint="They stay the same by themselves">
-            <Btn size="mid" disabled={status === 'syncing'} onClick={() => void syncNow()}>
-              Sync now
-            </Btn>
-          </Row>
-          <Row label="This device" hint="Your data stays here; it just stops syncing">
-            <Btn size="mid" ghost onClick={() => void signOut()}>
-              Sign out
-            </Btn>
-          </Row>
+          <ValueRow label={email} hint={syncLine(status, pending, lastSyncedAt)} value={null} />
+          <ButtonRow label="Phone and laptop" hint="They stay the same by themselves" action="Sync now" disabled={status === 'syncing'} onClick={() => void syncNow()} />
+          <ButtonRow label="This device" hint="Your data stays here; it just stops syncing" action="Sign out" onClick={() => void signOut()} />
         </>
       )}
       <AccountSheet open={signingIn} onClose={() => setSigningIn(false)} />
-    </>
+    </Group>
   );
 }

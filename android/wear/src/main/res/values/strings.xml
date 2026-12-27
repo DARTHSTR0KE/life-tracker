@@ -17,6 +17,23 @@
     <string name="no_plans">Open Life Tracker on your phone once, and your plans show up here.</string>
     <string name="unsupported">This needs Wear OS 6. Check for a software update on your watch.</string>
     <string name="problem">The face did not go on. Restart your watch and open this again.</string>
+    <string name="may_buzz">May it buzz when I ask how it is going, or when it is time to leave?</string>
+    <string name="buzz_yes">Yes, buzz</string>
+    <string name="asks">Questions and leaving</string>
+    <string name="how">How’s it going?</string>
+    <string name="back_into">Back into %1$s?</string>
+    <string name="holding">Holding %1$s</string>
+    <string name="leave_now">Leave now</string>
+    <string name="clock_over">That’s your time</string>
+    <string name="on_way">On the way.</string>
+    <string name="min_to">%1$d min to %2$s</string>
+    <string name="good">Good</string>
+    <string name="stuck">Stuck</string>
+    <string name="two">Two minutes</string>
+    <string name="later">Later</string>
+    <string name="my_way">On my way</string>
+    <string name="again">In 5 minutes</string>
+    <string name="ok">All right</string>
     <string name="on_phone">Open on your phone</string>
     <string name="no_phone">Your phone is not near</string>
 </resources>

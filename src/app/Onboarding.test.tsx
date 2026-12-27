@@ -10,20 +10,51 @@ vi.mock('../data/sync/syncStore', async () => {
 import { signInWithPassword, useSync } from '../data/sync/syncStore';
 import { Onboarding } from './Onboarding';
 import { useOnboarding } from './onboardingState';
+import { MemoryRouter } from 'react-router-dom';
+import { ensureSeeded, getSettings } from '../data/base';
+import { useThemeStore } from '../theme/themeStore';
 
+const tap = async (name: string | RegExp) => {
+  const el = await screen.findByRole('button', { name });
+  await act(async () => void fireEvent.click(el));
+};
 const set = (s: object) => act(() => useSync.setState(s));
 
 describe('onboarding, already have an account', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     localStorage.clear();
+    await ensureSeeded();
     useOnboarding.setState({ done: false });
     useSync.setState({ status: 'signed-out', email: null });
   });
 
+  it('six screens, and nothing has to be answered', async () => {
+    render(<Onboarding />, { wrapper: MemoryRouter });
+    await tap('Not now');
+    await screen.findByText('Which world feels like you?');
+    await tap(/^Skyline/);
+    await tap('This one');
+    expect(useThemeStore.getState().theme).toBe('skyline');
+    await screen.findByText('When is your day?');
+    await tap('Next');
+    await waitFor(async () => expect((await getSettings()).myDay).toMatchObject({ wake: '09:00', sleep: '02:00' }));
+    await screen.findByText('What do you want to do every day?');
+    await tap('Push-ups: more');
+    await tap('Next');
+    // In a browser there is nothing to allow.
+    await screen.findByText('What may I use?');
+    await tap('Next');
+    await screen.findByText('Meet Doc Ila');
+    await tap('Back');
+    await tap('Next');
+    await tap('Start my first day');
+    expect(useOnboarding.getState().done).toBe(true);
+    await waitFor(async () => expect((await getSettings()).pushupsADay).toBe(25));
+  });
+
   it('the first screen offers signing in, then waits for your things and closes', async () => {
-    render(<Onboarding />);
-    fireEvent.click(await screen.findByRole('button', { name: 'I already have an account, sign in' }));
-    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'me@example.com' } });
+    render(<Onboarding />, { wrapper: MemoryRouter });
+    fireEvent.change(await screen.findByLabelText('Email'), { target: { value: 'me@example.com' } });
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'secret-pass' } });
     fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
     await waitFor(() => expect(signInWithPassword).toHaveBeenCalled());
@@ -36,17 +67,18 @@ describe('onboarding, already have an account', () => {
   });
 
   it('without internet it says so and never traps you', async () => {
-    render(<Onboarding />);
-    await screen.findByText('Pick your look');
+    render(<Onboarding />, { wrapper: MemoryRouter });
+    await screen.findByText('Keep it safe');
     set({ email: 'me@example.com', status: 'offline' });
     expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Open the app' }));
     expect(useOnboarding.getState().done).toBe(true);
   });
 
-  it('only on the first screen, and not in a build without sync', async () => {
-    render(<Onboarding />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Next' }));
-    expect(screen.queryByRole('button', { name: /already have an account/ })).toBeNull();
+  it('a build without sync starts with the worlds', async () => {
+    useSync.setState({ status: 'off' as never });
+    render(<Onboarding />, { wrapper: MemoryRouter });
+    await screen.findByText('Which world feels like you?');
+    expect(screen.queryByLabelText('Email')).toBeNull();
   });
 });
