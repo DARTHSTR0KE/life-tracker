@@ -26,7 +26,7 @@ const tap = async (name: string | RegExp) => {
   const el = await screen.findByRole('button', { name });
   await act(async () => void fireEvent.click(el));
 };
-const task = (title: string) => addTask({ title, list: 'personal', quadrant: , steps: [], estimate_min: 30, due_date: null });
+const task = (title: string) => addTask({ title, list: 'personal', quadrant: 2, steps: [], estimate_min: 30, due_date: null });
 const done = async (day: string, title = 'A thing') => {
   at(`${day}T11:00`);
   await completeTask((await task(title)).id);

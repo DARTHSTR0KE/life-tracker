@@ -235,7 +235,7 @@ export function posterForAr(y: Year): PosterWords {
 
 /** "212 days in, 143 with something finished. Opens on 31 December." */
 export function yearLine(year: number, y: Year | null, daysIn: number): string {
-  if (!daysIn || !y) return `Your first year starts on 1 January ${year}. Until then nothing counts for it.`;
+  if (!daysIn || !y) return `Until then nothing counts for it. The first wrap opens on 31 December ${year}.`;
   const lit = litDays(y);
   return `${count(daysIn, 'day')} in, ${lit} with something finished. Opens on 31 December.`;
 }

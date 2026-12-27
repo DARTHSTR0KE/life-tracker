@@ -81,6 +81,6 @@ it('the poster: his has his numbers, hers only what they did together', () => {
 
 it('the line until then, and the one on 1 January', () => {
   expect(yearLine(2027, exampleYear('vice'), 212)).toBe('212 days in, 268 with something finished. Opens on 31 December.');
-  expect(yearLine(2027, null, 0)).toBe('Your first year starts on 1 January 2027. Until then nothing counts for it.');
+  expect(yearLine(2027, null, 0)).toBe('Until then nothing counts for it. The first wrap opens on 31 December 2027.');
   expect(wishLine('more days out')).toBe('A new year. You wanted more days out');
 });

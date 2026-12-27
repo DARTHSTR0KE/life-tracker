@@ -4,7 +4,7 @@ import { savePhoneFile, savePhonePicture } from './phone';
 
 /** 'saved': the file is there. 'asked': the browser was asked to download it, and doesn't tell. 'no': he went back. */
 export type FileSaved = 'saved' | 'asked' | 'no';
-type SavePicker = (o: object) => Promise<{ createWritable(): Promise<{ write(d: Blob): Promise<void>; close(): Promise<void> }> }>;
+type SavePicker = (o: object) => Promise<{ createWritable(): Promise<{ write(d: Blob | string): Promise<void>; close(): Promise<void> }> }>;
 interface Kind {
   about: string;
   type: `${string}/${string}`;
@@ -13,7 +13,7 @@ interface Kind {
 
 export async function saveText(name: string, text: string, kind: Kind): Promise<FileSaved> {
   if (isAndroid()) return (await savePhoneFile(name, text)) ? 'saved' : 'no';
-  return saveHere(name, new Blob([text], { type: kind.type }), kind);
+  return saveHere(name, text, kind);
 }
 /** On the phone it goes straight to the gallery. */
 export async function savePicture(name: string, picture: Blob): Promise<FileSaved> {
@@ -21,7 +21,7 @@ export async function savePicture(name: string, picture: Blob): Promise<FileSave
   return saveHere(name, picture, { about: 'Picture', type: 'image/png', end: '.png' });
 }
 
-async function saveHere(name: string, file: Blob, { about, type, end }: Kind): Promise<FileSaved> {
+async function saveHere(name: string, file: Blob | string, { about, type, end }: Kind): Promise<FileSaved> {
   const pick = (window as { showSaveFilePicker?: SavePicker }).showSaveFilePicker;
   if (pick) {
     try {
@@ -34,7 +34,7 @@ async function saveHere(name: string, file: Blob, { about, type, end }: Kind): P
       // Not allowed here: download it instead.
     }
   }
-  const url = URL.createObjectURL(file);
+  const url = URL.createObjectURL(typeof file === 'string' ? new Blob([file], { type }) : file);
   const a = document.createElement('a');
   a.href = url;
   a.download = name;

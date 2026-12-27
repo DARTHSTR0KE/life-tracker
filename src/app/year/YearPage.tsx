@@ -41,7 +41,8 @@ export function YearPage() {
           {past.map((p) => <Past key={p} year={p} world={own} />)}
         </Card>
       )}
-      <Card title="See an example" note="Made-up numbers, in the world you pick.">
+      <Card title="See an example">
+        <p>Seventeen pictures with made-up numbers, in the world you pick.</p>
         <div className={css.example}>
           <Chips label="The world" value={world} options={WORLDS} onChange={setWorld} />
           <Btn to={`/year/example?world=${world}`} icon="play">Watch it</Btn>
