@@ -10,6 +10,7 @@ import { stoppedMinutes } from '../rules/time';
 import { canAddToBox, deskClearAward, isLeftover, leftovers, stepAward, taskAward, type TaskLike, type TaskList } from '../rules/tasks';
 import { checkAchievements } from './achievementsRepo';
 import { appendLedger, getInventory, getSettings, newRow, now, today, touched, updateSettings } from './base';
+import { endClock, takeTurn } from './clocksRepo';
 import { db, type Task } from './db';
 import { NOTHING, type Outcome } from './outcome';
 import { hiddenName } from './onlyMine';
@@ -53,6 +54,8 @@ export interface NewStep {
 }
 
 export interface NewTask {
+  /** What it is called where it was made (the watch). */
+  id?: string;
   title: string;
   list: TaskList;
   quadrant: Quadrant;
@@ -76,6 +79,7 @@ export async function addTask(input: NewTask): Promise<Task> {
     if (!(await boxHasRoom(input.list, input.quadrant))) throw new BoxFullError(input.list, input.quadrant);
     const task: Task = {
       ...newRow(),
+      ...(input.id ? { id: input.id } : {}),
       list: input.list,
       quadrant: input.quadrant,
       title: title.trim(),
@@ -276,19 +280,19 @@ export async function restoreTask(id: string): Promise<void> {
 }
 
 /** Mark done: box points, then clean desk / clear home if the list is now clear for today. */
-export async function completeTask(id: string): Promise<Outcome> {
+export async function completeTask(id: string, at: Date = now()): Promise<Outcome> {
   return db.transaction('rw', TABLES, async () => {
     const t = await db.tasks.get(id);
     if (!t || t.status === 'done') return NOTHING;
-    const day = await today();
-    const ts = now().toISOString();
+    const day = dayKey(at, ruleOf(await getSettings()));
+    const ts = at.toISOString();
     await db.tasks.update(id, touched({ status: 'done' as const, completed_at: ts }));
-    await noteDone(id);
+    await noteDone(id, day);
     await unpinIf(id);
     // Its focus timer ends with it (the minutes are kept).
-    for (const f of await db.focus_sessions.filter((x) => x.task_id === id && x.actual_min === null && !x.deleted_at).toArray()) await finishFocus(f.id, true);
+    for (const f of await db.focus_sessions.filter((x) => x.task_id === id && x.actual_min === null && !x.deleted_at).toArray()) await finishFocus(f.id, true, at);
     const inv = await getInventory();
-    const mult = xpMultiplier(now(), inv.double_xp_until);
+    const mult = xpMultiplier(at, inv.double_xp_until);
     const existing = await db.ledger.where('day').equals(day).toArray();
     const drafts = [grantOnce(taskAward(t, day), existing, ts, mult)];
     const clear = deskClearAward(await asLike(), t.list, day);
@@ -379,13 +383,18 @@ export async function toggleStep(stepId: string): Promise<Outcome> {
 
 /**
  * Focus timer sessions: every start, +10 min and stop is recorded, and they make up the time
- * tracked per task (rules/time.ts). Starting a new one stops any that is still running.
+ * tracked per task (rules/time.ts). One clock at a time: whatever else runs ends (clocksRepo.ts). `at`, `id`:
+ * when it began, for one that was started on the watch, and what it is called there.
  */
-export async function startFocus(taskId: string | null, plannedMin: number, enough?: Task['enough'], at: Date = now()): Promise<string> {
-  const open = await db.focus_sessions.filter((f) => f.actual_min === null && !f.deleted_at).toArray();
-  for (const f of open) await finishFocus(f.id, false);
-  const row = { ...newRow(), task_id: taskId, started_at: at.toISOString(), planned_min: plannedMin, actual_min: null, completed: false };
+export async function startFocus(taskId: string | null, plannedMin: number, enough?: Task['enough'], at: Date = now(), id?: string): Promise<string> {
+  if (id && (await db.focus_sessions.get(id))) return id;
+  const end = await takeTurn(at, id);
+  const row = { ...newRow(), ...(id ? { id } : {}), task_id: taskId, started_at: at.toISOString(), planned_min: plannedMin, actual_min: null, completed: false };
   await db.focus_sessions.add(row);
+  if (end) {
+    await endClock('work', row.id, end);
+    return row.id;
+  }
   if ((await getSettings()).focusPaused) await updateSettings({ focusPaused: null });
   if (taskId) await backInIt(taskId, enough);
   return row.id;
@@ -402,26 +411,26 @@ async function backInIt(id: string, enough?: Task['enough']): Promise<void> {
 }
 
 /** Pause: the minutes so far are saved, and "Go on" starts a timer with what was left. */
-export async function pauseFocus(sessionId: string): Promise<void> {
+export async function pauseFocus(sessionId: string, at: Date = now()): Promise<void> {
   const f = await db.focus_sessions.get(sessionId);
   if (!f?.task_id || f.actual_min !== null) return;
-  const leftMin = Math.max(1, Math.round(endedMsLeft(f.started_at, f.planned_min, now()) / 60_000));
-  await finishFocus(sessionId, false);
+  const leftMin = Math.max(1, Math.round(endedMsLeft(f.started_at, f.planned_min, at) / 60_000));
+  await finishFocus(sessionId, false, at);
   await updateSettings({ focusPaused: { taskId: f.task_id, leftMin } });
 }
 
 /** Leave it for later: the timer stops, the minutes are saved, the task stays open. */
-export async function keepForLater(taskId: string): Promise<void> {
+export async function keepForLater(taskId: string, at: Date = now()): Promise<void> {
   const f = await db.focus_sessions.filter((x) => x.task_id === taskId && x.actual_min === null && !x.deleted_at).first();
-  if (f) await finishFocus(f.id, false);
+  if (f) await finishFocus(f.id, false, at);
   if ((await getSettings()).focusPaused?.taskId === taskId) await updateSettings({ focusPaused: null });
 }
 
-export async function finishFocus(sessionId: string, completed: boolean): Promise<void> {
+export async function finishFocus(sessionId: string, completed: boolean, at: Date = now()): Promise<void> {
   await db.transaction('rw', [db.focus_sessions, db.tasks], async () => {
     const f = await db.focus_sessions.get(sessionId);
     if (!f || f.actual_min !== null) return;
-    const actual = stoppedMinutes(f, now());
+    const actual = stoppedMinutes(f, at);
     await db.focus_sessions.update(sessionId, touched({ actual_min: actual, completed }));
     if (f.task_id) {
       const t = await db.tasks.get(f.task_id);

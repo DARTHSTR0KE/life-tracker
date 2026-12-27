@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { addDays, dayStart } from './day';
 import type { SlipReason } from './slips';
-import { backs, cardsOf, daysIn, daysOfMonth, kmOf, litDays, nameOf, readWrapNote, walkTo, wrapOpens, wrapYear, yearOf, type Year, type YearInput } from './year';
+import { backs, cardsOf, daysIn, daysOfMonth, kmOf, litDays, nameOf, onlyMineYear, readWrapNote, walkTo, wrapOpens, wrapYear, yearOf, type Year, type YearInput } from './year';
 
 /** A moment of a day in India. */
 const at = (day: string, time: string) => new Date(`${day}T${time}:00+05:30`).toISOString();
@@ -148,7 +148,7 @@ describe('a pretend year of 365 days', () => {
   it('the days for both of them', () => {
     // 1 dinner, 2 films in a cinema, 4 days of a trip, 2 of the one from before, 1 day out.
     expect(y.out).toEqual({
-      days: 10, movies: 3, apart: 2, together: 593,
+      days: 10, movies: 3, apart: 2, together: 593, moments: { n: 0, list: [] },
       kinds: [{ picture: 'cinema_2', n: 2 }, { picture: 'bike_2', n: 1 }, { picture: 'date', n: 1 }, { picture: 'dinner', n: 1 }],
     });
     expect(y.day).toEqual({ day: '2027-08-14', heart: true, picture: 'date', stops: ['The ferry', 'Lunch by the water', 'The beach'], done: 1 });
@@ -170,6 +170,18 @@ describe('a pretend year of 365 days', () => {
     expect(cardsOf(y)).toHaveLength(17);
     expect(y.soFar).toBe(false);
   });
+});
+
+it('the moments he kept: the newest three with words, and how many there are; she is always Ar', () => {
+  const fact = (day: string, list: object[]) => ({ day, kind: 'moment' as const, value: JSON.stringify(list), deleted_at: null });
+  const facts = [
+    fact('2027-03-01', [{ id: 'a', at: 1, w: 'The first one' }]),
+    fact('2027-05-01', [{ id: 'b', at: 2 }, { id: 'c', at: 3, w: 'Coony laughed at the goat' }]),
+    fact('2027-06-01', [{ id: 'd', at: 4, w: 'Rain' }, { id: 'e', at: 5, w: 'One umbrella' }]),
+  ];
+  const { out } = look({ facts: facts as never });
+  expect(out.moments).toEqual({ n: 5, list: [{ day: '2027-06-01', words: 'One umbrella' }, { day: '2027-06-01', words: 'Rain' }, { day: '2027-05-01', words: 'Ar laughed at the goat' }] });
+  expect(onlyMineYear(look({ facts: facts as never })).out.moments.n).toBe(0);
 });
 
 it('nothing from before 1 January 2027 is in it', () => {

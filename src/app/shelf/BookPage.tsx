@@ -9,7 +9,7 @@ import { removeBook, restoreBook, setBookPages, startReading } from '../../data/
 import type { Book } from '../../data/db';
 import { useGone } from '../../data/hooks';
 import { NOTHING } from '../../data/outcome';
-import { updateSettings } from '../../data/base';
+import { startReadClock } from '../../data/clocksRepo';
 import { clockOf } from '../../data/settings';
 import { RULES } from '../../rules/config';
 import { bookFinishDay } from '../../rules/media';
@@ -69,7 +69,7 @@ function TheBook({ s, x, book }: { s: Shelf; x: Item & { kind: 'book' }; book: B
   };
   const read = async () => {
     await page.save();
-    await updateSettings({ reading: { book: book.id, started_at: new Date().toISOString(), min } });
+    await startReadClock(book.id, min);
     navigate(`/focus/book/${book.id}`);
   };
   return (

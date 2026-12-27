@@ -130,21 +130,39 @@ export const minToHm = (m: number): string => `${String(Math.floor(m / 60) % 24)
 /** A task or event with no length is taken as this long when looking for a gap. */
 const USUAL_MIN = 30;
 
+/** The part of a day new tasks go in, in minutes: work hours from now on; once work is over, or without any, until sleep. */
+function windowOf(work: WorkHours, clockMin: number, day: { from?: number; off?: boolean }) {
+  const at0 = (t: string | number) => minuteOfDay(t, day.from ?? 0);
+  const nowMin = at0(clockMin);
+  const start = at0(work.start);
+  const end = at0(work.end) > start ? at0(work.end) : 24 * 60 + (day.from ?? 0);
+  const sleep = !work.sleep ? 23 * 60 : at0(work.sleep) < at0(work.wake ?? '00:00') ? at0(work.sleep) + 24 * 60 : at0(work.sleep);
+  const [from, to] = day.off ? [Math.max(at0(work.wake ?? '08:00'), nowMin), sleep] : nowMin >= end - 15 ? [nowMin, sleep] : [Math.max(start, nowMin), end];
+  // It may run past midnight, but what starts after it has the next date.
+  return { from, to, last: 24 * 60 + (day.from ?? 0), at0 };
+}
+/** The free gaps in that part of the day, at least `least` minutes long. `next`: what comes after it, if anything. */
+export function freeGaps(busy: readonly { time: string; minutes: number | null; title: string }[], work: WorkHours, clockMin: number, day: { from?: number; off?: boolean } = {}, least = 15): { from: number; to: number; next: string | null }[] {
+  const { from, to, last, at0 } = windowOf(work, clockMin, day);
+  const out: { from: number; to: number; next: string | null }[] = [];
+  let at = from;
+  for (const b of busy.map((x) => ({ from: at0(x.time), to: at0(x.time) + (x.minutes ?? USUAL_MIN), title: x.title })).sort((a, b) => a.from - b.from)) {
+    if (b.to <= at) continue;
+    if (Math.min(b.from, to) - at >= least) out.push({ from: at, to: Math.min(b.from, to), next: b.from < to ? b.title : null });
+    at = Math.max(at, b.to);
+  }
+  if (to - at >= least) out.push({ from: at, to, next: null });
+  return out.filter((g) => g.from < last);
+}
+
 /**
  * Start times for a few tasks, in order, in the free gaps of the working day (from now on, on the
  * quarter hour). Once work is over, or on a day without any: the time until sleep. Null when
  * nothing fits. `day.from`: when the day started, `day.off`: no work today.
  */
 export function suggestTimes(minutes: readonly (number | null)[], busy: readonly { time: string; minutes: number | null }[], work: WorkHours, clockMin: number, day: { from?: number; off?: boolean } = {}): (string | null)[] {
-  const at0 = (t: string | number) => minuteOfDay(t, day.from ?? 0);
-  const nowMin = at0(clockMin);
+  const { from, to, last, at0 } = windowOf(work, clockMin, day);
   const taken = busy.map((b) => ({ from: at0(b.time), to: at0(b.time) + (b.minutes ?? USUAL_MIN) }));
-  const start = at0(work.start);
-  const end = at0(work.end) > start ? at0(work.end) : 24 * 60 + (day.from ?? 0);
-  const sleep = !work.sleep ? 23 * 60 : at0(work.sleep) < at0(work.wake ?? '00:00') ? at0(work.sleep) + 24 * 60 : at0(work.sleep);
-  // It may run past midnight, but what starts after it has the next date.
-  const last = 24 * 60 + (day.from ?? 0);
-  const [from, to] = day.off ? [Math.max(at0(work.wake ?? '08:00'), nowMin), sleep] : nowMin >= end - 15 ? [nowMin, sleep] : [Math.max(start, nowMin), end];
   let at = Math.ceil(from / 15) * 15;
   return minutes.map((m) => {
     const len = m ?? USUAL_MIN;

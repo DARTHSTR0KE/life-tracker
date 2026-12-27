@@ -54,7 +54,7 @@ export async function noteMove(before: Task, after: Task): Promise<Undo> {
 }
 
 /** Done on the day it was meant for after all. */
-export const noteDone = async (taskId: string): Promise<void> => drop(ids.slip(taskId, await today()));
+export const noteDone = async (taskId: string, day?: string): Promise<void> => drop(ids.slip(taskId, day ?? (await today())));
 
 /** Goodnight: what is still open slipped from its day. One that was written down already stays as it is. */
 export async function closeDay(evening: string): Promise<void> {

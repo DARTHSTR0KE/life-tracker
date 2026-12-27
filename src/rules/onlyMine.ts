@@ -46,6 +46,8 @@ function withoutName(text: string, [name, flags]: [string, string]): string {
     .replace(new RegExp(`\\s*[,&+]?\\s*(?<![\\p{L}\\p{N}])(with|and|for)\\s+${name}([’']s)?(?![\\p{L}\\p{N}])`, flags), '')
     .replace(new RegExp(`(?<![\\p{L}\\p{N}])${name}([’']s)?(?![\\p{L}\\p{N}])\\s*`, flags), '');
 }
+/** Words of his own, for where she is always Ar (the pictures of the year). */
+export const asAr = (text: string, partner: string): string => namesOf(partner).reduce((t, [n, flags]) => t.replace(word(n, flags), 'Ar'), text.replace(/\{partner\}/g, 'Ar'));
 /** Is she named in it? */
 export const namesHer = (text: string | null | undefined, partner: string): boolean => !!text && (text.includes('{partner}') || namesOf(partner).some(([n, flags]) => word(n, flags).test(text)));
 

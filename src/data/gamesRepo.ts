@@ -4,6 +4,7 @@ import { RULES } from '../rules/config';
 import { addedSessionTimes, addPlayHours, gameFinishAward, hoursToBeat, isQuickPlay, removePlayHours, sessionMinutes } from '../rules/media';
 import { checkAchievements } from './achievementsRepo';
 import { appendLedger, getInventory, getSettings, newRow, now, today, touched, updateSettings } from './base';
+import { endClock, takeTurn } from './clocksRepo';
 import { db, type Game, type GameSession } from './db';
 import { NOTHING, type Outcome } from './outcome';
 import { byAdded } from '../rules/order';
@@ -107,18 +108,18 @@ export async function runningSession(): Promise<GameSession | undefined> {
   return db.game_sessions.filter((s) => live(s) && !s.ended_at).first();
 }
 
-/** Start the session timer (one at a time). Feeds the bedtime nudge and Night owl reformed. */
-export async function startSession(gameId: string): Promise<GameSession> {
-  return db.transaction('rw', db.game_sessions, db.games, async () => {
-    const open = await runningSession();
-    if (open) {
-      if (open.game_id === gameId) return open;
-      await endSession(open);
-    }
-    const s: GameSession = { ...newRow(), game_id: gameId, started_at: now().toISOString(), ended_at: null, minutes: null };
-    await db.game_sessions.add(s);
-    return s;
-  });
+/**
+ * Start the session timer (one clock at a time). Feeds the bedtime nudge and Night owl reformed. `at`, `id`:
+ * when it began, for one that was started on the watch, and what it is called there.
+ */
+export async function startSession(gameId: string, at: Date = now(), id?: string): Promise<GameSession> {
+  const open = id ? await db.game_sessions.get(id) : await runningSession();
+  if (open && (id || open.game_id === gameId)) return open;
+  const end = await takeTurn(at, id);
+  const s: GameSession = { ...newRow(), ...(id ? { id } : {}), game_id: gameId, started_at: at.toISOString(), ended_at: null, minutes: null };
+  await db.game_sessions.add(s);
+  if (end) await endClock('game', s.id, end);
+  return s;
 }
 
 async function endSession(s: GameSession, ended = now().toISOString()): Promise<number> {

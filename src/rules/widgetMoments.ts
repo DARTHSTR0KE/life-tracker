@@ -79,10 +79,12 @@ function joined<T extends { from: number }>(list: T[]): T[] {
 }
 const daysFrom = (now: number, rule?: DayRule) => Array.from({ length: AHEAD_DAYS }, (_, k) => addDays(dayKey(now, rule), k));
 
-export type SceneAhead = Omit<PictureInput, 'now' | 'focusOn' | 'specialDays' | 'plans' | 'mentor' | 'exercising'> & {
+export type SceneAhead = Omit<PictureInput, 'now' | 'focusOn' | 'onClock' | 'specialDays' | 'plans' | 'mentor' | 'exercising'> & {
   now: number;
   /** The clock that runs: its task, and when it ends. */
   focus: { title: string; ends: number } | null;
+  /** The clock of a book, a film or a walk. */
+  clock?: { picture: Picture; ends: number } | null;
   specialDays: readonly WidgetDay[];
   /** Plans, and events from the calendar (they carry `cal`). */
   plans: readonly (TimedPlan & { who?: Who | null; bag?: readonly { done: boolean }[] | null })[];
@@ -115,6 +117,7 @@ export function sceneTimes(i: SceneAhead): number[] {
   };
   return ahead(i.now, [
     ...(i.focus ? [i.focus.ends] : []),
+    ...(i.clock ? [i.clock.ends] : []),
     ...(i.lastPagesAt ? [Date.parse(i.lastPagesAt) + READING_MIN * MIN] : []),
     ...(i.gameRunning ? [i.now + GAME_MAX_MIN * MIN] : []),
     ...liveEnds(i.specialDays, rule, my),
@@ -135,6 +138,7 @@ export function sceneAt(i: SceneAhead, t: number): { picture: Picture; light: Li
   const lunch = off || i.lunchDays?.has(day) || i.plans.some((p) => p.start_date === day && isLunch(p.title)) ? null : (i.lunch ?? null);
   const p = pictureNow({
     ...i, now: t, focusOn, lunch,
+    onClock: i.clock && t < i.clock.ends ? i.clock.picture : null,
     gameRunning: i.gameRunning && t < i.now + GAME_MAX_MIN * MIN,
     unplanned: still && !!i.unplanned && dayPart(t, my ?? MY_DAY) === 'work',
     allDone: still && !!i.allDone,

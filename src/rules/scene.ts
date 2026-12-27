@@ -99,6 +99,8 @@ export interface PictureInput {
   /** His hours, once he has said them: when he sleeps and what he does when nothing else is on. */
   myDay?: MyDay | null;
   gameRunning: boolean;
+  /** The clock of a book, a film or a walk: its picture (remote.ts `clockScene`). */
+  onClock?: Picture | null;
   /** When pages were last logged. */
   lastPagesAt: string | null;
   specialDays: readonly (LiveDay & { who?: Who | null; with_name?: string | null })[];
@@ -133,6 +135,7 @@ export function pictureNow(i: PictureInput): Picture {
   const t = typeof i.now === 'number' ? i.now : i.now.getTime();
   const my = i.myDay ?? null;
   const live = liveDay(i.specialDays, t, i.rolloverMin, my);
+  if (i.onClock && NIGHT_ONLY.includes(i.onClock) && live?.kind !== 'movie_night') return i.onClock;
   if (live?.kind === 'date_day') return 'date';
   if (live) return whoOfSpecial(live, i.partner) === 'both' ? (live.apart ? 'apart' : 'movie') : 'movie_1';
 
@@ -151,6 +154,7 @@ export function pictureNow(i: PictureInput): Picture {
   if (i.focusOn !== null) return clockPicture(i.focusOn);
   if (i.mentor) return i.mentor === 'morning' ? 'mentor' : 'chai';
   if (i.gameRunning) return 'game';
+  if (i.onClock) return i.onClock;
   if (i.lastPagesAt) {
     const ago = t - Date.parse(i.lastPagesAt);
     if (ago >= 0 && ago < READING_MIN * 60_000) return 'read';

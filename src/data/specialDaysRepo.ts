@@ -162,8 +162,8 @@ export async function clearTheDay(date: string): Promise<() => Promise<void>> {
 // --- Happening now ---
 
 /** The date day or movie night starts now, on every device. A movie night pauses reminders for 3 hours. */
-export async function startLive(id: string): Promise<void> {
-  await db.special_days.update(id, touched({ started_at: now().toISOString() }));
+export async function startLive(id: string, at: Date = now()): Promise<void> {
+  await db.special_days.update(id, touched({ started_at: at.toISOString() }));
   await updateSettings({ liveEnded: null });
 }
 

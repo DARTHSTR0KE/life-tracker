@@ -16,10 +16,10 @@ export const setWait = async (id: string, wait: Wait | null, who: string | null 
 export const setEnough = async (id: string, enough: Enough | null): Promise<void> => void (await db.tasks.update(id, touched({ enough })));
 
 /** "Something came up": the clock stops, and it comes back at its time with the line where he was. */
-export async function holdTask(id: string, at: Date, line: string): Promise<() => Promise<void>> {
+export async function holdTask(id: string, at: Date, line: string, stopped: Date = now()): Promise<() => Promise<void>> {
   const since = now().toISOString();
   const was = await db.tasks.get(id);
-  await keepForLater(id);
+  await keepForLater(id, stopped);
   const undos: (() => Promise<void>)[] = [];
   try {
     const c = istClock(at);
@@ -49,9 +49,9 @@ export async function nextStart(id: string): Promise<NextTime> {
 /** What the ideas he tries change right now. */
 const helpsNow = async (): Promise<Helps> => helpsOf(await db.tries.toArray());
 /** Today's part is finished: the rest is tomorrow's. That is no slip, it went as he said. */
-export async function partDone(id: string, to: string): Promise<() => Promise<void>> {
+export async function partDone(id: string, to: string, at: Date = now()): Promise<() => Promise<void>> {
   const was = await db.tasks.get(id);
-  await keepForLater(id);
+  await keepForLater(id, at);
   const undo = await setAside([id], to);
   await setEnough(id, null);
   return async () => {

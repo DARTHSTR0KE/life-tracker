@@ -76,9 +76,9 @@ async function pagesOn(day: string): Promise<number> {
 /**
  * Move the bookmark to `page`. Pages gained also count for the reading habit of today, or of
  * yesterday until he sleeps (through the rules engine, so XP and points land in the ledger).
- * Moving back never removes pages.
+ * Moving back never removes pages. `madeAt`: when he said so, for one from the watch.
  */
-export async function setPage(bookId: string, page: number, day?: string): Promise<Outcome> {
+export async function setPage(bookId: string, page: number, day?: string, madeAt?: number): Promise<Outcome> {
   const b = await db.books.get(bookId);
   if (!b) return NOTHING;
   const capped = Math.max(0, Math.round(b.pages_total ? Math.min(page, b.pages_total) : page));
@@ -86,7 +86,7 @@ export async function setPage(bookId: string, page: number, day?: string): Promi
   await db.books.update(bookId, touched({ current_page: capped }));
   if (!gained) return NOTHING;
   const on = day ?? (await today());
-  return updateHabits({ pages_read: (await pagesOn(on)) + gained }, { day: on });
+  return updateHabits({ pages_read: (await pagesOn(on)) + gained }, { day: on, madeAt });
 }
 
 /** +1 / +5 on the player. */

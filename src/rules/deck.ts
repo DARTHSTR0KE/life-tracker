@@ -2,10 +2,11 @@
 // (docs/SPEC.md "Today"). Pure: the screen, the laptop and the pop-up show what this says.
 
 import { minuteOfDay } from './day';
+import type { RemoteClock } from './remote';
 
-export type DeckKind = 'task' | 'plan' | 'event' | 'date' | 'movie' | 'lunch' | 'walk' | 'read' | 'morning' | 'free' | 'empty' | 'close' | 'hours' | 'talk';
-export type DeckAct = 'done' | 'start' | 'leave' | 'live' | 'pages' | 'plan' | 'ideas' | 'add' | 'close' | 'yes' | 'talk';
-export const ACT_LABEL: Record<DeckAct, string> = { done: 'Done', start: 'Start', leave: 'On my way', live: 'Start', pages: '+5', plan: 'Start', ideas: 'Ideas', add: 'Add', close: 'Close', yes: 'Yes', talk: 'Look' };
+export type DeckKind = 'task' | 'plan' | 'event' | 'date' | 'movie' | 'lunch' | 'walk' | 'read' | 'morning' | 'free' | 'empty' | 'close' | 'hours' | 'talk' | 'clock' | 'forgot' | 'slip';
+export type DeckAct = 'done' | 'start' | 'leave' | 'live' | 'pages' | 'plan' | 'ideas' | 'add' | 'close' | 'yes' | 'talk' | 'stop' | 'say';
+export const ACT_LABEL: Record<DeckAct, string> = { done: 'Done', start: 'Start', leave: 'On my way', live: 'Start', pages: '+5', plan: 'Start', ideas: 'Ideas', add: 'Add', close: 'Close', yes: 'Yes', talk: 'Look', stop: 'Stop', say: 'Say' };
 
 export interface DeckCard {
   id: string;
@@ -53,6 +54,10 @@ export interface DeckInput {
   clock: (ms: number) => string;
   running: { id: string; title: string; from: number; planned: number } | null;
   on: readonly OnThing[];
+  /** The clock of a game, a book, a film or a walk. */
+  timer?: RemoteClock | null;
+  /** From last night: a clock nobody stopped, and what slipped when the watch closed the day. One question each. */
+  morning?: readonly { kind: 'forgot' | 'slip'; id: string; title: string; sub: string; act: 'yes' | 'say' }[];
   /** A plan he has to leave for. */
   leave: { id: string; title: string; at: number } | null;
   dateDay: { id: string; title: string } | null;
@@ -112,16 +117,34 @@ function taskCard(t: DeckTask, i: DeckInput): DeckCard {
   return { ...card, sub, f, act: 'start' };
 }
 
+/** "Playing, 25 min, till 21:45" */
+export function clockCard(c: RemoteClock, i: Pick<DeckInput, 'now' | 'clock'>): DeckCard {
+  const min = Math.floor((i.now - c.from) / MIN);
+  const long = c.paused ? 'paused' : min < 1 ? 'just now' : spell(min);
+  const card = { id: c.run, kind: 'clock' as const, title: c.t, f: null, act: 'stop' as const };
+  const f = c.limit ? share(i.now, c.from, c.limit) : null;
+  const till = c.limit && c.limit > i.now && !c.paused ? `, till ${i.clock(c.limit)}` : '';
+  if (c.k === 'game') return { ...card, sub: `Playing, ${long}${till}`, f };
+  if (c.k === 'read') return { ...card, sub: `Reading, ${long}${till}`, f };
+  if (c.k === 'walk') return { ...card, title: 'Out for a walk', sub: cap(long) };
+  return { ...card, title: c.t || 'A film', sub: c.paused ? 'The film is paused' : 'Nothing buzzes till you stop', f: c.min ? share(i.now, c.from, c.from + c.min * MIN) : null };
+}
+const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
+
 const closeCard = (i: DeckInput): DeckCard => ({ id: 'close', kind: 'close', sub: i.doneToday ? `${inWords(i.doneToday)} ${i.doneToday === 1 ? 'thing' : 'things'} today` : 'The day is over', title: 'Good night', f: null, act: i.said ? null : 'close' });
 
 /** Everything that wants to be the first card, the first one first. Never empty. */
 function tops(i: DeckInput): DeckCard[] {
   const out: DeckCard[] = [];
   if (i.running) out.push({ id: i.running.id, kind: 'task', title: i.running.title, sub: left(i.now, i.running.from + i.running.planned * MIN), f: share(i.now, i.running.from, i.running.from + i.running.planned * MIN), act: 'done' });
+  const clock = i.running ? null : i.timer;
+  if (clock) out.push(clockCard(clock, i));
   if (i.said) return [...out, closeCard(i)];
   if (i.askHours) out.push({ id: 'hours', kind: 'hours', sub: 'Is this your day?', title: i.askHours, f: null, act: 'yes' });
   if (i.leave && i.leave.at - i.now <= LEAVE_SOON) out.push({ id: i.leave.id, kind: 'plan', sub: `Leave at ${i.clock(i.leave.at)}`, title: i.leave.title, f: null, act: 'leave' });
-  out.push(...i.on.map((t) => onCard(t, i)));
+  // The film of a plan or a film night is on once, not twice.
+  out.push(...i.on.filter((t) => !(clock && t.id === clock.id)).map((t) => onCard(t, i)));
+  out.push(...(i.morning ?? []).map((q): DeckCard => ({ ...q, f: null })));
   if (i.dateDay) out.push({ id: i.dateDay.id, kind: 'date', sub: 'Work can wait today', title: i.dateDay.title, f: null, act: 'live' });
   else if (i.unplanned) out.push({ id: 'morning', kind: 'morning', sub: '2 minutes', title: 'Plan your day', f: null, act: 'plan' });
   if (i.talk) out.push({ id: 'talk', kind: 'talk', sub: i.talk.sub, title: i.talk.title, f: null, act: 'talk' });

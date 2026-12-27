@@ -242,6 +242,9 @@ export function ringLeft(startedAt: string | null, planned: number, first: numbe
   return { left, of: all - part };
 }
 
+/** How long something has run: "0:25", "1:05". */
+export const upTime = (ms: number): string => `${Math.floor(ms / 3_600_000)}:${String(Math.floor(ms / 60_000) % 60).padStart(2, '0')}`;
+
 /** "17:04" */
 export function mmss(ms: number): string {
   const s = Math.max(0, Math.round(ms / 1000));

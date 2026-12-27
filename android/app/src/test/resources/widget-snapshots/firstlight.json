@@ -1405,7 +1405,8 @@
     },
     "asks": [],
     "clock": null,
-    "round": 20
+    "round": 20,
+    "remote": null
   },
   "evening": [],
   "notes": {

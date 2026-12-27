@@ -380,10 +380,10 @@ function planNotes(i: NotesInput, free: (t: number) => number): Note[] {
 }
 
 // ── The watch ([91] to [93]): it buzzes by itself, with two round buttons ────────────────────────
-/** ask, held: what the mentor asks. leave: at the minute he leaves. clock: another clock that ends. task: one with a time, twice. */
+/** ask, held: what the mentor asks. leave: at the minute he leaves. clock: another clock that ends. task: one with a time, twice. film: "Film starting?" */
 export interface WatchAsk {
   key: string;
-  kind: 'ask' | 'held' | 'leave' | 'clock' | 'task';
+  kind: 'ask' | 'held' | 'leave' | 'clock' | 'task' | 'film';
   at: number;
   until: number;
   /** "the report", "Ferry at 11:00", "20 min of reading" */
@@ -408,6 +408,8 @@ export interface WatchAsksInput {
   notes: readonly Note[];
   /** A clock without a task: reading. */
   other: { id: string; line: string; end: number } | null;
+  /** The films ahead that haven't started. */
+  films?: readonly { id: string; t: string; at: number }[];
   /** The switches under "Buzz on the watch". */
   on: { ask: boolean; leave: boolean; clock: boolean; tasks: boolean };
   now: number;
@@ -420,5 +422,6 @@ export function watchAsks(i: WatchAsksInput): WatchAsk[] {
     for (const n of i.notes) if (n.kind === 'leave' && n.clock && n.to) out.push({ key: n.key, kind: 'leave', at: n.clock, until: Math.max(n.to.at, n.clock + 10 * MIN), line: `${n.to.name} at ${clock(n.to.at)}`, target: n.target ?? '', to: before(n.to.name) === n.to.name && RIDES.includes(n.to.name.toLowerCase()) ? `the ${n.to.name.toLowerCase()}` : before(n.to.name), start: n.to.at });
   if (i.on.tasks) for (const n of i.notes) if (n.kind === 'task' && n.clock) out.push({ key: n.key, kind: 'task', at: n.at, until: n.until, line: n.title.replace(/( in \{left\}|, now)$/, ''), target: n.target ?? '', start: n.clock });
   if (i.on.clock && other) out.push({ key: `clock:${other.id}`, kind: 'clock', at: other.end, until: other.end + 10 * MIN, line: other.line, target: '' });
+  if (i.on.ask) for (const f of i.films ?? []) out.push({ key: `film:${f.id}:${f.at}`, kind: 'film', at: f.at, until: f.at + 15 * MIN, line: `${f.t}, ${clock(f.at)}`, target: f.id, start: f.at });
   return out.filter((a) => a.until > i.now).sort((a, b) => a.at - b.at).slice(0, 24);
 }

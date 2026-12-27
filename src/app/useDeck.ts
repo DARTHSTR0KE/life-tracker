@@ -21,6 +21,8 @@ import { useFeedback } from './feedback';
 import { useHabits } from './Habits';
 import { useTaskActions } from './useTaskActions';
 import { talkWords, useTalk } from './why/useTalk';
+import { answerMorning, useMorning } from './useMorning';
+import { stopClock } from '../data/remoteActions';
 import type { Day } from './useDay';
 
 const MIN = 60_000;
@@ -38,6 +40,7 @@ export function useDeck(d: Day) {
   const targets = useTargets(d.evening);
   const book = useCurrentBook();
   const talk = useTalk(d);
+  const morning = useMorning(d);
   return useMemo(() => {
     const now = d.now.getTime();
     const rule = ruleOf(settings);
@@ -67,6 +70,8 @@ export function useDeck(d: Day) {
       clock,
       running: d.running && task ? { id: task.id, title: task.title, from: Date.parse(d.running.started_at), planned: d.running.planned_min } : null,
       on: d.doing,
+      timer: d.clock,
+      morning,
       leave: card && leaveAt ? { id: card.id, title: card.title, at: leaveAt } : null,
       dateDay: d.dateDay && !d.dateDay.started_at ? { id: d.dateDay.id, title: titleOn(d.dateDay, d.day, d.partner) } : null,
       task: task
@@ -96,7 +101,7 @@ export function useDeck(d: Day) {
     });
     return { cards, rows: nextRows(toRead && (evening || d.wrapUp) && settings.goodnightDay !== d.evening ? [...ahead, readRow(pages, targets.pages)] : ahead, cards[0].id) };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [d, settings, habits, book, talk]);
+  }, [d, settings, habits, book, talk, morning]);
 }
 
 /** What the button of a card does; `open` is a tap on the card itself. */
@@ -140,6 +145,12 @@ export function useDeckActions(d: Day, sheets: { openTask: (id: string) => void;
       case 'talk':
         navigate('/why');
         return false;
+      case 'stop':
+        if (d.clock) void stopClock(d.clock).then((page) => page && navigate(page));
+        return true;
+      case 'say':
+        void answerMorning(c.kind as 'forgot' | 'slip', d.day, false).then((page) => page && navigate(page));
+        return false;
       case 'ideas':
         navigate('/shelf/find');
         return false;
@@ -147,7 +158,8 @@ export function useDeckActions(d: Day, sheets: { openTask: (id: string) => void;
         sheets.add();
         return false;
       case 'yes':
-        void saveMyDay(MY_DAY);
+        if (c.kind === 'forgot') void answerMorning('forgot', d.day, true);
+        else void saveMyDay(MY_DAY);
         return true;
       case 'close':
       case null:
@@ -162,6 +174,14 @@ export function useDeckActions(d: Day, sheets: { openTask: (id: string) => void;
     } else if (c.kind === 'plan') sheets.openPlan(c as unknown as Plan);
     else if (c.kind === 'event') sheets.openEvent(c.id);
     else if (c.kind === 'lunch' || c.kind === 'hours') navigate('/me/settings/day');
+    else if (c.kind === 'clock') {
+      const { k, id } = d.clock ?? { k: 'walk', id: '' };
+      if (k === 'game') navigate(`/shelf/game/${id}`);
+      else if (k === 'read') navigate(`/focus/book/${id}`);
+      else if (k === 'walk') navigate('/me/time');
+      else if (d.plans.some((p) => p.id === id)) navigate(`/us/plan/${id}`);
+      else if (id) navigate(`/us/live/${id}`);
+    } else if (c.kind === 'forgot' || c.kind === 'slip') void answerMorning(c.kind, d.day, false).then((page) => page && navigate(page));
     else if (c.kind === 'walk') navigate('/me/time');
     else if (c.kind === 'read') navigate('/shelf?tab=books');
     else run(c);

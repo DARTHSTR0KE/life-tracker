@@ -104,6 +104,17 @@ export function WrapWords({ w, y, still, onStart, wish, onWish }: Props) {
           </div>
         )}
         {w.small && !UNDER.includes(w.id) && <p className={cx(css.small, w.id === 'open' && css.larger)} style={later(l.small!)}>{w.small}</p>}
+        {(w.kept || w.more) && (
+          <ul className={css.kept}>
+            {w.kept?.map((m, i) => (
+              <li key={i} style={later(l.small! + 0.4 + i * 0.35)}>
+                <b>{m.day}</b>
+                <span>{m.words}</span>
+              </li>
+            ))}
+            {w.more && <li style={later(l.small! + 0.4 + (w.kept?.length ?? 0) * 0.35)}>{w.more}</li>}
+          </ul>
+        )}
       </div>
       {below && <div className={css.below}>{below({ w, y, still, onStart, wish, onWish })}</div>}
       {w.small && UNDER.includes(w.id) && <p className={cx(css.small, css.under)} style={later(l.small!)}>{w.small}</p>}

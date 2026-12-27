@@ -11,14 +11,16 @@ import { useThemeStore, useVocab } from '../theme/themeStore';
 import { widgetPalette } from '../theme/widgetPalette';
 import { useEvening } from './useEvening';
 import { useNotes } from './useNotes';
+import { useRemote } from './useRemote';
+import { clockScene } from '../rules/remote';
 import { useDay } from './useDay';
 import { useLastFun } from './usePictureNow';
 import { useFeedback } from './feedback';
 
 /** What the day says about its picture. */
 function useDaySays() {
-  const { unplanned, route, settings, passed, plans, calendar } = useDay();
-  return { gone: passed, mine: plans, events: calendar, unplanned, allDone: route.done.length > 0 && route.left === 0, lunch: settings.myDay ? settings.lunch : null };
+  const { unplanned, route, settings, passed, plans, calendar, clock } = useDay();
+  return { running: clock, gone: passed, mine: plans, events: calendar, unplanned, allDone: route.done.length > 0 && route.left === 0, lunch: settings.myDay ? settings.lunch : null };
 }
 
 /**
@@ -64,7 +66,7 @@ export function useWidgets() {
   const focus = useActiveFocus();
   const running = useRunningSession();
   const lastPagesAt = useLastPagesAt(day);
-  const { unplanned, allDone, lunch, gone, mine, events } = useDaySays();
+  const { unplanned, allDone, lunch, gone, mine, events, running: timer } = useDaySays();
   const lastFun = useLastFun();
   const theme = useThemeStore((s) => s.theme);
   const v = useVocab();
@@ -76,6 +78,7 @@ export function useWidgets() {
   const evening = useEvening();
   const onlyMine = useHidden();
   const { notes, asks, clock } = useNotes();
+  const remote = useRemote();
 
   const snapshot = useMemo(
     () =>
@@ -101,6 +104,7 @@ export function useWidgets() {
         lastFun,
         focus: focus ?? null,
         gameRunning: !!running,
+        clock: clockScene(timer, plans, partnerName(settings.partnerName)),
         lastPagesAt,
         specialDays,
         // The one that goes on longer than it says is already in the day's own.
@@ -115,13 +119,14 @@ export function useWidgets() {
         watchAsks: asks,
         watchClock: clock,
         round: clockOf(settings),
+        remote,
         hideTitles: settings.calendar.hideTitles,
         ended: settings.liveEnded,
         partner: partnerName(settings.partnerName),
         onlyMine,
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [theme, v, day, settings, targets, row, tasks, steps, unplanned, allDone, lunch, lastFun, focus, running, lastPagesAt, tick, specialDays, plans, mine, gone, events, calendar, calendarSkip, evening, notes, asks, clock, onlyMine],
+    [theme, v, day, settings, targets, row, tasks, steps, unplanned, allDone, lunch, lastFun, focus, running, lastPagesAt, tick, specialDays, plans, mine, gone, events, calendar, calendarSkip, evening, notes, asks, clock, onlyMine, remote, timer],
   );
 
   // Debounced: a burst of edits redraws the widgets once.

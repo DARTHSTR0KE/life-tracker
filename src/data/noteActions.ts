@@ -11,6 +11,7 @@ import { setFact } from './factsRepo';
 import { closeAsk, holdTask, noteAsk, partDone } from './mentorRepo';
 import { NOTHING, type Outcome } from './outcome';
 import { onMyWay } from './plansRepo';
+import { applyRemote, REMOTE_TARGET } from './remoteActions';
 import { noteTalk } from './triesRepo';
 import { clockOf, ruleOf } from './settings';
 import { BoxFullError, completeTask, planTask, startFocus } from './tasksRepo';
@@ -39,6 +40,18 @@ const plan = async (id: string, day: string, time: string | null) => {
     if (!(e instanceof BoxFullError)) throw e;
   }
 };
+/** "Done": all of it, or the part he said is enough; then the rest is tomorrow's. */
+export async function answerDone(id: string, at: Date): Promise<Outcome> {
+  const t = await db.tasks.get(id);
+  await closeAsk();
+  if (!t || t.status !== 'open' || t.deleted_at) return NOTHING;
+  const day = dayKey(at, ruleOf(await getSettings()));
+  if (t.enough && !(t.enough === 'send' || t.wait === 'stuck' || (t.due_date && t.due_date <= day))) {
+    await partDone(id, addDays(day, 1), at);
+    return NOTHING;
+  }
+  return completeTask(id, at);
+}
 /** The clock began when he said so, however late the app hears of it; one that is over by now is only an answer. */
 async function round(id: string, min: number, ts: number): Promise<void> {
   const t = await db.tasks.get(id);
@@ -47,9 +60,11 @@ async function round(id: string, min: number, ts: number): Promise<void> {
 }
 
 export async function applyNote(target: string, ts: number): Promise<Outcome> {
+  if (target.startsWith(REMOTE_TARGET)) return applyRemote(target.slice(REMOTE_TARGET.length), ts);
   const a = noteTarget(target);
   if (!a) return NOTHING;
   const { act, id } = a;
+  const at = new Date(Math.min(ts, now().getTime()));
   const settings = await getSettings();
   const rule = ruleOf(settings);
   const day = dayKey(ts, rule);
@@ -71,18 +86,8 @@ export async function applyNote(target: string, ts: number): Promise<Outcome> {
     case 'two':
       await round(id, MENTOR.quick, ts);
       return NOTHING;
-    case 'done': {
-      const t = await task();
-      await closeAsk();
-      if (!t) return NOTHING;
-      // "What is enough?" said a part: then that part is done, and the rest is tomorrow's.
-      const out = t.enough === 'send' || t.wait === 'stuck' || (!!t.due_date && t.due_date <= day);
-      if (t.enough && !out) {
-        await partDone(id, addDays(day, 1));
-        return NOTHING;
-      }
-      return completeTask(id);
-    }
+    case 'done':
+      return answerDone(id, at);
     case 'later': {
       const t = await task();
       await closeAsk();

@@ -4,6 +4,7 @@ import { useMemo } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { factOf } from '../data/factsRepo';
 import { longerOf } from '../data/noteActions';
+import { useClock } from './useClock';
 import { useActiveFocus, useAllSteps, useEventPlans, useHelps, useLastNight, useLastStart, useNow, usePlans, useSettings, useSpecialDays, useTasks, useTodayKey } from '../data/hooks';
 import { useHidden } from '../data/onlyMine';
 import { ruleOf, hoursOf } from '../data/settings';
@@ -42,6 +43,7 @@ export function useDay() {
   const specialDays = useSpecialDays();
   const helps = useHelps();
   const focus = useActiveFocus();
+  const clock = useClock(now);
   const { hour, minute } = istClock(now);
   const clockMin = hour * 60 + minute;
   const rule = ruleOf(settings);
@@ -168,6 +170,8 @@ export function useDay() {
     before,
     ...special,
     focus,
+    /** What runs, a task or anything else, with its name. */
+    clock,
     /** The Now task: its steps, the open one, its timer and when it ends. */
     nowSteps,
     step,

@@ -11,6 +11,7 @@ import { partOfDay, spell } from './deck';
 import { dayRoute, minutesLeft, type RouteTask } from './route';
 import { officialDay } from './specialDays';
 import { isLunch } from './scene';
+import type { RemotePart } from './remote';
 import { orderedSteps, type StepLike } from './steps';
 import type { LightMode } from './sun';
 import { BUSY, buildWatchPart, type Ended, type WatchPart } from './watch';
@@ -128,6 +129,10 @@ export interface WidgetInput {
   watchWorld?: ThemeId | null;
   watchAsks?: readonly WatchAsk[];
   watchClock?: WatchClock | null;
+  /** What the watch needs to be a remote (remote.ts). */
+  remote?: RemotePart | null;
+  /** The clock of a book, a film or a walk: its picture and its end. */
+  clock?: SceneAhead['clock'];
   round?: number;
   /** A date day or film ended by hand. */
   ended?: Ended | null;
@@ -188,6 +193,7 @@ export function buildWidgetSnapshot(i: WidgetInput): WidgetSnapshot {
     hideTitles: i.hideTitles,
     quiet: i.quietHours,
     goodnightDay: i.goodnightDay,
+    clock: i.clock,
     focus: i.focus ? { title: running, ends: Date.parse(i.focus.started_at) + i.focus.planned_min * 60_000 } : null,
     gameRunning: i.gameRunning,
     lastPagesAt: i.lastPagesAt,
@@ -211,7 +217,7 @@ export function buildWidgetSnapshot(i: WidgetInput): WidgetSnapshot {
     scene: sceneMoments(ahead),
     next: nextPlanMoments({ ...shared, plans: (i.plans ?? []).filter(on) }),
     since: official ? `${official.since_year}-${String(official.month).padStart(2, '0')}-${String(official.day).padStart(2, '0')}` : null,
-    watch: buildWatchPart({ now: i.now, pictures: watchNow(ahead), day: i.day, rolloverMin: i.rolloverMin, myDay: i.myDay, theme: i.watchWorld ?? i.theme, asks: i.watchAsks, clock: i.watchClock, round: i.round, tasks: i.tasks, plans: i.plans ?? [], specialDays: i.specialDays, events: i.calendar, hideTitles: i.hideTitles, ended: i.ended, partner: i.partner, onlyMine: i.onlyMine }),
+    watch: buildWatchPart({ now: i.now, pictures: watchNow(ahead), day: i.day, rolloverMin: i.rolloverMin, myDay: i.myDay, theme: i.watchWorld ?? i.theme, asks: i.watchAsks, clock: i.watchClock, round: i.round, remote: i.remote, tasks: i.tasks, plans: i.plans ?? [], specialDays: i.specialDays, events: i.calendar, hideTitles: i.hideTitles, ended: i.ended, partner: i.partner, onlyMine: i.onlyMine }),
     evening: [...(i.evening ?? [])],
     notes: i.notes ?? { max: 0, asked: 0, list: [] },
     calendar: { busy: i.hideTitles ? BUSY : null, skip: [...(i.calendarSkip ?? [])] },

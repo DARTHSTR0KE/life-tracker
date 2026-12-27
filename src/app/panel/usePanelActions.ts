@@ -5,6 +5,7 @@ import { NOTHING } from '../../data/outcome';
 import { passOn } from '../../data/base';
 import { onMyWay } from '../../data/plansRepo';
 import { saveMyDay } from '../../data/myDayRepo';
+import { stopClock } from '../../data/remoteActions';
 import { startFocus } from '../../data/tasksRepo';
 import { GETTING_IN, SAY } from '../../content/mentor';
 import { openInMain } from '../../platform/desktop';
@@ -14,6 +15,7 @@ import { MY_DAY } from '../../rules/myDay';
 import { isCallTask } from '../../rules/scene';
 import { useFeedback } from '../feedback';
 import { useHabits } from '../Habits';
+import { answerMorning } from '../useMorning';
 import { noteDoing } from '../mentor/run';
 import type { Mentor } from '../mentor/useMentor';
 import { useTaskActions } from '../useTaskActions';
@@ -64,12 +66,21 @@ export function usePanelActions(m: Mentor, jot: () => void) {
         return openInMain('/plan');
       case 'talk':
         return openInMain('/why');
+      case 'stop': {
+        const page = m.d.clock && (await stopClock(m.d.clock));
+        return page ? openInMain(page) : undefined;
+      }
+      // What slipped is asked in the big window, from its own card.
+      case 'say': {
+        const page = c.kind === 'forgot' ? await answerMorning('forgot', m.d.day, false) : '/';
+        return page ? openInMain(page) : undefined;
+      }
       case 'ideas':
         return openInMain('/shelf/find');
       case 'add':
         return jot();
       case 'yes':
-        return void (await saveMyDay(MY_DAY));
+        return void (await (c.kind === 'forgot' ? answerMorning('forgot', m.d.day, true) : saveMyDay(MY_DAY)));
       case 'close':
       case null:
         return openInMain('/goodnight');

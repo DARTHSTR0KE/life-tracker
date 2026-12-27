@@ -7,6 +7,7 @@ import type { DayRule, RolloverPast } from '../rules/day';
 import { bedtimeOf, type MyDay } from '../rules/myDay';
 import type { NowPin, WorkHours } from '../rules/panel';
 import { DEFAULT_PARTNER_NAME } from '../rules/partner';
+import { FORGOT } from '../rules/remote';
 import type { LightMode } from '../rules/sun';
 import { toTheme, type ThemeId } from '../theme/vocabulary';
 
@@ -112,8 +113,10 @@ export interface Settings {
   playMin: number;
   /** When the running game timer has its question. */
   playLimit: { session: string; at: string } | null;
-  /** "Read for 20 min": the book, and when it began. */
-  reading: { book: string; started_at: string; min: number } | null;
+  /** "Read for 20 min": the book, and when it began. From the watch the clock runs up (`min` null), and `run` is its name there. */
+  reading: { book: string; started_at: string; min: number | null; run?: string } | null;
+  /** A film or a walk whose clock runs, from the watch: how long it takes, and since when it is paused. Read it with `outingOf`. */
+  outing: Outing | null;
   /** Who he said goes along, the last time for each kind of plan. */
   whoFor: Partial<Record<What, Who>>;
   /** The film they watch each at home: paused since when, and the minutes lost to pauses before. */
@@ -124,6 +127,17 @@ export interface Settings {
   calendar: CalendarSettings;
   /** App icon on the phone: follow the theme, change on special days. */
   appIcon: AppIconSettings;
+}
+
+export interface Outing {
+  k: 'film' | 'walk';
+  run: string;
+  /** The plan or film night, when it is one of his. */
+  id: string | null;
+  title: string;
+  started_at: string;
+  min: number | null;
+  paused?: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -167,6 +181,7 @@ export const DEFAULT_SETTINGS: Settings = {
   playMin: 60,
   playLimit: null,
   reading: null,
+  outing: null,
   whoFor: {},
   film: null,
   partnerName: DEFAULT_PARTNER_NAME,
@@ -198,6 +213,13 @@ export function ruleOf(s: Pick<Settings, 'rolloverMin' | 'rolloverPast'>): DayRu
   if (rule?.min !== s.rolloverMin) rules.set(s.rolloverPast, (rule = { min: s.rolloverMin, past: s.rolloverPast }));
   return rule!;
 }
+
+/** The film or walk that runs. One that nobody ended is over after its length and a bit, a walk after two hours. */
+export const outingOf = (s: Pick<Settings, 'outing'>, now: number): (Outing & { ends: number }) | null => {
+  if (!s.outing) return null;
+  const ends = Date.parse(s.outing.started_at) + (s.outing.k === 'film' ? (s.outing.min ?? FORGOT.film) + FORGOT.after : FORGOT.walk) * 60_000;
+  return now < ends ? { ...s.outing, ends } : null;
+};
 
 /** His hours. Until he has answered, what the old quiet and work hours say, every day alike. */
 export function hoursOf(s: Pick<Settings, 'myDay' | 'quietHours' | 'workHours'>): MyDay {

@@ -5,7 +5,7 @@ import { Icon } from '../../components/Icon';
 import { cx } from '../../components/kit';
 import { useHelps, useNow } from '../../data/hooks';
 import { MENTOR } from '../../rules/mentor';
-import { mmss, ringLeft } from '../../rules/panel';
+import { mmss, ringLeft, upTime } from '../../rules/panel';
 import { TRY } from '../../rules/tries';
 import css from './mentor.module.css';
 
@@ -60,20 +60,22 @@ export const Ticks = ({ children, label }: { children: ReactNode; label?: string
 );
 
 /** The clock: a ring that runs empty, with what is left in the middle. */
-export function Ring({ size, width, startedAt, planned }: { size: number; width: number; startedAt: string | null; planned: number }) {
+/** `up`: nobody said how long; then it counts up, once round an hour. */
+export function Ring({ size, width, startedAt, planned, up }: { size: number; width: number; startedAt: string | null; planned: number; up?: boolean }) {
   const now = useNow(1000);
   const start = useHelps().start;
-  const { left, of: total } = ringLeft(startedAt, planned, start === TRY.two ? start : null, now);
+  const since = up && startedAt ? Math.max(0, now.getTime() - Date.parse(startedAt)) : null;
+  const { left, of: total } = since !== null ? { left: since, of: 3_600_000 } : ringLeft(startedAt, planned, start === TRY.two ? start : null, now);
   const r = (size - width) / 2;
   const round = 2 * Math.PI * r;
   return (
-    <span className={css.ring} style={{ width: size, height: size, fontSize: size * 0.225 }} role="timer" aria-label={left ? `${Math.ceil(left / 60_000)} minutes left` : 'Time is up'}>
+    <span className={css.ring} style={{ width: size, height: size, fontSize: size * 0.225 }} role="timer" aria-label={since !== null ? `${Math.floor(since / 60_000)} minutes` : left ? `${Math.ceil(left / 60_000)} minutes left` : 'Time is up'}>
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden>
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="currentColor" strokeOpacity={0.16} strokeWidth={width} />
-        <circle className={css.arc} cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={width} strokeLinecap="round" strokeDasharray={round} strokeDashoffset={round * (1 - (total ? left / total : 0))} transform={`rotate(-90 ${size / 2} ${size / 2})`} />
+        <circle className={css.arc} cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={width} strokeLinecap="round" strokeDasharray={round} strokeDashoffset={round * (1 - (total ? (left / total) % 1 : 0))} transform={`rotate(-90 ${size / 2} ${size / 2})`} />
       </svg>
       <b aria-hidden style={{ width: size - 2 * width - 6 }}>
-        <Fit least={0.5}>{mmss(left)}</Fit>
+        <Fit least={0.5}>{since !== null ? upTime(since) : mmss(left)}</Fit>
       </b>
     </span>
   );

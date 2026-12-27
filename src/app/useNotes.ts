@@ -6,9 +6,10 @@ import { db } from '../data/db';
 import { factOf } from '../data/factsRepo';
 import { useEveryDay, useHabitDay, useHiddenName, useLastNight, useSpecialDays, useTargets } from '../data/hooks';
 import { WALK } from '../data/noteActions';
-import { bedtimeAt, ruleOf } from '../data/settings';
+import { bedtimeAt, outingOf, ruleOf } from '../data/settings';
 import { pausedUntil } from '../platform/nudgeLog';
 import { addDays, dayKey, dayStart } from '../rules/day';
+import { filmsAndAr } from '../rules/remote';
 import { habitCompletion, HABITS, type HabitId, type HabitState, type HabitTargets } from '../rules/habits';
 import { dur, gapTask } from '../rules/mentor';
 import { mentorTask } from '../rules/mentorDay';
@@ -76,7 +77,9 @@ export function useNotes(): { notes: NotePart; asks: WatchAsk[]; clock: WatchClo
     const ownRow = (night ? nightRow : row) ?? NONE;
     const ownTargets = night ? nightTargets : targets;
     const left = habitsLeft(ownRow, ownTargets, settings.plankS);
-    const film = movieNightPause(specialDays, now);
+    // A film that was started on the watch is as quiet as a film night of theirs.
+    const out = outingOf(settings, now);
+    const film = Math.max(movieNightPause(specialDays, now) ?? 0, out?.k === 'film' && !out.paused ? out.ends : 0) || null;
     const pause = Math.max(paused ?? 0, film ?? 0) || null;
     const sleep = (day: string) => ({ from: sleepsFrom(day, d.hours), to: istAt(addDays(day, 1), d.hours.wake) });
     const dateDay = (day: string) => flagsFor(specialDays, day).dateDay;
@@ -148,12 +151,15 @@ export function useNotes(): { notes: NotePart; asks: WatchAsk[]; clock: WatchClo
     const f = d.focus;
     const end = f ? Date.parse(f.started_at) + f.planned_min * MIN : 0;
     const doing = f?.task_id ? d.tasks.find((t) => t.id === f.task_id) : null;
+    const { reading } = settings;
+    const films = settings.outing?.k === 'film' ? [] : filmsAndAr({ now, day: d.day, rule, my: d.hours, plans: d.plans, specialDays: specialDays.filter((s) => !s.started_at), partner: d.partner }).films;
     return {
       notes: { max: asks.max + d.helps.asks, asked: a.note.at && dayKey(a.note.at, rule) === d.day ? a.note.n : 0, list: all.slice(0, 60) },
       asks: watchAsks({
         now, notes: all, on: { ask: asks.on && asks.watch, leave: settings.watch.leave, clock: settings.watch.clock, tasks: settings.watch.tasks },
         ask: why && since !== null ? { why, at: since, id: about, title: task?.title ?? null } : null,
-        other: f && !f.task_id ? { id: f.id, line: `${dur(f.planned_min)} of reading`, end } : null,
+        other: reading?.min ? { id: reading.run ?? reading.started_at, line: `${dur(reading.min)} of reading`, end: Date.parse(reading.started_at) + reading.min * MIN } : null,
+        films,
       }),
       clock: f && end > now ? { id: f.task_id ?? '', line: doing ? said(doing.title) : 'Your book', from: Date.parse(f.started_at), min: f.planned_min } : null,
     };

@@ -9,6 +9,7 @@ import type { WatchAsk, WatchClock } from './notes';
 import { occurrences } from './notify';
 import { kindOf, namelessPlan } from './planKinds';
 import { dayOff, manyDays, plansOfDay, planSpan, shortName, type TimedPlan } from './planTime';
+import type { RemotePart } from './remote';
 import { todayTasks, type RouteTask } from './route';
 import { MOVIE_MAX_MIN } from './scene';
 import { daysTogether, fillPartner, MOVIE_PAUSE_MIN, sortPlan, type SpecialDayData } from './specialDays';
@@ -64,6 +65,8 @@ export interface WatchPart {
   clock: WatchClock | null;
   /** How long his short clock is, in minutes: "Good" on the watch starts one there. */
   round: number;
+  /** The watch as a remote (remote.ts). */
+  remote: RemotePart | null;
 }
 
 const MIN = 60_000;
@@ -112,6 +115,7 @@ export interface WatchInput {
   asks?: readonly WatchAsk[];
   clock?: WatchClock | null;
   round?: number;
+  remote?: RemotePart | null;
 }
 
 interface Special {
@@ -231,5 +235,6 @@ export function buildWatchPart(i: WatchInput): WatchPart {
     asks: [...(i.asks ?? [])],
     clock: i.clock ?? null,
     round: i.round ?? 20,
+    remote: i.remote ?? null,
   };
 }

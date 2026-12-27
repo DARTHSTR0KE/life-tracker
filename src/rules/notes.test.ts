@@ -175,6 +175,14 @@ describe('what the watch says by itself', () => {
   });
 });
 
+it('a film in his plans: the watch asks at its time, for a quarter of an hour, and not when he wants no questions there', () => {
+  const films = [{ id: 'p', t: 'The night film', at: t('19:00') }];
+  const run = (now: string, ask = true) => watchAsks({ ask: null, notes: [], other: null, films, on: { ask, leave: true, clock: true, tasks: true }, now: t(now) });
+  expect(run('18:00')).toEqual([{ key: `film:p:${t('19:00')}`, kind: 'film', at: t('19:00'), until: t('19:15'), line: 'The night film, 19:00', target: 'p', start: t('19:00') }]);
+  expect(run('19:16')).toEqual([]);
+  expect(run('18:00', false)).toEqual([]);
+});
+
 describe('habits before the day closes', () => {
   it('45 minutes before, with how long both take', () => {
     const [n] = notes({ closeAt: t('22:15'), habits: [H.pushups, H.plank] });

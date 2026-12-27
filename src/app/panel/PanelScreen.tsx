@@ -115,7 +115,7 @@ export function PanelScreen() {
     held: held ? { id: held.id, back: whenBack(held.hold_at!, d.day), line: held.hold_line, today: Date.parse(held.hold_at!) - t < 24 * 60 * 60_000 && whenBack(held.hold_at!, d.day).length <= 5 } : null,
     page,
     closed: d.settings.goodnightDay === d.evening && !focus ? `Tomorrow, ${m.holdTimes.at(-1)!.clock}` : null,
-    busy: !!d.running || (card.id !== held?.id && ['done', 'leave', 'live'].includes(card.act ?? '')),
+    busy: !!d.running || (card.id !== held?.id && ['done', 'leave', 'live', 'stop'].includes(card.act ?? '')),
   });
   const answer = (a: CardAct) => act.answer(a, (stands && shown?.asks ? stands.id : (focus?.task_id ?? null)) ?? null);
 
@@ -144,7 +144,7 @@ export function PanelScreen() {
     act: just?.undo
       ? { label: `${v.moments.undo}: ${just.title ?? just.sub}`, icon: 'undo', quiet: true, run: just.undo }
       : card.act
-      ? { label: `${card.act === 'done' && steps.some((x) => !x.done) ? 'Step done' : ACT_LABEL[card.act]}: ${card.title}`, icon: card.act === 'done' || card.act === 'yes' ? 'tick' : card.act === 'start' || card.act === 'live' ? 'play' : card.act === 'leave' ? 'way' : card.act === 'add' ? 'plus' : 'chev', run: () => void act.run(card) }
+      ? { label: `${card.act === 'done' && steps.some((x) => !x.done) ? 'Step done' : ACT_LABEL[card.act]}: ${card.title}`, icon: card.act === 'done' || card.act === 'yes' ? 'tick' : card.act === 'start' || card.act === 'live' ? 'play' : card.act === 'leave' ? 'way' : card.act === 'add' ? 'plus' : card.act === 'stop' ? 'stop' : 'chev', run: () => void act.run(card) }
       : null,
   };
   const said = show.kind === 'card' ? shown : null;

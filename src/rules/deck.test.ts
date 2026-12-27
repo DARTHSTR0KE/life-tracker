@@ -22,6 +22,25 @@ describe('the card on top', () => {
     expect(top('14:12', { on: [{ id: 'c', kind: 'event', title: 'Client call', from: at('14:00'), to: at('14:45'), counts: true }] }).sub).toBe('Now, 33 min left');
     expect(top('17:46', { on: [{ id: 'g', kind: 'plan', title: 'Gym', from: at('17:26'), to: at('18:56'), counts: true }] }).sub).toBe('Now, 1 hr 10 left');
   });
+  it('a game, a book, a film or a walk that runs, with Stop', () => {
+    const timer = (o: object) => ({ k: 'game' as const, run: 'r', id: 'g', t: 'Harbour Lights', from: at('21:10'), min: null, ...o });
+    const task = { id: 'a', title: 'x', at: null, min: 10 };
+    expect(top('21:35', { timer: timer({}), task })).toEqual({ id: 'r', kind: 'clock', sub: 'Playing, 25 min', title: 'Harbour Lights', f: null, act: 'stop' });
+    expect(top('21:10', { timer: timer({ limit: at('21:45') }) }).sub).toBe('Playing, just now, till 21:45');
+    expect(top('21:35', { timer: timer({ limit: at('22:00') }) })).toMatchObject({ sub: 'Playing, 25 min, till 22:00', f: 0.5 });
+    expect(top('22:15', { timer: timer({ k: 'read', t: 'The Blue Door' }) })).toMatchObject({ sub: 'Reading, 1 hr 5', title: 'The Blue Door' });
+    expect(top('21:20', { timer: timer({ k: 'walk', t: '' }) })).toMatchObject({ sub: '10 min', title: 'Out for a walk' });
+    expect(top('22:10', { timer: timer({ k: 'film', t: 'Movie night', min: 120 }) })).toMatchObject({ sub: 'Nothing buzzes till you stop', f: 0.5 });
+    expect(top('22:10', { timer: timer({ k: 'film', t: '', min: 120, paused: true }) })).toMatchObject({ sub: 'The film is paused', title: 'A film' });
+    // The film of a plan is on once. After good night only what runs and the day that is over.
+    expect(deckOf(base('22:10', { timer: timer({ k: 'film', id: 'p' }), on: [{ id: 'p', kind: 'plan', title: 'Cinema', from: at('21:00'), to: null }], task })).map((c) => c.id)).toEqual(['r', 'a']);
+    expect(deckOf(base('23:50', { timer: timer({}), task, said: true })).map((c) => c.id)).toEqual(['r', 'close']);
+  });
+  it('what last night left to ask, once he is up: after what is on, before the plan of the day', () => {
+    const morning = [{ kind: 'forgot' as const, id: 'forgot', title: '55 min of Harbour Lights?', sub: 'The clock ran on last night', act: 'yes' as const }];
+    expect(top('10:00', { morning, unplanned: true })).toMatchObject({ kind: 'forgot', act: 'yes', f: null });
+    expect(top('10:00', { morning, on: [{ id: 'c', kind: 'event', title: 'Client call', from: at('09:50'), to: at('10:20') }] }).id).toBe('c');
+  });
   it('a task whose time has come can be ticked, the others start', () => {
     expect(top('11:52', { task: { id: 'a', title: 'x', at: at('11:30'), min: 60 } })).toMatchObject({ sub: 'Now, 38 min left', act: 'done' });
     expect(top('11:52', { task: { id: 'a', title: 'x', at: at('10:30'), min: 60 } })).toMatchObject({ sub: 'Now', f: null, act: 'done' });

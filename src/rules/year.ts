@@ -6,6 +6,8 @@ import { addDays, dayKey, dayStart, daysBetween, istClock } from './day';
 import type { FactKind } from './dayFacts';
 import type { HabitState } from './habits';
 import { MY_DAY, mins, type MyDay } from './myDay';
+import { asAr } from './onlyMine';
+import { listOf, type Moment } from './remoteAnswer';
 import type { SpecialKind } from './notify';
 import { manyDays, spellOut, type TimedPlan } from './planTime';
 import { planPicture, type Picture } from './scene';
@@ -96,10 +98,15 @@ export interface Year {
   play: { min: number; games: Played[]; month: number | null };
   /** The first one he finished first; while there is none, what he reads. */
   books: { titles: string[]; n: number; pages: number; hour: number | null };
-  out: { days: number; kinds: DayTogether[]; movies: number; apart: number; together: number | null };
+  out: { days: number; kinds: DayTogether[]; movies: number; apart: number; together: number | null; moments: { n: number; list: { day: string; words: string }[] } };
   day: BigDay | null;
   doneDays: number;
   ideas: number;
+}
+/** The minutes he kept with Ar ("Keep this" on the watch): the newest with words, and how many there are. */
+function momentsOf(facts: readonly { day: string; value: string }[], partner: string): Year['out']['moments'] {
+  const all = facts.flatMap((f) => listOf<Moment>(f.value).map((m) => ({ day: f.day, at: m.at, words: asAr(m.w?.trim() ?? '', partner) })));
+  return { n: all.length, list: all.filter((m) => m.words).sort((a, b) => b.at - a.at).slice(0, W.moments).map(({ day, words }) => ({ day, words })) };
 }
 
 export function yearOf(i: YearInput): Year {
@@ -153,7 +160,7 @@ export function yearOf(i: YearInput): Year {
       pages: sum(logs.map((l) => l.pages)),
       hour: readingHour(logs),
     },
-    ...together(i, from, upTo, new Set(of('heart').filter((f) => f.value === '1').map((f) => f.day)), tasks.map((t) => at(t.completed_at))),
+    ...together(i, from, upTo, momentsOf(of('moment'), i.partner), new Set(of('heart').filter((f) => f.value === '1').map((f) => f.day)), tasks.map((t) => at(t.completed_at))),
     doneDays: habitDays.filter((h) => h.status === 'done' || h.status === 'full').length,
     ideas: new Set(alive(i.tries).filter((t) => inYear(t.started_on)).map((t) => (t.idea === 'own' ? `own:${(t.own_words ?? '').trim().toLowerCase()}` : t.idea))).size,
   };
@@ -235,7 +242,7 @@ function readingHour(logs: readonly { pages: number; created_at: string }[]): nu
 }
 
 /** The days for both of them: how many, what kind, and the one to remember. */
-function together(i: YearInput, from: string, to: string, hearts: ReadonlySet<string>, done: readonly string[]): Pick<Year, 'out' | 'day'> {
+function together(i: YearInput, from: string, to: string, moments: Year['out']['moments'], hearts: ReadonlySet<string>, done: readonly string[]): Pick<Year, 'out' | 'day'> {
   interface Out { days: string[]; picture: Picture; stops: string[]; film?: boolean }
   const outs: Out[] = [];
   for (const p of spellOut(alive(i.plans), from, to)) {
@@ -269,7 +276,7 @@ function together(i: YearInput, from: string, to: string, hearts: ReadonlySet<st
   const alone = [...hearts].sort((a, b) => doneOn(b) - doneOn(a) || b.localeCompare(a))[0];
   const most = best(real.filter((o) => o.stops.length > 1));
   return {
-    out: { days: new Set(real.flatMap((o) => o.days)).size, kinds, movies: films.length, apart: films.filter((d) => d.apart).length, together: daysTogether(i.days, to) },
+    out: { days: new Set(real.flatMap((o) => o.days)).size, kinds, movies: films.length, apart: films.filter((d) => d.apart).length, together: daysTogether(i.days, to), moments },
     day: loved ? big(loved, loved.days.find((d) => hearts.has(d))!, true) : alone ? { day: alone, heart: true, picture: 'walk', stops: [], done: doneOn(alone) } : most ? big(most, most.days[0], false) : null,
   };
 }
@@ -300,7 +307,7 @@ export const partOf = (id: WrapCard): string => WRAP_CARDS.find((c) => c.id === 
 export const litDays = (y: Pick<Year, 'lit'>): number => sum(y.lit.map((m) => m.length));
 export const kmOf = (steps: number): number => Math.round(steps / W.stepsPerKm);
 /** A year without what they did together ("Only my own things"): its two cards, its name and its number go. */
-export const onlyMineYear = (y: Year): Year => ({ ...y, out: { days: 0, kinds: [], movies: 0, apart: 0, together: null }, day: null });
+export const onlyMineYear = (y: Year): Year => ({ ...y, out: { days: 0, kinds: [], movies: 0, apart: 0, together: null, moments: { n: 0, list: [] } }, day: null });
 /** What there is something to tell about. */
 export function cardsOf(y: Year): WrapCard[] {
   const has: Partial<Record<WrapCard, boolean>> = {
@@ -315,7 +322,7 @@ export function cardsOf(y: Year): WrapCard[] {
     sleep: y.sleep.known >= W.least.nights && y.sleep.byOne > 0,
     game: y.play.min >= W.least.playMin,
     books: y.books.n > 0 || y.books.pages >= W.least.pages,
-    out: y.out.days + y.out.movies > 0,
+    out: y.out.days + y.out.movies + y.out.moments.n > 0,
     day: !!y.day,
   };
   return WRAP_CARDS.map((c) => c.id).filter((id) => has[id] ?? true);

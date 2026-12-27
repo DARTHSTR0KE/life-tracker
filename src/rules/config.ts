@@ -115,6 +115,8 @@ export const RULES = {
     /** A picture is left out with less than this. */
     least: { days: 10, tasks: 10, slips: 5, weeks: 4, km: 100, nights: 20, playMin: 60, pages: 100 },
     stepsPerKm: 1400,
+    /** So many of the moments he kept are shown with their words. */
+    moments: 3,
     /** From Mumbai to Goa along the drawn coast. */
     wayKm: 590,
     /** Hours with at least this share of the most are in colour. */

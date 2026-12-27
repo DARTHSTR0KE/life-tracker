@@ -1,7 +1,7 @@
 // [42] One game: a limit for tonight, Play, and a question when the time is over.
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useState } from 'react';
-import { Navigate, useNavigate, useParams } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Btn, TextLink } from '../../components/kit';
 import { NumberSheet } from '../../components/NumberSheet';
 import { CardPage } from '../../components/Page';
@@ -41,7 +41,8 @@ function TheGame({ s, x, game }: { s: Shelf; x: Item & { kind: 'game' }; game: G
   const navigate = useNavigate();
   const now = useNow(15_000);
   const report = useFeedback((f) => f.report);
-  const [more, setMore] = useState(false);
+  const time = useSearchParams()[0].get('time');
+  const [more, setMore] = useState(!!time);
   const [min, setMin] = useState<number | null>(null);
   const length = min ?? s.settings.playMin;
   const timer = s.running?.game_id === game.id ? s.running : null;
@@ -86,7 +87,7 @@ function TheGame({ s, x, game }: { s: Shelf; x: Item & { kind: 'game' }; game: G
           {more ? 'Less' : 'More'}
         </TextLink>
       </div>
-      {more && <More s={s} x={x} game={game} onRemoved={() => (report(NOTHING, { text: 'Taken off the shelf', undo: () => restoreGame(game.id) }), back())} back={back} />}
+      {more && <More s={s} x={x} game={game} open={time} onRemoved={() => (report(NOTHING, { text: 'Taken off the shelf', undo: () => restoreGame(game.id) }), back())} back={back} />}
     </CardPage>
   );
 }
@@ -99,7 +100,7 @@ function StoryLine({ game }: { game: Game }) {
   return <p className={css.say}>{game.hltb_main_hours ? `The story takes most people ${hrs(h)} hours.` : `You think it takes ${hrs(h)} hours.`}</p>;
 }
 
-function More({ s, x, game, onRemoved, back }: { s: Shelf; x: Item; game: Game; onRemoved: () => void; back: () => void }) {
+function More({ s, x, game, open, onRemoved, back }: { s: Shelf; x: Item; game: Game; open: string | null; onRemoved: () => void; back: () => void }) {
   const [hours, setHours] = useState(false);
   const [time, setTime] = useState<{ editing: GameSession | null } | null>(null);
   const settings = useSettings();
@@ -109,6 +110,10 @@ function More({ s, x, game, onRemoved, back }: { s: Shelf; x: Item; game: Game; 
     [game.id],
     [] as GameSession[],
   );
+  // From the question in the morning: straight to the time that is not right.
+  useEffect(() => {
+    if (open) void db.game_sessions.get(open).then((g) => g && !g.deleted_at && setTime({ editing: g }));
+  }, [open]);
   const going = game.status === 'playing';
   return (
     <div className={css.more}>

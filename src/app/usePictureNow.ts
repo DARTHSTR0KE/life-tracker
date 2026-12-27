@@ -5,6 +5,7 @@ import { db } from '../data/db';
 import { useHabitDay, useLastPagesAt, useRunningSession, useSpecialDays, useTargets } from '../data/hooks';
 import { ruleOf } from '../data/settings';
 import { pictureNow, type Picture } from '../rules/scene';
+import { clockScene } from '../rules/remote';
 import { soloOf } from '../rules/onlyMine';
 import { useHidden } from '../data/onlyMine';
 import type { Day } from './useDay';
@@ -47,6 +48,7 @@ export function usePictureNow(d: Day): Picture {
     partner: d.partner,
     focusOn: d.focus ? d.focus.title : null,
     gameRunning: !!game,
+    onClock: clockScene(d.clock, d.plans, d.partner)?.picture ?? null,
     lastPagesAt,
     exercising,
     unplanned: d.unplanned,
