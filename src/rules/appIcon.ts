@@ -8,7 +8,7 @@ import { THEMES, type ThemeId } from '../theme/vocabulary';
 export const OCCASIONS = ['date', 'movie', 'birthday', 'milestone', 'diwali', 'holi', 'christmas', 'newyear'] as const;
 export type Occasion = (typeof OCCASIONS)[number];
 export type Festival = 'diwali' | 'holi' | 'christmas' | 'newyear';
-/** "vice" on ordinary days, "vice-date" on special ones. Same names as design/icons/phone. */
+/** "vice" on ordinary days, "vice-date" on special ones. Same names as design/round-3/icons/phone. */
 export type IconId = ThemeId | `${ThemeId}-${Occasion}`;
 
 export const iconId = (theme: ThemeId, occasion: Occasion | null = null): IconId => (occasion ? `${theme}-${occasion}` : theme);
