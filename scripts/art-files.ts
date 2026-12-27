@@ -7,9 +7,11 @@ import type { Plugin } from 'vite';
 const files = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(join(dir, e.name)) : [join(dir, e.name)]));
 /** The pop-up shows him at work, on a break and with the mentor: those films it needs too. */
 const POPUP = /\/(work|call|plan|rest|chai|mentor|game|read|home|eat)\.webm$/;
-const CARRIES: Record<string, (f: string) => boolean> = {
+/** The yearly wrap plays the phone's films in one light each: its own, and the days for two. */
+export const WRAP = /\/(day\/(wr_open|wr_slabs|wr_map|wr_hero|walk|date|movie|apart|ferry_2|flight_2|train_2|bus_2|car_2|comic_2|wedding_2)|night\/(steps|pushups|sleep|dinner|bike_2|cinema_2|show_2))\.webm$/;
+export const CARRIES: Record<string, (f: string) => boolean> = {
   phone: (f) => /^(phone|ui|wrap)\//.test(f),
-  windows: (f) => /^(laptop|ui|wrap)\//.test(f) || (f.startsWith('phone/') && (f.endsWith('.webp') || POPUP.test(f))),
+  windows: (f) => /^(laptop|ui|wrap)\//.test(f) || (f.startsWith('phone/') && (f.endsWith('.webp') || POPUP.test(f) || WRAP.test(f))),
 };
 
 /** Copies them to dist/art after a build. While developing, Vite serves the folder itself. */

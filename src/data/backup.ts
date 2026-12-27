@@ -1,7 +1,6 @@
 import { ledgerKey } from '../rules/ledger';
 import { dayKey } from '../rules/day';
-import { isAndroid } from '../platform/native';
-import { savePhoneFile } from '../platform/phone';
+import { saveText, type FileSaved } from '../platform/saveFile';
 import { now } from './clock';
 import { db, fillNewFields, ME, type HabitDay, type LifeDb, type Row } from './db';
 import { knownFresh } from './sync/fresh';
@@ -104,34 +103,6 @@ export async function importData(backup: Backup, target: LifeDb = db): Promise<n
   return changed;
 }
 
-/** 'saved': the file is there. 'asked': the browser was asked to download it, and doesn't tell. 'no': he went back. */
-export type FileSaved = 'saved' | 'asked' | 'no';
-type SavePicker = (o: object) => Promise<{ createWritable(): Promise<{ write(t: string): Promise<void>; close(): Promise<void> }> }>;
-
 /** Saves a backup as a file: Android's "save as", the laptop's, or else a download. */
-export async function saveBackup(backup: Backup): Promise<FileSaved> {
-  const name = `life-tracker-${backup.exported_at.slice(0, 10)}.json`;
-  const text = JSON.stringify(backup, null, 2);
-  if (isAndroid()) return (await savePhoneFile(name, text)) ? 'saved' : 'no';
-  const pick = (window as { showSaveFilePicker?: SavePicker }).showSaveFilePicker;
-  if (pick) {
-    try {
-      const file = await (await pick.call(window, { suggestedName: name, types: [{ description: 'Life Tracker backup', accept: { 'application/json': ['.json'] } }] })).createWritable();
-      await file.write(text);
-      await file.close();
-      return 'saved';
-    } catch (e) {
-      if (e instanceof DOMException && e.name === 'AbortError') return 'no';
-      // Not allowed here: download it instead.
-    }
-  }
-  const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = name;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-  return 'asked';
-}
+export const saveBackup = (backup: Backup): Promise<FileSaved> =>
+  saveText(`life-tracker-${backup.exported_at.slice(0, 10)}.json`, JSON.stringify(backup, null, 2), { about: 'Life Tracker backup', type: 'application/json', end: '.json' });

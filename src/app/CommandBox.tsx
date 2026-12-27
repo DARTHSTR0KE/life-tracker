@@ -57,6 +57,7 @@ const places = (partner: string): Hit[] =>
       ['star', 'Badges', '', '/me/badges', 'achievements'],
       ['search', 'Little secrets', '', '/me/secrets', 'hidden'],
       ['stack', 'Why things slip', 'The last 12 weeks', '/me/why', 'reasons moved tried talk sunday'],
+      ['star', 'Your year', 'And an example of it', '/me/year', 'wrap example poster 2027'],
       ['clock', 'Where the time went', '', '/me/time', 'focus report hours'],
       ['gear', 'Settings', '', '/me/settings', ''],
     ] as const

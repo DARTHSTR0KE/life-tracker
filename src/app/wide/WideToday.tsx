@@ -3,7 +3,7 @@ import { Deck } from '../../components/Deck';
 import { cx, Heading, TextLink, Tick } from '../../components/kit';
 import { WideHead } from '../../components/PageHead';
 import ui from '../../components/ui.module.css';
-import { underDate, type useTodaySheets } from '../TodayScreen';
+import { useUnderDate, type useTodaySheets } from '../TodayScreen';
 import { ForYesterday } from '../ForYesterday';
 import { HabitRow } from '../Habits';
 import { useDeck, useDeckActions } from '../useDeck';
@@ -37,7 +37,7 @@ export function WideToday({ d, sheets }: { d: Day; sheets: ReturnType<typeof use
           <button type="button" className={css.day} onClick={() => setWhole(true)} title="See the whole day">
             {shortDay(d.day)}
           </button>
-        } sub={underDate(d)} />
+        } sub={useUnderDate(d)} />
       <div className={css.room} />
       <div ref={below}>
         <DayLine d={d} onOpenTask={sheets.openTask} onOpenStop={sheets.openStop} onWhole={() => setWhole(true)} />

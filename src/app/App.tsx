@@ -68,6 +68,8 @@ const TasksScreen = screen(() => import('./tasks/TasksScreen').then((m) => ({ de
 const WeekScreen = screen(() => import('./me/WeekScreen').then((m) => ({ default: m.WeekScreen })));
 const WhyPage = screen(() => import('./why/WhyPage').then((m) => ({ default: m.WhyPage })));
 const WhyScreen = screen(() => import('./why/WhyScreen').then((m) => ({ default: m.WhyScreen })));
+const WrapScreen = screen(() => import('./year/WrapScreen').then((m) => ({ default: m.WrapScreen })));
+const YearPage = screen(() => import('./year/YearPage').then((m) => ({ default: m.YearPage })));
 const UsScreen = screen(() => import('./us/UsScreen').then((m) => ({ default: m.UsScreen })));
 
 /** Addresses from before Phase 8: widgets, notifications and shortcuts may still use them. */
@@ -107,6 +109,7 @@ export function AppRoutes() {
           <Route path="quick-note" element={<QuickNoteScreen />} />
           <Route element={<FullShell />}>
             <Route path="us/live/:id" element={<LivePage />} />
+            <Route path="year/:which" element={<WrapScreen />} />
           </Route>
           <Route element={<AppShell />}>
             <Route index element={<TodayScreen />} />
@@ -147,6 +150,7 @@ export function AppRoutes() {
             <Route path="me/settings/:page" element={<SettingsScreen />} />
             <Route path="me/time" element={<WeekScreen />} />
             <Route path="me/why" element={<WhyPage />} />
+            <Route path="me/year" element={<YearPage />} />
             <Route path="me/secrets" element={<SecretsScreen />} />
             {Object.entries(MOVED).map(([from, to]) => (
               <Route key={from} path={from} element={<Moved to={to} />} />

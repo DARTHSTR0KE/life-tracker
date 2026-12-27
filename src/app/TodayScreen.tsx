@@ -19,6 +19,7 @@ import { OWN_HOUR } from '../rules/ownHour';
 import { shortDay, useDay, type Day } from './useDay';
 import { usePictureNow } from './usePictureNow';
 import { useSecretsOut } from './useSecretsOut';
+import { useWishLine, useWrapOpens } from './year/useWrap';
 import { WholeDaySheet } from './WholeDay';
 import { WideToday } from './wide/WideToday';
 import css from './today.module.css';
@@ -31,6 +32,7 @@ export function TodayScreen() {
   const wide = useWide();
   const d = useDay();
   const sheets = useTodaySheets();
+  useWrapOpens();
   return (
     <>
       {wide ? <WideToday d={d} sheets={sheets} /> : <PhoneToday d={d} sheets={sheets} />}
@@ -39,8 +41,11 @@ export function TodayScreen() {
   );
 }
 
-/** Under the date: a birthday today, then how much is left. */
-export const underDate = (d: Day): string => [...d.others.map((o) => titleOn(o, d.day, d.partner)), d.summary].join(', ');
+/** Under the date: a birthday today, then how much is left. On 1 January what he wished for. */
+export function useUnderDate(d: Day): string {
+  const wish = useWishLine(d.day);
+  return [...d.others.map((o) => titleOn(o, d.day, d.partner)), wish ?? d.summary].join(wish ? '. ' : ', ');
+}
 
 function PhoneToday({ d, sheets }: { d: Day; sheets: ReturnType<typeof useTodaySheets> }) {
   const { cards, rows } = useDeck(d);
@@ -50,7 +55,7 @@ function PhoneToday({ d, sheets }: { d: Day; sheets: ReturnType<typeof useTodayS
   usePicture(usePictureNow(d), { cards: useRoom(below, CARDS), secrets: useSecretsOut(d) });
   return (
     <div className={css.page}>
-      <PageHead title={shortDay(d.day)} sub={underDate(d)} points />
+      <PageHead title={shortDay(d.day)} sub={useUnderDate(d)} points />
       <div className={css.room} />
       <div ref={below}>
         <Deck cards={cards} onAct={run} onOpen={open} pointsOf={pointsOf} />

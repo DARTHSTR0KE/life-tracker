@@ -7,6 +7,7 @@ import type { Light } from '../rules/sun';
 import type { SlipReason } from '../rules/slips';
 import { useThemeStore } from '../theme/themeStore';
 import type { ThemeId } from '../theme/vocabulary';
+import { useClock } from './clock';
 import { art, WORLD, type Device } from './pictures';
 import { useReduceMotion } from './ScenePlayer';
 import css from './scene.module.css';
@@ -34,7 +35,6 @@ export function Stones({ device, aside, light, out }: { device: Device; aside?: 
   const box = useRef<SVGSVGElement>(null);
   const wide = device === 'laptop';
   const arrive = !!out.arrive && !less;
-  const list = out.list.slice(0, PLACES.length);
   const tap = useRef(out.onTap);
   tap.current = out.onTap;
   // The picture never catches a touch: a tap that no card and no button takes finds its stone.
@@ -51,7 +51,21 @@ export function Stones({ device, aside, light, out }: { device: Device; aside?: 
     document.addEventListener('click', on);
     return () => document.removeEventListener('click', on);
   }, []);
-  const stones = list.map((s, i) => {
+  const stones = <StoneMarks list={out.list} theme={theme} light={light} arrive={arrive} />;
+  return (
+    <div className={cx(css.stage, css[device], css.over, aside && css.aside)} aria-hidden>
+      <div className={cx(css.img, !wide && css.secrets)}>
+        <svg ref={box} className={css.stones} viewBox={wide ? '0 0 1440 900' : '0 0 390 844'} preserveAspectRatio="xMidYMax slice">
+          {wide ? <g transform={`scale(${WIDE.zoom}) translate(${WIDE.dx} ${WIDE.dy})`}>{stones}</g> : stones}
+        </svg>
+      </div>
+    </div>
+  );
+}
+
+/** The stones themselves, in the measures of a phone's picture. */
+export function StoneMarks({ list, theme, light, arrive }: { list: StonesOut['list']; theme: ThemeId; light: Light; arrive: boolean }) {
+  return list.slice(0, PLACES.length).map((s, i) => {
     const p = PLACES[i];
     return (
       <g key={s.code} data-stone={s.code} className={cx(css.stone, arrive && css.arrives, arrive && HOW[i])} style={{ '--at': `${ARRIVE[i]}s`, '--there': `${ARRIVE[i] + WAY[i]}s` } as CSSProperties}>
@@ -64,31 +78,24 @@ export function Stones({ device, aside, light, out }: { device: Device; aside?: 
       </g>
     );
   });
-  return (
-    <div className={cx(css.stage, css[device], css.over, aside && css.aside)} aria-hidden>
-      <div className={cx(css.img, !wide && css.secrets)}>
-        <svg ref={box} className={css.stones} viewBox={wide ? '0 0 1440 900' : '0 0 390 844'} preserveAspectRatio="xMidYMax slice">
-          {wide ? <g transform={`scale(${WIDE.zoom}) translate(${WIDE.dx} ${WIDE.dy})`}>{stones}</g> : stones}
-        </svg>
-      </div>
-    </div>
-  );
 }
 
+const slower = (p: number) => 1 - (1 - p) ** 3;
 /** From nothing up to his number, slower at the end. `from`: seconds until it begins; null: it stands there. */
-export function Counting({ to, from, seconds = COUNT }: { to: number; from: number | null; seconds?: number }) {
-  const [n, setN] = useState(from === null ? to : 0);
+export function Counting({ to, from, seconds = COUNT, first = 0, way = slower }: { to: number; from: number | null; seconds?: number; first?: number; /** How far it is (0 to 1) after which part of the time. */ way?: (p: number) => number }) {
+  const [n, setN] = useState(from === null ? to : first);
+  const clock = useClock();
   useEffect(() => {
     if (from === null) return setN(to);
-    const start = performance.now() + from * 1000;
+    const start = clock.now() + from;
     let frame = 0;
-    const step = (t: number) => {
-      const p = Math.max(0, Math.min(1, (t - start) / (seconds * 1000)));
-      setN(Math.round(to * (1 - (1 - p) ** 3)));
+    const step = () => {
+      const p = Math.max(0, Math.min(1, (clock.now() - start) / seconds));
+      setN(Math.round(first + (to - first) * way(p)));
       if (p < 1) frame = requestAnimationFrame(step);
     };
     frame = requestAnimationFrame(step);
     return () => cancelAnimationFrame(frame);
-  }, [to, from, seconds]);
+  }, [to, from, seconds, first, way, clock]);
   return <>{n.toLocaleString('en-IN')}</>;
 }

@@ -3,10 +3,16 @@ package com.lifetracker.app
 import android.app.Activity
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
+import android.content.ContentValues
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
+import android.os.Environment
+import android.provider.MediaStore
 import android.provider.Settings
+import android.util.Base64
 import androidx.activity.result.ActivityResult
+import androidx.annotation.RequiresApi
 import com.getcapacitor.JSObject
 import com.getcapacitor.Plugin
 import com.getcapacitor.PluginCall
@@ -53,12 +59,50 @@ class PhonePlugin : Plugin() {
         startActivityForResult(call, pick, "fileSaved")
     }
 
+    /** Puts a picture into the gallery. Before Android 10 that needs a permission: there he picks the place. */
+    @PluginMethod
+    fun savePicture(call: PluginCall) {
+        val name = call.getString("name") ?: "life-tracker.png"
+        val bytes = Base64.decode(call.getString("data") ?: "", Base64.DEFAULT)
+        if (bytes.isEmpty()) return call.resolve(JSObject().put("saved", false))
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+            val pick = Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/png").putExtra(Intent.EXTRA_TITLE, name)
+            return startActivityForResult(call, pick, "pictureSaved")
+        }
+        thread { call.resolve(JSObject().put("saved", toGallery(name, bytes))) }
+    }
+
+    @RequiresApi(Build.VERSION_CODES.Q)
+    private fun toGallery(name: String, bytes: ByteArray): Boolean {
+        val about = ContentValues().apply {
+            put(MediaStore.Images.Media.DISPLAY_NAME, name)
+            put(MediaStore.Images.Media.MIME_TYPE, "image/png")
+            put(MediaStore.Images.Media.RELATIVE_PATH, "${Environment.DIRECTORY_PICTURES}/Life Tracker")
+            // Nobody sees it before all of it is there.
+            put(MediaStore.Images.Media.IS_PENDING, 1)
+        }
+        val files = context.contentResolver
+        val uri = runCatching { files.insert(MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), about) }.getOrNull() ?: return false
+        return runCatching {
+            files.openOutputStream(uri)!!.use { it.write(bytes) }
+            files.update(uri, ContentValues().apply { put(MediaStore.Images.Media.IS_PENDING, 0) }, null, null) == 1
+        }.getOrDefault(false).also { if (!it) runCatching { files.delete(uri, null, null) } }
+    }
+
+    @ActivityCallback
+    private fun pictureSaved(call: PluginCall?, result: ActivityResult) {
+        if (call != null) write(call, result, Base64.decode(call.getString("data") ?: "", Base64.DEFAULT))
+    }
+
     @ActivityCallback
     private fun fileSaved(call: PluginCall?, result: ActivityResult) {
-        if (call == null) return
+        if (call != null) write(call, result, (call.getString("text") ?: "").toByteArray())
+    }
+
+    /** Writes it to the place he picked. */
+    private fun write(call: PluginCall, result: ActivityResult, bytes: ByteArray) {
         val uri = result.data?.data
         if (result.resultCode != Activity.RESULT_OK || uri == null) return call.resolve(JSObject().put("saved", false))
-        val bytes = (call.getString("text") ?: "").toByteArray()
         thread {
             // Only "saved" when all of it can be read back.
             val saved = runCatching {
@@ -72,6 +116,6 @@ class PhonePlugin : Plugin() {
     @PluginMethod
     fun version(call: PluginCall) {
         val info = context.packageManager.getPackageInfo(context.packageName, 0)
-        call.resolve(JSObject().put("version", info.versionName ?: "").put("android", android.os.Build.VERSION.RELEASE).put("model", android.os.Build.MODEL))
+        call.resolve(JSObject().put("version", info.versionName ?: "").put("android", Build.VERSION.RELEASE).put("model", Build.MODEL))
     }
 }
