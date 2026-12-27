@@ -3,6 +3,7 @@ import { expect, it } from 'vitest';
 import { MY_DAY } from './myDay';
 import type { TimedPlan } from './planTime';
 import type { RouteTask } from './route';
+import { pictureNumber } from './watchPictures';
 import { buildWatchPart, type WatchSpecial } from './watch';
 import { roadAngle, roadHour } from './watchHours';
 
@@ -17,6 +18,17 @@ function fixture(): string {
   const part = buildWatchPart({
     now: new Date('2026-12-22T10:24:00+05:30'),
     day: '2026-12-22',
+    pictures: {
+      list: [
+        { from: 0, n: pictureNumber('work'), night: false },
+        { from: Date.parse('2026-12-22T13:00:00+05:30'), n: pictureNumber('eat'), night: false },
+        { from: Date.parse('2026-12-22T18:05:00+05:30'), n: pictureNumber('home'), night: true },
+        { from: Date.parse('2026-12-23T02:00:00+05:30'), n: pictureNumber('sleep'), night: true },
+        { from: Date.parse('2026-12-23T09:00:00+05:30'), n: pictureNumber('coffee'), night: false },
+        { from: Date.parse('2026-12-23T17:00:00+05:30'), n: pictureNumber('date'), night: false },
+      ],
+      to: Date.parse('2026-12-23T23:30:00+05:30'),
+    },
     rolloverMin: 0,
     myDay: MY_DAY,
     theme: 'vice',

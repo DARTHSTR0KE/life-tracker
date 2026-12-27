@@ -94,11 +94,13 @@ export type SceneAhead = Omit<PictureInput, 'now' | 'focusOn' | 'specialDays' | 
   onlyMine?: boolean;
 };
 
-/** What Ro is doing on the Now widget, and what stands there instead of the first task. */
-export function sceneMoments(i: SceneAhead): SceneMoment[] {
-  const { rolloverMin: rule = 0, partner } = i;
+/** A game that nobody ended is over after this. */
+export const GAME_MAX_MIN = 180;
+
+/** When the picture can change by itself. */
+export function sceneTimes(i: SceneAhead): number[] {
+  const { rolloverMin: rule = 0 } = i;
   const my = i.myDay ?? null;
-  const today = dayKey(i.now, rule);
   const perDay = (d: string): number[] => {
     const sun = sunTimes(d);
     return [
@@ -111,35 +113,50 @@ export function sceneMoments(i: SceneAhead): SceneMoment[] {
       atMin(d, 1080),
     ];
   };
-  const times = ahead(i.now, [
+  return ahead(i.now, [
     ...(i.focus ? [i.focus.ends] : []),
     ...(i.lastPagesAt ? [Date.parse(i.lastPagesAt) + READING_MIN * MIN] : []),
-    ...(i.gameRunning ? [i.now + 4 * HOUR] : []),
+    ...(i.gameRunning ? [i.now + GAME_MAX_MIN * MIN] : []),
     ...liveEnds(i.specialDays, rule, my),
     ...planTimes(i.plans, i.now, rule),
     ...daysFrom(i.now, rule).flatMap(perDay),
   ]);
+}
+
+/** The picture at one moment from now on: what runs now ends when it would, and tomorrow is a new day. */
+export function sceneAt(i: SceneAhead, t: number): { picture: Picture; light: Light; day: string; focusOn: string | null; lunch: string | null } {
+  const { rolloverMin: rule = 0 } = i;
+  const my = i.myDay ?? null;
+  const day = dayKey(t, rule);
+  const still = day === dayKey(i.now, rule);
+  const plans = i.plans.filter((p) => !p.event);
+  const focusOn = i.focus && t < i.focus.ends ? i.focus.title : null;
+  const off = i.specialDays.some((d) => !d.deleted_at && d.kind === 'date_day' && d.date === day) || !!dayOff(plans, t, rule);
+  const lunch = off || i.lunchDays?.has(day) || i.plans.some((p) => p.start_date === day && isLunch(p.title)) ? null : (i.lunch ?? null);
+  const p = pictureNow({
+    ...i, now: t, focusOn, lunch,
+    gameRunning: i.gameRunning && t < i.now + GAME_MAX_MIN * MIN,
+    unplanned: still && !!i.unplanned && dayPart(t, my ?? MY_DAY) === 'work',
+    allDone: still && !!i.allDone,
+    stepsMissing: still ? i.stepsMissing : true,
+  });
+  const picture = i.onlyMine ? soloOf(p) : p;
+  return { picture, light: lightOf(picture, lightAt(t, i.light)), day, focusOn, lunch };
+}
+
+/** What Ro is doing on the Now widget, and what stands there instead of the first task. */
+export function sceneMoments(i: SceneAhead): SceneMoment[] {
+  const { rolloverMin: rule = 0, partner } = i;
+  const my = i.myDay ?? null;
+  const today = dayKey(i.now, rule);
   const [plans, calendar] = [i.plans.filter((p) => !p.event), i.plans.filter((p) => p.event)];
   return joined(
-    times.map((t): SceneMoment => {
-      const day = dayKey(t, rule);
-      const focusOn = i.focus && t < i.focus.ends ? i.focus.title : null;
-      const still = day === today;
-      const off = i.specialDays.some((d) => !d.deleted_at && d.kind === 'date_day' && d.date === day) || !!dayOff(plans, t, rule);
-      const lunch = off || i.lunchDays?.has(day) || [...plans, ...calendar].some((p) => p.start_date === day && isLunch(p.title)) ? null : (i.lunch ?? null);
-      const p = pictureNow({
-        ...i, now: t, focusOn, lunch,
-        gameRunning: i.gameRunning && t < i.now + 4 * HOUR,
-        // Only true for today; tomorrow is a new day.
-        unplanned: still && !!i.unplanned && dayPart(t, my ?? MY_DAY) === 'work',
-        allDone: still && !!i.allDone,
-        stepsMissing: still ? i.stepsMissing : true,
-      });
-      const picture = i.onlyMine ? soloOf(p) : p;
-      const m: SceneMoment = { from: t, art: `${picture}-${lightOf(picture, lightAt(t, i.light))}` };
+    sceneTimes(i).map((t): SceneMoment => {
+      const { picture, light, day, focusOn, lunch } = sceneAt(i, t);
+      const m: SceneMoment = { from: t, art: `${picture}-${light}` };
       if (focusOn !== null) return m;
       const said = wordsAt({ t, day, rule, my, plans, calendar, lunch, specialDays: i.specialDays, partner });
-      if (!said) return still && i.unplanned && picture === 'plan' ? { ...m, live: { title: 'Plan your day', line: '2 minutes', route: 'plan' } } : m;
+      if (!said) return day === today && i.unplanned && picture === 'plan' ? { ...m, live: { title: 'Plan your day', line: '2 minutes', route: 'plan' } } : m;
       const cal = said.event?.cal;
       return { ...m, live: cal && i.hideTitles ? { ...said.words, title: 'In your calendar' } : said.words, ...(cal ? { event: `${cal.event_id}@${Date.parse(cal.starts_at)}` } : {}) };
     }),

@@ -8,7 +8,7 @@ export interface WatchStatus {
   near: boolean;
   /** Our watch app is on it. */
   app: boolean;
-  /** The face it has, e.g. "vicedate", and whether that one is showing. */
+  /** The face it has, e.g. "vicespecial", and whether that one is showing. */
   face: string | null;
   active: boolean;
   problem: string | null;

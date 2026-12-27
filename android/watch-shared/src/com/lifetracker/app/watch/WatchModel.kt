@@ -2,8 +2,10 @@ package com.lifetracker.app.watch
 
 import org.json.JSONArray
 import org.json.JSONObject
+import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.sin
 
 /**
  * What the phone tells the watch (built by src/rules/watch.ts), and what to show from it at a given
@@ -13,6 +15,11 @@ import kotlin.math.min
 data class WatchPlan(val id: String, val title: String, val at: Long, val doneAt: Long?, val until: Long?, val route: String, /** Said once it is on: "Together". */ val on: String? = null)
 data class WatchDay(val from: Long, val to: Long, val plans: List<WatchPlan>)
 data class FaceFrom(val from: Long, val kind: String)
+/** What the phone shows from then on: a picture (its number in art/watch/now/now.json) by day or at night. */
+data class NowFrom(val from: Long, val n: Int, val night: Boolean) {
+    /** What the face reads: 2 × the number, one more at night. 0 and 1: no picture is known, only the light. */
+    val value: Int get() = 2 * n + if (night) 1 else 0
+}
 /** Hours: where the road starts and ends (26 is 02:00), and when he sleeps. */
 data class Road(val from: Int, val to: Int, val angle: Double, val sweep: Double, val sleep: Int, val wake: Int)
 /** A date's tasks, from its midnight on. open: how many are left. done: something was done. */
@@ -31,6 +38,7 @@ data class WatchClock(val id: String, val line: String, val from: Long, val min:
 data class WatchPart(
     val theme: String, val days: List<WatchDay>, val faces: List<FaceFrom>, val road: Road, val counts: List<DayCount>, val say: Say, val night: String,
     val asks: List<WatchAsk> = emptyList(), val clock: WatchClock? = null, val round: Int = 20,
+    val now: List<NowFrom> = emptyList(), val nowTo: Long = 0,
 )
 
 /** How a plan looks on the road. Never red: what was not done is only small and quiet. */
@@ -47,7 +55,7 @@ object WatchModel {
     const val STATE = "/watch-state"
     const val FACE = "/face"
     const val WATCH_APP = "life_tracker_watch"
-    /** What the watch app understands. One more when it has to be put on again for something new. 2: how many are left. 3: it asks and buzzes. 4: tasks with a time ring. */
+    /** What the watch app understands. One more when it has to be put on again for something new. 2: how many are left. 3: it asks and buzzes. 4: tasks with a time ring, the face shows the picture of the phone. */
     const val KNOWS = 4
     /** From here on it asks and buzzes by itself. */
     const val ASKS = 3
@@ -59,7 +67,8 @@ object WatchModel {
     const val DAY_MS = 24 * 3_600_000L
 
     val THEMES = listOf("vice", "skyline", "firstlight")
-    val KINDS = listOf("", "date", "movie", "apart")
+    /** A world has two faces with the same pictures: every day's, and the one that moves a day out or a film for two. */
+    val KINDS = listOf("", "special")
     val ROAD = Road(9, 26, 210.0, 300.0, 2, 9)
 
     private inline fun <T> list(a: JSONArray?, f: (JSONObject) -> T): List<T> =
@@ -89,6 +98,8 @@ object WatchModel {
                 asks = list(o.optJSONArray("asks")) { WatchAsk(it.optString("key"), it.optString("kind"), it.optLong("at"), it.optLong("until"), it.optString("line"), it.optString("target"), it.optString("to"), it.optLong("start")) }.sortedBy { it.at },
                 clock = o.optJSONObject("clock")?.let { WatchClock(it.optString("id"), it.optString("line"), it.optLong("from"), it.optInt("min")) }?.takeIf { it.min > 0 },
                 round = o.optInt("round", 20).coerceIn(1, 180),
+                now = list(o.optJSONArray("now")) { NowFrom(it.optLong("from"), it.optInt("n"), it.optBoolean("night")) }.filter { it.n > 0 }.sortedBy { it.from },
+                nowTo = o.optLong("nowTo"),
             )
         } catch (e: Exception) {
             null
@@ -102,6 +113,14 @@ object WatchModel {
     /** Clock angle, 0 at the top. */
     fun angle(hour: Double, road: Road = ROAD): Double =
         road.angle + (min(road.to.toDouble(), max(road.from.toDouble(), hour)) - road.from) / (road.to - road.from) * road.sweep
+
+    // ── The picture ───────────────────────────────────────────────────────────────────────────
+
+    /** The phone's picture; null: it has said nothing about this moment. */
+    fun pictureAt(p: WatchPart, now: Long): NowFrom? = if (now >= p.nowTo) null else p.now.lastOrNull { it.from <= now }
+    /** By day or at night: as the phone says, else with the sun over Mumbai (src/rules/watchHours.ts sunsetOn), night until six. `dayOfYear` from 1. */
+    fun nightAt(p: WatchPart, now: Long, minute: Int, dayOfYear: Int): Boolean = pictureAt(p, now)?.night ?: (minute < 360 || minute >= sunset(dayOfYear))
+    private fun sunset(dayOfYear: Int): Double = (0.0172142 * dayOfYear).let { 1122.74 - 33.73 * cos(it) + 12.88 * sin(it) + 2.81 * cos(2 * it) + 9.4 * sin(2 * it) }
 
     // ── Now ───────────────────────────────────────────────────────────────────────────────────
 
@@ -147,14 +166,15 @@ object WatchModel {
         }
     }
 
-    /** When the words or dots change by themselves, after `now`, in order. The last one is the end of what is known. */
+    /** When the words, the dots or the picture change by themselves, after `now`, in order. The last one is the end of what is known. */
     fun changes(p: WatchPart, now: Long, minuteOf: (Long) -> Int): List<Long> {
         val end = p.days.maxOfOrNull { it.to } ?: return emptyList()
         val clock = p.days.flatMap { d ->
             val midnight = d.from - minuteOf(d.from) * 60_000L
-            listOf(p.road.sleep, p.road.wake, 24 + p.road.sleep).map { midnight + it * 3_600_000L }
+            // Once the phone's list has ended, the light goes with the sun: looked at every half hour from five on.
+            listOf(p.road.sleep, p.road.wake, 24 + p.road.sleep).map { midnight + it * 3_600_000L } + (listOf(360) + (1050..1170 step 30)).map { midnight + it * 60_000L }.filter { it >= p.nowTo }
         }
-        return (p.days.flatMap { d -> listOf(d.from, d.to) + d.plans.flatMap { listOfNotNull(it.at, it.doneAt, it.until) } } + p.counts.map { it.from } + clock)
+        return (p.days.flatMap { d -> listOf(d.from, d.to) + d.plans.flatMap { listOfNotNull(it.at, it.doneAt, it.until) } } + p.counts.map { it.from } + p.now.map { it.from } + p.nowTo + clock)
             .filter { it in (now + 1)..end }.distinct().sorted()
     }
 
@@ -216,7 +236,7 @@ object WatchModel {
 
     // ── Which face ────────────────────────────────────────────────────────────────────────────
 
-    /** "vice", "vicedate", … */
+    /** "vice", "vicespecial", … */
     fun faceAt(p: WatchPart, now: Long): String = p.theme + (p.faces.lastOrNull { it.from <= now }?.kind ?: "")
     /** When the face changes by itself next, or null. */
     fun nextChange(p: WatchPart, now: Long): Long? = p.faces.firstOrNull { it.from > now }?.from
@@ -237,7 +257,7 @@ object WatchModel {
         emptyList()
     }
 
-    /** Only these twelve names are ever used as a file name. */
+    /** Only these six names are ever used as a file name. */
     fun safeName(name: String?): Boolean = name != null && THEMES.any { t -> name.startsWith(t) && name.removePrefix(t) in KINDS }
 
     /** What the watch says about itself. on: the face it shows; have: faces waiting on it, name to hash. */

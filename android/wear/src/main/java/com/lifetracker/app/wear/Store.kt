@@ -14,8 +14,12 @@ object Store {
 
     fun part(c: Context): WatchPart? = WatchModel.parse(prefs(c).getString("plans", null))
     fun plansAt(c: Context): Long = prefs(c).getLong("plansAt", 0)
-    fun savePlans(c: Context, json: String) {
-        if (WatchModel.parse(json) != null) prefs(c).edit().putString("plans", json).putLong("plansAt", System.currentTimeMillis()).apply()
+    /** Whether anything is different: only then does the face have to read it again. */
+    fun savePlans(c: Context, json: String): Boolean {
+        if (WatchModel.parse(json) == null) return false
+        val news = prefs(c).getString("plans", null) != json
+        prefs(c).edit().putString("plans", json).putLong("plansAt", System.currentTimeMillis()).apply()
+        return news
     }
 
     fun kept(c: Context): List<Kept> = WatchModel.THEMES.flatMap { t -> WatchModel.KINDS.map { t + it } }.mapNotNull { name ->

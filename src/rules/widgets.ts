@@ -14,6 +14,7 @@ import { isLunch } from './scene';
 import { orderedSteps, type StepLike } from './steps';
 import type { LightMode } from './sun';
 import { BUSY, buildWatchPart, type Ended, type WatchPart } from './watch';
+import { watchNow } from './watchNow';
 import { nextPlanMoments, sceneMoments, type NextPlanMoment, type SceneAhead, type SceneMoment, type WidgetDay } from './widgetMoments';
 
 /**
@@ -181,6 +182,22 @@ export function buildWidgetSnapshot(i: WidgetInput): WidgetSnapshot {
   const shared = { now, rolloverMin: i.rolloverMin, myDay: i.myDay, specialDays: i.specialDays, partner: i.partner, light: i.light, onlyMine: i.onlyMine };
   const on = (p: object) => !('id' in p) || !i.gone?.has(p.id as string);
   const running = i.focus?.task_id ? (i.tasks.find((t) => t.id === i.focus!.task_id)?.title ?? '') : 'Reading';
+  const ahead: SceneAhead = {
+    ...shared,
+    plans: [...(i.plans ?? []), ...(i.events ?? [])].filter(on),
+    hideTitles: i.hideTitles,
+    quiet: i.quietHours,
+    goodnightDay: i.goodnightDay,
+    focus: i.focus ? { title: running, ends: Date.parse(i.focus.started_at) + i.focus.planned_min * 60_000 } : null,
+    gameRunning: i.gameRunning,
+    lastPagesAt: i.lastPagesAt,
+    lunch: i.lunch,
+    lunchDays: new Set(i.tasks.filter((t) => t.plan_day && isLunch(t.title)).map((t) => t.plan_day!)),
+    unplanned: i.unplanned,
+    allDone: i.allDone,
+    stepsMissing: !done.walk,
+    lastFun: i.lastFun,
+  };
   return {
     v: WIDGET_SNAPSHOT_VERSION,
     updatedAt: i.now.toISOString(),
@@ -191,25 +208,10 @@ export function buildWidgetSnapshot(i: WidgetInput): WidgetSnapshot {
     steps: i.habits.steps,
     stepsTarget: i.targets.steps,
     days: [tasksOf(i, i.day), tasksOf(i, addDays(i.day, 1))],
-    scene: sceneMoments({
-      ...shared,
-      plans: [...(i.plans ?? []), ...(i.events ?? [])].filter(on),
-      hideTitles: i.hideTitles,
-      quiet: i.quietHours,
-      goodnightDay: i.goodnightDay,
-      focus: i.focus ? { title: running, ends: Date.parse(i.focus.started_at) + i.focus.planned_min * 60_000 } : null,
-      gameRunning: i.gameRunning,
-      lastPagesAt: i.lastPagesAt,
-      lunch: i.lunch,
-      lunchDays: new Set(i.tasks.filter((t) => t.plan_day && isLunch(t.title)).map((t) => t.plan_day!)),
-      unplanned: i.unplanned,
-      allDone: i.allDone,
-      stepsMissing: !done.walk,
-      lastFun: i.lastFun,
-    }),
+    scene: sceneMoments(ahead),
     next: nextPlanMoments({ ...shared, plans: (i.plans ?? []).filter(on) }),
     since: official ? `${official.since_year}-${String(official.month).padStart(2, '0')}-${String(official.day).padStart(2, '0')}` : null,
-    watch: buildWatchPart({ now: i.now, day: i.day, rolloverMin: i.rolloverMin, myDay: i.myDay, theme: i.watchWorld ?? i.theme, asks: i.watchAsks, clock: i.watchClock, round: i.round, tasks: i.tasks, plans: i.plans ?? [], specialDays: i.specialDays, events: i.calendar, hideTitles: i.hideTitles, ended: i.ended, partner: i.partner, onlyMine: i.onlyMine }),
+    watch: buildWatchPart({ now: i.now, pictures: watchNow(ahead), day: i.day, rolloverMin: i.rolloverMin, myDay: i.myDay, theme: i.watchWorld ?? i.theme, asks: i.watchAsks, clock: i.watchClock, round: i.round, tasks: i.tasks, plans: i.plans ?? [], specialDays: i.specialDays, events: i.calendar, hideTitles: i.hideTitles, ended: i.ended, partner: i.partner, onlyMine: i.onlyMine }),
     evening: [...(i.evening ?? [])],
     notes: i.notes ?? { max: 0, asked: 0, list: [] },
     calendar: { busy: i.hideTitles ? BUSY : null, skip: [...(i.calendarSkip ?? [])] },

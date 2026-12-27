@@ -21,9 +21,9 @@ class PhoneListener : WearableListenerService() {
     override fun onDataChanged(events: DataEventBuffer) {
         val json = events.filter { it.type == DataEvent.TYPE_CHANGED && it.dataItem.uri.path == WatchModel.PLANS }
             .mapNotNull { DataMapItem.fromDataItem(it.dataItem).dataMap.getString("json") }.lastOrNull() ?: return
-        Store.savePlans(this, json)
+        val news = Store.savePlans(this, json)
         Asks.check(this)
-        Faces.refresh(this)
+        if (news) Faces.refresh(this)
         apply()
     }
 
@@ -65,6 +65,6 @@ class PhoneListener : WearableListenerService() {
     private fun apply() = runBlocking { withTimeoutOrNull(60_000) { Faces.apply(this@PhoneListener) } }
 
     companion object {
-        private const val MAX_BYTES = 12 * 1024 * 1024
+        private const val MAX_BYTES = 24 * 1024 * 1024
     }
 }

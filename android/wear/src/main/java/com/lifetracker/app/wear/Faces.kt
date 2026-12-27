@@ -131,7 +131,7 @@ object Faces {
         }
     }
 
-    /** Wake up when the next date day or film starts or ends; after a change that failed in 2 minutes, then 4, 8, up to about 4 hours. */
+    /** Wake up when the other face is needed (a day out or a film for two starts or ends); after a change that failed in 2 minutes, then 4, 8, up to about 4 hours. */
     private fun alarm(c: Context) {
         val intent = PendingIntent.getBroadcast(c, 1, Intent(c, ChangeReceiver::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val alarms = c.getSystemService(AlarmManager::class.java)
@@ -141,9 +141,9 @@ object Faces {
         if (at == null) alarms.cancel(intent) else alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at + 1_000, intent)
     }
 
-    /** The plans on the face: ask the watch to read them again. */
+    /** The picture and the plans on the face: ask the watch to read them again. */
     fun refresh(c: Context) {
-        for (source in listOf(NextPlanSource::class.java, DotsSource::class.java)) ComplicationDataSourceUpdateRequester.create(c, ComponentName(c, source)).requestUpdateAll()
+        for (source in listOf(PictureSource::class.java, NextPlanSource::class.java, DotsSource::class.java)) ComplicationDataSourceUpdateRequester.create(c, ComponentName(c, source)).requestUpdateAll()
     }
 
     private suspend fun tellPhone(c: Context, now: Now) {

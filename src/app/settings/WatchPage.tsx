@@ -15,8 +15,8 @@ import { Group, More, PickRow, Say, SwitchRow, ValueRow } from './parts';
 import { agoWords } from './StepsCard';
 import css from './settings.module.css';
 
-const KIND: Record<string, string> = { '': '', date: ', date day', movie: ', movie night', apart: ', movie night apart' };
-/** "vicedate" → "Vice Nights, date day". */
+const KIND: Record<string, string> = { '': '', special: ', a day for two' };
+/** "vicespecial" → "Vice Nights, a day for two". */
 function faceName(face: string): string | null {
   const theme = (['vice', 'skyline', 'firstlight'] as const).find((t) => face.startsWith(t));
   const kind = theme && KIND[face.slice(theme.length)];

@@ -73,27 +73,25 @@ for theme in ${THEMES:-vice skyline firstlight}; do
   [ "$theme" = vice ] && shot app-first
   home
   while read -r when name; do
-    # A watch keeps two faces ready. The phone brings the next one when it hears that one has gone; here that is this line.
-    case $name in movie|apart) clock "${when%T*}T12:00"; sleep 8; feed "$theme"; open_app 8; home;; esac
     # He is out on Thursday from 17:00. Nobody touches the watch, and nothing but the time changes.
-    if [ "$name" = date ]; then clock "${when%T*}T16:59" || true; face_is "$theme"; sleep 60; face_is "${theme}date"; say "$theme: the date face came by itself, $(sh_ date +%H:%M:%S)"; fi
+    if [ "$name" = date ]; then clock "${when%T*}T16:59" || true; face_is "$theme"; sleep 60; face_is "${theme}special"; say "$theme: the face for two came by itself, $(sh_ date +%H:%M:%S)"; fi
     clock "$when" || true
-    sleep 9; case $name in date|movie|apart) face_is "$theme$name"; sleep 5;; *) face_is "$theme";; esac; home
+    sleep 9; case $name in date|movie|apart) face_is "${theme}special"; sleep 5;; *) face_is "$theme";; esac; home
     shot "$theme-$name"
     if [ "$name" = work ]; then
       sh_ input tap 227 172; sleep 3; shot "$theme-tapped"; home
       sh_ input keyevent KEYCODE_SLEEP; sleep 5; shot "$theme-down-at-once"; sleep 62; shot "$theme-down"; sh_ input keyevent KEYCODE_WAKEUP; sleep 1
     fi
   done <<'T'
-2026-12-22T09:40 walk
+2026-12-22T09:40 coffee
 2026-12-22T14:30 work
-2026-12-22T19:20 evening
+2026-12-22T19:20 work-night
 2026-12-23T00:40 game
 2026-12-23T04:00 sleep
 2026-12-24T18:10 date
 2026-12-25T21:20 movie
 2026-12-26T21:20 apart
-2026-12-27T12:00 read
+2026-12-27T12:00 clock-read
 T
 done
 adb logcat -d > "$TMP/all.txt"; gzip -c "$TMP/all.txt" > "$OUT/log.gz"
