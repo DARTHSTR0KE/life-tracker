@@ -43,7 +43,7 @@ export function SortScreen() {
   const { firstStep } = useHelps();
   const back = () => navigate('/tasks');
   // Loading for a moment, or a link to an empty list.
-  if (!note) return total > 0 ? <Navigate to="/tasks" replace /> : <CardPage picture="mentor" back={back} say="All sorted" sub="Anything you jot down waits here until you say where it goes." />;
+  if (!note) return total > 0 ? <Navigate to="/tasks" replace /> : <CardPage picture="mentor" back={back} say="Nothing to sort" sub="What you jot down waits here." />;
   if (step === 'today' || step === 'week') return <AddTask key={note.id} start={{ noteId: note.id, title: note.text, list, span: step }} onClose={() => setStep('where')} />;
 
   const put = async (place: 'week' | 'someday') => {

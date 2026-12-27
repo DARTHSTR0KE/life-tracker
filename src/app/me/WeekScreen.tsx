@@ -152,7 +152,7 @@ function TimeSpent() {
         <IconBtn icon="left" label={range === 'day' ? 'The day before' : 'The week before'} onClick={() => setOffset((o) => o - 1)} />
         <p>
           <span>{heading}</span>
-          <b>{r.total ? formatDuration(r.total) : 'No clock ran'}</b>
+          <b>{r.total ? formatDuration(r.total) : range === 'day' ? 'You didn’t use the clock that day.' : 'You didn’t use the clock that week.'}</b>
         </p>
         {offset < 0 ? <IconBtn icon="chev" label={range === 'day' ? 'The next day' : 'The next week'} onClick={() => setOffset((o) => o + 1)} /> : <span className={css.gap} />}
       </div>

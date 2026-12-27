@@ -128,7 +128,7 @@ export function StepsCard() {
       {open && (
         <>
           <NoStepsNotice />
-          <p className={ui.faint}>If steps stay still: in Health Connect, let Samsung Health write steps and let this app read them, also in the background.</p>
+          <p className={ui.faint}>Steps not moving? In Health Connect, let Samsung Health write steps and Life Tracker read them.</p>
           <Btn size="mid" ghost onClick={() => void openHealthConnectSettings()}>
             Open Health Connect
           </Btn>

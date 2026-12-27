@@ -25,7 +25,7 @@ export function FreshPage() {
   const back = () => navigate('/me/settings');
   if (sure) return <Second onBack={() => setSure(false)} />;
   return (
-    <CardPage picture="chai" back={back} say="Start fresh?" sub="Nothing here is a punishment. A clean board can be nice.">
+    <CardPage picture="chai" back={back} say="Start fresh?" sub="Your books, games and special days stay.">
       <div className={css.fresh}>
         <Row label="Goes" hint="Tasks, plans, points, badges, old days" />
         <Row label="Stays" hint={hidden ? 'Books, games, special days' : 'Books, games, special days, things about Ar'} />

@@ -44,7 +44,7 @@ export function BoxFullSheet({ list, quadrant, go, word, onClose }: Ask & { word
   return (
     <Sheet open title={fill(v.boxFull, { box: boxName })} onClose={onClose}>
       <p className={ui.muted}>
-        {boxName} holds {RULES.tasks.capPerBox} at a time so it stays doable. Finish one, park one, or pick another.
+        Finish or move one first.
       </p>
       <ul className={s.capList}>
         {full.map((t) => (

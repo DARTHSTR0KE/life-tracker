@@ -56,7 +56,7 @@ export function WideToday({ d, sheets }: { d: Day; sheets: ReturnType<typeof use
                 {s.task && <Tick done={false} label={s.title} onChange={() => void act.done(s.task!)} />}
               </div>
             ))}
-            {!loose.length && <p className={cx(css.row, ui.muted)}>Everything has its time.</p>}
+            {!loose.length && <p className={cx(css.row, ui.muted)}>Nothing left without a time.</p>}
             {(loose.length !== LOOSE || d.before.length > 0) && (
               <div className={css.row}>
                 <button type="button" className={css.all} onClick={() => setWhole(true)}>

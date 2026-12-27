@@ -45,7 +45,7 @@ object Notes {
     data class HabitLeft(val id: String, val label: String, val min: Int)
     data class Note(
         val key: String, val kind: String, val at: Long, val until: Long, val title: String, val body: String, val route: String,
-        val buttons: List<Button>, val target: String?, val counts: Boolean, val goal: Int, val clock: Long, val habits: List<HabitLeft>, val streak: Int,
+        val buttons: List<Button>, val target: String?, val counts: Boolean, val goal: Int, val clock: Long, val habits: List<HabitLeft>,
     )
     data class Words(val title: String, val body: String)
     /** What was said, and what the alarm knew ahead. */
@@ -60,22 +60,29 @@ object Notes {
             o.optString("key"), o.optString("kind"), o.optLong("at"), o.optLong("until"), o.optString("title"), o.optString("body"), o.optString("route", "/"),
             objects(o.optJSONArray("buttons")).map { Button(it.optString("act"), it.optString("label"), it.text("route")) },
             o.text("target"), o.optBoolean("counts"), o.optInt("goal"), o.optLong("clock"),
-            objects(o.optJSONArray("habits")).map { HabitLeft(it.optString("id"), it.optString("label"), it.optInt("min")) }, o.optInt("streak"),
+            objects(o.optJSONArray("habits")).map { HabitLeft(it.optString("id"), it.optString("label"), it.optInt("min")) },
         )
     }
 
     private val ONES = listOf("No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten")
-    /** "Four"; from eleven on the figure (src/rules/words.ts). */
-    private fun inWords(n: Int) = ONES.getOrNull(n) ?: "$n"
+    private val TEENS = listOf("Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen")
+    private val TENS = listOf("Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy", "Eighty", "Ninety")
+    /** "Four", "Twelve", "Forty-two" (`spelled` in src/rules/words.ts). */
+    private fun spelled(n: Int): String = when {
+        n in 0..10 -> ONES[n]
+        n in 11..19 -> TEENS[n - 11]
+        n in 20..99 -> TENS[n / 10 - 2] + if (n % 10 > 0) "-${ONES[n % 10].lowercase()}" else ""
+        else -> "$n"
+    }
     private fun minutes(n: Int) = "$n minute${if (n == 1) "" else "s"}"
 
     /** The same as habitWords in src/rules/notes.ts (both are tested with notes.json). */
-    fun habitWords(open: List<HabitLeft>, streak: Int): Words? {
+    fun habitWords(open: List<HabitLeft>): Words? {
         if (open.isEmpty() || open.size > 2) return null
         val min = open.sumOf { it.min }
         val names = open.mapIndexed { i, h -> if (i > 0) h.label.lowercase() else h.label }.joinToString(" and ")
-        val long = "${inWords(min)} minute${if (min == 1) "" else "s"}"
-        return Words(if (open.size == 1) "One habit left" else "Two habits left", "$names. $long${if (open.size == 2) " for both" else ""}.${if (streak > 3) " Day $streak of your streak is safe." else ""}")
+        val long = "${spelled(min)} minute${if (min == 1) "" else "s"}"
+        return Words(if (open.size == 1) "One habit left" else "Two habits left", "$names. $long${if (open.size == 2) " for both" else ""}.")
     }
     fun walkMinutes(left: Int): Int = ceil(left / A_MINUTE.toDouble() / 5).toInt() * 5
 
@@ -88,7 +95,7 @@ object Notes {
         }
         if (n.kind == "habits") {
             val done = objects(JSONObject(json).optJSONArray("habits")).filter { it.optBoolean("done") }.map { it.optString("id") }.toSet()
-            return habitWords(n.habits.filter { it.id !in done }, n.streak)
+            return habitWords(n.habits.filter { it.id !in done })
         }
         if (n.clock > 0) {
             val left = ((n.clock - now + MIN / 2) / MIN).toInt()

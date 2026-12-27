@@ -252,7 +252,7 @@ export function planReminders(input: {
         const plan = d.kind === 'date_day' || d.kind === 'movie_night';
         const route = r.daysBefore === PRESENT.daysBefore ? '/us/notes' : !plan ? `/us/days/${d.id}` : r.daysBefore >= 1 ? `/us/plan/${d.id}` : '/';
         const key = `reminder:${d.id}:${date}:${r.daysBefore}:${r.time}`;
-        out.push(input.hushed?.(d) ? { key, kind: 'reminder', at, title: `Something you saved is ${dayWord(r.daysBefore)}`, body: '', route: `/saved/${d.id}`, target: d.id } : { key, kind: 'reminder', at, title, body, route, target: d.id });
+        out.push(input.hushed?.(d) ? { key, kind: 'reminder', at, title: `Something you saved is ${dayWord(r.daysBefore)}`, body: 'Open the app to see it.', route: `/saved/${d.id}`, target: d.id } : { key, kind: 'reminder', at, title, body, route, target: d.id });
       }
     }
   }

@@ -11,7 +11,7 @@ const task = (o: object) => ({ id: 't', title: 'Edit the reel', status: 'open', 
 const plan = (o: Partial<NotesInput['plans'][number]>) => ({ id: 'p', title: 'Dinner', start_date: '2026-12-18', end_date: null, time: '20:00', place: null, kind: 'dinner', going_by: null, leave_at: '19:35', deleted_at: null, travel_min: 25, ...o }) as NotesInput['plans'][number];
 const input = (o: Partial<NotesInput> = {}): NotesInput => ({
   now: t('12:00'), day: D, rule: 0, m: { start: min('10:00'), end: min('19:00'), share: 0.7, lunch: min('13:00'), events: [], off: false }, gaps: [], quiet: [{ from: t('02:00', '2026-12-18'), to: t('09:00', '2026-12-18') }], from: '09:30', inMeetings: false,
-  tasks: [], running: null, plans: [], outings: [], events: [], active: null, ask: null, small: null, steps: { have: 10_000, goal: 10_000 }, walked: false, closeAt: null, habits: [], streak: 0, packMorning: null, wake: (d) => istAt(d, '09:00'), remindPlans: true, ...o,
+  tasks: [], running: null, plans: [], outings: [], events: [], active: null, ask: null, small: null, steps: { have: 10_000, goal: 10_000 }, walked: false, closeAt: null, habits: [], packMorning: null, wake: (d) => istAt(d, '09:00'), remindPlans: true, ...o,
 });
 const notes = (o: Partial<NotesInput>) => notesAhead(input(o));
 const hm = (ms: number) => new Date(ms + 330 * 60_000).toISOString().slice(11, 16);
@@ -58,7 +58,7 @@ describe('how it is going', () => {
   });
   it('something it holds', () => {
     const [n] = notes({ tasks: [task({ plan_time: null })], ask: { why: 'held', at: t('16:10'), id: 't', body: 'You were at: the second half.' } });
-    expect([n.title, n.body, ...labels(n)]).toEqual(['I’m holding “Edit the reel”', 'You were at: the second half.', 'Get back in', 'Later']);
+    expect([n.title, n.body, ...labels(n)]).toEqual(['Back to “Edit the reel”?', 'You were at: the second half.', 'Get back in', 'Later']);
   });
   it('after a quiet hour there is no task to be stuck on', () => {
     expect(labels(notes({ ask: { why: 'quiet', at: t('16:10'), id: null, body: 'A quiet hour.' } })[0])).toEqual(['Good', 'What fits now?']);
@@ -69,7 +69,7 @@ describe('a call that ran over', () => {
   const call = (o: object = {}) => ({ id: 'c', title: 'Client call', start_date: D, end_date: null, time: '14:00', end_time: '14:45', kind: 'other', deleted_at: null, event: true, ...o }) as unknown as NotesInput['events'][number];
   it('ten minutes after it should have ended, with nothing done since', () => {
     const [n] = notes({ events: [call()] });
-    expect([hm(n.at), n.title, n.body, ...labels(n)]).toEqual(['14:55', 'Still on the client call?', 'It was meant to end at 14:45.', 'Done', '30 more min']);
+    expect([hm(n.at), n.title, n.body, ...labels(n)]).toEqual(['14:55', 'Still on the client call?', 'It was meant to end at 14:45.', 'It’s over', '30 more minutes']);
     expect(notes({ now: t('14:50'), events: [call()], active: t('14:47') })).toEqual([]);
   });
   it('not when the next one has begun, and not for a whole afternoon', () => {
@@ -83,7 +83,7 @@ describe('a gap', () => {
   const small = { id: 's', title: 'Cancel the gym trial', min: 10 };
   it('something small that waited longest', () => {
     const [n] = notes({ m, gaps: [{ from: min('16:30'), to: min('17:30') }], small });
-    expect([hm(n.at), n.title, n.body, ...labels(n)]).toEqual(['16:35', 'Free until 17:30', 'Cancel the gym trial takes 10 minutes. It has waited longest.', 'Do it now', 'Tomorrow']);
+    expect([hm(n.at), n.title, n.body, ...labels(n)]).toEqual(['16:35', 'Free until 17:30', 'Cancel the gym trial takes 10 minutes.', 'Do it now', 'Tomorrow']);
   });
   it('not for ten free minutes, a free morning, or a day off', () => {
     expect(notes({ m, gaps: [{ from: min('16:30'), to: min('16:45') }], small })).toEqual([]);
@@ -110,7 +110,7 @@ describe('plans', () => {
   it('15 minutes before he leaves, whatever else is on, and not one of his six', () => {
     const list = notes({ now: t('12:00', '2026-12-18'), day: '2026-12-18', plans: [plan({})], quiet: [{ from: t('19:00', '2026-12-18'), to: t('23:00', '2026-12-18') }] });
     expect(list).toHaveLength(1);
-    expect([hm(list[0].at), list[0].title, list[0].body, list[0].counts, ...labels(list[0])]).toEqual(['19:20', 'Leave in {left}', 'Dinner is 25 minutes away tonight.', false, 'On my way']);
+    expect([hm(list[0].at), list[0].title, list[0].body, list[0].counts, ...labels(list[0])]).toEqual(['19:20', 'Leave in {left}', 'Dinner is 25 minutes away.', false, 'On my way']);
   });
   it('the day before: when to leave the house', () => {
     const [n] = notes({ plans: [plan({ title: 'Day out', start_date: '2026-12-19', leave_at: '10:20', time: '11:00' })] });
@@ -156,9 +156,9 @@ describe('what the watch says by itself', () => {
 });
 
 describe('habits before the day closes', () => {
-  it('45 minutes before, with the streak they keep', () => {
-    const [n] = notes({ closeAt: t('22:15'), habits: [H.pushups, H.plank], streak: 12 });
-    expect([hm(n.at), n.title, n.body, ...labels(n)]).toEqual(['21:30', 'Two habits left', 'Push-ups and plank. Four minutes for both. Day 12 of your streak is safe.', 'Start both', 'Skip today']);
+  it('45 minutes before, with how long both take', () => {
+    const [n] = notes({ closeAt: t('22:15'), habits: [H.pushups, H.plank] });
+    expect([hm(n.at), n.title, n.body, ...labels(n)]).toEqual(['21:30', 'Two habits left', 'Push-ups and plank. Four minutes for both.', 'Start both', 'Skip today']);
   });
   it('with three open it is ready, and says nothing yet', () => {
     expect(notes({ closeAt: t('22:15'), habits: [H.pushups, H.plank, H.read] })[0]).toMatchObject({ title: '', habits: [{ id: 'pushups' }, { id: 'plank' }, { id: 'read' }] });
@@ -207,7 +207,7 @@ const PATH = 'android/app/src/test/resources/notes.json';
 describe('the words the phone says by itself', () => {
   it('are the same there', () => {
     const cases = [
-      ...[[H.pushups, H.plank], [H.walk], [H.read, H.walk], [H.plank], [], [H.pushups, H.plank, H.read]].flatMap((open) => [0, 12].map((streak) => ({ habits: open, streak, says: habitWords(open, streak) }))),
+      ...[[H.pushups, H.plank], [H.walk], [H.read, H.walk], [H.plank], [], [H.pushups, H.plank, H.read]].map((open) => ({ habits: open, says: habitWords(open) })),
       ...[500, 1400, 1501, 4000].map((left) => ({ left, says: stepsWords(left, 'Dinner') })),
     ];
     const text = JSON.stringify(cases, null, 2) + '\n';

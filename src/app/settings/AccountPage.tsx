@@ -21,7 +21,7 @@ export function syncLine(status: SyncStatus, pending: number, lastSyncedAt: stri
     case 'offline':
       return pending ? `Offline, ${waiting}. They go up when you’re back online.` : 'Offline. Changes go up when you’re back online.';
     case 'error':
-      return pending ? `Couldn’t reach the server, ${waiting}. Trying again soon.` : 'Couldn’t reach the server. Trying again soon.';
+      return `Can’t reach your account right now. ${pending ? `Your changes are safe here and go up by themselves, ${waiting}` : 'Your changes are safe here and go up by themselves'}.`;
     case 'signed-out':
       return 'Not signed in';
     default:

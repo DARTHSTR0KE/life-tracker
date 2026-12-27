@@ -15,7 +15,7 @@ class NotesTest {
 
     @Test fun `says the same as the app`() {
         val cases = JSONArray(javaClass.getResource("/notes.json")!!.readText())
-        assertEquals(16, cases.length())
+        assertEquals(10, cases.length())
         for (i in 0 until cases.length()) {
             val c = cases.getJSONObject(i)
             val want = c.optJSONObject("says")?.let { Notes.Words(it.getString("title"), it.getString("body")) }
@@ -25,7 +25,7 @@ class NotesTest {
                 assertEquals(want, Notes.words(n, snapshot(), "2026-12-17", 1))
             } else {
                 val open = c.getJSONArray("habits").let { a -> (0 until a.length()).map { a.getJSONObject(it) } }.map { Notes.HabitLeft(it.getString("id"), it.getString("label"), it.getInt("min")) }
-                assertEquals(want, Notes.habitWords(open, c.getInt("streak")))
+                assertEquals(want, Notes.habitWords(open))
             }
         }
     }
@@ -76,11 +76,11 @@ class NotesTest {
     }
 
     @Test fun `habits ticked on a widget are left out`() {
-        val left = """,\"streak\":12,\"habits\":[{\"id\":\"pushups\",\"label\":\"Push-ups\",\"min\":3},{\"id\":\"plank\",\"label\":\"Plank\",\"min\":1},{\"id\":\"walk\",\"label\":\"Walk\",\"min\":15}]""".replace("\\", "")
+        val left = """,\"habits\":[{\"id\":\"pushups\",\"label\":\"Push-ups\",\"min\":3},{\"id\":\"plank\",\"label\":\"Plank\",\"min\":1},{\"id\":\"walk\",\"label\":\"Walk\",\"min\":15}]""".replace("\\", "")
         val n = Notes.list(snapshot(note("h", 1, left).replace("\"task\"", "\"habits\""))).single()
         assertNull(Notes.words(n, snapshot(), "2026-12-17", 1))
         val two = WidgetModel.markDone(snapshot(), "habit", "walk", 5)
-        assertEquals("Push-ups and plank. Four minutes for both. Day 12 of your streak is safe.", Notes.words(n, two, "2026-12-17", 1)!!.body)
+        assertEquals("Push-ups and plank. Four minutes for both.", Notes.words(n, two, "2026-12-17", 1)!!.body)
         val one = WidgetModel.markDone(two, "habit", "plank", 5)
         val words = Notes.words(n, one, "2026-12-17", 1)!!
         assertEquals("One habit left", words.title)

@@ -101,7 +101,7 @@ function NeedsYou() {
   const [signingIn, setSigningIn] = useState(false);
   const need: { icon: IconName; text: string; action: string; go: () => void } | null =
     status === 'signed-out'
-      ? { icon: 'lock', text: 'Sign in to sync your things', action: 'Sign in', go: () => setSigningIn(true) }
+      ? { icon: 'lock', text: 'Sign in, so your phone, laptop and watch show the same day', action: 'Sign in', go: () => setSigningIn(true) }
       : status === 'error'
         ? { icon: 'cloud', text: 'Syncing isn’t working right now', action: 'Look', go: () => navigate(pageTo('account')) }
         : notify === 'prompt'
@@ -183,7 +183,7 @@ export function SettingsScreen() {
   if (page === 'fresh') return <FreshPage />;
   if (wide) return <WideSettings id={isPage(page) ? page : 'look'} />;
   return isPage(page) ? <PhonePage id={page} /> : (
-    <ListPage title="Settings" sub="Everything can wait" back="/me" picture="home" blur>
+    <ListPage title="Settings" back="/me" picture="home" blur>
       <PartBoundary label="What needs you">
         <NeedsYou />
       </PartBoundary>

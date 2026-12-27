@@ -91,7 +91,7 @@ describe('Settings', () => {
   it('one line that needs him, the most important one only', async () => {
     Object.assign(phone, { health: 'denied', notify: 'prompt' });
     open();
-    expect(await screen.findByText('Sign in to sync your things')).toBeTruthy();
+    expect(await screen.findByText('Sign in, so your phone, laptop and watch show the same day')).toBeTruthy();
     act(() => useSync.setState({ status: 'error' }));
     expect(screen.getByText('Syncing isn’t working right now')).toBeTruthy();
     act(() => useSync.setState({ status: 'synced' }));
@@ -121,7 +121,7 @@ describe('Settings', () => {
       view.unmount();
       return { text: more ? all : text, button: !!button };
     };
-    expect(await see({})).toMatchObject({ text: expect.stringContaining('No watch with this phone'), button: false });
+    expect(await see({})).toMatchObject({ text: expect.stringContaining('No watch near'), button: false });
     expect(await see({ watch: 'Galaxy Watch6', app: false })).toMatchObject({ text: expect.stringContaining('goes on once from the laptop'), button: false });
     const all = await see({ watch: 'Galaxy Watch6', face: 'skylinedate', sentAt: Date.parse('2026-12-22T14:05:00+05:30') });
     expect(all.button).toBe(true);

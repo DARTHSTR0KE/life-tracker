@@ -34,7 +34,7 @@ export function SignIn({ onDone, more }: { onDone: () => void; more?: ReactNode 
       }
       onDone();
     } catch (e) {
-      setMessage(e instanceof Error ? e.message : 'That didn’t work. Try again in a minute.');
+      setMessage(e instanceof Error ? e.message : 'That didn’t work. Check the address, or try again in a minute.');
     } finally {
       setBusy(false);
     }

@@ -95,7 +95,7 @@ it('Closing the day at 1:00 is about the evening of the 23rd, and what is left g
   // One question, about the biggest one only; Back skips it.
   expect(await screen.findByText('What got in the way of “Big one”?')).toBeTruthy();
   await click('It took longer');
-  await screen.findByText('Then my number was wrong, not you.');
+  await screen.findByText('So I counted wrong, not you.');
   expect(screen.getByText('1/3')).toBeTruthy();
   const of = async (title: string) => (await db.tasks.toArray()).find((t) => t.title === title)!;
   expect((await of('Post')).status).toBe('done');

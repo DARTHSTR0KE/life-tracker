@@ -126,7 +126,7 @@ it('the clock ends: how is it going; something came up, and it comes back at its
   await startFocus(t.id, 20);
   at('2026-12-22T11:21');
   open(`/focus/${t.id}`);
-  await screen.findByText('How’s it going?');
+  await screen.findByText('How’s it going, Ro?');
   await waitFor(async () => expect(await factOf('2026-12-22', 'asks')).toMatch(/^1 .* open round/));
   await tap('Something came up');
   await tap('In 30 minutes, 11:55', 'radio');
@@ -168,7 +168,7 @@ it('a rough version is enough for today: the rest is on tomorrow, or all of it i
   await startFocus(t.id, 20, 'rough');
   open(`/focus/${t.id}`);
   await tap('It’s done');
-  await screen.findByText(/A rough version. Tomorrow it gets one round to finish it./);
+  await screen.findByText(/Good enough for today. The rest is tomorrow’s game./);
   expect(await get('Annual report')).toMatchObject({ status: 'open', plan_day: '2026-12-23' });
   expect(await db.slips.count()).toBe(0);
   await tap('All of it is done');
@@ -182,7 +182,7 @@ it('it was too big last time: the smallest part comes before the clock', async (
   at('2026-12-23T11:00');
   open('/plan/one');
   await tap('Yes, this one');
-  await screen.findByText('What is the smallest part of it?');
+  await screen.findByText('What’s the easiest shot on the table?');
   expect(await clock()).toBeUndefined();
   await tap('The first line');
   await screen.findByText('Only: the first line');

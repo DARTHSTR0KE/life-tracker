@@ -98,7 +98,7 @@ describe('special-day reminders', () => {
   it('while only his own things show, a day about both rings and says only that', () => {
     const plan = planReminders({ now: istAt('2027-01-01', '12:00'), days: [bday], quiet, text, hushed: () => true });
     expect(plan.length).toBeGreaterThan(0);
-    for (const p of plan) expect(p).toMatchObject({ title: expect.stringMatching(/^Something you saved is (today|tomorrow|in \d+ days)$/), body: '', route: `/saved/${bday.id}` });
+    for (const p of plan) expect(p).toMatchObject({ title: expect.stringMatching(/^Something you saved is (today|tomorrow|in \d+ days)$/), body: 'Open the app to see it.', route: `/saved/${bday.id}` });
   });
   it('other reminders in quiet hours are dropped', () => {
     const late: SpecialDayLike = { ...bday, kind: 'anniversary', reminders: [{ daysBefore: 1, time: '23:30' }] };

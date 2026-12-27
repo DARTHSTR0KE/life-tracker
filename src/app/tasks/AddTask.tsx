@@ -31,6 +31,9 @@ import { useFeedback } from '../feedback';
 import { beforeLabel, dueLabel } from '../taskLabels';
 import { useDay } from '../useDay';
 import { useWhen } from '../useWhen';
+import { daysBetween } from '../../rules/day';
+import { weekdayOf } from '../../rules/notes';
+import { dayMonth } from '../../rules/slipWeeks';
 import { WhenPicker, type When } from '../WhenPicker';
 import { lastList, rememberList } from './lastList';
 import { ListPicker } from './OneTask';
@@ -318,6 +321,13 @@ function Fit({ title, minutes, onPut, onOther, back }: { title: string; minutes:
   );
 }
 
+/** "Add on Thursday at 11:00", "Add tomorrow", "Add on 12 January". */
+function addOn({ day, time }: When, today: string): string {
+  if (!day) return 'Add it';
+  const n = daysBetween(today, day);
+  return `Add ${n <= 0 ? 'today' : n === 1 ? 'tomorrow' : `on ${n < 7 ? weekdayOf(day) : dayMonth(day)}`}${time ? ` at ${time}` : ''}`;
+}
+
 function NotToday({ title, today, back, onPick }: { title: string; today: string; back: () => void; onPick: (w: When, s: Span) => void }) {
   const w = useWhen();
   const [day, setDay] = useState<When | null>(null);
@@ -330,7 +340,7 @@ function NotToday({ title, today, back, onPick }: { title: string; today: string
           <WhenPicker value={day} onChange={setDay} minutes={null} unsure={false} />
         </div>
         <Btn block size="lg" className={css.save} disabled={!day.day || (needsTime && day.day === today && !day.time)} onClick={() => onPick(day, 'week')}>
-          Put it there
+          {addOn(day, today)}
         </Btn>
       </CardPage>
     );

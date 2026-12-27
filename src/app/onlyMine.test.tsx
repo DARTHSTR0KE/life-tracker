@@ -238,11 +238,11 @@ describe('with "Only my own things" on', () => {
     await startLive(day.id);
     await act(async () => void (await hideFor('hour')));
     expect(await open(`/us/live/${day.id}`)).toEqual([]);
-    expect(screen.getByRole('heading', { name: 'Day out' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Day out' })).toBeTruthy();
     cleanup();
     const hers = (await db.special_days.toArray()).find((d) => d.group === 'partner')!;
     await open(`/saved/${hers.id}`);
-    expect(screen.getByRole('heading', { name: 'Something you saved is tomorrow' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Something you saved is tomorrow' })).toBeTruthy();
     await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Show it' })));
     expect(screen.getByRole('heading', { name: `${HER}’s birthday` })).toBeTruthy();
     expect(isHidden()).toBe(true);

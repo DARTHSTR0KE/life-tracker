@@ -106,7 +106,7 @@ export function WhyCards({ slip, onDone }: { slip: Slip; onDone: (a: Answer | nu
 export function lessonFor(m: Mentor, slip: Slip, a: Answer): Lesson {
   const t = m.d.tasks.find((x) => x.id === slip.task_id);
   const base = t ? { ...m.task(t), more: 1 } : { est: slip.est_min ?? MENTOR.unknown, kind: slip.list, more: 1 };
-  return lessonOf(a, { t: said(slip.title), was: dur(real(base, m.past)), now: dur(real({ ...base, more: MORE }, m.past)) });
+  return lessonOf(m.world, a, { t: said(slip.title), was: dur(real(base, m.past)), now: dur(real({ ...base, more: MORE }, m.past)) });
 }
 
 /** The one he is asked about, over any screen. */

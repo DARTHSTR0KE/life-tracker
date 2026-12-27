@@ -103,7 +103,7 @@ it('"Two big things a day": the third big one waits for tomorrow', async () => {
   for (const x of ['One', 'Two']) await completeTask((await add(`${x} long thing`)).id);
   await add('A third long thing');
   open('/plan/one');
-  expect(await screen.findByRole('heading', { name: /Two big things are done/ })).toBeTruthy();
+  expect(await screen.findByRole('heading', { name: /Two big ones/ })).toBeTruthy();
   await act(async () => void (await stopTry(id)));
   expect(await screen.findByRole('button', { name: 'Yes, this one' })).toBeTruthy();
 });

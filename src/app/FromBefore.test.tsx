@@ -82,7 +82,7 @@ it('a full box asks the usual question, and another box takes it', async () => {
   await whole();
   await click(within(await group()).getByRole('button', { name: 'Old one: today' }));
   const ask = within(await screen.findByRole('dialog', { name: /is full$/ }));
-  expect(ask.getByText(/holds 7 at a time/)).toBeTruthy();
+  expect(ask.getByText(/Finish or move one first/)).toBeTruthy();
   expect((await plan('Old one')).plan_day).toBeNull();
   await click(ask.getByRole('button', { name: 'Quick ones' }));
   await waitFor(async () => expect(await plan('Old one')).toMatchObject({ quadrant: 3, plan_day: '2026-12-24' }));

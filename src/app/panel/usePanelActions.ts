@@ -6,7 +6,7 @@ import { passOn } from '../../data/base';
 import { onMyWay } from '../../data/plansRepo';
 import { saveMyDay } from '../../data/myDayRepo';
 import { startFocus } from '../../data/tasksRepo';
-import { partSays, WAY_OUT } from '../../content/mentor';
+import { GETTING_IN, SAY } from '../../content/mentor';
 import { openInMain } from '../../platform/desktop';
 import type { DeckCard } from '../../rules/deck';
 import { finishAs, MENTOR } from '../../rules/mentor';
@@ -39,7 +39,7 @@ export function usePanelActions(m: Mentor, jot: () => void) {
     await closeAsk();
     if (how === 'all') return act.done(task);
     const undo = await partDone(task.id, m.nextDay(task.list));
-    report(NOTHING, { undo, text: partSays(task.enough) });
+    report(NOTHING, { undo, text: SAY.part[m.world] });
   };
   /** The one button of what is on. A step first, then the whole. */
   const run = async (c: DeckCard): Promise<void> => {
@@ -85,7 +85,7 @@ export function usePanelActions(m: Mentor, jot: () => void) {
       case 'good':
         return task ? round(task.id, m.clock) : closeAsk();
       case 'two':
-        return task ? round(task.id, MENTOR.quick, WAY_OUT.lost.doing) : closeAsk();
+        return task ? round(task.id, MENTOR.quick, GETTING_IN) : closeAsk();
       case 'stuck':
         return openInMain(`/focus/${id}?v=stuck`);
       case 'came':

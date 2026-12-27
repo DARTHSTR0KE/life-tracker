@@ -108,6 +108,7 @@ export function PanelScreen() {
 
   const held = m.held[0];
   const shown = mentorCard({
+    world: m.world,
     stands: mayAsk ? stands : null,
     titleOf: (id) => d.tasks.find((x) => x.id === id)?.title ?? null,
     clock: focus && task ? { id: task.id, planned: focus.planned_min, long, doing: doingOf(focus.id), enough: task.enough ?? null, quick: focus.planned_min <= MENTOR.quick } : null,

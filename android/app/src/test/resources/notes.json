@@ -12,7 +12,6 @@
         "min": 1
       }
     ],
-    "streak": 0,
     "says": {
       "title": "Two habits left",
       "body": "Push-ups and plank. Four minutes for both."
@@ -21,48 +20,14 @@
   {
     "habits": [
       {
-        "id": "pushups",
-        "label": "Push-ups",
-        "min": 3
-      },
-      {
-        "id": "plank",
-        "label": "Plank",
-        "min": 1
-      }
-    ],
-    "streak": 12,
-    "says": {
-      "title": "Two habits left",
-      "body": "Push-ups and plank. Four minutes for both. Day 12 of your streak is safe."
-    }
-  },
-  {
-    "habits": [
-      {
         "id": "walk",
         "label": "Walk",
         "min": 30
       }
     ],
-    "streak": 0,
     "says": {
       "title": "One habit left",
-      "body": "Walk. 30 minutes."
-    }
-  },
-  {
-    "habits": [
-      {
-        "id": "walk",
-        "label": "Walk",
-        "min": 30
-      }
-    ],
-    "streak": 12,
-    "says": {
-      "title": "One habit left",
-      "body": "Walk. 30 minutes. Day 12 of your streak is safe."
+      "body": "Walk. Thirty minutes."
     }
   },
   {
@@ -78,29 +43,9 @@
         "min": 30
       }
     ],
-    "streak": 0,
     "says": {
       "title": "Two habits left",
-      "body": "Read and walk. 42 minutes for both."
-    }
-  },
-  {
-    "habits": [
-      {
-        "id": "read",
-        "label": "Read",
-        "min": 12
-      },
-      {
-        "id": "walk",
-        "label": "Walk",
-        "min": 30
-      }
-    ],
-    "streak": 12,
-    "says": {
-      "title": "Two habits left",
-      "body": "Read and walk. 42 minutes for both. Day 12 of your streak is safe."
+      "body": "Read and walk. Forty-two minutes for both."
     }
   },
   {
@@ -111,34 +56,13 @@
         "min": 1
       }
     ],
-    "streak": 0,
     "says": {
       "title": "One habit left",
       "body": "Plank. One minute."
     }
   },
   {
-    "habits": [
-      {
-        "id": "plank",
-        "label": "Plank",
-        "min": 1
-      }
-    ],
-    "streak": 12,
-    "says": {
-      "title": "One habit left",
-      "body": "Plank. One minute. Day 12 of your streak is safe."
-    }
-  },
-  {
     "habits": [],
-    "streak": 0,
-    "says": null
-  },
-  {
-    "habits": [],
-    "streak": 12,
     "says": null
   },
   {
@@ -159,28 +83,6 @@
         "min": 12
       }
     ],
-    "streak": 0,
-    "says": null
-  },
-  {
-    "habits": [
-      {
-        "id": "pushups",
-        "label": "Push-ups",
-        "min": 3
-      },
-      {
-        "id": "plank",
-        "label": "Plank",
-        "min": 1
-      },
-      {
-        "id": "read",
-        "label": "Read",
-        "min": 12
-      }
-    ],
-    "streak": 12,
     "says": null
   },
   {

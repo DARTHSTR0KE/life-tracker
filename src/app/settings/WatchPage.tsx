@@ -77,7 +77,7 @@ function WatchHere({ st }: { st: WatchStatus | null | undefined }) {
         {!st
           ? 'Looking for your watch…'
           : !st.watch
-            ? 'No watch with this phone right now. Once it is connected in the Galaxy Wearable app, it shows up here.'
+            ? 'No watch near. Connect it in Galaxy Wearable and it shows up here.'
             : `${st.watch} is here. It still needs the Life Tracker watch app, which goes on once from the laptop: open life-tracker-watch.zip there and follow “Read me”.`}
       </Say>
     </Group>

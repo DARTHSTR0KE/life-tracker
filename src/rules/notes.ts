@@ -8,7 +8,7 @@ import { theEvent, type MDay, type NextAsk } from './mentor';
 import type { PlannedReminder } from './notify';
 import { kindOf } from './planKinds';
 import { planSpan, shortName, spellOut, type TimedPlan } from './planTime';
-import { count, inWords } from './words';
+import { count, inWords, spelled } from './words';
 
 const MIN = 60_000;
 export const NOTES = {
@@ -67,7 +67,6 @@ export interface Note {
   clock?: number;
   /** The habits that are open now; the phone leaves out what was ticked since. */
   habits?: HabitLeft[];
-  streak?: number;
   /** Where it is he leaves for, and when it starts: the watch says "39 min to the ferry". */
   to?: { name: string; at: number };
 }
@@ -120,8 +119,6 @@ export interface NotesInput {
   /** When the day is closed (ms), and the habits still open. */
   closeAt: number | null;
   habits: readonly HabitLeft[];
-  /** The streak with today in it. */
-  streak: number;
   /** A plan whose bag he left for the morning. */
   packMorning: string | null;
   /** When he wakes, on a day. */
@@ -152,14 +149,14 @@ export function stepsWords(left: number, next: string | null): { title: string; 
 export const stepsLeft = (have: number, goal: number): number | null => (goal - have >= NOTES.steps.min && goal - have <= NOTES.steps.max ? goal - have : null);
 
 /** "Two habits left": only for one or two. The phone says the same (Notes.kt); both are tested with notes.json. */
-export function habitWords(open: readonly HabitLeft[], streak: number): { title: string; body: string } | null {
+export function habitWords(open: readonly HabitLeft[]): { title: string; body: string } | null {
   if (!open.length || open.length > 2) return null;
   const min = open.reduce((s, h) => s + h.min, 0);
   const names = cap1(open.map((h, i) => (i ? h.label.toLowerCase() : h.label)).join(' and '));
-  const long = `${inWords(min)} minute${min === 1 ? '' : 's'}`;
+  const long = `${spelled(min)} minute${min === 1 ? '' : 's'}`;
   return {
     title: open.length === 1 ? 'One habit left' : 'Two habits left',
-    body: `${names}. ${long}${open.length === 2 ? ' for both' : ''}.${streak > 3 ? ` Day ${streak} of your streak is safe.` : ''}`,
+    body: `${names}. ${long}${open.length === 2 ? ' for both' : ''}.`,
   };
 }
 
@@ -171,6 +168,7 @@ export function reminderNote(r: PlannedReminder): Note {
     r.kind === 'bedtime' ? [{ act: 'open', label: 'Goodnight', route: '/goodnight' }, { act: 'ok', label: 'Not yet' }]
     : r.route.startsWith('/us/plan/') ? [{ act: 'open', label: 'Open the plan', route: r.route }, { act: 'ok', label: 'Got it' }]
     : r.route.startsWith('/us/notes') ? [{ act: 'open', label: 'Open the notes', route: r.route }, { act: 'ok', label: 'Got it' }]
+    : r.route.startsWith('/saved/') ? [{ act: 'open', label: 'Open', route: r.route }]
     : [{ act: 'ok', label: 'Got it' }];
   return { key: r.key, kind: r.kind === 'bedtime' ? 'bedtime' : 'day', day: dayKey(r.at, 0), at: r.at, until: r.at + (r.kind === 'bedtime' ? 90 : 12 * 60) * MIN, title: r.title, body: r.body, route: r.route, buttons: open, target: null, counts: false };
 }
@@ -260,7 +258,7 @@ function askNoteOf(a: NonNullable<NotesInput['ask']>, i: NotesInput): Draft {
   const key = `${a.why}:${a.id ?? ''}:${Math.round(a.at / MIN)}`;
   const until = a.at + 30 * MIN;
   if (a.why === 'held' && t)
-    return { key, kind: 'held', at: a.at, until: a.at + 120 * MIN, target: t.id, route: `/focus/${t.id}?v=held`, counts: true, title: `I’m holding ${name}`, body: a.body, buttons: [{ act: 'open', label: 'Get back in', route: `/focus/${t.id}?v=held` }, { act: 'later', label: 'Later' }] };
+    return { key, kind: 'held', at: a.at, until: a.at + 120 * MIN, target: t.id, route: `/focus/${t.id}?v=held`, counts: true, title: `Back to ${name}?`, body: a.body, buttons: [{ act: 'open', label: 'Get back in', route: `/focus/${t.id}?v=held` }, { act: 'later', label: 'Later' }] };
   if (!t) return { key, kind: 'ask', at: a.at, until, target: null, route: '/', title: 'How’s it going?', body: a.body, buttons: [{ act: 'good', label: 'Good' }, { act: 'open', label: 'What fits now?', route: '/fits' }] };
   return { key, kind: 'ask', at: a.at, until, target: t.id, route: `/focus/${t.id}`, title: 'How’s it going?', body: a.body, buttons: [{ act: 'good', label: 'Good' }, { act: 'open', label: 'Stuck', route: `/focus/${t.id}?v=stuck` }, { act: 'done', label: 'Done' }] };
 }
@@ -276,7 +274,7 @@ function endedNote(e: NotesInput['events'][number], i: NotesInput, ms: (m: numbe
   return {
     key: `event:${e.id}:${s.to}`, kind: 'event', at: ring, until: ring + 30 * MIN, target: e.id,
     title: `Still on ${theEvent(e.title.trim())}?`, body: `It was meant to end at ${clock(s.to)}.`,
-    buttons: [{ act: 'over', label: 'Done' }, { act: 'longer', label: '30 more min' }],
+    buttons: [{ act: 'over', label: 'It’s over' }, { act: 'longer', label: '30 more minutes' }],
   };
 }
 
@@ -289,7 +287,7 @@ function gapNote(i: NotesInput, ms: (m: number) => number): Draft | null {
   if (!g) return null;
   return {
     key: `gap:${i.day}`, kind: 'gap', at: ms(g.from + NOTES.gap.after), until: ms(g.to - i.small.min), target: i.small.id, route: `/tasks/${i.small.id}`,
-    title: `Free until ${clock(ms(g.to))}`, body: `${cap1(i.small.title.trim())} takes ${minutes(i.small.min)}. It has waited longest.`,
+    title: `Free until ${clock(ms(g.to))}`, body: `${cap1(i.small.title.trim())} takes ${minutes(i.small.min)}.`,
     buttons: [{ act: 'open', label: 'Do it now', route: `/focus/${i.small.id}?go=1` }, { act: 'tomorrow', label: 'Tomorrow' }],
   };
 }
@@ -314,10 +312,10 @@ function stepsNote(i: NotesInput, ms: (m: number) => number, free: (t: number) =
 
 function habitsNote(i: NotesInput): Draft | null {
   if (i.closeAt === null || !i.habits.length) return null;
-  const words = habitWords(i.habits, i.streak);
+  const words = habitWords(i.habits);
   const both = i.habits.length === 2;
   return {
-    key: `habits:${i.day}`, kind: 'habits', at: i.closeAt - NOTES.habits * MIN, until: i.closeAt + 60 * MIN, target: null, habits: [...i.habits], streak: i.streak,
+    key: `habits:${i.day}`, kind: 'habits', at: i.closeAt - NOTES.habits * MIN, until: i.closeAt + 60 * MIN, target: null, habits: [...i.habits],
     // With more than two open now it stays quiet, unless some are ticked on a widget until then.
     title: words?.title ?? '', body: words?.body ?? '', buttons: [{ act: 'open', label: both ? 'Start both' : 'Start', route: '/?habits=1' }, { act: 'ok', label: 'Skip today' }],
   };
@@ -334,7 +332,7 @@ function planNotes(i: NotesInput, free: (t: number) => number): Note[] {
     if (when < n.until && n.until > i.now && when - i.now < NOTES.ahead * 24 * 60 * MIN) out.push({ ...n, counts: false, day: dayKey(when, 0), at: when });
   };
   const last = addDays(i.day, NOTES.ahead);
-  const away = (title: string, travel: number | null, start: number) => (travel ? `${title} is ${minutes(travel)} away${clock(start) >= '17:00' ? ' tonight' : ''}.` : `${title} starts at ${clock(start)}.`);
+  const away = (title: string, travel: number | null, start: number) => (travel ? `${title} is ${minutes(travel)} away.` : `${title} starts at ${clock(start)}.`);
   for (const p of spellOut(i.plans, i.day, last) as NotesInput['plans'][number][]) {
     if (p.deleted_at || p.event) continue;
     const s = planSpan({ ...p, left_at: null }, i.rule);

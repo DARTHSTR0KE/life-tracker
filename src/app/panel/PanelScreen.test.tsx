@@ -114,7 +114,7 @@ it('the end of a clock asks once; Keep going starts another round', async () => 
   const t = await add('Site copy');
   await ran(t.id, 21, 20);
   show();
-  expect(await screen.findByRole('alertdialog', { name: 'How’s it going?' })).toBeTruthy();
+  expect(await screen.findByRole('alertdialog', { name: 'How’s it going, Ro?' })).toBeTruthy();
   await waitFor(async () => expect(await askedToday()).toMatchObject({ n: 1, open: true, why: 'round', id: t.id }));
   await tap('Keep going');
   await waitFor(async () => expect(await clock()).toMatchObject({ task_id: t.id, planned_min: 20 }));
@@ -158,7 +158,7 @@ it('what is held comes back at its time, with his line; two minutes is enough', 
   cleanup();
   at('2026-12-22T17:11');
   show();
-  const card = await screen.findByRole('alertdialog', { name: 'Back into “Annual report”?' });
+  const card = await screen.findByRole('alertdialog', { name: 'Ready to pick “Annual report” up again?' });
   expect(within(card).getByText('You were at: page 12')).toBeTruthy();
   await tap('Two minutes');
   await waitFor(async () => expect(await clock()).toMatchObject({ planned_min: 2 }));

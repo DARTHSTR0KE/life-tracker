@@ -366,13 +366,13 @@ function One({ m }: { m: Mentor }) {
   const back = () => navigate(on ? '/plan/put' : '/', { replace: true });
   if (!t && m.enoughBig)
     return (
-      <CardPage picture="chai" back={back} say="Two big things are done. That is the day." sub="The next big one waits for tomorrow. You wanted it like that.">
+      <CardPage picture="chai" back={back} say={SAY.twoBig[m.world]} sub="The next big one waits for tomorrow. You wanted it like that.">
         <Btn block size="lg" className={css.button} to="/">Back to Today</Btn>
       </CardPage>
     );
   if (!t)
     return (
-      <CardPage picture="chai" back={back} say={m.now >= m.day.end - 120 ? 'That is everything. What would you like to do with the evening?' : 'Nothing asks for today.'} sub={m.now >= m.day.end - 120 ? undefined : 'A free day is allowed.'}>
+      <CardPage picture="chai" back={back} say={m.now >= m.day.end - 120 ? 'That is everything. What would you like to do with the evening?' : SAY.empty[m.world]}>
         <Btn block size="lg" className={css.button} to={m.now >= m.day.end - 120 ? '/goodnight' : '/'}>
           {m.now >= m.day.end - 120 ? 'Close the day' : 'Back to Today'}
         </Btn>

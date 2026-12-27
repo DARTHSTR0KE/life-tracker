@@ -123,7 +123,7 @@ const plain = {
     savedNote: '{box} is full. Kept in To sort',
     full: '{box} is full. Pick another.',
   },
-  time: { title: 'Time', total: '{t} tracked', none: 'No timers yet. Start one from a task.' },
+  time: { title: 'Time', total: '{t} tracked', none: 'Nothing here yet. Press Start on a task and it counts.' },
   moments: {
     undo: 'Undo',
     collect: 'Collect',

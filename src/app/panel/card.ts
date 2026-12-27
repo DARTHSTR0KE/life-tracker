@@ -1,5 +1,6 @@
 // What the mentor's card on the pop-up says, and which buttons it has. Pure.
-import { finishOf, said } from '../../content/mentor';
+import { backSays, finishOf, longSays, said, SAY } from '../../content/mentor';
+import type { ThemeId } from '../../theme/vocabulary';
 import { dur, type Enough, type NextAsk } from '../../rules/mentor';
 
 export type CardAct = 'good' | 'stuck' | 'done' | 'came' | 'two' | 'later' | 'show' | 'notToday' | 'break';
@@ -12,6 +13,7 @@ export interface MentorCard {
   buttons: readonly { act: CardAct; label: string }[];
 }
 export interface CardInput {
+  world: ThemeId;
   stands: { why: NextAsk['why']; id: string | null } | null;
   titleOf: (id: string) => string | null;
   /** The clock: how long it was set, how long he has been at it in one go when that is long, what this round is for. */
@@ -33,7 +35,7 @@ export function mentorCard(i: CardInput): MentorCard | null {
   const { stands, clock, held, page } = i;
   const on = stands?.id ? i.titleOf(stands.id) : null;
   if (stands?.why === 'round' && clock)
-    return ask('How’s it going?', clock.long ? `${dur(clock.long)} in one go. Water, and a stretch?` : `${dur(clock.planned)}${on ? ` on ${said(on)}` : ''}`, [
+    return ask(SAY.round[i.world], clock.long ? longSays(i.world, dur(clock.long)) : `${dur(clock.planned)}${on ? ` on ${said(on)}` : ''}`, [
       ...(clock.long ? [{ act: 'break', label: 'Ten minutes off' } as const] : []),
       { act: 'good', label: 'Keep going' },
       { act: 'done', label: 'It’s done' },
@@ -41,12 +43,12 @@ export function mentorCard(i: CardInput): MentorCard | null {
       { act: 'came', label: 'Something came up' },
     ]);
   if (stands?.why === 'held' && on)
-    return ask(`Back into ${said(on)}?`, held?.id === stands.id && held.line ? `You were at: ${held.line}` : 'It is time, as you said', [
+    return ask(backSays(i.world, said(on)), held?.id === stands.id && held.line ? `You were at: ${held.line}` : 'It is time, as you said', [
       { act: 'two', label: 'Two minutes' },
       { act: 'later', label: 'Later' },
     ]);
   if (stands?.why === 'quiet')
-    return ask('How’s it going?', 'Shall we pick one thing?', [
+    return ask(SAY.round[i.world], 'Shall we pick one thing?', [
       { act: 'show', label: 'Yes, show me' },
       { act: 'notToday', label: 'Not today' },
     ]);

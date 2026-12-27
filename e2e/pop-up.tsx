@@ -22,7 +22,7 @@ const TITLE = { short: 'Site copy', long: 'Annual report for the housing society
 const nothing = () => undefined;
 const clock = { startedAt: new Date(Date.now() - 12 * 60_000).toISOString(), planned: 45 };
 const cards = (['short', 'long'] as const).flatMap((id) => {
-  const base: CardInput = { stands: null, titleOf: (x) => TITLE[x as 'short'], clock: null, held: null, page: null, closed: null, busy: false };
+  const base: CardInput = { world: 'vice', stands: null, titleOf: (x) => TITLE[x as 'short'], clock: null, held: null, page: null, closed: null, busy: false };
   const on = { id, planned: 45, long: null, doing: null, enough: null, quick: false };
   const held = { id, back: '17:10', line: id === 'long' ? 'the numbers on page 12, third table from the top, just before the total' : null, today: true };
   const all: Record<string, Partial<CardInput>> = {
