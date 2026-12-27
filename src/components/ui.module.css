@@ -3,7 +3,7 @@
 .hero, .screen, .say { font-family: var(--font-head); font-weight: var(--head-weight); }
 .hero { font-size: calc(44px * var(--fs)); }
 .screen { font-size: calc(38px * var(--fs)); }
-.say { font-size: calc(27px * var(--fs)); line-height: 1.18; text-wrap: balance; }
+.say { font-size: calc(min(27px, 6.93vw) * var(--fs)); line-height: 1.18; text-wrap: balance; }
 .title { font-size: 23px; line-height: 1.16; letter-spacing: -0.2px; }
 .section { font-size: 18px; line-height: 1.2; }
 

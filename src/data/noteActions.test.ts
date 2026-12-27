@@ -7,6 +7,8 @@ import { askedToday, holdTask, noteAsk, setEnough } from './mentorRepo';
 import { longerOf, noteTarget } from './noteActions';
 import { addPlan } from './plansRepo';
 import { addTask, planTask } from './tasksRepo';
+import { noteTalk } from './triesRepo';
+import { readSaid } from '../rules/slipWeeks';
 import { applyWidgetActions } from './widgetActions';
 
 const D = '2026-12-17';
@@ -32,6 +34,11 @@ describe('answers from a note go through the same way as in the app', () => {
     expect(noteTarget('over:cal:12@34')).toEqual({ act: 'over', id: 'cal:12@34' });
     expect(noteTarget('walk')).toEqual({ act: 'walk', id: '' });
     expect(noteTarget('drop:abc')).toBeNull();
+  });
+  it('"Not today" for the talk about the week: it is over, and what he said stays', async () => {
+    await noteTalk(D, { reason: 'too_big' });
+    await say(`notalk:${D}`);
+    expect(readSaid(await factOf(D, 'talk'))).toEqual({ reason: 'too_big', over: true });
   });
   it('Good: the next round began when he said so, and the question is closed', async () => {
     await noteAsk('round', id, at('16:00'));

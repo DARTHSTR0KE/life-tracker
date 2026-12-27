@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { habitWords, notesAhead, reminderNote, stepsWords, watchAsks, type HabitLeft, type NotesInput } from './notes';
+import { habitWords, morningNotes, notesAhead, reminderNote, stepsWords, talkNote, watchAsks, type HabitLeft, type NotesInput } from './notes';
 import { istAt } from './notify';
 
 // Thursday 17 December 2026, the day of the design pages.
@@ -171,6 +171,34 @@ describe('reminders with a time of their own', () => {
     expect(labels(reminderNote(r))).toEqual(['Open the plan', 'Got it']);
     expect(labels(reminderNote({ ...r, kind: 'bedtime', route: '/goodnight' }))).toEqual(['Goodnight', 'Not yet']);
     expect(labels(reminderNote({ ...r, route: '/' }))).toEqual(['Got it']);
+  });
+});
+
+describe('what he tries this week', () => {
+  const day = (o: object = {}) => ({ day: D, wake: t('09:00'), tasks: [{ title: 'Annual report', time: '11:00' }, { title: 'Call the bank', time: null }], off: false, ...o });
+  const morning = (o: object = {}) => morningNotes({ now: t('08:00'), days: [day()], threeOut: true, own: [], ...o } as Parameters<typeof morningNotes>[0]);
+  it('says his three things half an hour after he is up', () => {
+    expect(morning()).toEqual([expect.objectContaining({ kind: 'today', at: t('09:30'), title: 'Two things today', body: '11:00 Annual report.\nCall the bank.', counts: false })]);
+    expect(morning({ days: [day({ tasks: [{ title: 'Annual report', time: null }] })] })[0].title).toBe('One thing today');
+    expect(morning({ days: [day({ tasks: ['a', 'b', 'c', 'd'].map((title) => ({ title, time: null })) })] })[0]).toMatchObject({ title: 'Three things today', body: 'A.\nB.\nC.'.toLowerCase() });
+  });
+  it('without any it offers to pick them, but not on a day off', () => {
+    expect(morning({ days: [day({ tasks: [] })] })[0]).toMatchObject({ title: 'Three things today?', route: '/plan' });
+    expect(morning({ days: [day({ tasks: [], off: true })] })).toEqual([]);
+  });
+  it('his own line comes along, or alone', () => {
+    expect(morning({ own: ['phone in the other room'] })[0].body).toContain('Phone in the other room.');
+    expect(morning({ threeOut: false, own: ['phone in the other room'] })[0]).toMatchObject({ title: 'You wanted to try this', body: 'Phone in the other room.' });
+    expect(morning({ threeOut: false })).toEqual([]);
+  });
+  it('is gone four hours later', () => {
+    expect(morning({ now: t('13:31') })).toEqual([]);
+    expect(morning({ now: t('13:29') })).toHaveLength(1);
+  });
+  it('the talk has two answers, and never counts as a question', () => {
+    const n = talkNote(D, t('18:30'), 'Sunday, five minutes', 'Eleven things slipped this week.');
+    expect(labels(n)).toEqual(['Five minutes', 'Not today']);
+    expect(n).toMatchObject({ route: '/why', target: D, counts: false, until: t('22:30') });
   });
 });
 

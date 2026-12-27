@@ -32,7 +32,7 @@ export function BackdropLayer() {
   const [w, h] = useWindowSize();
   if (!b) return null;
   return (
-    <div style={{ '--cards': `${b.cards ?? 0}px`, '--from': `${b.from ?? 114.4}vw`, '--lift': wide && b.cards ? liftFor(b.cards, w, h) : 1 } as CSSProperties}>
+    <div style={{ '--cards': `${b.cards ?? 0}px`, '--from': `${b.from ?? 114.4}vw`, '--up': `${b.up ?? 34}px`, '--lift': wide && b.cards ? liftFor(b.cards, w, h) : 1 } as CSSProperties}>
       <ScenePlayer key={wide ? 'laptop' : 'phone'} device={wide ? 'laptop' : 'phone'} name={b.name} blur={b.blur} light={b.light} still={b.still} className={wide && b.aside ? css.aside : undefined} />
       {b.secrets && !b.blur && <SecretLayer picture={b.name as Picture} device={wide ? 'laptop' : 'phone'} out={b.secrets} />}
       {b.stones && !b.blur && <Stones device={wide ? 'laptop' : 'phone'} aside={wide && b.aside} light="night" out={b.stones} />}

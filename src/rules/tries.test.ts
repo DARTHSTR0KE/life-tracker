@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SLIP_REASONS } from './slips';
-import { endOf, helpsOf, ideaOf, IDEAS, isOn, NO_HELPS, offer, running, saidOf, titleOf, toJudge, weeksOn, type IdeaCode, type TryRow, type Verdict } from './tries';
+import { earnsTreat, endOf, helpsOf, ideaOf, IDEAS, isOn, NO_HELPS, offer, running, saidOf, titleOf, toJudge, wantedOf, weeksOn, type IdeaCode, type TryRow, type Verdict } from './tries';
 
 let n = 0;
 const t = (idea: IdeaCode, verdict: Verdict | null = null, over: Partial<TryRow> = {}): TryRow => ({ id: `t${++n}`, idea, reason: 'too_big', own_words: null, started_on: '2026-12-20', ends_on: '2026-12-27', verdict, before: 5, after: null, ...over });
@@ -71,6 +71,38 @@ describe('what is on', () => {
     expect(toJudge([one], '2027-01-03')).toBe(one);
     expect(toJudge([t('cut', 'keep')], '2027-01-03')).toBeNull();
     expect(isOn(t('cut', 'stop'))).toBe(false);
+  });
+});
+
+describe('what a new task is asked for', () => {
+  const T = '2026-12-22';
+  const task = (o: object = {}) => ({ minutes: 90, steps: 0, day: T, time: null, ...o });
+  it('nothing, as long as nothing is on', () => {
+    expect(wantedOf(NO_HELPS, task(), T)).toEqual({ step: null, who: false, time: false });
+  });
+  it('a first step: over an hour it must have one, with the other idea it is only asked', () => {
+    const cut = helpsOf([t('cut')]);
+    expect(wantedOf(cut, task(), T).step).toBe('must');
+    expect(wantedOf(cut, task({ minutes: 60 }), T).step).toBeNull();
+    expect(wantedOf(cut, task({ steps: 2 }), T).step).toBeNull();
+    const first = helpsOf([t('first_step')]);
+    expect(wantedOf(first, task({ minutes: null }), T).step).toBe('ask');
+    expect(wantedOf(first, task({ minutes: 2 }), T).step).toBeNull();
+  });
+  it('whom to ask, and a time for what is for today', () => {
+    expect(wantedOf(helpsOf([t('ask_who')]), task(), T).who).toBe(true);
+    expect(wantedOf(helpsOf([t('ask_who')]), task({ minutes: 30 }), T).who).toBe(false);
+    const timed = helpsOf([t('give_time')]);
+    expect(wantedOf(timed, task(), T).time).toBe(true);
+    expect(wantedOf(timed, task({ time: '15:00' }), T).time).toBe(false);
+    expect(wantedOf(timed, task({ day: '2026-12-23' }), T).time).toBe(false);
+  });
+  it('a treat for a big one, or one that has moved', () => {
+    const on = helpsOf([t('treat', null, { own_words: 'r1' })]);
+    expect(earnsTreat(on, { estimate_min: 60, moved: 0 })).toBe(true);
+    expect(earnsTreat(on, { estimate_min: 20, moved: 1 })).toBe(true);
+    expect(earnsTreat(on, { estimate_min: 20, moved: 0 })).toBe(false);
+    expect(earnsTreat(NO_HELPS, { estimate_min: 90, moved: 3 })).toBe(false);
   });
 });
 

@@ -1,6 +1,7 @@
 /* ---- A list page ---- */
 .page { min-height: 100dvh; padding: 0 var(--side) var(--bar-room); display: flex; flex-direction: column; }
 .room { flex: 1; min-height: 190px; }
+.high { min-height: 148px; }
 .stack { display: grid; gap: 10px; }
 .under { margin-top: 26px; }
 .block { padding: 8px 18px; }
@@ -23,6 +24,8 @@
 .over { position: fixed; inset: 0; z-index: 20; left: 50%; width: 100%; max-width: 560px; transform: translateX(-50%); overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; color: var(--ink); }
 .top { position: relative; z-index: 3; flex: none; height: calc(max(14px, var(--safe-top)) + 44px); padding: max(14px, var(--safe-top)) 16px 0 26px; display: flex; align-items: center; justify-content: space-between; }
 .arrow { margin-left: auto; display: flex; }
+/* A moon can stand behind it. */
+.arrow svg { filter: drop-shadow(0 0 2.5px var(--pg)) drop-shadow(0 0 1px var(--pg)); }
 .cardRoom { flex: 1; min-height: 150px; }
 .low { flex: none; padding: 0 var(--side) max(18px, calc(env(safe-area-inset-bottom, 0px) + 8px)); }
 .card { padding: 24px 22px 22px; animation: in 0.34s var(--out); }

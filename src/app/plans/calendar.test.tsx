@@ -19,6 +19,11 @@ const open = (at: string) =>
     </MemoryRouter>,
   );
 const click = (name: string | RegExp, role = 'button') => act(async () => void fireEvent.click(screen.getByRole(role, { name })));
+/** How many rows are folded away depends on the weekday these tests run on. */
+async function openAll(looking: RegExp) {
+  await screen.findByRole('button', { name: /Client review/ });
+  if (!screen.queryByRole('button', { name: looking })) fireEvent.click(await screen.findByRole('button', { name: /^\d+ more$/ }));
+}
 beforeEach(async () => {
   await Promise.all(db.tables.map((t) => t.clear()));
   await ensureSeeded();
@@ -41,7 +46,7 @@ describe('events from the phone’s calendars', () => {
 
   it('"Make it a plan" makes one plan, and the event is not there twice', async () => {
     open('/us/plans');
-    fireEvent.click(await screen.findByRole('button', { name: /^\d+ more$/ }));
+    await openAll(/Flight to Delhi/);
     fireEvent.click(await screen.findByRole('button', { name: /Flight to Delhi/ }));
     fireEvent.click(await screen.findByRole('button', { name: 'Make it a plan' }));
     await screen.findByRole('textbox', { name: 'Where to?' });
@@ -54,7 +59,7 @@ describe('events from the phone’s calendars', () => {
     expect(isFromEvent(p)).toBe(true);
     cleanup();
     open('/us/plans');
-    fireEvent.click(await screen.findByRole('button', { name: /^\d+ more$/ }));
+    await openAll(/Flight to Delhi/);
     await waitFor(() => expect(screen.getAllByRole('button', { name: /Flight to Delhi/ })).toHaveLength(1));
   });
 });
@@ -83,7 +88,7 @@ describe('"Make it a task"', () => {
   });
   it('from a personal calendar the plan comes first', async () => {
     open('/us/plans');
-    fireEvent.click(await screen.findByRole('button', { name: /^\d+ more$/ }));
+    await openAll(/Vicky’s birthday lunch/);
     fireEvent.click(await screen.findByRole('button', { name: /Vicky’s birthday lunch/ }));
     expect((await screen.findAllByRole('button', { name: /^Make it a/ })).map((b) => b.textContent)).toEqual(['Make it a plan', 'Make it a task']);
   });

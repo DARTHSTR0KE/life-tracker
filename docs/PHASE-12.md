@@ -43,7 +43,8 @@ GitHub's free allowance ran out on 23 December 2026: a round for a pull request 
 - **Step 10: built.** Plans for one, two or friends (`src/app/plans/`, `src/rules/planKinds.ts`, `planTime.ts`); migration `phase12_plans`.
 - **Step 11: built.** The mentor (`src/app/mentor/`, `src/rules/mentor.ts`, `mentorDay.ts`, words in `src/content/mentor.ts`); migration `phase12_mentor`; closing the day with the one question of `docs/FEATURE-WHY-THINGS-SLIP.md` § 1. When it asks: `useAsking.ts` says it for the pop-up; the watch and the phone get it in step 12 from the same place.
 - **Step 12: built.** Notes that can be answered (`src/rules/notes.ts`, `src/data/noteActions.ts`, `Notes.kt`), the three new watch screens (`Asks.kt`, `AskView.kt`), the widgets (`src/rules/widgets.ts`, `Widgets.kt`, pictures from `scripts/widget-art.mjs`) and the twelve watch faces (`scripts/watch-faces.mjs`, pictures and fonts now in `art/watch/`). The watch app has to be put on once more with the installer.
-- **Next:** step 13 (why things slip).
+- **Step 13: built.** The talk about the week at `/why` (`src/app/why/WhyScreen.tsx`), the twelve weeks at `/me/why` (`WhyPage.tsx`), counting in `src/rules/slipWeeks.ts`, the 18 ideas in `src/rules/tries.ts` (what each changes comes from `helpsOf`), the stones in `src/scenes/Stones.tsx` with new night pictures from `design/new-look/source/draw/sunday.py`. No migration was needed. Under Reminders, More: the weekday of the talk, or never.
+- **Next:** step 14 (the yearly wrap with "See an example").
 
 ### Where the old things are now (§ 10)
 | Before | Now |

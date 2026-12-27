@@ -38,6 +38,13 @@ describe('the card on top', () => {
     expect(top('18:41', { leave, task })).toMatchObject({ id: 'p', sub: 'Leave at 19:40', act: 'leave' });
     expect(top('18:39', { leave, task }).id).toBe('a');
   });
+  it('the talk about the week comes after what is on, and before the next task', () => {
+    const talk = { title: 'Eleven things slipped this week', sub: 'Sunday, five minutes' };
+    const task = { id: 'a', title: 'x', at: null, min: 10 };
+    expect(top('19:00', { talk, task })).toMatchObject({ id: 'talk', title: talk.title, sub: talk.sub, act: 'talk', f: null });
+    expect(top('19:00', { talk, running: { id: 'a', title: 'x', from: at('18:50'), planned: 60 } }).id).toBe('a');
+    expect(deckOf(base('19:00', { talk, task })).map((c) => c.id)).toContain('a');
+  });
   it('the evening before a trip the bag comes before what has no time, not before what is on', () => {
     const pack = { id: 'p', title: 'Pack for Alibaug', done: 1, of: 4 };
     expect(top('19:00', { pack, task: { id: 'a', title: 'x', at: null, min: 10 } })).toMatchObject({ title: 'Pack for Alibaug', f: 0.25, act: 'done' });

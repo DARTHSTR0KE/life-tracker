@@ -15,6 +15,8 @@ export interface Backdrop {
   cards?: number;
   /** Phone: where the cards begin in the drawing, in per cent of the width. Today's: 114.4. */
   from?: number;
+  /** How far it may move up (px). */
+  up?: number;
   /** Laptop: a card stands at the right, so on a small window he moves a little to the left. */
   aside?: boolean;
   light?: Light;
@@ -27,13 +29,13 @@ export interface Backdrop {
 const useBackdrops = create<{ all: (Backdrop & { key: object })[]; last: Backdrop | null }>()(() => ({ all: [], last: null }));
 
 /** The picture of this screen, as long as it is open. What opened last wins; null: say nothing. */
-export function usePicture(name: PictureName | null, { blur, cards, from, aside, light, still, secrets, stones }: Omit<Backdrop, 'name'> = {}): void {
+export function usePicture(name: PictureName | null, { blur, cards, from, up, aside, light, still, secrets, stones }: Omit<Backdrop, 'name'> = {}): void {
   const key = useRef({}).current;
   useLayoutEffect(() => {
     if (!name) return;
-    const mine = { key, name, blur, cards, from, aside, light, still, secrets, stones };
+    const mine = { key, name, blur, cards, from, up, aside, light, still, secrets, stones };
     useBackdrops.setState((s) => ({ all: s.all.some((b) => b.key === key) ? s.all.map((b) => (b.key === key ? mine : b)) : [...s.all, mine], last: mine }));
-  }, [key, name, blur, cards, from, aside, light, still, secrets, stones]);
+  }, [key, name, blur, cards, from, up, aside, light, still, secrets, stones]);
   useLayoutEffect(() => () => useBackdrops.setState((s) => ({ all: s.all.filter((b) => b.key !== key) })), [key, name === null]);
 }
 /** Between two screens the last one stays. */

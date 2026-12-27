@@ -223,8 +223,8 @@ function Common({ c, of }: { c: Ctx; of: SlipReason }) {
     c.go('try', of);
   };
   return (
-    <CardPage picture="chai" back={c.back} say={say}>
-      <Things of={items} />
+    <CardPage picture="chai" back={c.back} say={say} sub={items.length === 1 ? cap1(movedWords(items[0].moved)) : undefined}>
+      {items.length > 1 && <Things of={items} />}
       <Chips label={say} value={picked} options={[...traits.map((t) => ({ value: t as string | null, label: TRAITS.find((x) => x.code === t)!.words })), { value: OWN, label: 'Something else' }]} onChange={pick} />
       {picked === OWN && <input className={ui.input} style={{ marginTop: 12 }} value={own} onChange={(e) => setOwn(e.target.value)} onBlur={() => own.trim() && void noteTalk(c.day, { common: own.trim() })} placeholder="In your own words" aria-label="In your own words" maxLength={80} autoFocus />}
       <Btn block size="lg" className={mentor.button} onClick={() => void next()}>

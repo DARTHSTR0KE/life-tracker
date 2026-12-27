@@ -29,6 +29,8 @@ interface ListPageProps {
   picture: PictureName;
   /** Lists and settings: only a soft colour behind the cards, which start right under the title. */
   blur?: boolean;
+  /** Phone: the first card begins higher, because there is a lot in it. */
+  high?: boolean;
   /** Laptop: how wide each card is next to the others, as in grid-template-columns. */
   cols?: string;
   /** One card fills the laptop's floor; the page itself never scrolls there. */
@@ -40,8 +42,10 @@ const CARDS = { phone: 488, laptop: 372 };
 /** Phone: with a card that begins above this (per cent of the width) the picture moves up a little,
  *  so that it doesn't cover the faces. */
 const FACES = 77;
+/** The stones lie lower than a face, and there is only sky above him: that picture may move up more. */
+const STONES = { from: 110, up: 92 };
 
-export function ListPage({ title, sub, back, points, right, under, picture, blur, cols, children }: ListPageProps) {
+export function ListPage({ title, sub, back, points, right, under, picture, blur, high, cols, children }: ListPageProps) {
   const wide = useWide();
   const below = useRef<HTMLDivElement>(null);
   const room = useRoom(below, wide ? CARDS.laptop : CARDS.phone);
@@ -60,7 +64,7 @@ export function ListPage({ title, sub, back, points, right, under, picture, blur
   return (
     <div className={css.page}>
       <PageHead title={title} sub={sub} back={back} right={right} points={points} />
-      {!blur && <div className={css.room} />}
+      {!blur && <div className={cx(css.room, high && css.high)} />}
       <div ref={below} className={cx(css.stack, blur && css.under)}>
         {children}
       </div>
@@ -131,7 +135,7 @@ export function CardPage({ picture, blur, back, say, sub, label, alone, top, too
   const card = useRef<HTMLDivElement>(null);
   const room = useRoom(card, 300);
   const wide = useWide();
-  usePicture(picture, { blur, cards: wide ? undefined : room, from: FACES, aside: true, stones });
+  usePicture(picture, { blur, cards: wide ? undefined : room, from: FACES, aside: true, ...(stones && { stones, ...STONES }) });
   useEffect(() => {
     useOpen.setState((s) => ({ n: s.n + 1 }));
     return () => useOpen.setState((s) => ({ n: s.n - 1 }));

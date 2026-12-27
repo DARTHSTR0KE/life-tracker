@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { addDays, dayStart } from './day';
 import { SLIP_REASONS, type SlipReason } from './slips';
-import { asText, behind, changeLines, countOf, equalTop, inCommon, inWeek, movedWords, readSaid, slipAt, stonesOf, talkOf, TREND_WORDS, trendOf, tryWords, weekBars, weekOf, type SlipLike, type TalkInput } from './slipWeeks';
+import { asText, behind, changeLines, countOf, equalTop, forTwo, inCommon, inWeek, movedWords, nextTalkDay, readSaid, slipAt, stonesOf, talkOf, TREND_WORDS, trendOf, tryWords, weekBars, weekOf, type SlipLike, type TalkInput } from './slipWeeks';
 import type { TryRow } from './tries';
 
 /** Indian time. */
@@ -191,5 +191,30 @@ describe('words', () => {
   it('never says failed, overdue, late, should have, or give up', () => {
     const all = [...Object.values(TREND_WORDS), ...SLIP_REASONS.map((r) => r.words)].join(' ');
     expect(all).not.toMatch(/fail|overdue|\blate\b|should have|give up|!/i);
+  });
+});
+
+describe('when they have something on together', () => {
+  const plan = (o: object) => ({ id: 'p', title: 'Dinner', kind: 'dinner', start_date: SUN, end_date: null, time: '20:00', end_time: null, going_by: null, leave_at: null, travel_min: null, with_name: 'Ar', deleted_at: null, ...o }) as unknown as Parameters<typeof forTwo>[1][number];
+  const special = (o: object) => ({ kind: 'date_day', date: SUN, time: null, ...o }) as Parameters<typeof forTwo>[2][number];
+  it('a plan has its hours, one without a time is the evening, a date day the whole day', () => {
+    const [dinner] = forTwo(SUN, [plan({})], [], 'Ar');
+    expect(dinner.from).toBe(at(SUN, '20:00'));
+    expect(dinner.to).toBeGreaterThan(dinner.from);
+    expect(forTwo(SUN, [plan({ time: null })], [], 'Ar')[0].from).toBe(at(SUN, '18:00'));
+    expect(forTwo(SUN, [], [special({})], 'Ar')).toEqual([{ from: at(SUN, '00:00'), to: at(SUN, '00:00') + 24 * 3600_000 }]);
+    expect(forTwo(SUN, [], [special({ kind: 'movie_night', time: '21:00' })], 'Ar')).toEqual([{ from: at(SUN, '21:00'), to: at(SUN, '21:00') + 3 * 3600_000 }]);
+  });
+  it('friends, his own plans, other days and birthdays don’t count', () => {
+    expect(forTwo(SUN, [plan({ with_name: 'Vicky' }), plan({ with_name: null, who: 'me' }), plan({ start_date: '2026-12-28' }), plan({ deleted_at: 'x' })], [special({ kind: 'birthday' }), special({ date: '2026-12-26' })], 'Ar')).toEqual([]);
+  });
+});
+
+describe('the day of the talk', () => {
+  it('is the next one of its weekday, today included', () => {
+    expect(nextTalkDay(SUN, 0)).toBe(SUN);
+    expect(nextTalkDay('2026-12-28', 0)).toBe('2027-01-03');
+    expect(nextTalkDay('2026-12-31', 5)).toBe('2027-01-01');
+    expect(nextTalkDay(SUN, null)).toBeNull();
   });
 });

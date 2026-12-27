@@ -77,6 +77,9 @@ function Look({ m }: { m: Mentor }) {
   useEffect(() => set({ ...FRESH, on: true }), [set]);
   const later = m.now > m.day.start + 120;
   const free = m.free >= MENTOR.minGap;
+  const plan = free ? `${dur(m.free)} free today. We plan ${dur(m.cap)} of it, no more.` : 'The day is full as it is. One small thing is plenty.';
+  // What he wanted to try this week, in his own words.
+  const { own } = m.d.helps;
   return (
     <CardPage
       picture="mentor"
@@ -86,7 +89,7 @@ function Look({ m }: { m: Mentor }) {
         navigate('/');
       }}
       say={(later ? SAY.helloLater : SAY.hello)[m.world]}
-      sub={free ? `${dur(m.free)} free today. We plan ${dur(m.cap)} of it, no more.` : 'The day is full as it is. One small thing is plenty.'}
+      sub={own.length ? `${plan} And you wanted to try this: ${own.map(cap1).join(', ')}.` : plan}
     >
       <Strip m={m} />
       <Btn block size="lg" className={css.button} onClick={() => navigate('/plan/put')}>
@@ -361,6 +364,12 @@ function One({ m }: { m: Mentor }) {
   const l = useMemo(() => m.lead(skip), [m, skip]);
   const t = l.one;
   const back = () => navigate(on ? '/plan/put' : '/', { replace: true });
+  if (!t && m.enoughBig)
+    return (
+      <CardPage picture="chai" back={back} say="Two big things are done. That is the day." sub="The next big one waits for tomorrow. You wanted it like that.">
+        <Btn block size="lg" className={css.button} to="/">Back to Today</Btn>
+      </CardPage>
+    );
   if (!t)
     return (
       <CardPage picture="chai" back={back} say={m.now >= m.day.end - 120 ? 'That is everything. What would you like to do with the evening?' : 'Nothing asks for today.'} sub={m.now >= m.day.end - 120 ? undefined : 'A free day is allowed.'}>
@@ -382,6 +391,7 @@ function One({ m }: { m: Mentor }) {
   return (
     <CardPage key={t.id} picture="mentor" back={back} top={dots} say={say ?? oneSays(m.world, said(t.title))}>
       <About title={t.title}>
+        {m.enoughBig && 'Two big things are done, so a small one. '}
         {cap1(because(t))}. {time}
       </About>
       <Btn

@@ -93,7 +93,9 @@ export function PanelScreen() {
   const roundAsked = useRef('');
   useEffect(() => {
     if (!mayAsk || !due || !stands) return;
-    const key = `${stands.why} ${stands.id ?? ''} ${stands.why === 'round' ? focus?.started_at : note.at}`;
+    // What makes it a new question: another round, another time he wanted to be brought back, an hour later.
+    const of = stands.why === 'round' ? focus?.started_at : stands.why === 'held' ? m.held.find((x) => x.id === stands.id)?.hold_at : note.at;
+    const key = `${stands.why} ${stands.id ?? ''} ${of}`;
     if (roundAsked.current === key) return;
     roundAsked.current = key;
     void noteAsk(stands.why, stands.id);
