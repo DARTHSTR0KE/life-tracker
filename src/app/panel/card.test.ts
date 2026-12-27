@@ -21,11 +21,11 @@ describe('the mentor on the pop-up', () => {
   it('asks when the clock ends; after an hour the first answer is ten minutes off', () => {
     const stands = { why: 'round', id: 'report' } as const;
     expect(mentorCard({ ...base, clock, stands })).toMatchObject({ asks: true, face: 'talk', title: 'How’s it going?', small: '20\u00a0min on “Annual report”' });
-    expect(labels({ clock, stands })).toEqual(['Good', 'Stuck', 'Done', 'Came up']);
+    expect(labels({ clock, stands })).toEqual(['Keep going', 'It’s done', 'I’m stuck', 'Something came up']);
     const long = mentorCard({ ...base, clock: { ...clock, long: 60 }, stands })!;
     expect(long.small).toBe('1\u00a0h in one go. Water, and a stretch?');
     expect(long.buttons[0].label).toBe('Ten minutes off');
-    expect(rowsOf(long)).toBe(2);
+    expect(rowsOf(long)).toBe(3);
   });
   it('brings back what it held, with his line', () => {
     const held = { id: 'report', back: '17:10', line: 'page 12', today: true };

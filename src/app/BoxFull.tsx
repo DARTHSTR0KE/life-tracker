@@ -1,15 +1,14 @@
 import { create } from 'zustand';
-import { BOXES_BY_TIME } from '../components/BoxPicker';
+import { BOXES_AS_GRAPH } from '../components/BoxPicker';
 import { Sheet } from '../components/Sheet';
 import ui from '../components/ui.module.css';
 import { useTasks, useTodayKey } from '../data/hooks';
-import { completeTask, parkTask } from '../data/tasksRepo';
+import { parkTask } from '../data/tasksRepo';
 import { RULES, type Quadrant } from '../rules/config';
 import { openInBox, sortBoxTasks, type TaskList } from '../rules/tasks';
 import { useVocab } from '../theme/themeStore';
 import { fill } from '../theme/vocabulary';
-import { useFeedback } from './feedback';
-import { celebrateTask } from './moments';
+import { finishTask } from './moments';
 import s from './newTask.module.css';
 
 interface Ask {
@@ -35,7 +34,6 @@ export function BoxFullSheet({ list, quadrant, go, word, onClose }: Ask & { word
   const v = useVocab();
   const tasks = useTasks();
   const today = useTodayKey();
-  const report = useFeedback((st) => st.report);
   const boxName = v.boxes[quadrant - 1];
   const inBox = (q: Quadrant) => openInBox(tasks, list, q, today);
   const full = sortBoxTasks(inBox(quadrant).map((t) => ({ ...t, completed_day: null })));
@@ -56,11 +54,7 @@ export function BoxFullSheet({ list, quadrant, go, word, onClose }: Ask & { word
               <button
                 type="button"
                 className={ui.chip}
-                onClick={async () => {
-                  const out = await completeTask(t.id);
-                  report(out);
-                  void celebrateTask(t.id, t.title, out);
-                }}
+                onClick={() => void finishTask(t)}
               >
                 {v.done}
               </button>
@@ -77,7 +71,7 @@ export function BoxFullSheet({ list, quadrant, go, word, onClose }: Ask & { word
         </button>
         <span className={ui.label}>Or put it in another box</span>
         <div className={s.otherBoxes}>
-          {BOXES_BY_TIME.map((q) =>
+          {BOXES_AS_GRAPH.map((q) =>
             q === quadrant ? (
               <span key={q} className={s.otherBoxSelf} aria-hidden>
                 {v.boxes[q - 1]}

@@ -90,3 +90,6 @@
 .floorCard { display: flex; flex-direction: column; }
 .floorCard .ticks { flex: 1; margin: 0; overflow-y: auto; }
 @media (prefers-reduced-motion: reduce) { .arc { transition: none; } }
+.own { display: grid; gap: 9px; margin: 9px 0 4px; padding-top: 11px; border-top: 1.3px solid var(--ln); }
+.own > div > * { padding: 0 13px; }
+.ownTime { justify-content: flex-start; }

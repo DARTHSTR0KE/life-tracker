@@ -1,8 +1,10 @@
-/* The Windows app: the window is as big as what it shows (rules/panel.ts), and see-through around it. */
+/* The Windows app: the window is as big as what it shows (usePanelWindow.tsx), and see-through around it. */
 :global(html[data-window='panel']),
 :global(html[data-window='panel']) body { background: transparent !important; min-height: 0; overflow: hidden; }
-.stage { width: 390px; user-select: none; -webkit-user-select: none; }
+.stage { position: relative; width: 390px; user-select: none; -webkit-user-select: none; }
 .stage input { user-select: text; -webkit-user-select: text; }
+/* Laid out only to be measured. */
+.probe { position: absolute; left: 0; top: 0; width: 390px; visibility: hidden; pointer-events: none; }
 /* In a normal browser tab (#/panel). */
 :global(html:not([data-window='panel'])) .stage { margin: 24px auto; }
 
@@ -65,20 +67,24 @@
 @keyframes come { from { opacity: 0; } }
 
 /* ---- Small: the strip ---- */
-.small { position: relative; width: 390px; }
-.strip { position: relative; width: 360px; height: 98px; margin: 0 15px 16px; color: var(--ink); font-family: var(--font-body); cursor: grab; }
-.strip::before { content: ''; position: absolute; inset: 26px 0 0; border-radius: var(--r); background: var(--ground); box-shadow: 0 5px 12px #1a0f2a4d, inset 0 0 0 1.5px #ffffff2b; }
-.head { position: absolute; left: 8px; bottom: 0; height: 92px; pointer-events: none; }
-.stripOpen { position: absolute; left: 0; right: 62px; bottom: 0; height: 72px; padding: 9px 8px 0 104px; display: flex; flex-direction: column; justify-content: flex-start; align-items: stretch; border: none; background: none; color: inherit; font-family: inherit; text-align: left; cursor: pointer; }
+.small { position: relative; width: 390px; display: flow-root; }
+.strip { position: relative; width: 360px; height: 76px; margin: 0 15px 16px; color: var(--ink); font-family: var(--font-body); cursor: grab; }
+.strip::before { content: ''; position: absolute; inset: 0; border-radius: var(--r); background: var(--ground); box-shadow: 0 5px 12px #1a0f2a4d, inset 0 0 0 1.5px var(--ln); }
+.strip[data-light='day']::before { background: #fff6ee; }
+.strip[data-light='day'][data-preview='skyline']::before { background: #f7fafd; }
+.strip[data-light='day'][data-preview='firstlight']::before { background: #fbf5e6; }
+.seen { position: absolute; left: 9px; top: 9px; width: 58px; height: 58px; border-radius: 50%; pointer-events: none; }
+.seen img { width: 100%; height: 100%; display: block; border-radius: 50%; object-fit: cover; }
+.seen svg { position: absolute; inset: -4px; width: 66px; height: 66px; transform: rotate(-90deg); }
+.seen circle { transition: stroke-dasharray 0.6s var(--out); }
+.stripOpen { position: absolute; left: 0; right: 62px; bottom: 0; height: 76px; padding: 13px 8px 0 82px; display: flex; flex-direction: column; justify-content: flex-start; align-items: stretch; border: none; background: none; color: inherit; font-family: inherit; text-align: left; cursor: pointer; }
 .stripSub { display: block; overflow: hidden; font-size: 14.4px; font-weight: 600; line-height: 1.25; color: var(--soft); text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .stripTitle { margin-top: 1px; display: block; font-size: 18.8px; font-weight: 700; line-height: 1.25; }
-.stripLine { position: absolute; left: 104px; right: 8px; bottom: 9px; height: 4px; display: block; overflow: hidden; border-radius: 9px; background: #ffffff33; }
-.stripLine i { display: block; width: 100%; height: 100%; border-radius: 9px; background: var(--acc); transform-origin: 0 50%; transition: transform 0.6s var(--out); }
-.stripAct { position: absolute; right: 12px; bottom: 14px; width: 44px; min-width: 44px; height: 44px; min-height: 44px; padding: 0; }
+.stripAct { position: absolute; right: 14px; bottom: 16px; width: 44px; min-width: 44px; height: 44px; min-height: 44px; padding: 0; }
 
 /* ---- What Ro says above the strip ---- */
-.talk { position: relative; width: 360px; height: 134px; margin: 0 15px 22px; padding: 15px 18px 0; border-radius: var(--r); background: #fffaf3; color: #241433; box-shadow: 0 5px 14px #1a0f2a40; font-family: var(--font-body); animation: come 0.24s var(--out); }
-.talk p { height: 46px; margin: 0; overflow: hidden; font-size: 17px; font-weight: 600; line-height: 1.35; }
+.talk { position: relative; width: 360px; margin: 0 15px 22px; padding: 15px 18px 17px; border-radius: var(--r); background: #fffaf3; color: #241433; box-shadow: 0 5px 14px #1a0f2a40; font-family: var(--font-body); animation: come 0.24s var(--out); }
+.talk p { min-height: 46px; margin: 0; font-size: 17px; font-weight: 600; line-height: 1.35; }
 .buttons { margin-top: 12px; display: flex; gap: 9px; }
 .buttons > * { padding: 0 18px; font-size: 16.5px; }
 .point { position: absolute; left: 44px; bottom: -9px; width: 20px; height: 20px; border-radius: 3px; background: inherit; transform: rotate(45deg); }
@@ -92,13 +98,15 @@
 .mentor[data-preview='skyline'] { border-radius: 13px; background: #f7fafd; }
 .mentor[data-preview='firstlight'] { border-radius: 13px; background: #fbf5e6; }
 .inside { margin: 0; }
-.mentorRow { width: 100%; height: 66px; padding: 0; display: flex; align-items: center; gap: 14px; border: none; background: none; color: inherit; font-family: inherit; text-align: left; }
+.mentorRow { width: 100%; min-height: 66px; padding: 0; display: flex; align-items: center; gap: 14px; border: none; background: none; color: inherit; font-family: inherit; text-align: left; }
 button.mentorRow { cursor: pointer; }
 .face { flex: none; width: 78px; height: 78px; margin: -14px -4px -6px -12px; object-fit: contain; pointer-events: none; }
 .mentorWords { flex: 1; min-width: 0; display: block; }
 .mentorWords b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 18px; font-weight: 700; line-height: 1.2; }
 .mentorWords small { margin-top: 2px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 15.5px; font-weight: 500; line-height: 1.3; color: var(--soft); }
-.answers { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 8px; }
-.answer { height: 44px; padding: 0 16px; border: none; border-radius: var(--rb); background: color-mix(in srgb, var(--ink) 9%, transparent); color: var(--ink); font-family: inherit; font-size: 16px; font-weight: 700; cursor: pointer; transition: transform 0.16s var(--spring); }
+.answers { margin-top: 14px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.answer { min-height: 44px; padding: 4px; border: none; border-radius: var(--rb); background: color-mix(in srgb, var(--ink) 9%, transparent); color: var(--ink); font-family: inherit; font-size: 16px; font-weight: 700; cursor: pointer; transition: transform 0.16s var(--spring); }
 .answer:active { transform: scale(0.96); }
 .answerOn { background: var(--ink); color: var(--pg); }
+/* Five answers: the first one, a break, goes across. */
+.answer:first-child:nth-last-child(odd) { grid-column: 1 / -1; }

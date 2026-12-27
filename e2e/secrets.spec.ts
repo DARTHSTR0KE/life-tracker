@@ -85,9 +85,7 @@ for (const [wide, c] of [false, true].flatMap((w) => CASES.map((x) => [w, x] as 
       at = `${await page.evaluate(`import('/src/rules/secrets.ts').then((m) => m.briefcaseDay('2026-12-21'))`)}T10:00`;
     }
     await page.clock.setFixedTime(new Date(`${at}:20+05:30`));
-    await page.addInitScript(([t, day]) => {
-      localStorage.setItem('lt-theme', JSON.stringify({ state: { theme: t }, version: 0 }));
-    }, [c.theme, at.slice(0, 10)]);
+    await page.addInitScript((t) => localStorage.setItem('lt-theme', JSON.stringify({ state: { theme: t }, version: 0 })), c.theme);
     await page.goto('/');
     await page.waitForFunction(() => !!(window as unknown as { __lt?: { seedDemo: unknown } }).__lt?.seedDemo);
     await page.evaluate(() => (window as unknown as { __lt: { seedDemo: () => Promise<void> } }).__lt.seedDemo());

@@ -137,7 +137,7 @@ describe('Plan the day', () => {
 });
 
 it('every place has a laptop screen', async () => {
-  for (const [path, name] of [['/shelf', 'Shelf'], ['/us', 'Us'], ['/me', 'You'], ['/tasks', 'Tasks']]) {
+  for (const [path, name] of [['/shelf', 'Shelf'], ['/us', 'Plans'], ['/me', 'You'], ['/tasks', 'Tasks']]) {
     const r = renderAt(path);
     expect(await screen.findByRole('heading', { level: 1, name })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Add a task' })).toBeTruthy();

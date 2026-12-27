@@ -22,7 +22,7 @@ describe('app shell', () => {
   it('shows the four places and the plus, and switches screens', async () => {
     renderAt('/');
     const nav = screen.getByRole('navigation', { name: 'Main' });
-    expect([...nav.querySelectorAll('a')].map((a) => a.textContent)).toEqual(['Today', 'Tasks', 'Us', 'Shelf']);
+    expect([...nav.querySelectorAll('a')].map((a) => a.textContent)).toEqual(['Today', 'Tasks', 'Plans', 'Shelf']);
     expect(screen.getByRole('link', { name: /Open your page$/ }).getAttribute('href')).toBe('/me');
     fireEvent.click(screen.getByRole('link', { name: 'Tasks' }));
     // Screens other than Today load on first open (lazy routes).
@@ -48,7 +48,7 @@ describe('app shell', () => {
 describe('old links', () => {
   // Widgets, notifications and saved shortcuts from older versions point at these.
   const places: Record<string, string> = {
-    books: 'On the shelf', games: 'On the shelf', special: 'Special days', plans: 'Coming up', partner: 'Things about Ar', shop: 'Treats',
+    books: 'On the shelf', games: 'On the shelf', special: 'Birthdays', plans: 'Coming up', partner: 'Things about Ar', shop: 'Treats',
     achievements: 'Badges', settings: 'Settings', time: 'Your week', more: 'You',
   };
   it('covers every moved screen', () => expect([...Object.keys(places), 'capture'].sort()).toEqual(Object.keys(MOVED).sort()));
@@ -77,11 +77,11 @@ describe('adding things', () => {
     await db.open();
   });
 
-  it('under More the four boxes are in the order of time', async () => {
+  it('under More the four boxes are a graph: up matters more, right comes sooner', async () => {
     renderAt('/tasks/new');
     fireEvent.click(await screen.findByRole('button', { name: 'More' }));
     const group = await screen.findByRole('radiogroup', { name: 'Where does it go?' });
-    expect([...group.querySelectorAll('[role="radio"]')].map((r) => r.getAttribute('aria-label'))).toEqual(['Matters today', 'Quick ones', 'This week', 'Someday']);
+    expect([...group.querySelectorAll('[role="radio"]')].map((r) => r.getAttribute('aria-label'))).toEqual(['This week', 'Matters today', 'Someday', 'Quick ones']);
   });
 
   it('adds a book by hand and shows it on the shelf', async () => {

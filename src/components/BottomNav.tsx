@@ -40,7 +40,7 @@ export function BottomNav() {
     <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => cx(css.tab, isActive && css.on)}>
       {({ isActive }) => (
         <>
-          <Icon name={key} size={25} filled={isActive} />
+          <Icon name={key === 'us' ? 'cal' : key} size={25} filled={isActive} />
           <span>{v.nav[key]}</span>
         </>
       )}

@@ -9,7 +9,7 @@ import { barsOn } from '../platform/systemBars';
 import { applyTheme, followThemeAcrossWindows, useThemeStore } from '../theme/themeStore';
 import { TodayScreen } from './TodayScreen';
 import { useBoot } from './useBoot';
-import { isPanelWindow, zoomWindow } from '../platform/desktop';
+import { BIGGER, isPanelWindow, zoomWindow } from '../platform/desktop';
 import { DesktopBridge } from './DesktopBridge';
 import { AppIconBridge } from './AppIconBridge';
 import { SoundBridge } from './SoundBridge';
@@ -39,6 +39,7 @@ const BeenAndDone = screen(() => import('./us/ComingUp').then((m) => ({ default:
 const ComingUp = screen(() => import('./us/ComingUp').then((m) => ({ default: m.ComingUp })));
 const DayPage = screen(() => import('./us/DaysPage').then((m) => ({ default: m.DayPage })));
 const DaysPage = screen(() => import('./us/DaysPage').then((m) => ({ default: m.DaysPage })));
+const TwoPage = screen(() => import('./us/DaysPage').then((m) => ({ default: m.TwoPage })));
 const EditPlanScreen = screen(() => import('./plans/AddPlanScreen').then((m) => ({ default: m.EditPlanScreen })));
 const EveningScreen = screen(() => import('./EveningScreen').then((m) => ({ default: m.EveningScreen })));
 const BookClock = screen(() => import('./mentor/BookClock').then((m) => ({ default: m.BookClock })));
@@ -140,6 +141,7 @@ export function AppRoutes() {
             <Route path="us/plan/:id/edit" element={<EditPlanScreen />} />
             <Route path="us/plan/:id/bag" element={<BagPage />} />
             <Route path="us/days" element={<DaysPage />} />
+            <Route path="us/two" element={<TwoPage />} />
             <Route path="us/days/:id" element={<DayPage />} />
             <Route path="us/days/:id/plan" element={<OldPlan />} />
             <Route path="us/notes" element={<NotesPage />} />
@@ -179,7 +181,7 @@ export function App() {
   useEffect(() => {
     applyTheme(theme, light, big);
     barsOn(light);
-    void zoomWindow(big ? 1.15 : 1);
+    void zoomWindow(big ? BIGGER : 1);
   }, [theme, light, big]);
   useEffect(() => followThemeAcrossWindows(), []);
   useEffect(() => watchStillness(), []);

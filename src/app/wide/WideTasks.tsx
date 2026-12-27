@@ -98,7 +98,7 @@ export function WideTasks({ lists: l, filter, setFilter }: TasksProps) {
     else await act.place(card.id, place);
   };
   const finish = async (card: Card) => {
-    if (card.task) return card.task.status === 'open' ? act.done(card.task) : undefined;
+    if (card.task) return card.task.status === 'open' ? act.done(card.task) : card.task.status === 'done' ? act.reopen(card.task) : undefined;
     await deleteNote(card.id);
     report(NOTHING, { undo: () => restoreNote(card.id) });
   };
@@ -190,7 +190,7 @@ export function WideTasks({ lists: l, filter, setFilter }: TasksProps) {
                   }}
                   onClick={() => !dragged.current && setPicked(x.id)}
                 >
-                  {parked ? <span className={css.noTick} /> : <Tick done={done} disabled={done} label={x.title} onChange={() => void finish(x)} />}
+                  {parked ? <span className={css.noTick} /> : <Tick done={done} label={x.title} onChange={() => void finish(x)} />}
                   <button type="button" className={css.open} onClick={() => !dragged.current && (x.task ? onOpen(x.id) : navigate('/tasks/sort'))} aria-label={x.task ? `Open ${x.title}` : `Sort ${x.title}`}>
                     <span className={ui.cut}>{x.title}</span>
                     {(x.note || parked) && <small>{parked ? 'Put away for now' : x.note}</small>}

@@ -50,20 +50,43 @@ it('Add a task: today gets the first free time, and the arrows move it', async (
   fireEvent.keyDown(mine, { key: 'PageDown' });
   expect(mine.getAttribute('aria-valuetext')).toBe('14:35');
   expect(screen.getByRole('dialog').textContent).toContain('At the same time as Something at two');
-  await click(await button('Put it there'));
+  await click(await button('Add at 14:35'));
   await waitFor(async () => expect(await saved('Edit the film')).toMatchObject({ plan_day: '2026-12-22', plan_time: '14:35', due_date: null, estimate_min: 30, quadrant: 1 }));
 });
 
-it('“Not today”: this week, someday, a day, or today without a time', async () => {
+it('a time he types: read when he leaves the field; the row and the button follow; what has passed is tomorrow', async () => {
+  await addPage('Call the framer');
+  await click(await button('Find me a time'));
+  const field = (await screen.findByRole('textbox', { name: 'The time' })) as HTMLInputElement;
+  expect(field.inputMode).toBe('numeric');
+  const type = async (text: string) => {
+    await act(async () => void (field.focus(), fireEvent.change(field, { target: { value: text } })));
+    await act(async () => void fireEvent.blur(field));
+  };
+  await type('2115');
+  expect(await button('Add at 21:15')).toBeTruthy();
+  expect(screen.getByRole('slider').getAttribute('aria-valuetext')).toBe('21:15');
+  await type('soon');
+  expect(field.value).toBe('21:15');
+  await click(await button('Five minutes later'));
+  expect(await button('Add at 21:20')).toBeTruthy();
+  await type('9');
+  expect(await screen.findByRole('heading', { name: 'Tomorrow at 09:00' })).toBeTruthy();
+  expect(screen.getByRole('dialog').textContent).toContain('That time has passed today.');
+  await click(await button('Add tomorrow at 09:00'));
+  await waitFor(async () => expect(await saved('Call the framer')).toMatchObject({ plan_day: '2026-12-23', plan_time: '09:00' }));
+});
+
+it('“Pick another day”: this week, someday, a day, or today without a time', async () => {
   await addPage('File the tax papers');
   await click(await button('Find me a time'));
-  await click(await button('Not today'));
+  await click(await button('Pick another day'));
   await click(await button('This week'));
   await waitFor(async () => expect(await saved('File the tax papers')).toMatchObject({ plan_day: null, plan_time: null, quadrant: 2 }));
   cleanup();
   await addPage('Water the plants');
   await click(await button('Find me a time'));
-  await click(await button('Not today'));
+  await click(await button('Pick another day'));
   await click(await button('Today, any time'));
   await waitFor(async () => expect(await saved('Water the plants')).toMatchObject({ plan_day: '2026-12-22', plan_time: null }));
 });
@@ -99,7 +122,7 @@ it('sorting a note for today asks for its time; going back leaves the note', asy
   expect(await db.tasks.count()).toBe(0);
   await click(await button('Today'));
   await click(await button('Find me a time'));
-  await click(await button('Put it there'));
+  await click(await button(/^Add at/));
   await waitFor(async () => expect((await saved('Fix the lamp')).plan_day).toBe('2026-12-22'));
   expect((await saved('Fix the lamp')).plan_time).toBeTruthy();
   expect((await db.brain_dump.toArray())[0].sorted_at).toBeTruthy();

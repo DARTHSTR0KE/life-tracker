@@ -190,10 +190,10 @@ export function switchChoices<T extends TaskLike & { title: string }, S extends 
     .map((task) => ({ task, step: orderedSteps(steps, task.id).find((s) => !s.done) ?? null }));
 }
 
-/* ---- The window of the pop-up, [85] to [88] ---- */
+/* ---- The window of the pop-up ---- */
 
-/** What the window shows: all of it, the strip (with something Ro says), or the mentor's card with so many rows of buttons. */
-export type PanelShow = { kind: 'open' } | { kind: 'strip'; talk: boolean } | { kind: 'card'; rows: 0 | 1 | 2 };
+/** What the window shows: all of it, the strip (with something the mentor says), or their card with so many rows of buttons. */
+export type PanelShow = { kind: 'open' } | { kind: 'strip'; talk: boolean } | { kind: 'card'; rows: 0 | 1 | 2 | 3 };
 
 export interface PanelBox {
   width: number;
@@ -205,14 +205,15 @@ export interface PanelBox {
 const SHADOW = 16;
 const TALK = 156;
 /**
- * How big the window is, in logical px, worked out from what it shows and never measured: following
- * the content made Windows loop. The open size is also in src-tauri (tauri.conf.json, lib.rs).
+ * The first guess of how big the window is, in logical px. The strip and the cards are then laid out
+ * out of sight and measured before they are shown (app/panel/usePanelWindow.ts). Only the open pop-up
+ * always has this size; it is also in src-tauri (tauri.conf.json, lib.rs).
  */
 export function panelBox(s: PanelShow): PanelBox {
   const box = (height: number, above = 0): PanelBox => ({ width: 390, height, above });
   if (s.kind === 'open') return box(622);
-  if (s.kind === 'strip') return s.talk ? box(98 + SHADOW + TALK, TALK) : box(98 + SHADOW);
-  return box([98, 156, 208][s.rows] + SHADOW);
+  if (s.kind === 'strip') return s.talk ? box(76 + SHADOW + TALK, TALK) : box(76 + SHADOW);
+  return box([98, 156, 208, 260][s.rows] + SHADOW);
 }
 export const sameBox = (a: PanelBox, b: PanelBox): boolean => a.height === b.height && a.width === b.width;
 
@@ -221,10 +222,9 @@ export type PanelStep = 'resize' | 'draw';
  * From one thing to the next, with one change of size at most: a bigger window first and then what
  * is in it; something smaller is drawn first, and then the window shrinks around it.
  */
-export function windowSteps(from: PanelShow, to: PanelShow): PanelStep[] {
-  const [a, b] = [panelBox(from), panelBox(to)];
-  if (sameBox(a, b)) return ['draw'];
-  return b.height > a.height ? ['resize', 'draw'] : ['draw', 'resize'];
+export function windowSteps(from: PanelBox, to: PanelBox): PanelStep[] {
+  if (sameBox(from, to)) return ['draw'];
+  return to.height > from.height ? ['resize', 'draw'] : ['draw', 'resize'];
 }
 
 /** Milliseconds left on a running timer; negative once it is over. */

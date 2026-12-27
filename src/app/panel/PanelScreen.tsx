@@ -1,5 +1,5 @@
-// The pop-up of the Windows app, always on top: open [85], or the small strip [86], and the mentor when
-// there is something to ask or to hold ([87], [88]). Also works in a browser at #/panel.
+// The pop-up of the Windows app, always on top: open, or the small strip, and the mentor when there is
+// something to ask or to hold. Also works in a browser at #/panel.
 import { useEffect, useRef, useState } from 'react';
 import { ensureSeeded } from '../../data/base';
 import { noteAsk, takeBreak } from '../../data/mentorRepo';
@@ -9,12 +9,13 @@ import { onDesktopEvent } from '../../platform/desktop';
 import { pausedUntil, pauseNudges } from '../../platform/nudgeLog';
 import { RULES } from '../../rules/config';
 import { MENTOR } from '../../rules/mentor';
-import { TOAST_MS } from '../../rules/moments';
+import { TOAST_MS, UNDO_MS } from '../../rules/moments';
 import { continuousFocusMin, focusRunStart, type PanelShow } from '../../rules/panel';
 import { orderedSteps } from '../../rules/steps';
 import { movieNightPause } from '../../rules/specialDays';
 import { ACT_LABEL } from '../../rules/deck';
-import { money, useVocab } from '../../theme/themeStore';
+import { useLight } from '../../theme/light';
+import { money, useThemeStore, useVocab } from '../../theme/themeStore';
 import { useFeedback } from '../feedback';
 import { whenBack } from '../taskLabels';
 import { useDeck } from '../useDeck';
@@ -29,7 +30,7 @@ import { OpenPanel, type PanelView } from './OpenPanel';
 import { Strip, type StripProps } from './Strip';
 import { useEveningToast } from './useEveningToast';
 import { usePanelActions } from './usePanelActions';
-import { usePanelWindow } from './usePanelWindow';
+import { usePanelWindow, type Look } from './usePanelWindow';
 import s from './panel.module.css';
 
 const OPEN_KEY = 'lt-panel-mode';
@@ -45,11 +46,14 @@ const wasOpen = (): boolean => {
 export function PanelScreen() {
   useEffect(() => void ensureSeeded(), []);
   const v = useVocab();
+  const theme = useThemeStore((x) => x.theme);
+  const big = useThemeStore((x) => x.big);
   const m = useMentor();
   const { d } = m;
   const { cards, rows } = useDeck(d);
   const card = cards[0];
   const picture = usePictureNow(d);
+  const light = useLight();
   const sessions = useFocusSessions();
   const page = useMentorPage();
   const special = useSpecialDays();
@@ -128,22 +132,28 @@ export function PanelScreen() {
 
   const just = useJustNow(!open, v);
   const show: PanelShow = open ? { kind: 'open' } : shown && !(talk && !shown.asks) && !just ? { kind: 'card', rows: rowsOf(shown) } : { kind: 'strip', talk: !!talk };
-  const { view: drawn, above } = usePanelWindow(show);
-
   const clock = focus ? { startedAt: focus.started_at, planned: focus.planned_min } : null;
   const steps = card.kind === 'task' ? orderedSteps(d.steps, card.id) : [];
   const strip: Omit<StripProps, 'talk' | 'below' | 'onOpen'> = {
-    sub: just ?? card.sub.replace(/^Now, /, ''),
-    title: card.title,
-    f: card.f,
-    act: card.act
+    sub: just?.sub ?? card.sub.replace(/^Now, /, ''),
+    title: just?.title ?? card.title,
+    picture,
+    light,
+    f: just ? null : card.f,
+    act: just?.undo
+      ? { label: `${v.moments.undo}: ${just.title ?? just.sub}`, icon: 'undo', quiet: true, run: just.undo }
+      : card.act
       ? { label: `${card.act === 'done' && steps.some((x) => !x.done) ? 'Step done' : ACT_LABEL[card.act]}: ${card.title}`, icon: card.act === 'done' || card.act === 'yes' ? 'tick' : card.act === 'start' || card.act === 'live' ? 'play' : card.act === 'leave' ? 'way' : card.act === 'add' ? 'plus' : 'chev', run: () => void act.run(card) }
       : null,
   };
+  const said = show.kind === 'card' ? shown : null;
+  const words = said ? [said.title, said.small, ...said.buttons.map((b) => b.label)] : show.kind === 'strip' && talk ? [talk.text, talk.yes.label, talk.no.label] : [];
 
-  return (
-    <div className={s.stage} data-kind={drawn.kind}>
-      {drawn.kind === 'open' ? (
+  const look: Look = {
+    show,
+    key: [show.kind, theme, ...words].join('|'),
+    node: (above) =>
+      show.kind === 'open' ? (
         <OpenPanel m={m} act={act} card={card} then={rows[0]?.title ?? null} picture={picture} view={view} go={setView} run={run} onSmall={() => small(true)}>
           {(shown?.asks || talk) && view !== 'jot' && (
             <div className={s.over}>
@@ -155,28 +165,32 @@ export function PanelScreen() {
             </div>
           )}
         </OpenPanel>
-      ) : drawn.kind === 'card' && shown ? (
+      ) : said ? (
         <div className={s.small}>
-          <MentorBox card={shown} clock={clock} onAct={(a) => void answer(a)} onOpen={() => small(false)} />
+          <MentorBox card={said} clock={clock} onAct={(a) => void answer(a)} onOpen={() => small(false)} />
         </div>
       ) : (
-        <Strip {...strip} talk={drawn.kind === 'strip' && drawn.talk ? talk : null} below={!above} onOpen={() => small(false)} />
-      )}
-    </div>
-  );
+        <Strip {...strip} talk={talk} below={!above} onOpen={() => small(false)} />
+      ),
+  };
+  return usePanelWindow(look, big);
 }
 
-/** "+20 pts", for a moment on the strip after Done; the open pop-up has the note with Undo. */
-function useJustNow(on: boolean, v: ReturnType<typeof useVocab>): string | null {
+/** What was just done, with its Undo, for a moment on the strip; the open pop-up has the whole card for it. */
+function useJustNow(on: boolean, v: ReturnType<typeof useVocab>): { sub: string; title?: string; undo?: () => void } | null {
   const { toast, scene, dismissScene, dismissToast } = useFeedback();
   const id = scene?.id ?? toast?.id;
+  const undo = scene?.undo ?? toast?.undo;
   useEffect(() => {
     if (!on || id === undefined) return;
-    const timer = setTimeout(() => (dismissScene(), dismissToast()), TOAST_MS);
+    const timer = setTimeout(() => (dismissScene(), dismissToast()), undo ? UNDO_MS : TOAST_MS);
     return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [on, id, dismissScene, dismissToast]);
   if (!on || id === undefined) return null;
   const pts = Number(scene?.vars.pts ?? toast?.pts) || 0;
   const xp = Number(scene?.vars.xp ?? toast?.xp) || 0;
-  return pts > 0 ? `Done, +${money(v, pts)}` : xp > 0 ? `Done, +${xp} XP` : (toast?.text ?? null);
+  const task = scene?.kind === 'task_cleared' ? String(scene.vars.task) : undefined;
+  const sub = toast?.text && !scene ? toast.text : pts > 0 ? `Done, +${money(v, pts)}` : xp > 0 ? `Done, +${xp} XP` : 'Done';
+  return { sub, title: task, undo: undo && (() => (dismissScene(), dismissToast(), void undo())) };
 }

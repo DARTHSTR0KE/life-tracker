@@ -6,7 +6,9 @@ import { partnerName } from '../../rules/partner';
 import { nextDateDayCard } from '../../rules/plans';
 import { liveDay } from '../../rules/scene';
 import { daysTogether, officialDay } from '../../rules/specialDays';
-import { comingOutings, pastOutings } from '../plans/outings';
+import { plainTitle, soloOf } from '../../rules/onlyMine';
+import { useHidden } from '../onlyMine';
+import { comingOutings, pastOutings, type Outing } from '../plans/outings';
 
 export function useUs() {
   const today = useTodayKey();
@@ -16,8 +18,10 @@ export function useUs() {
   const days = useSpecialDays();
   const plans = usePlans();
   const rule = ruleOf(settings);
+  const hidden = useHidden();
   return useMemo(() => {
-    const coming = comingOutings(plans, days, now, today, partner, rule);
+    const plain = (o: Outing): Outing => (hidden ? { ...o, title: plainTitle(o.title, partner, o.what), picture: soloOf(o.picture), apart: false } : o);
+    const coming = comingOutings(plans, days, now, today, partner, rule).map(plain);
     const card = nextDateDayCard(days, today, partner);
     const live = liveDay(days, now, rule, settings.myDay);
     const off = officialDay(days);
@@ -31,9 +35,9 @@ export function useUs() {
       free: card.kind === 'suggest' ? card.date : null,
       live,
       coming,
-      next: (live && coming.find((o) => o.id === live.id)) || coming.find((o) => o.who === 'both') || null,
-      been: pastOutings(plans, days, now.getTime(), today, partner, rule),
+      next: (live && coming.find((o) => o.id === live.id)) || (hidden ? coming[0] : coming.find((o) => o.who === 'both') ?? coming[0]) || null,
+      been: pastOutings(plans, days, now.getTime(), today, partner, rule).map(plain),
     };
-  }, [days, plans, today, partner, now, rule, settings.myDay]);
+  }, [days, plans, today, partner, now, rule, settings.myDay, hidden]);
 }
 export type Us = ReturnType<typeof useUs>;

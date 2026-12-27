@@ -1,12 +1,11 @@
 .deck { position: relative; padding-bottom: 20px; }
-.card { position: absolute; inset: 0 0 20px; display: flex; flex-direction: column; min-height: 112px; transform-origin: 50% 100%; transition: transform 0.55s cubic-bezier(0.3, 1.5, 0.5, 1) 0.12s, opacity 0.3s ease-out, background-color 0.4s ease; overflow: hidden; }
-.k0 { position: relative; inset: auto; }
-.k1 { transform: translateY(12px) scale(0.945); }
-.k2 { transform: translateY(24px) scale(0.89); }
-.gone { pointer-events: none; opacity: 0; transform: translate(118%, -14px) rotate(9deg); transition: none; animation: fly 0.6s cubic-bezier(0.45, 0.05, 0.35, 1); }
+.card { position: relative; display: flex; flex-direction: column; min-height: 112px; transition: background-color 0.4s ease; overflow: hidden; }
+/* The next one comes up from under the one that flies off; nothing moves when the page opens. */
+.up { animation: up 0.5s cubic-bezier(0.3, 1.4, 0.5, 1); }
+@keyframes up { from { transform: translateY(16px) scale(0.96); } }
+.gone { position: absolute; inset: 0 0 20px; z-index: 5; pointer-events: none; opacity: 0; transform: translate(118%, -14px) rotate(9deg); animation: fly 0.6s cubic-bezier(0.45, 0.05, 0.35, 1); }
 @keyframes fly { from { opacity: 1; transform: none; } 60% { opacity: 1; } }
-.in { display: flex; align-items: flex-start; gap: 12px; padding: 0 16px 0 0; transition: opacity 0.25s ease-out 0.08s; }
-.k1 .in, .k2 .in, .k1 .line, .k2 .line { opacity: 0; }
+.in { display: flex; align-items: flex-start; gap: 12px; padding: 0 16px 0 0; }
 .open { flex: 1; min-width: 0; min-height: 70px; padding: 15px 0 4px 20px; display: block; border: none; background: none; color: inherit; text-align: left; cursor: pointer; }
 .sub { display: block; font-size: 15.5px; font-weight: 600; line-height: 1.3; color: var(--soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .title { margin-top: 2px; font-size: 23px; font-weight: 700; line-height: 1.16; letter-spacing: -0.2px; display: block; }

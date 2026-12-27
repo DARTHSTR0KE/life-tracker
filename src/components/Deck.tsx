@@ -1,5 +1,5 @@
-// The cards on Today: the thing that is on with its one button, and the next two behind it. Done:
-// it flies off to the right, a badge bursts, and the next one comes up.
+// The card on Today: the thing that is on with its one button, and nothing behind it. Done: it flies
+// off to the right, a badge bursts, and the next one comes up.
 import { useEffect, useRef, useState } from 'react';
 import { ACT_LABEL, type DeckCard } from '../rules/deck';
 import { cx } from './kit';
@@ -35,33 +35,29 @@ export function Deck({ cards, big, onAct, onOpen, pointsOf }: Props) {
     setGone({ card: c, points, n: ++n.current });
     setBadge(true);
   };
-  const rest = cards.filter((c) => c.id !== gone?.card.id);
-  const shown = [...(gone ? [{ c: gone.card, k: -1 }] : []), ...rest.map((c, k) => ({ c, k }))];
-  // There is always the look of a stack, also when nothing comes next.
-  const behind = Math.max(0, 3 - rest.length);
+  const next = cards.find((c) => c.id !== gone?.card.id);
+  const card = (c: DeckCard, off: boolean) => (
+    <section key={c.id} className={cx(ui.glass, css.card, off ? css.gone : gone && css.up)} aria-label={off ? undefined : 'Now'} aria-hidden={off} inert={off}>
+      <div className={css.in}>
+        <button type="button" className={css.open} onClick={() => onOpen(c)}>
+          <span className={css.sub}>{c.sub}</span>
+          <span className={css.title}>
+            <Fit least={0.75}>{c.title}</Fit>
+          </span>
+        </button>
+        {c.act && (
+          <button type="button" className={cx(ui.btn, ui.primary, css.act)} onClick={() => press(c)} aria-label={`${ACT_LABEL[c.act]}: ${c.title}`}>
+            {ACT_LABEL[c.act]}
+          </button>
+        )}
+      </div>
+      <div className={css.line}>{c.f !== null && <TaskLine f={c.f} big={big} />}</div>
+    </section>
+  );
   return (
     <div className={cx(css.deck, big && css.big)}>
-      {shown.map(({ c, k }) => (
-        <section key={c.id} className={cx(ui.glass, css.card, k < 0 ? css.gone : css[`k${k}`])} style={{ zIndex: k < 0 ? 5 : 3 - k }} aria-label={k === 0 ? 'Now' : undefined} aria-hidden={k !== 0} inert={k !== 0}>
-          <div className={css.in}>
-            <button type="button" className={css.open} onClick={() => onOpen(c)}>
-              <span className={css.sub}>{c.sub}</span>
-              <span className={css.title}>
-                <Fit least={0.75}>{c.title}</Fit>
-              </span>
-            </button>
-            {c.act && (
-              <button type="button" className={cx(ui.btn, ui.primary, css.act)} onClick={() => press(c)} aria-label={`${ACT_LABEL[c.act]}: ${c.title}`}>
-                {ACT_LABEL[c.act]}
-              </button>
-            )}
-          </div>
-          <div className={css.line}>{c.f !== null && <TaskLine f={c.f} big={big} />}</div>
-        </section>
-      ))}
-      {Array.from({ length: behind }, (_, i) => (
-        <div key={`b${i}`} className={cx(ui.glass, css.card, css[`k${2 - i}`])} style={{ zIndex: 1 + i }} aria-hidden />
-      ))}
+      {gone && card(gone.card, true)}
+      {next && card(next, false)}
       {badge && (
         <span key={gone?.n ?? n.current} className={css.badge}>
           <DoneBadge points={gone?.points} scale={big ? 1.2 : 1} />

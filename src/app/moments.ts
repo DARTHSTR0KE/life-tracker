@@ -1,13 +1,14 @@
 import { getSettings, today } from '../data/base';
-import { db } from '../data/db';
+import type { Task } from '../data/db';
+import { NOTHING, type Outcome } from '../data/outcome';
 import { targetsOn } from '../data/targets';
-import type { Outcome } from '../data/outcome';
+import { completeTask, reopenTask } from '../data/tasksRepo';
 import { habitCompletion, habitsDoneCount, type HabitState } from '../rules/habits';
 import { newlyDone } from '../rules/moments';
-import { formatDuration, todayNow } from '../rules/panel';
-import { isLeftover } from '../rules/tasks';
-import { taskMinutes } from '../rules/time';
+import { useThemeStore } from '../theme/themeStore';
+import { vocabulary } from '../theme/vocabulary';
 import { useFeedback } from './feedback';
+import { offerTreat } from './TreatAsk';
 
 /**
  * Glue between actions and the character moments (Phase 4c). Each helper looks at what just
@@ -28,27 +29,21 @@ export async function celebrateHabits(before: HabitState, after: HabitState, out
   return true;
 }
 
-/** Task completed → slide-up card with the time spent and what's next. */
-export async function celebrateTask(taskId: string, title: string, out: Outcome): Promise<void> {
-  const day = await today();
-  const [sessions, tasks, steps, settings] = await Promise.all([
-    db.focus_sessions.filter((f) => !f.deleted_at).toArray(),
-    db.tasks.filter((t) => !t.deleted_at).toArray(),
-    db.task_steps.filter((s) => !s.deleted_at).toArray(),
-    getSettings(),
-  ]);
-  const min = taskMinutes(sessions, taskId, Date.now());
-  const next = todayNow(tasks.filter((t) => !isLeftover(t, day)), steps, settings.nowPin);
-  useFeedback.getState().showScene('task_cleared', {
-    task: title,
-    t: min > 0 ? formatDuration(min) : '',
-    pts: out.pts,
-    xp: out.xp,
-    next: next && next.task.id !== taskId ? next.task.title : '',
-  });
+/** A task done, from anywhere: its reward, the card that says so, and a way back. */
+export async function finishTask(t: Pick<Task, 'id' | 'title'>): Promise<void> {
+  const out = await completeTask(t.id);
+  const { report, showScene } = useFeedback.getState();
+  const undo = () => openAgain(t);
+  report(out, { undo });
+  if (out !== NOTHING) showScene('task_cleared', { task: t.title, pts: out.pts, xp: out.xp }, undo);
+  void offerTreat(t.id);
+}
+/** Undo, or a tap on the tick of something done today. It has an Undo of its own. */
+export async function openAgain(t: Pick<Task, 'id' | 'title'>): Promise<void> {
+  useFeedback.getState().report(await reopenTask(t.id), { text: vocabulary[useThemeStore.getState().theme].moments.openAgain, undo: () => finishTask(t) });
 }
 
-/** Pages logged → companion with a book, a line and the XP badge (unless the read habit just completed). */
+/** Pages read: their own card, unless that completed the reading for today. */
 export async function celebratePages(n: number, before: HabitState | undefined, after: HabitState | undefined, out: Outcome, undo?: () => Promise<unknown>): Promise<void> {
   if (before && after && (await celebrateHabits(before, after, out, undo))) return;
   const readDone = after ? habitCompletion(after, await targetsOn(await today(), await getSettings())).read : false;

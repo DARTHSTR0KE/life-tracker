@@ -13,6 +13,8 @@ export const WORLD: Record<ThemeId, string> = { vice: 'vice', skyline: 'skyline'
 export const art = (path: string): string => `${import.meta.env.BASE_URL}art/${path}`;
 /** A little drawing that every world has its own of: `worldArt('mentor', 'vice', '-calm')`. */
 export const worldArt = (what: string, theme: ThemeId, more = ''): string => art(`ui/${what}-${WORLD[theme]}${more}.webp`);
+/** Small and round, for the strip of the pop-up. */
+export const roundArt = (name: Picture, theme: ThemeId, light: Light): string => art(`round/${theme}-${name === 'mentor' ? 'chai' : name}-${lightOf(name, light)}.webp`);
 
 interface About {
   seconds: number;

@@ -12,7 +12,6 @@ import type { Task, TaskStep } from '../../data/db';
 import { useFocusSessions, useNow, useSettings, useSteps, useTask, useTodayKey } from '../../data/hooks';
 import { NOTHING } from '../../data/outcome';
 import { addStep, BoxFullError, deleteStep, deleteTask, moveTask, parkTask, pinNow, reorderSteps, restoreTask, toggleStep, unparkTask, updateStep, updateTask } from '../../data/tasksRepo';
-import { RULES } from '../../rules/config';
 import { formatDuration } from '../../rules/panel';
 import { lengthLabel, minutesLeft } from '../../rules/route';
 import { isLeftover, leftoverSince } from '../../rules/tasks';
@@ -193,7 +192,7 @@ function TaskMore({ task, onClose }: { task: Task; onClose: () => void }) {
       {open && (
         <>
           <Ask>Where does it go?</Ask>
-          <BoxPicker label="Where does it go?" value={task.quadrant} onChange={(q) => q !== task.quadrant && void move(q)} detail={(q) => `+${RULES.tasks.byQuadrant[q].pts}`} />
+          <BoxPicker label="Where does it go?" value={task.quadrant} onChange={(q) => q !== task.quadrant && void move(q)} />
           {full && (
             <p className={ui.error} role="status">
               {full}

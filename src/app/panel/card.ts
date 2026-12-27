@@ -1,4 +1,4 @@
-// What the mentor's card on the pop-up says, [87] and [88], and which buttons it has. Pure.
+// What the mentor's card on the pop-up says, and which buttons it has. Pure.
 import { finishOf, said } from '../../content/mentor';
 import { dur, type Enough, type NextAsk } from '../../rules/mentor';
 
@@ -35,10 +35,10 @@ export function mentorCard(i: CardInput): MentorCard | null {
   if (stands?.why === 'round' && clock)
     return ask('How’s it going?', clock.long ? `${dur(clock.long)} in one go. Water, and a stretch?` : `${dur(clock.planned)}${on ? ` on ${said(on)}` : ''}`, [
       ...(clock.long ? [{ act: 'break', label: 'Ten minutes off' } as const] : []),
-      { act: 'good', label: 'Good' },
-      { act: 'stuck', label: 'Stuck' },
-      { act: 'done', label: 'Done' },
-      { act: 'came', label: 'Came up' },
+      { act: 'good', label: 'Keep going' },
+      { act: 'done', label: 'It’s done' },
+      { act: 'stuck', label: 'I’m stuck' },
+      { act: 'came', label: 'Something came up' },
     ]);
   if (stands?.why === 'held' && on)
     return ask(`Back into ${said(on)}?`, held?.id === stands.id && held.line ? `You were at: ${held.line}` : 'It is time, as you said', [
@@ -60,5 +60,5 @@ export function mentorCard(i: CardInput): MentorCard | null {
   if (held?.today && !i.busy && i.titleOf(held.id)) return calm(`I’m holding ${said(i.titleOf(held.id)!)}`, held.back);
   return null;
 }
-/** Two rows of buttons only when there are five of them. */
-export const rowsOf = (c: Pick<MentorCard, 'buttons'>): 0 | 1 | 2 => (c.buttons.length > 4 ? 2 : c.buttons.length ? 1 : 0);
+/** Two next to each other; the odd one goes across. */
+export const rowsOf = (c: Pick<MentorCard, 'buttons'>): 0 | 1 | 2 | 3 => Math.ceil(c.buttons.length / 2) as 0 | 1 | 2 | 3;

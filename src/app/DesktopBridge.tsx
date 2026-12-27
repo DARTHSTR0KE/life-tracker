@@ -1,6 +1,12 @@
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { isDesktop, isPanelWindow, onDesktopEvent, setAutostart } from '../platform/desktop';
+import { useCardOpen } from '../components/Page';
+import { isDesktop, isPanelWindow, onDesktopEvent, setAutostart, setTitleBar } from '../platform/desktop';
+import { useBackdrop, usePageLight } from '../scenes/backdrop';
+import { useLight } from '../theme/light';
+import { useThemeStore } from '../theme/themeStore';
+import { titleBarOf } from '../theme/titleBar';
+import { useWide } from '../theme/useWide';
 
 const AUTOSTART_KEY = 'lt-autostart-set';
 
@@ -15,9 +21,21 @@ async function defaultAutostartOn(): Promise<void> {
   }
 }
 
-/** Main window of the Windows app: follow navigation requests from the panel (e.g. "Break it up"). */
+/** The title bar melts into the page: with every world, light and picture. */
+function useTitleBar() {
+  const theme = useThemeStore((s) => s.theme);
+  const light = usePageLight(useLight());
+  const seen = useBackdrop();
+  const wide = useWide();
+  const card = useCardOpen();
+  const { bg, ink } = titleBarOf(theme, light, wide && seen ? { name: seen.name, blur: seen.blur, card } : null);
+  useEffect(() => void setTitleBar({ bg, ink, night: light === 'night' }), [bg, ink, light]);
+}
+
+/** Main window of the Windows app: its title bar, and follow navigation requests from the panel (e.g. "Break it up"). */
 export function DesktopBridge() {
   const navigate = useNavigate();
+  useTitleBar();
   useEffect(() => {
     if (isDesktop() && !isPanelWindow()) void defaultAutostartOn();
   }, []);

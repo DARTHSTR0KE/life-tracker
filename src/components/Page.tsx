@@ -89,6 +89,8 @@ export function Card({ label, title, note, className, children }: { label?: stri
 
 /** How many card pages are open. What is under them is hidden, so only the picture shows (Page.module.css). */
 const useOpen = create<{ n: number }>()(() => ({ n: 0 }));
+/** A card page fills the window now. */
+export const useCardOpen = (): boolean => useOpen((s) => s.n > 0);
 useOpen.subscribe(({ n }) => document.documentElement.toggleAttribute('data-card', n > 0));
 
 interface CardPageProps {

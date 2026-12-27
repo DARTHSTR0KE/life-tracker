@@ -35,6 +35,9 @@ import { BEHIND, MENU, OLD_GROUPS, pageTo, type PageId } from './settings/pages'
 import { RemindersPage } from './settings/RemindersPage';
 import { usePhoneState } from './settings/usePhoneState';
 import { useWatchStatus, WatchPage } from './settings/WatchPage';
+import { PickRow } from './settings/parts';
+import { useOnlyMine } from './onlyMine';
+import type { OnlyMine } from '../rules/onlyMine';
 import css from './settings/settings.module.css';
 
 const PAGES: Record<PageId, () => ReactNode> = { account: AccountPage, look: LookPage, day: MyDayPage, habits: HabitsPage, reminders: RemindersPage, calendar: CalendarPage, device: DevicePage, watch: WatchPage, backup: BackupPage, problem: ProblemPage, about: AboutPage, fresh: FreshPage };
@@ -122,6 +125,19 @@ function NeedsYou() {
 
 const Fresh = ({ current }: { current?: boolean }) => <GoRow icon="again" title="Start fresh" to={pageTo('fresh')} current={current} />;
 
+const MINE: { value: OnlyMine; label: string }[] = [
+  { value: 'off', label: 'Off' },
+  { value: 'half', label: 'For 30 minutes' },
+  { value: 'hour', label: 'For 1 hour' },
+  { value: 'tomorrow', label: 'Until tomorrow' },
+];
+/** For showing the app to someone: everything about the two of them is out of sight, on this device. */
+function Mine() {
+  const { until, set } = useOnlyMine();
+  const on = { value: 'on' as OnlyMine, label: until ? `Until ${new Date(until).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: false })}` : '' };
+  return <PickRow label="Only my own things" hint={until ? undefined : 'For when you show the app to someone'} value={until ? on.value : 'off'} options={until ? [on, ...MINE] : MINE} onChange={set} />;
+}
+
 /** The eight pages, each with what it is set to now. */
 function Menu() {
   const values = useValues();
@@ -132,6 +148,7 @@ function Menu() {
           <GoRow key={m.id} tall icon={m.id === 'device' && !isAndroid() ? 'laptop' : m.icon} title={menuName(m.id)} note={values[m.id]} to={pageTo(m.id)} />
         ))}
         <hr className={css.rule} />
+        <Mine />
         <Fresh />
         <p className={css.under}>Keeps your books, games and special days. Asks twice.</p>
       </nav>

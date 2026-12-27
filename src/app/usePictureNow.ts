@@ -5,6 +5,8 @@ import { db } from '../data/db';
 import { useHabitDay, useLastPagesAt, useRunningSession, useSpecialDays, useTargets } from '../data/hooks';
 import { ruleOf } from '../data/settings';
 import { pictureNow, type Picture } from '../rules/scene';
+import { soloOf } from '../rules/onlyMine';
+import { useHidden } from './onlyMine';
 import type { Day } from './useDay';
 
 /** Push-ups or the plank are open just now. */
@@ -33,7 +35,8 @@ export function usePictureNow(d: Day): Picture {
   const targets = useTargets(d.day);
   const lastFun = useLastFun();
   const exercising = useExercising((x) => x.on);
-  return pictureNow({
+  const hidden = useHidden();
+  const p = pictureNow({
     now: d.now,
     rolloverMin: ruleOf(s),
     specialDays,
@@ -52,4 +55,5 @@ export function usePictureNow(d: Day): Picture {
     stepsMissing: (habits?.steps ?? 0) < targets.steps,
     lastFun,
   });
+  return hidden ? soloOf(p) : p;
 }

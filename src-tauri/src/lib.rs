@@ -8,13 +8,14 @@
 //! Plus: tray menu, global shortcut Ctrl+Shift+Space (show the panel, focus brain dump),
 //! start with Windows, Windows toasts (sent from the panel's web code), single instance.
 
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-use tauri::{AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, WebviewWindow, WindowEvent};
+use tauri::window::Color;
+use tauri::{AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, Theme, WebviewWindow, WindowEvent};
 use tauri_plugin_autostart::MacosLauncher;
 use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
 use tauri_plugin_window_state::{AppHandleExt, StateFlags};
@@ -43,6 +44,13 @@ struct PanelState {
     lifted: Mutex<Option<(f64, f64)>>,
 }
 
+/// The app window waits for the page's first colours (title_bar) before it is shown, so that it never
+/// flashes white. False once it was shown, and when Windows itself started the app (only the panel).
+#[derive(Default)]
+struct WaitsForColours(AtomicBool);
+/// Should the page never call: show the window anyway.
+const SHOW_ANYWAY: Duration = Duration::from_secs(4);
+
 fn panel(app: &AppHandle) -> Option<WebviewWindow> {
     app.get_webview_window("panel")
 }
@@ -66,6 +74,52 @@ fn show_main_window(app: &AppHandle) {
         let _ = w.show();
         let _ = w.set_focus();
     }
+}
+
+/// Shown for the first time, once.
+fn show_if_waiting(app: &AppHandle) {
+    if app.state::<WaitsForColours>().0.swap(false, Ordering::SeqCst) {
+        show_main_window(app);
+    }
+}
+
+/// "#rrggbb" as its three parts.
+fn rgb(hex: &str) -> Option<(u8, u8, u8)> {
+    let n = u32::from_str_radix(hex.strip_prefix('#').filter(|h| h.len() == 6)?, 16).ok()?;
+    Some(((n >> 16) as u8, (n >> 8) as u8, n as u8))
+}
+/// The way Windows counts colours: blue first.
+#[cfg_attr(not(windows), allow(dead_code))]
+fn colorref((r, g, b): (u8, u8, u8)) -> u32 {
+    u32::from(b) << 16 | u32::from(g) << 8 | u32::from(r)
+}
+
+/// The real bar of Windows in the page's colours (src/theme/titleBar.ts). Windows 11 only; Windows 10
+/// answers with an error, which is fine: there the bar is light or dark (set_theme).
+#[cfg(windows)]
+fn colour_bar(w: &WebviewWindow, bg: u32, ink: u32) {
+    use windows::Win32::Graphics::Dwm::{DwmSetWindowAttribute, DWMWA_BORDER_COLOR, DWMWA_CAPTION_COLOR, DWMWA_TEXT_COLOR};
+    let Ok(hwnd) = w.hwnd() else { return };
+    for (what, colour) in [(DWMWA_CAPTION_COLOR, bg), (DWMWA_TEXT_COLOR, ink), (DWMWA_BORDER_COLOR, bg)] {
+        // SAFETY: a plain Win32 call on our own live window with a pointer to a local u32.
+        let _ = unsafe { DwmSetWindowAttribute(hwnd, what, std::ptr::from_ref(&colour).cast(), 4) };
+    }
+}
+
+/// The page says its colours whenever the world, the light or the picture on top changes.
+#[tauri::command]
+fn title_bar(app: AppHandle, bg: String, ink: String, night: bool) -> Result<(), String> {
+    let (Some(back), Some(words)) = (rgb(&bg), rgb(&ink)) else { return Err("not a colour".into()) };
+    let w = main_window(&app).ok_or("no main window")?;
+    // The three buttons of the bar are white or black with this.
+    let _ = w.set_theme(Some(if night { Theme::Dark } else { Theme::Light }));
+    let _ = w.set_background_color(Some(Color(back.0, back.1, back.2, 255)));
+    #[cfg(windows)]
+    colour_bar(&w, colorref(back), colorref(words));
+    #[cfg(not(windows))]
+    let _ = words;
+    show_if_waiting(&app);
+    Ok(())
 }
 
 fn save_state(app: &AppHandle) {
@@ -300,7 +354,8 @@ pub fn run() {
                 .build(),
         )
         .manage(PanelState::default())
-        .invoke_handler(tauri::generate_handler![show_panel, panel_resize, hide_panel_for, open_main])
+        .manage(WaitsForColours::default())
+        .invoke_handler(tauri::generate_handler![show_panel, panel_resize, hide_panel_for, open_main, title_bar])
         .setup(|app| {
             let handle = app.handle().clone();
             // Another app may own the shortcut; the panel still works without it.
@@ -320,7 +375,11 @@ pub fn run() {
             show_panel_window(&handle);
             // Started with Windows: only the panel. Started by hand: the app too.
             if !std::env::args().any(|a| a == AUTOSTART_ARG) {
-                show_main_window(&handle);
+                handle.state::<WaitsForColours>().0.store(true, Ordering::SeqCst);
+                std::thread::spawn(move || {
+                    std::thread::sleep(SHOW_ANYWAY);
+                    show_if_waiting(&handle);
+                });
             }
             Ok(())
         })
@@ -357,7 +416,14 @@ pub fn run() {
 
 #[cfg(test)]
 mod tests {
-    use super::lift_for;
+    use super::{colorref, lift_for, rgb};
+
+    #[test]
+    fn colours_as_windows_counts_them() {
+        assert_eq!(rgb("#fdf0e5"), Some((0xfd, 0xf0, 0xe5)));
+        assert_eq!(rgb("#fdf0e5").map(colorref), Some(0x00e5f0fd));
+        assert_eq!([rgb("fdf0e5"), rgb("#fdf"), rgb("#gg0000")], [None, None, None]);
+    }
 
     #[test]
     fn the_strip_stays_when_something_is_said_above_it() {

@@ -21,9 +21,15 @@ export function isDesktop(): boolean {
   return isTauri();
 }
 
-/** "Bigger words": everything in this window a little bigger. */
+/** "Bigger words": everything in this window so much bigger. The pop-up's window grows with it (usePanelWindow.tsx). */
+export const BIGGER = 1.15;
 export async function zoomWindow(by: number): Promise<void> {
-  if (isTauri() && !isPanelWindow()) await getCurrentWebview().setZoom(by).catch(() => undefined);
+  if (isTauri()) await getCurrentWebview().setZoom(by).catch(() => undefined);
+}
+
+/** The colours of the main window's title bar. The first call also shows the window (src-tauri/src/lib.rs). */
+export async function setTitleBar(bar: { bg: string; ink: string; night: boolean }): Promise<void> {
+  if (isTauri() && !isPanelWindow()) await invoke('title_bar', { ...bar }).catch(() => undefined);
 }
 
 /** True inside the floating panel window (served from panel.html). */

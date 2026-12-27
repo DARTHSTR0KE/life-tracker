@@ -1,5 +1,5 @@
-// [34] and [35] Add a task: what, how long, when. Then the first gap that is long enough, which he can
-// drag; or not today. Everything else sits under More.
+// Add a task: what, how long, when. Then the first gap that is long enough, which he can drag, move by
+// five minutes or type; or another day. Everything else sits under More.
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useNavigate } from 'react-router-dom';
@@ -9,6 +9,7 @@ import { Btn, cx, TextLink } from '../../components/kit';
 import { CardPage } from '../../components/Page';
 import { Ask, Chips, Option, Options } from '../../components/rows';
 import { StepsEditor, type EditableStep } from '../../components/StepsEditor';
+import { TimeField } from '../../components/TimeField';
 import ui from '../../components/ui.module.css';
 import { db, type Task } from '../../data/db';
 import { useHelps, useSettings, useTasks } from '../../data/hooks';
@@ -23,6 +24,7 @@ import { lengthLabel, minutesLeft, taskView, type RouteStop } from '../../rules/
 import { openInBox, type TaskList } from '../../rules/tasks';
 import { isCallTask } from '../../rules/scene';
 import { TRY, wantedOf } from '../../rules/tries';
+import { dayFor } from '../../rules/typedTime';
 import { askFirst } from '../askFirst';
 import { BoxFullSheet } from '../BoxFull';
 import { DueField } from '../DueField';
@@ -136,7 +138,7 @@ export function AddTask({ start = {}, onClose }: { start?: AddStart; onClose: (a
   if (step === 'fit')
     return (
       <>
-        <Fit title={title} minutes={length} onPut={(time) => void save({ day: today, time }, 'today')} onOther={() => setStep('other')} back={() => setStep('what')} />
+        <Fit title={title} minutes={length} onPut={(w) => void save(w, w.day === today ? 'today' : 'week')} onOther={() => setStep('other')} back={() => setStep('what')} />
         {fullSheet}
       </>
     );
@@ -228,32 +230,38 @@ export function Lengths({ value, onChange, also, long }: { value: number | null;
 
 function Boxes({ list, today, value, onChange }: { list: TaskList; today: string; value: Quadrant; onChange: (q: Quadrant) => void }) {
   const tasks = useTasks();
-  return <BoxPicker label="Where does it go?" value={value} onChange={onChange} detail={(q) => `${openInBox(tasks, list, q, today).length} of ${RULES.tasks.capPerBox}, +${RULES.tasks.byQuadrant[q].pts}`} />;
+  const cap = RULES.tasks.capPerBox;
+  return <BoxPicker label="Where does it go?" value={value} onChange={onChange} detail={(q) => (openInBox(tasks, list, q, today).length >= cap ? `Full, ${cap} of ${cap}` : null)} />;
 }
 
 const stopOf = (s: RouteStop<Task>, minutes: number | null): DayStop => ({ id: s.id, time: s.time!, title: s.title, minutes });
 const PX_PER_STEP = 9;
 
-function Fit({ title, minutes, onPut, onOther, back }: { title: string; minutes: number | null; onPut: (time: string) => void; onOther: () => void; back: () => void }) {
+function Fit({ title, minutes, onPut, onOther, back }: { title: string; minutes: number | null; onPut: (w: { day: string; time: string }) => void; onOther: () => void; back: () => void }) {
   const d = useDay();
   const w = useWhen();
-  const [moved, setMoved] = useState<string | null>(null);
+  const [moved, setMoved] = useState<{ day: string; time: string } | null>(null);
   const [holding, setHolding] = useState(false);
   const from = useRef<{ y: number; time: string } | null>(null);
   const { now, later } = d.route;
-  const stops = [...(now?.plan_day === d.day && now.plan_time ? [stopOf({ id: now.id, kind: 'task', title: now.title, time: now.plan_time, task: now }, minutesLeft(now, d.steps))] : []), ...later.filter((s) => !s.late).map((s) => stopOf(s, s.task ? minutesLeft(s.task, d.steps) : null))];
-  const time = moved ?? w.gap(d.day, minutes);
-  if (!time)
+  const gap = w.gap(d.day, minutes);
+  const at = moved ?? (gap ? { day: d.day, time: gap } : null);
+  if (!at)
     return (
-      <CardPage picture="plan" back={back} say="Today is full" sub={`There is no gap left for ${lengthLabel(minutes ?? 30)}.`}>
+      <CardPage picture="plan" back={back} say="Today is full" sub={`No free ${lengthLabel(minutes ?? 30)} left today. When then?`}>
         <Btn block size="lg" className={css.save} onClick={onOther}>
-          Not today
+          Pick another day
         </Btn>
         <div className={css.links}>
-          <TextLink onClick={() => setMoved(nudge('00:00', 0, d.clockMin))}>I’ll find a place myself</TextLink>
+          <TextLink onClick={() => setMoved({ day: d.day, time: nudge('00:00', 0, d.clockMin) })}>I’ll find a place myself</TextLink>
         </div>
       </CardPage>
     );
+  const { day, time } = at;
+  const isToday = day === d.day;
+  const stops = isToday ? [...(now?.plan_day === d.day && now.plan_time ? [stopOf({ id: now.id, kind: 'task', title: now.title, time: now.plan_time, task: now }, minutesLeft(now, d.steps))] : []), ...later.filter((s) => !s.late).map((s) => stopOf(s, s.task ? minutesLeft(s.task, d.steps) : null))] : w.stops(day);
+  const first = isToday ? d.clockMin : 0;
+  const move = (t: string, by: number) => setMoved({ day, time: nudge(t, by, first) });
   const mine: DayStop = { id: 'new', time, title, minutes };
   const drag = {
     onPointerDown: (e: PointerEvent<HTMLElement>) => {
@@ -261,18 +269,18 @@ function Fit({ title, minutes, onPut, onOther, back }: { title: string; minutes:
       setHolding(true);
       e.currentTarget.setPointerCapture?.(e.pointerId);
     },
-    onPointerMove: (e: PointerEvent) => from.current && setMoved(nudge(from.current.time, Math.round((e.clientY - from.current.y) / PX_PER_STEP) * 5, d.clockMin)),
+    onPointerMove: (e: PointerEvent) => from.current && move(from.current.time, Math.round((e.clientY - from.current.y) / PX_PER_STEP) * 5),
     onPointerUp: () => ((from.current = null), setHolding(false)),
     onPointerCancel: () => ((from.current = null), setHolding(false)),
     onKeyDown: (e: KeyboardEvent) => {
       const by = { ArrowUp: -5, ArrowDown: 5, PageUp: -60, PageDown: 60 }[e.key];
       if (!by) return;
       e.preventDefault();
-      setMoved(nudge(time, by, d.clockMin));
+      move(time, by);
     },
   };
   return (
-    <CardPage picture={isCallTask(title) ? 'call' : 'plan'} back={back} say={moved ? time : `It fits at ${time}`} sub={`${fitLine(stops, mine)} Hold and drag to move it.`} label={`${title}: when today?`}>
+    <CardPage picture={isCallTask(title) ? 'call' : 'plan'} back={back} say={!isToday ? `Tomorrow at ${time}` : moved ? time : `It fits at ${time}`} sub={`${isToday ? '' : 'That time has passed today. '}${fitLine(stops, mine)} Drag it, or type a time.`} label={`${title}: when today?`}>
       <ul className={css.day}>
         {fitRows(stops, mine).map((s) =>
           s.id === mine.id ? (
@@ -292,11 +300,20 @@ function Fit({ title, minutes, onPut, onOther, back }: { title: string; minutes:
           ),
         )}
       </ul>
-      <Btn block size="lg" className={css.save} onClick={() => onPut(time)}>
-        Put it there
+      <div className={css.typed}>
+        <button type="button" className={ui.chip} aria-label="Five minutes earlier" onClick={() => move(time, -5)}>
+          −5
+        </button>
+        <TimeField value={time} onTime={(t) => setMoved({ day: dayFor(t, d.day, d.clockMin), time: t })} />
+        <button type="button" className={ui.chip} aria-label="Five minutes later" onClick={() => move(time, 5)}>
+          +5
+        </button>
+      </div>
+      <Btn block size="lg" className={css.save} onClick={() => onPut(at)}>
+        {isToday ? `Add at ${time}` : `Add tomorrow at ${time}`}
       </Btn>
       <div className={css.links}>
-        <TextLink onClick={onOther}>Not today</TextLink>
+        <TextLink onClick={onOther}>Pick another day</TextLink>
       </div>
     </CardPage>
   );

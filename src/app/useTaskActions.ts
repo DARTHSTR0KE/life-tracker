@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { Task } from '../data/db';
 import { NOTHING } from '../data/outcome';
-import { allToSomeday, allToToday, BoxFullError, completeTask, pauseFocus, placeTask, placeHasRoom, planTask, sortNote, toggleStep, type BoxPlace, type PickUp, type Place } from '../data/tasksRepo';
+import { allToSomeday, allToToday, BoxFullError, pauseFocus, placeTask, placeHasRoom, planTask, sortNote, toggleStep, type BoxPlace, type PickUp, type Place } from '../data/tasksRepo';
 import { useSettings } from '../data/hooks';
 import { startOn } from '../data/mentorRepo';
 import { clockOf } from '../data/settings';
@@ -12,8 +12,7 @@ import { useVocab } from '../theme/themeStore';
 import { fill } from '../theme/vocabulary';
 import { useBoxFull } from './BoxFull';
 import { useFeedback } from './feedback';
-import { celebrateTask } from './moments';
-import { offerTreat } from './TreatAsk';
+import { finishTask, openAgain } from './moments';
 import { useWhenAsk } from './WhenSheet';
 import { askWhy, forgetWhy } from './WhySlipped';
 import { now } from '../data/base';
@@ -27,7 +26,7 @@ export function useTaskActions() {
   const clock = clockOf(useSettings());
   return useMemo(() => {
     const open = (id: string) => navigate(`/focus/${id}`);
-    const full = (box: string) => say(`${fill(v.boxFull, { box })}. Finish or move one first, so it stays doable.`);
+    const full = (box: string) => say(`${fill(v.boxFull, { box })}. Finish or move one first.`);
     /** Runs a move with Undo; a full box answers kindly and nothing moves. */
     const kindly = async (move: () => Promise<(() => Promise<void>) | void>): Promise<boolean> => {
       try {
@@ -62,12 +61,8 @@ export function useTaskActions() {
         if (r.moved) report(NOTHING, { undo: r.undo, text: [`${r.moved} moved to ${to === 'today' ? 'today' : 'Someday'}.`, stay].filter(Boolean).join(' ') });
         else if (stay) say(stay);
       },
-      done: async (t: Pick<Task, 'id' | 'title'>) => {
-        const out = await completeTask(t.id);
-        report(out);
-        void celebrateTask(t.id, t.title, out);
-        void offerTreat(t.id);
-      },
+      done: finishTask,
+      reopen: openAgain,
       tickStep: async (id: string) => report(await toggleStep(id)),
       /** Start (or go on with) the timer and open Focus. */
       start: async (t: Pick<Task, 'id' | 'estimate_min'>) => navigate((await startOn(t, clock)) ?? `/focus/${t.id}`),

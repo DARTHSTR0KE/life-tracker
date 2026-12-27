@@ -294,6 +294,29 @@ export async function completeTask(id: string): Promise<Outcome> {
   });
 }
 
+/**
+ * Undo for completeTask, also later the same day from Tasks: open again, and the ledger back in line
+ * (reversal rows for the day it was done; nothing is deleted). Badges stay, and so does what was spent:
+ * the balance is lower then, as after unticking a habit.
+ */
+export async function reopenTask(id: string): Promise<Outcome> {
+  return db.transaction('rw', TABLES, async () => {
+    const t = await db.tasks.get(id);
+    if (!t || t.status !== 'done') return NOTHING;
+    const rule = ruleOf(await getSettings());
+    const day = t.completed_at ? dayKey(t.completed_at, rule) : await today();
+    const award = taskAward(t, day);
+    const clear = deskClearAward(await asLike(), t.list, day);
+    await db.tasks.update(id, touched({ status: 'open' as const, completed_at: null }));
+    const all = await db.ledger.where('day').equals(day).toArray();
+    const mine = [award, clear].filter((x) => x !== null);
+    const existing = all.filter((e) => mine.some((m) => m.refType === e.ref_type && m.refId === baseRefId(e.ref_id)));
+    const drafts = reconcileAwards({ desired: [], existing, managedKinds: mine.map((m) => m.kind), day, ts: now().toISOString() });
+    const delta = await appendLedger(drafts);
+    return { xp: delta.xp, pts: delta.pts, unlocked: [] };
+  });
+}
+
 async function liveSteps(taskId: string) {
   return orderedSteps((await db.task_steps.where('task_id').equals(taskId).toArray()) as StepLike[], taskId);
 }

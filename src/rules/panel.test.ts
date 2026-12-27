@@ -170,11 +170,11 @@ describe('focus run start', () => {
 });
 
 describe('the window of the pop-up', () => {
-  const shows: PanelShow[] = [{ kind: 'open' }, { kind: 'strip', talk: false }, { kind: 'strip', talk: true }, { kind: 'card', rows: 0 }, { kind: 'card', rows: 1 }, { kind: 'card', rows: 2 }];
+  const shows: PanelShow[] = [{ kind: 'open' }, { kind: 'strip', talk: false }, { kind: 'strip', talk: true }, { kind: 'card', rows: 0 }, { kind: 'card', rows: 1 }, { kind: 'card', rows: 2 }, { kind: 'card', rows: 3 }];
 
   it('is as big as the pages draw it', () => {
     expect(panelBox({ kind: 'open' })).toEqual({ width: 390, height: 622, above: 0 });
-    expect(panelBox({ kind: 'strip', talk: false })).toEqual({ width: 390, height: 114, above: 0 });
+    expect(panelBox({ kind: 'strip', talk: false })).toEqual({ width: 390, height: 92, above: 0 });
     expect(panelBox({ kind: 'card', rows: 1 })).toMatchObject({ width: 390, height: 172 });
   });
   it('the strip stays where it is when Ro says something', () => {
@@ -182,13 +182,13 @@ describe('the window of the pop-up', () => {
     expect(talk.height - talk.above).toBe(quiet.height);
   });
   it('grows before the bigger view is drawn, and shrinks after the smaller one is', () => {
-    expect(windowSteps({ kind: 'strip', talk: false }, { kind: 'open' })).toEqual(['resize', 'draw']);
-    expect(windowSteps({ kind: 'open' }, { kind: 'strip', talk: false })).toEqual(['draw', 'resize']);
+    expect(windowSteps(panelBox({ kind: 'strip', talk: false }), panelBox({ kind: 'open' }))).toEqual(['resize', 'draw']);
+    expect(windowSteps(panelBox({ kind: 'open' }), panelBox({ kind: 'strip', talk: false }))).toEqual(['draw', 'resize']);
   });
   it('never more than one change of size, and none when it is as big already', () => {
     for (const a of shows)
       for (const b of shows) {
-        const n = windowSteps(a, b).filter((x) => x === 'resize').length;
+        const n = windowSteps(panelBox(a), panelBox(b)).filter((x) => x === 'resize').length;
         expect(n).toBe(sameBox(panelBox(a), panelBox(b)) ? 0 : 1);
       }
   });

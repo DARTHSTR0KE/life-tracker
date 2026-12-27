@@ -38,7 +38,7 @@ export function TaskRow({ t, steps, today, note, onOpen }: { t: Task; steps: rea
   const small = done ? '' : t.status === 'parked' ? 'Put away for now' : (note ?? taskNote(t, steps, today));
   return (
     <li className={css.row}>
-      {t.status === 'parked' ? <span className={css.noTick} /> : <Tick done={done} label={t.title} disabled={done} onChange={() => void act.done(t)} />}
+      {t.status === 'parked' ? <span className={css.noTick} /> : <Tick done={done} label={t.title} onChange={() => void (done ? act.reopen(t) : act.done(t))} />}
       <button type="button" className={cx(css.open, done && css.done)} onClick={onOpen} aria-label={`Open ${t.title}`}>
         <span className={cx(ui.grow, css.name)}>{t.title}</span>
         {small && <small>{small}</small>}

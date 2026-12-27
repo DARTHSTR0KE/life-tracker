@@ -37,9 +37,10 @@ const FIRST = 3;
 const ahead = (n: number) => (n === 0 ? 'today' : n === 1 ? 'tomorrow' : n < 0 ? `${(-n).toLocaleString('en-IN')} days ago` : `in ${n} days`);
 
 /** What is next, by date, and at the end the day it began. */
-export function dayRows({ days, since, today, partner, together }: Pick<Us, 'days' | 'since' | 'today' | 'partner' | 'together'>): DayRow[] {
+export function dayRows({ days, since, today, partner, together }: Pick<Us, 'days' | 'since' | 'today' | 'partner' | 'together'>, only?: 'friends' | 'two'): DayRow[] {
+  const theirs = (d: SpecialDay) => d.group === 'partner' || d.group === 'anniversary';
   const off = officialDay(days);
-  const rows = upcoming(days.filter((d) => !isOuting(d)), today, partner).map(({ day, date, inDays, title }): DayRow => {
+  const rows = upcoming(days.filter((d) => !isOuting(d) && (!only || (only === 'two') === theirs(d))), today, partner).map(({ day, date, inDays, title }): DayRow => {
     const years = yearsOn(day, date);
     const hers = day.kind === 'birthday' && day.group === 'partner';
     return {
@@ -52,16 +53,20 @@ export function dayRows({ days, since, today, partner, together }: Pick<Us, 'day
       to: `/us/days/${day.id}`,
     };
   });
-  if (since && together !== null) {
+  if (only !== 'friends' && since && together !== null) {
     const round = nextRoundDay(since, today);
     rows.push({ key: 'round', title: `Day ${round.n.toLocaleString('en-IN')}`, date: round.date, small: fullDay(round.date), end: ahead(round.inDays), inDays: round.inDays });
   }
   rows.sort((a, b) => a.inDays - b.inDays || a.title.localeCompare(b.title));
-  if (since && together) rows.push({ key: 'first', title: 'Day 1', date: since, small: `${fullDay(since)} ${since.slice(0, 4)}`, end: ahead(-together), inDays: -together, to: off ? `/us/days/${off.id}` : undefined });
+  if (only !== 'friends' && since && together) rows.push({ key: 'first', title: 'Day 1', date: since, small: `${fullDay(since)} ${since.slice(0, 4)}`, end: ahead(-together), inDays: -together, to: off ? `/us/days/${off.id}` : undefined });
   return rows;
 }
 
-export function DaysPage() {
+export const DaysPage = () => <Days only="friends" />;
+/** Everything about the two of them, in one place: hidden as one row while "Only my own things" is on. */
+export const TwoPage = () => <Days only="two" />;
+
+function Days({ only }: { only: 'friends' | 'two' }) {
   const us = useUs();
   const back = useBack('/us');
   const [all, setAll] = useState(false);
@@ -71,12 +76,13 @@ export function DaysPage() {
   // "Free on Sunday?" on the widget, and links of older versions to one day.
   if (params.get('add') === 'date') return <Navigate to={`/us/plans/new?what=day_out${us.free ? `&day=${us.free}` : ''}`} replace />;
   if (day) return <Navigate to={isOuting(day) ? `/us/plan/${day.id}` : `/us/days/${day.id}`} replace />;
-  const rows = dayRows(us);
+  const rows = dayRows(us, only);
+  const two = only === 'two';
   const next = rows.filter((r) => r.inDays >= 0);
   const was = rows.filter((r) => r.inDays < 0);
   const shown = all ? next : next.slice(0, FIRST);
   return (
-    <CardPage picture="date" back={back} say="Special days">
+    <CardPage picture={two ? 'date' : 'friends'} back={back} say={two ? (us.together !== null ? `Day ${us.together.toLocaleString('en-IN')} together` : 'The two of you') : 'Birthdays'}>
       <div className={css.facts}>
         {[...shown, ...was].map((r, i) =>
           r.to ? (
@@ -90,8 +96,13 @@ export function DaysPage() {
       </div>
       {rows.length === 0 && <p className={css.none}>Birthdays, the day it began, anything you want to be told about in time.</p>}
       <Btn block size="lg" className={css.save} to="/us/days/new">
-        Add a day
+        {two ? 'Add a day' : 'Add a birthday'}
       </Btn>
+      {two && (
+        <div className={css.links}>
+          <TextLink to="/us/notes">Things about Ar</TextLink>
+        </div>
+      )}
       {next.length > shown.length && (
         <div className={css.links}>
           <TextLink onClick={() => setAll(true)}>{count(next.length - shown.length, 'more', 'more')}</TextLink>

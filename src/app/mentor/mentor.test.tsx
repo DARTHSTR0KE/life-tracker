@@ -102,6 +102,25 @@ it('a full day: what has no room is on tomorrow, and that is no slip', async () 
   expect(await db.slips.count()).toBe(0);
 });
 
+it('something came up: a time of his own, from the next quarter that is half an hour away', async () => {
+  const t = await add('Annual report');
+  await startFocus(t.id, 20);
+  at('2026-12-22T16:12');
+  open(`/focus/${t.id}?v=came`);
+  await tap('My own time', 'radio');
+  const field = (await screen.findByRole('textbox', { name: 'The time' })) as HTMLInputElement;
+  expect(field.value).toBe('16:45');
+  expect(screen.getByRole('radio', { name: 'Today' }).getAttribute('aria-checked')).toBe('true');
+  // It has passed today: tomorrow, and the page says so.
+  fireEvent.focus(field);
+  fireEvent.change(field, { target: { value: '9.30' } });
+  fireEvent.blur(field);
+  expect(screen.getByRole('radio', { name: 'Tomorrow' }).getAttribute('aria-checked')).toBe('true');
+  fireEvent.change(screen.getByLabelText('Pick a day'), { target: { value: '2026-12-28' } });
+  await tap('Hold it for me');
+  await waitFor(async () => expect(await get('Annual report')).toMatchObject({ plan_day: '2026-12-28', plan_time: '09:30', hold_at: '2026-12-28T04:00:00.000Z' }));
+});
+
 it('the clock ends: how is it going; something came up, and it comes back at its time', async () => {
   const t = await add('Annual report');
   await startFocus(t.id, 20);

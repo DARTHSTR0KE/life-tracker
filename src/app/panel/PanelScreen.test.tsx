@@ -65,6 +65,21 @@ it('the strip: what is on with its button; a tap opens the whole pop-up, and it 
   await waitFor(async () => expect((await db.tasks.get(t.id))!.status).toBe('done'));
 });
 
+it('Done on the strip has an Undo, and an Undo of that', async () => {
+  const t = await add('Site copy');
+  await startFocus(t.id, 25);
+  show();
+  await tap('Done: Site copy');
+  await waitFor(async () => expect((await db.tasks.get(t.id))!.status).toBe('done'));
+  await tap('Undo: Site copy');
+  await waitFor(async () => expect((await db.tasks.get(t.id))!.status).toBe('open'));
+  expect(await screen.findByText('Open again.')).toBeTruthy();
+  // The clock stays ended.
+  expect(await clock()).toBeUndefined();
+  await tap(/^Undo/);
+  await waitFor(async () => expect((await db.tasks.get(t.id))!.status).toBe('done'));
+});
+
 it('open: steps, pause, ten more minutes, a task with its steps, something else', async () => {
   const t = await add('Site copy', { steps: [{ title: 'Write' }, { title: 'Check the links' }] as never });
   const b = await add('Pay the bill', { quadrant: 3, estimate_min: 5 });
@@ -95,13 +110,13 @@ it('jotting something down: when it is for, then it is a task', async () => {
   expect(await screen.findByText('Saved to Matters today')).toBeTruthy();
 });
 
-it('the end of a clock asks once; Good starts another round', async () => {
+it('the end of a clock asks once; Keep going starts another round', async () => {
   const t = await add('Site copy');
   await ran(t.id, 21, 20);
   show();
   expect(await screen.findByRole('alertdialog', { name: 'How’s it going?' })).toBeTruthy();
   await waitFor(async () => expect(await askedToday()).toMatchObject({ n: 1, open: true, why: 'round', id: t.id }));
-  await tap('Good');
+  await tap('Keep going');
   await waitFor(async () => expect(await clock()).toMatchObject({ task_id: t.id, planned_min: 20 }));
   await waitFor(async () => expect((await askedToday()).open).toBe(false));
   await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
@@ -112,11 +127,11 @@ it('today’s part is finished: the task waits for its last look tomorrow; stuck
   await ran(t.id, 21, 20);
   await setEnough(t.id, 'part');
   show();
-  await tap('Stuck');
+  await tap('I’m stuck');
   await waitFor(() => expect(opened).toEqual([`/focus/${t.id}?v=stuck`]));
-  await tap('Came up');
+  await tap('Something came up');
   await waitFor(() => expect(opened.at(-1)).toBe(`/focus/${t.id}?v=came`));
-  await tap('Done');
+  await tap('It’s done');
   await waitFor(async () => expect((await db.tasks.get(t.id))!).toMatchObject({ status: 'open', plan_day: '2026-12-23' }));
 });
 
