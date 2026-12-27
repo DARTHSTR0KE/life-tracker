@@ -5,6 +5,7 @@ import { Icon } from '../../components/Icon';
 import { cx } from '../../components/kit';
 import { wrapOf, type CardWords } from '../../content/year';
 import { kmOf, partOf, type WrapWish, type Year } from '../../rules/year';
+import { barsOver } from '../../platform/systemBars';
 import { ClockContext, useHeldClock } from '../../scenes/clock';
 import { art, stillOf } from '../../scenes/pictures';
 import { useReduceMotion } from '../../scenes/ScenePlayer';
@@ -132,6 +133,8 @@ export function WrapPlayer({ y, example, from, onPlace, onClose, wish, onWish }:
   // The strip above is dark on a light sky and light on a dark one.
   const paper = 'flat' in scene && scene.flat === 'paper';
   const dark = wide ? tone.ink !== LIGHT[y.world] && scene.light === 'day' && !tone.shade : paper || (scene.light === 'day' && !('film' in scene && scene.film === 'wr_hero'));
+  useEffect(() => barsOver(dark ? 'day' : 'night'), [dark]);
+  useEffect(() => () => barsOver(null), []);
   return (
     <div
       ref={root}

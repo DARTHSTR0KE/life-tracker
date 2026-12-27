@@ -5,6 +5,7 @@ import { watchStillness } from '../scenes/still';
 import { BackdropLayer } from '../scenes/BackdropLayer';
 import { useLight } from '../theme/light';
 import { usePageLight } from '../scenes/backdrop';
+import { barsOn } from '../platform/systemBars';
 import { applyTheme, followThemeAcrossWindows, useThemeStore } from '../theme/themeStore';
 import { TodayScreen } from './TodayScreen';
 import { useBoot } from './useBoot';
@@ -177,6 +178,7 @@ export function App() {
   const big = useThemeStore((s) => s.big);
   useEffect(() => {
     applyTheme(theme, light, big);
+    barsOn(light);
     void zoomWindow(big ? 1.15 : 1);
   }, [theme, light, big]);
   useEffect(() => followThemeAcrossWindows(), []);
