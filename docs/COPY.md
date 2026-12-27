@@ -2,6 +2,8 @@
 
 Written with Rohit on 27 December 2026. It covers every word he reads. Indian English, sentence case, no long dashes, no exclamation marks, nothing that says failed, late or should have.
 
+> **Built (Dec 2026)** in `src/theme/vocabulary.ts`, `src/content/` and `docs/messages.json`; the watch's own in `android/wear/src/main/res/values/strings.xml`. The sentence about the streak that the reminder for habits had before is gone, as in the table below.
+
 ## 1. Two kinds of words
 **The app** speaks in titles, buttons, lists, settings and reminders with a time. It is the same in all three worlds, plain, and it never jokes.
 **The mentor** speaks in the headings of the planner, the check-ins, "I'm stuck", closing the day, Sunday's talk, and the second line of the card for something done. Each mentor has their own voice. Never put the mentor's words on a button.

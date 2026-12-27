@@ -2,6 +2,17 @@
 
 Agreed with Rohit on 27 December 2026, all ten moments. The mock-up he tried and approved is `design/round-3/watch-remote/` (open `index.html`; it shows every screen, what the bezel does, and what changes on the phone). **It is the picture for this document**: same screens, same words, same order. What the mock-up can't show is here.
 
+> **Built (Dec 2026).** Behaviour in `Flow.kt`, drawing in `RemoteView.kt`, what the phone sends in `src/rules/remote.ts`, what comes back in `src/rules/remoteAnswer.ts` and `src/data/remoteActions.ts` (`DATA-MODEL.md`, "The watch"). What differs:
+> - Undo holds an answer back on the watch for up to 10 seconds, instead of taking it back on the phone.
+> - The pictures behind the remote stand still; only the face moves.
+> - Starting any clock ends any other, also in the app. The watch app itself opens the remote; its set-up page comes only while something is still to do.
+> - "Someday" for a thought goes to To sort. A task from a calendar entry is linked to it only when it keeps the entry's own name.
+> - Fewer push-ups than his number add up over the day and tick when he reaches it.
+> - A forgotten book asks for the page in the morning. "Film starting?" follows the switch for asking on the watch.
+> - The wrap shows up to three moments on the card about the two of them, then "And n more moments".
+> - No game or book chosen: the watch says to pick one on the phone first.
+> - While a film from the watch runs, and after Good night, the phone says only what he has to leave for.
+
 The watch is a Galaxy Watch with Wear OS 6. The app stays small: Kotlin, `android/wear`, drawn like `AskView.kt`, no web view, no internet of its own. It understands no sentences and uses no AI: speech goes through the watch's own keyboard and microphone (`RemoteInput`), which gives back plain text.
 
 ## 1. Getting in

@@ -68,7 +68,6 @@ object WatchModel {
     const val TEST_MS = 60_000L
     /** An answer given on the watch: "/answer/<id>". */
     const val ANSWER = "/answer"
-    const val DAY_MS = 24 * 3_600_000L
 
     val THEMES = listOf("vice", "skyline", "firstlight")
     /** A world has two faces with the same pictures: every day's, and the one that moves a day out or a film for two. */

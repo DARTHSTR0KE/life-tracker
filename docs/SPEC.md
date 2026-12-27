@@ -1,6 +1,6 @@
 # Product spec
 
-What the app does, screen by screen. How it looks is in `DESIGN.md`, the numbers are in `RULES.md`, the tables in `DATA-MODEL.md`. A number like [24] is the page of the approved design in `design/new-look/pages/`.
+What the app does, screen by screen. How it looks is in `DESIGN.md`, the numbers are in `RULES.md`, the tables in `DATA-MODEL.md`. A number like [24] is the page of the approved design in `design/new-look/pages/`; a number like [r3-05] is a picture in `design/round-3/pages/` and wins over it. Every word the app says is in `COPY.md`.
 
 ## Who and why
 One user with ADHD who wants daily habits, work tasks, books and games in one place, with game-style rewards that make finishing things feel good. Used on a Samsung Android phone (with a Galaxy Watch via Samsung Health) and a Windows laptop used mostly for work. Data syncs between both.
@@ -13,7 +13,7 @@ One user with ADHD who wants daily habits, work tasks, books and games in one pl
 5. **Reward at once.** Points and XP land the moment something is ticked, with a short animation and sound (both optional).
 6. **No shame.** Missed days are plain, never red. Nothing is called failed, overdue or late. Coming back is rewarded.
 7. **Capture instantly.** A quick note on every device, sorting later.
-8. **Calm.** At most six questions and notes a day, none in a meeting, while he sleeps, or while something for two is on.
+8. **Calm.** At most six questions and notes a day, none in a meeting, while he sleeps, or while something for two is on. What he gave a time himself rings on top of that.
 9. **No AI anywhere**, no paid services, no ads, no location, no accounts at game companies.
 
 ## Three worlds
@@ -22,7 +22,7 @@ One user with ADHD who wants daily habits, work tasks, books and games in one pl
 **Ro** and **Ar** are the couple in all three. The partner's real name comes from Settings and is used in notes, birthdays and reminders only; in pictures, plans and texts about her she is always Ar. The mentors are Dom Costa, Doc Ila and Colonel Rane.
 
 ## Places
-On the phone a bar at the bottom: **Today, Tasks, +, Us, Shelf**. The points at the top right open **You**. From 1000 px wide a menu at the top and the laptop's own Today and Tasks.
+On the phone a bar at the bottom: **Today, Tasks, +, Plans, Shelf**. The points at the top right open **You**. From 1000 px wide a menu at the top and the laptop's own Today and Tasks.
 
 | Address | Screen |
 |---|---|
@@ -32,14 +32,15 @@ On the phone a bar at the bottom: **Today, Tasks, +, Us, Shelf**. The points at 
 | `/fits` | What still fits [32] |
 | `/tasks`, `/tasks/new`, `/tasks/sort`, `/tasks/:id` | Tasks [37], Add a task [34] [35], Sorting notes [38], One task [39] |
 | `/shelf`, `/shelf/all`, `/shelf/add`, `/shelf/find`, `/shelf/book/:id`, `/shelf/game/:id` | Shelf [40] to [44] |
-| `/us`, `/us/plans`, `/us/plans/new`, `/us/plan/:id` (`/edit`, `/bag`), `/us/live/:id`, `/us/been` | Us, Coming up, Add a plan, a plan [45] to [54], Been and done |
-| `/us/days`, `/us/days/:id`, `/us/notes`, `/us/ideas` | Special days [55], Things about Ar [56], ideas from them |
+| `/us`, `/us/plans`, `/us/plans/new`, `/us/plan/:id` (`/edit`, `/bag`), `/us/live/:id`, `/us/been` | Plans [r3-07], Everything ahead, Add a plan, a plan [45] to [54], Been and done. The addresses keep the name from before, so old links and widgets go on working |
+| `/us/days`, `/us/days/:id`, `/us/two`, `/us/notes`, `/us/ideas` | Birthdays, one day, The two of you [r3-07], Things about Ar [56], ideas from them |
 | `/me`, `/me/treats`, `/me/badges`, `/me/time`, `/me/secrets` | You [57] to [61] |
 | `/me/why`, `/why` | Why things slip [152], the talk on Sunday [147] to [151] |
 | `/me/year`, `/year/2027`, `/year/example` | Your year, the yearly wrap [129] to [145] [153], its example |
 | `/me/settings`, `/me/settings/:page` | Settings [62] to [70] |
 | `/evening`, `/goodnight` | Still open today, Close the day [71] to [73] |
 | `/quick-note`, `/panel` | Quick note [36], the pop-up on Windows |
+| `/saved/:id` | What a plain reminder was about, after "Show it" (Only my own things) |
 
 Old addresses (`/books`, `/games`, `/shop`, `/achievements`, `/settings`, `/time`, `/more`, `/special`, `/plans`, `/partner`, `/capture`, `/live/:id`, `/us/days/:id/plan`) still open the right place: notifications, shortcuts and old links use them (`MOVED` in `src/app/App.tsx`). Deep links are `lifetracker://<address>`.
 
@@ -47,9 +48,10 @@ Old addresses (`/books`, `/games`, `/shop`, `/achievements`, `/settings`, `/time
 
 ### Today
 - **The picture** fills the screen and shows what is on: work, a call, lunch, a walk, a game, the ferry, sleep. `src/rules/scene.ts` decides, for every device. When Done changes the picture, it turns in the world's own way.
-- **One card with one button** in front: the task, plan, event, walk or book that is on, with its progress. Up to two more peek out behind it; a swipe or a tap brings them forward. Then what comes next, by time (in the evening also the pages still to read), then the four habits. Late at night, when the next thing is for tomorrow, the card is "Good night".
+- **One card with one button** in front: the task, plan, event, walk or book that is on, with its progress. Nothing stands behind it [r3-05]; a swipe brings the next one. In the list below: what comes next, by time (in the evening also the pages still to read), then the four habits. Late at night, when the next thing is for tomorrow, the card is "Good night".
 - **Which task is first:** the one he pinned ("Do this now"), else the clock's, else what the mentor's morning chose, else by weight (`RULES.md`).
-- **See the whole day** (second card, on the laptop the date): everything of today as a list with times, calendar events, From before, After midnight, Coming up. A tap on a time changes it.
+- **Undo after Done** [r3-05]: the card for something done has an Undo and stays 10 seconds (6 without one). It is there on phone, laptop, pop-up and watch, and gives back exactly what Done gave (`reopenTask`, `RULES.md`). It doesn't say what is next; the list below does.
+- **See the whole day** (second card, on the laptop the date): everything of today as a list with times, calendar events, From before, After midnight, Everything ahead. A tap on a time changes it.
 - **Every day:** steps, push-ups, plank and read as dials. A tap ticks push-ups; plank offers Done or a 60-second timer; read opens the pages; steps shows the count, a manual entry and when the watch last synced. Everything has Undo. If Samsung Health shares nothing, a card explains how to turn it on. Between midnight and his sleep time "Count for yesterday" is under them.
 - **A plan on the day** [50]: its card says when to leave, with "On my way"; "The rest can wait" folds the work away. A date day hides work.
 - **Nothing left** [33]: the day is done and the app stops asking.
@@ -61,33 +63,33 @@ Old addresses (`/books`, `/games`, `/shop`, `/achievements`, `/settings`, `/time
 **The clock** runs 20 minutes (his number). It shows the step, the time left, "Step done" or "Done", and always "I'm stuck" and "Something came up". Pause, +10 minutes and the steps are under More.
 - It ends: "How's it going?" Another 20, stuck, done, something came up. After an hour the first answer is ten minutes off.
 - Stuck: too big, boring, not good enough, lost the thread. Each has its own way out.
-- Something came up: when it should come back, with real moments of this day, and one line where he was. It is held until then.
+- Something came up: when it should come back, with three real moments of this day or **My own time** (a day and a time he types) [r3-04], and one line where he was. It is held until then.
 - The last bit: three small ticks before it goes out. Then one next thing, or ten minutes off.
 - When the day slips [32]: the old plan is gone and one small thing fits.
 
 **When it asks:** at the end of a clock, when something held is due, or after a quiet hour, at most six times a day (`src/rules/mentor.ts`, `nextAsk`). On the pop-up and with a buzz on the watch; on the phone only when both are away. An answer on one device closes the question on all of them.
 
 ### Tasks
-Three lists: **Today**, **This week**, **Someday**. The four boxes stay in the data and the rules: Today is box 1 ("Matters") and box 3 ("Quick"), This week box 2, Someday box 4, then parked. Seven per box, with a friendly prompt when one is full. All, Work or Personal; search finds tasks and notes.
-- **Add a task:** type it, say roughly how long, today or not today. Then it shows the first gap that is long enough, marked in the day; hold and drag to move it. Plain text works: "gym at 7 tomorrow", "call mum friday 18:00", "~15 min". List, box, steps, repeat, "Has to be done by" and an exact day are under More. It writes `plan_day` and `plan_time`; "done by" is `due_date`.
+Three lists: **Today**, **This week**, **Someday**. The four boxes stay in the data and the rules: Today is box 1 ("Matters") and box 3 ("Quick"), This week box 2, Someday box 4, then parked. Seven per box, with a friendly prompt when one is full. Where all four are shown they are a graph [r3-03]: what matters is further up, what is soon further right, so This week and Matters today above, Someday and Quick ones below (`BOXES_AS_GRAPH` in `src/components/BoxPicker.tsx`). All, Work or Personal; search finds tasks and notes.
+- **Add a task:** type it, say roughly how long, today or not today. Then it shows the first gap that is long enough, marked in the day; hold and drag to move it, −5 and +5, or type the time [r3-04]: `9`, `930`, `9:30`, `21.15`. A time that has passed means tomorrow, and it says so. Plain text works: "gym at 7 tomorrow", "call mum friday 18:00", "~15 min". List, box, steps, repeat, "Has to be done by" and an exact day are under More. It writes `plan_day` and `plan_time`; "done by" is `due_date`.
 - **Sorting notes:** one at a time, Today, This week, Someday, Something about Ar, or thrown away.
 - **From before:** open tasks of earlier days, in their own group and in none of today's numbers. See `RULES.md`.
-- **One task:** its steps (add, edit, a rough time, move, tick for +5 XP), Start, Move it, It's done; under More: do it now, edit, box, done by, park, delete, time spent.
+- **One task:** its steps (add, edit, a rough time, move, tick for +5 XP), Start, Move it, It's done; under More: do it now, edit, box, done by, park, delete, time spent. A tap on the tick of something done today opens it again.
 
 ### Shelf
 On the go with how far he is and a quick button, up next, "Find me one for tonight" (two questions, one suggestion from his own shelf), Add, and everything on the shelf with search, finished ones and year goals. **A book:** the page he is on, when he finishes at ten a day, "Read for 20 min", finished. **A game:** hours against how long it takes most people, "Stop me at" a limit for tonight (then it asks), Play, and under More add time, play log, finished.
 - **Add:** one line. Books from Open Library, or by barcode (Android), or by hand. Games from IGDB (signed in), or by hand; the hours are looked up afterwards and can be typed.
 
-### Us
-Days together, the next plan, and the ways to Coming up, Special days, Things about Ar and ideas.
+### Plans [r3-07] [r3-08]
+How many plans are ahead; **What's next**, the next plan with Ar, or the next at all; then Everything ahead, Birthdays (friends and family), Ideas for a day out, and **The two of you**: the day they are on, the next round day, the years, her birthday, and Things about Ar. The same date meaning the same thing twice is shown once, with his own words.
 - **Add a plan** [47] [48]: what (cinema, movie night, dinner, day out, trip, concert or show, wedding, comic con, friends, gym, something else, or typed: "cinema Saturday 9 pm"), then **who's going**: just me, both of us, friends. The picture changes at once, and it remembers the last answer for each kind. A movie night also asks "Same sofa" or "Each at home". Under More: place, how long to get there, stops, tickets, bag, going by, calendar, every week.
 - **A title never has a name in it.** Who goes is the column `who`, a heart in the lists and the picture.
 - **Both of us** means: Ar is in the picture, the mentor is quiet while it is on, it counts as a day together, and a day out is a date day with everything that has (`special_days`).
 - **The day** [51] [52]: when to leave the house, the stops, ticking them off, "End the day". A movie night each at home counts in from ten, so both press play in the same second.
 - **A trip** [54]: leave by, tickets, packing; the evening before, the packing card is in front.
-- **Coming up:** the month and the next plans, with calendar events. **Been and done** keeps the days that are over. No points for plans.
+- **Everything ahead:** the month and the next plans, with calendar events. **Been and done** keeps the days that are over. No points for plans.
 - **Calendar events** come from the phone's own calendars, the ones picked in Settings. They earn nothing; a small calendar mark shows where they are from. Tap one: when, where, which calendar, "Open in Calendar", "Make it a plan" and "Make it a task" (first for a work account). As a task it is there once, as the task: it moves when the event moves, unless he gave it another time; the event deleted, the task stays; the task deleted, the event is back. Life Tracker never changes them. A plan with the switch on gets one event in his calendar; moved or deleted there, the plan follows (deleted: the plan stays, the switch goes off). The laptop gets the events from the phone whenever the app is open there.
-- **Special days:** birthdays, anniversaries and others, one-off or every year, with their own reminders. Seeded once from `seed/special-days.json`. Days together count from 17 May 2026.
+- **Days** (Birthdays and The two of you): birthdays, anniversaries and others, one-off or every year, with their own reminders. Seeded once from `seed/special-days.json`. Days together count from 17 May 2026.
 - **Things about Ar:** likes, loves, enjoys, gift ideas, notes; "Ideas from these" turns them into ideas for a day.
 
 ### You
@@ -98,11 +100,21 @@ Points to spend, good days this month, and the way to:
 - **Your year, Why things slip, Little secrets, Settings.**
 
 ### Settings
-A front page and small pages: **How it looks**, **My day**, **Every day**, **Reminders and focus**, **Calendars**, **This phone** (or laptop), **Watch**, **Start fresh**. What the design does not show is under "More" on the page it belongs to. On the laptop the list stays on the left. "Add or find anything" finds every setting by its old and new name (`src/app/settings/pages.ts`).
+A front page and small pages: **How it looks**, **My day**, **Every day**, **Reminders and focus**, **Calendars**, **This phone** (or laptop), **Watch**, **Only my own things**, **Start fresh**. What the design does not show is under "More" on the page it belongs to. On the laptop the list stays on the left. "Add or find anything" finds every setting by its old and new name (`src/app/settings/pages.ts`).
 - **My day:** awake 9:00 to 2:00, work 11:00 to 23:00, on a bar to drag; lunch, weekends, "Plan at most" 70%, "Ask me to close the day" 23:15. Everything that depends on the hours follows it (`src/rules/myDay.ts`).
 - **Every day:** the targets, a rest day, Start small again, sleep from the watch.
-- **Reminders and focus:** how often and where he is asked, never before 9:30, quiet in meetings, the clock's length, the talk on Sunday, still open today, bedtime, special days.
+- **Reminders and focus:** how often and where he is asked, never before 9:30, quiet in meetings, the clock's length, "Show the running clock", the talk on Sunday, still open today, bedtime, special days.
+- **This phone:** what Android allows it, also "Let it run in the background"; without that the laptop reaches it later.
+- **Only my own things** (Off, For 30 minutes, For 1 hour, Until tomorrow), for when he shows the app to someone. Quick way: hold Plans in the bar for a second. Below.
 - **Start fresh** clears everything he did, on all devices and online. One page says what goes and what stays, with a switch each to clear settings and hours, special days, notes about the partner, books and games, and his own treats too. **Keep my hours and pages** is on when the page opens: books and games that stay keep their page, hours and status; the play log and the reading log still go. A backup file is saved first; without it, or without a connection when signed in, nothing is cleared. Then he types FRESH. The way back is that file, with Import. Google Calendar is never touched.
+
+### Only my own things
+It hides everything about the two of them, on this device only. It hides, it doesn't lock; nothing is changed, deleted or synced. When its time is over, all is back the next time the app is opened or comes back into sight, never while someone looks at it (`src/rules/onlyMine.ts`, `src/data/onlyMine.ts`).
+- Not there: The two of you, Things about Ar, Ideas for a day out, hearts, days together, her birthday, anniversaries, their badges, secrets and wrap pictures, "Partner's name" in Settings, "Remember this day". An old link goes to Plans.
+- Plans with her stay, as plain plans: "Date day" is "Day out", "Movie night" is "Film", and her name goes out of every title, task, step, note, treat and calendar entry on screen (`plainTitle`). Pictures show only him (`soloOf`).
+- Reminders about the two of them come at their time and say only "Something you saved is tomorrow"; a tap shows it after "Show it".
+- Widgets, app icon and watch follow the phone, the pop-up follows the laptop.
+- Every screen reads its rows through the hooks in `src/data/hooks.ts`, which hand them out as anyone may see them. `src/app/onlyMine.test.tsx` opens every page, widget and watch screen with it on and looks for her: a new page has to be added there.
 
 ### Evening
 - **Still open today** (`/evening`, from the reminder at 21:30): each open task with "Do it now", "Tomorrow" and "Pick a day", the habits, and From before.
@@ -124,27 +136,31 @@ Five in each world, fifteen in all, worked out from the date, the time and what 
 - **Today** [76]: the picture fills the window, the menu is at the top, the cards sit on the floor. **The day line:** his hours from waking to sleep, blocks as wide as they are long, the sun at the current time, after sunset the moon.
 - **Plan your day** [78]: tick up to three and they drop into the day; drag to move them. **Tasks** [80]: three lists side by side, drag between them.
 - **Add or find anything** (Ctrl K) finds tasks, books, games, days and settings, and adds tasks with the same plain text. Keys: N new, T today, W this week, S someday, Space done, F the clock, arrows to move, ? for the list.
-- The main window opens at 1280 × 820 and remembers its size. Closing it hides it to the tray.
+- The main window opens at 1280 × 820 and remembers its size. Closing it hides it to the tray. Its title bar has the colour of the page [r3-01].
 
 ### The pop-up (Windows) [85] to [88]
-Always on top. Open it is 390 px wide with the picture, what is on, its button, Pause, +10 min, and what comes then; small it is a strip with Ro's face. Drag it anywhere; it remembers the place and starts with Windows (a switch in Settings).
+Always on top. Open it is 390 px wide with the picture, what is on, its button, Pause, +10 min, and what comes then; small it is a strip with a round picture of what he is doing and the time that has passed as a ring round it [r3-02]. The window takes the height of what it shows, measured each time, so no card is cut off. Drag it anywhere; it remembers the place and starts with Windows (a switch in Settings).
 - A tap on the task opens its steps and other clock lengths; a tap on "Then" shows what else there is, the habits and the work day; "Jot something down" adds a note.
-- The mentor asks "How's it going?" here and holds what was interrupted. After an hour: "Water, and a stretch?" It never blocks.
+- The mentor asks "How's it going?" here, the answers in two columns, and holds what was interrupted. After an hour: "Water, and a stretch?" It never blocks.
 - **Ctrl+Shift+Space** shows it ready to type. × hides it for 30 minutes. Tray menu: show panel, open app, pause nudges for an hour, quit.
 
 ## Phone extras
 - **Widgets** [74]: **Now** with a tick (4 × 2), **Next plan** (2 × 2 and larger), **Your habits** (2 × 2), **Quick note** (4 × 1). A tick shows at once and is counted, through the rules, when the app next opens. Only push-ups, plank and the task shown can be ticked. The widgets from before turned into the nearest new one by themselves.
 - **Quick note:** its own launcher entry, a long-press shortcut, and the digital assistant slot (Samsung side button).
 - **App icon:** follows the world and special days (two switches). The laptop always shows Ro's face.
+- **The clock that runs** stands as a quiet card among the notifications: the task, the time left, Done, Something came up. No sound; gone when it ends. A switch under Reminders.
+- **While the app is closed** the phone hears what he does on the laptop within a minute or so, and widgets, reminders and watch follow (`DATA-MODEL.md`, "The phone hears the laptop"). What he answers there meanwhile is done by whichever app is open first, once.
 
 ## Watch
-The face **Round trip** on a Galaxy Watch (Wear OS 6) [89] [90]. The ring round the edge is the day from 9:00 to 2:00, his car (the spider, the red marker) is now, the dots are the timed plans, tasks and calendar events, and inside it Ro does what fits the hour. It follows the world and changes by itself on date days and movie nights. Tapping the next plan opens it on the phone. With nothing timed any more it says how many are to do. With the wrist down: time, next plan and the watch's battery.
-- **It asks** [91] to [93]: "How's it going?" at the end of a clock, "Back into it" when something held is due, "Time to leave" before a plan somewhere else. A buzz and two round buttons; the answer goes to the phone. Each has a switch in Settings, Watch.
-- Settings, Watch: which watch, which face, when plans were last sent, "Send to my watch"; not shown on the laptop. Putting it on: `WATCH-INSTALL.md`.
+The face **Round trip** on a Galaxy Watch (Wear OS 6) [r3-10]. The ring round the edge is the day from 9:00 to 2:00, his car (the spider, the red marker) is now, the dots are the timed plans, tasks and calendar events. **Inside it is the same picture as on the phone, in the same light**; after two days without the phone, a picture by the clock. It follows the world. Tapping the next plan opens it on the phone, tapping Ro opens the remote. With nothing timed any more it says how many are to do. With the wrist down: time, next plan and the watch's battery.
+- **The remote** (`FEATURE-WATCH-INPUT.md`, `design/round-3/watch-remote/`): ten things in a ring, turned with the bezel, the one he most likely wants on top. Game, Read, Film, Keep this, Say it, My day, Five minutes, Walk, Push-ups, Good night. It works with the phone away; everything arrives later, once.
+- **It asks** [91] to [93]: "How's it going?" at the end of a clock, "Back into it" when something held is due, "Time to leave" before a plan somewhere else, and a task with a time, 10 minutes before and at the time [r3-09]. A buzz and two round buttons; the answer goes to the phone. Each has a switch in Settings, Watch.
+- Settings, Watch: which watch, which face, when plans were last sent, "Send to my watch", and **Buzz my watch now**: a test the whole way to the wrist, with one line for each step and what to do when one is missing. Not shown on the laptop. Putting it on: `WATCH-INSTALL.md`.
 
 ## Notifications [75]
-Each one names the thing, says why now, and can be answered there. Nothing useful to say: nothing is sent. `src/rules/notes.ts` plans them, rebuilt on open, resume and every change; the list with its times and words is in `FEATURE-NEW-LOOK.md` § 6. At most six a day (his number; reminders of plans and special days don't count), never before 9:30, in a meeting, while he sleeps, or while something for both of them is on.
-- Before a task with a time; a clock ended; something held is due; an event is over; a gap for something small; steps missing with time for a walk; leave in 15 minutes; pack tonight; the day before a plan; habits left. Also the talk on Sunday, birthdays, anniversaries, movie nights, and bedtime 30 minutes before he sleeps.
+Each one names the thing, says why now, and can be answered there. Nothing useful to say: nothing is sent. `src/rules/notes.ts` plans them, rebuilt on open, resume and every change; the words are in `COPY.md`. At most six a day (his number; reminders of plans, special days and tasks with a time don't count), never before 9:30, in a meeting, while he sleeps, or while something for both of them is on.
+- **A task with a time rings 10 minutes before and at the time**; made less than 10 minutes before, only at the time. It is one notification. When the watch is near and shows it, the phone stays quiet.
+- A clock ended; something held is due; an event is over; a gap for something small; steps missing with time for a walk; leave in 15 minutes; pack tonight; the day before a plan; habits left. Also the talk on Sunday, birthdays, anniversaries, movie nights, and bedtime 30 minutes before he sleeps.
 - **Still open today** (21:30, `src/rules/evening.ts`): what is open is put into words when it fires, so what was ticked in a widget with the app closed is not in it. On the phone Android does that itself (`Evening.kt`, from the widgets' snapshot).
 - Answered with the app closed, a tap on a button is kept and counted when the app next opens. On the laptop the pop-up asks, and "Still open today" is a Windows toast.
 

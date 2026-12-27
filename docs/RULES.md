@@ -100,13 +100,19 @@ Award once; each writes a ledger row and shows a full-screen moment (skippable, 
 | full_week (hidden) | Perfect week / Clean sweep | 7 full days (4/4) in a row | 700 |
 - Hidden badges show as "Secret job · ???" / "CLASSIFIED" until earned.
 
+## Undo after Done
+`reopenTask` in `src/data/tasksRepo.ts`. The task is open again, and the ledger gets reversal rows for what Done gave for the task and for the cleared desk; nothing is deleted. Badges stay. Done again gives the same once more, so after Done, Undo, Done he has exactly what one Done gives. If the points were spent meanwhile it is the same as unticking a habit. The clock that ended with the task stays ended and its minutes count. A task that was deleted gives nothing, wherever its Done was tapped.
+
+## From the watch
+What he does there is applied by the same functions as a tap in the app, with the time it happened, once per id. Points come from here, never from the watch. Push-ups add up over the day and tick the habit when they reach his number; "That's five" counts as time on the task and earns nothing. Forgot to stop: after 3 hours of a game, 2 of reading, 2 of a walk or the film's length plus 30 minutes it asks; without an answer until he sleeps it ends at his usual length, and in the morning the phone asks (`FORGOT` in `src/rules/remote.ts`).
+
 ## The mentor
 `src/rules/mentor.ts`, `mentorDay.ts`; the numbers are in `MENTOR` and `ASK` there. Nothing of it earns or costs points.
 - **How much is free:** his hours minus events, lunch (45 min) and breathing space. "Plan at most" 70% of it gets planned (50 to 90).
 - **Weight of a task:** due today 40, someone waits 30, due tomorrow 25, waiting costs something 20, he cares about it 15, due within five days 10, moved again and again 5 a day up to 15. Three big things at most, and one sitting of small ones.
 - **Real time:** his guess times his own average for finished tasks of that list (at least three, between 1 and 2), otherwise times 1.25.
 - **The clock:** 20 minutes (his number). After 60 minutes in a row the first answer is ten minutes off.
-- **When it asks:** at the end of a clock; when something held is due; after 60 minutes without anything, at least 45 after the last time. Not in an event or its ten minutes after, not outside work hours, not on a day off, not during something for both. Six times a day at most (his number). The notes on the phone count in the same number.
+- **When it asks:** at the end of a clock; when something held is due; after 60 minutes without anything, at least 45 after the last time. Not in an event or its ten minutes after, not outside work hours, not on a day off, not during something for both. Six times a day at most (his number). The notes on the phone count in the same number. A task with a time doesn't: it rings 10 minutes before and at the time (only at the time when less than 10 minutes were left, at once when its time passed up to 5 minutes ago), and in a meeting or before 9:30 it waits.
 
 ## Why things slip
 `src/rules/slips.ts`, `slipWeeks.ts`, `tries.ts`. No points, nothing red.

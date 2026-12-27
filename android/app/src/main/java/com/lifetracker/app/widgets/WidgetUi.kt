@@ -102,7 +102,6 @@ fun frame(p: Palette, onClick: Action): GlanceModifier {
 /** How wide the pictures are, and how tall the moving ones, in their own pixels. */
 private const val ART_W = 780
 private const val FRAME_H = 494
-private const val FRAME_TOP = 290
 
 /** Nothing moves in battery saver, or with "Remove animations" on. */
 fun moves(context: Context): Boolean {

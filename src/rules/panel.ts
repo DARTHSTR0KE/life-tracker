@@ -1,7 +1,7 @@
 import { RULES, type Quadrant } from './config';
 import { istClock } from './day';
 import { isWorkDay, until, wakingDay } from './myDay';
-import { nowStepTask, orderedSteps, type StepLike } from './steps';
+import { orderedSteps, type StepLike } from './steps';
 import { isLeftover, leftovers, sortBoxTasks, type TaskLike, type TaskList } from './tasks';
 
 /**
@@ -152,25 +152,6 @@ export function pinnedTask<T extends TaskLike>(pin: NowPin | null | undefined, t
   if (!pin) return null;
   const t = tasks.find((x) => x.id === pin.taskId);
   return t && !t.deleted_at && t.status === 'open' ? t : null;
-}
-
-/**
- * What Today shows as NOW: the pinned task (its first open step, or the task itself when it has
- * none left), else the usual pick (the most important task with an open step).
- */
-export function todayNow<T extends TaskLike & { title: string }, S extends StepLike>(
-  tasks: readonly T[],
-  steps: readonly S[],
-  pin?: NowPin | null,
-): { task: T; step: S | null; index: number; total: number; pinned: boolean } | null {
-  const pinned = pinnedTask(pin, tasks);
-  if (pinned) {
-    const list = orderedSteps(steps, pinned.id);
-    const index = list.findIndex((s) => !s.done);
-    return { task: pinned, step: index >= 0 ? list[index] : null, index, total: list.length, pinned: true };
-  }
-  const usual = nowStepTask(tasks, steps);
-  return usual ? { ...usual, pinned: false } : null;
 }
 
 /**

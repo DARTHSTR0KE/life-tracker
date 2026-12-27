@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { firstOpenStep, moveItem, nowStepTask, orderedSteps, sortOrdersFor, type StepLike } from './steps';
-import type { TaskLike } from './tasks';
+import { firstOpenStep, moveItem, orderedSteps, sortOrdersFor, type StepLike } from './steps';
 
 const step = (id: string, sort_order: number, done = false, task_id = 't1', extra: Partial<StepLike> = {}): StepLike => ({
   id,
@@ -8,18 +7,6 @@ const step = (id: string, sort_order: number, done = false, task_id = 't1', extr
   title: id,
   done,
   sort_order,
-  ...extra,
-});
-
-const task = (id: string, quadrant: 1 | 2 | 3 | 4, extra: Partial<TaskLike> = {}) => ({
-  id,
-  title: id,
-  list: 'work' as const,
-  quadrant,
-  status: 'open' as const,
-  due_date: null,
-  completed_at: null,
-  sort_order: 0,
   ...extra,
 });
 
@@ -54,21 +41,5 @@ describe('steps you add yourself', () => {
       ['c', 0],
       ['a', 1],
     ]);
-  });
-});
-
-describe('the step Today shows', () => {
-  it('picks the most important open task that has an open step', () => {
-    const tasks = [task('plan', 2), task('do', 1), task('nosteps', 1, { sort_order: -1 })];
-    const steps = [step('p1', 0, false, 'plan'), step('d1', 0, true, 'do'), step('d2', 1, false, 'do')];
-    const now = nowStepTask(tasks, steps);
-    expect(now?.task.id).toBe('do');
-    expect(now?.step.id).toBe('d2');
-    expect(now).toMatchObject({ index: 1, total: 2 });
-  });
-
-  it('skips done and parked tasks, and is null when nothing has an open step', () => {
-    const tasks = [task('a', 1, { status: 'done' }), task('b', 1, { status: 'parked' })];
-    expect(nowStepTask(tasks, [step('s', 0, false, 'a'), step('t', 0, false, 'b')])).toBeNull();
   });
 });

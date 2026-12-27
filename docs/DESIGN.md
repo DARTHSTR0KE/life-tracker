@@ -1,10 +1,10 @@
 # Design
 
-How the app looks and moves. The approved pages are in `design/new-look/pages/` (153, numbered like [24]), the same screens as HTML with every size and colour in `design/new-look/screens/`, how things move in `design/new-look/films/`. Start with `design/new-look/README.md`. Names, tasks and numbers in the pictures are samples. Everything from before is in `design/history/`; nothing in the app uses it, apart from the drawings of the phone icons in `design/icons/`.
+How the app looks and moves. The approved pages are in `design/new-look/pages/` (153, numbered like [24]), the same screens as HTML with every size and colour in `design/new-look/screens/`, how things move in `design/new-look/films/`. Start with `design/new-look/README.md`. What round 3 changed is in `design/round-3/pages/` and, for the watch as a remote, in `design/round-3/watch-remote/` (open `index.html`); both win over the older pages. Names, tasks and numbers in the pictures are samples. Everything from before is in `design/history/`; nothing in the app uses it, apart from the drawings of the phone icons in `design/icons/`.
 
 ## The ideas
 1. **Hand-drawn pictures fill the screen**, and the picture shows what is on.
-2. **One card with one button.** What comes next peeks out behind it.
+2. **One card with one button**, and nothing behind it. What comes next is in the list below.
 3. **Someone asks.** The mentor of the world speaks in short sentences on a card.
 4. **Same layout in every world**, by day and by night. Only pictures, colours, fonts, corners, the progress line and the dials change.
 5. Few words, nothing guilty about missed things.
@@ -34,21 +34,22 @@ Everything that differs per world and light is a CSS variable in `src/theme/toke
 - **Paper grain** (`art/grain.png`) lies over the picture only.
 - **The six reasons** why something slipped have one colour each (`--why-…`), the same on the stones, the bars and in the wrap. Vice Nights: too big violet, came up coral, forgot teal, no mood ochre, no start blue, longer pink; the other worlds have their own six. Next to a colour there is always a word or a number.
 - Fonts and icons are made by `npm run look:base` (`scripts/base-art.mjs`) from `@fontsource` and `@phosphor-icons/core`: only the weights and signs in use.
-- Words come from `src/theme/vocabulary.ts` and `src/content/`. Places, titles and buttons are the same everywhere.
+- Words come from `src/theme/vocabulary.ts` and `src/content/`; `COPY.md` has every one of them and says how the app and the three mentors talk. Places, titles and buttons are the same everywhere.
 
 ## Shared parts (`src/components/`)
-`kit.tsx` (buttons, links, ticks, switches, steppers) with `ui.module.css`, `rows.tsx` (rows in a card), `Page.tsx` and `PageHead.tsx` (title, back arrow, the picture behind), `Deck.tsx` (the card stack), `HabitDial`, `Icon`, `Segmented`, `Sheet`, `StepsEditor`, `Toast`, `UnlockMoment`. Use these before writing new ones.
+`kit.tsx` (buttons, links, ticks, switches, steppers) with `ui.module.css`, `rows.tsx` (rows in a card), `Page.tsx` and `PageHead.tsx` (title, back arrow, the picture behind), `Deck.tsx` (the card stack), `HabitDial`, `BoxPicker` (the four boxes as a graph), `TimeField` (a time he types), `Icon`, `Segmented`, `Sheet`, `StepsEditor`, `Toast`, `UnlockMoment`. Use these before writing new ones.
 
 ## Layout
 - **Phone:** the picture is as wide as the screen and starts at the top; on a longer screen the colour of its floor goes on below it, on a shorter one it moves up a little so that no card cuts through a face or feet. Cards 14 px from the edge, text 24 px. Checked at 390 × 844, 360 × 780 and with large text. The phone's own clock and battery at the top are dark over a light picture and light over a dark one, also over the yearly wrap (`src/platform/systemBars.ts`).
 - **Laptop** from 1000 px (`useWide()`): the picture covers the window, anchored to the bottom; margins 48 px, the menu at the top in the middle. Its own Today, Tasks, Shelf and Us, the other pages as a column. Checked at 1440 × 900 and 1280 × 820.
-- **The pop-up:** 390 px wide or the strip (`src/app/panel/`, sizes in `src/rules/panel.ts`, the window in `src-tauri/src/lib.rs`).
+- **The pop-up:** 390 px wide or the strip (`src/app/panel/`, the window in `src-tauri/src/lib.rs`). The strip has a round picture of the moment, 58 px (`art/round/`, laptop and web only), with the time that has passed as a ring. The window is measured, not counted: a card is laid out out of sight, its height taken, the window set, then it is shown; `panelBox` in `src/rules/panel.ts` is only the first guess. `e2e/pop-up.spec.ts` opens every kind of card in every world, also with Bigger words, and fails when something is cut off or a button is under 44 px.
+- **The title bar of the Windows app** has the colour of the page's top edge (`src/theme/titleBar.ts`, `DesktopBridge.tsx`, the command `title_bar` in `src-tauri/src/lib.rs`). Rooms have one colour per world and light; for the pictures that look different up there `node scripts/title-bar.mjs` measures `art/laptop/` and writes `titleBar.json`. Run it again after a change to those pictures. Windows 10 only gets light or dark.
 - **The day line** (laptop): `src/rules/dayLine.ts`, drawn by `src/app/wide/DayLine.tsx`. Things finished around the same time are one block, "3 done".
 
 ## The pictures
 `art/phone/<world>/<day|night>/<name>.webp` and `.webm` (780 × 1688 for 390 × 844), `art/laptop/…` (1440 × 900). A `.webm` is a silent loop that closes by itself, 15 frames a second; the `.webp` is its frame at `stillAt` seconds. `art/scenes.json` lists them all, with what moves on the laptop. World folders: `vice`, `skyline`, `first-light`. In the app a name is a `PictureName` (`src/scenes/pictures.ts`).
 
-**Which picture when** is one pure function, `pictureNow` in `src/rules/scene.ts`, first match wins: a day or film for two, a plan by kind and who goes, sleep, a clock (a call, or work), being asked, a game, reading, push-ups, a meeting in the calendar, the evening before a trip, planning, lunch, all done, then his usual day. The phone, the laptop, the pop-up and the widgets all use it; the watch has its own hours (`src/rules/watchHours.ts`). Pages that are not about now have a fixed picture. Day or night comes from the sun in Mumbai (`src/rules/sun.ts`); cinema and shows exist only at night.
+**Which picture when** is one pure function, `pictureNow` in `src/rules/scene.ts`, first match wins: a day or film for two, a plan by kind and who goes, sleep, a clock (a call, or work), being asked, a game, reading, a film or walk from the watch, push-ups, a meeting in the calendar, the evening before a trip, planning, lunch, all done, then his usual day. The phone, the laptop, the pop-up, the widgets and the watch all use it. While "Only my own things" is on, `soloOf` (`src/rules/onlyMine.ts`) turns every picture of two into one of him alone. Pages that are not about now have a fixed picture. Day or night comes from the sun in Mumbai (`src/rules/sun.ts`); cinema and shows exist only at night.
 
 **Playing the pictures** (`src/scenes/ScenePlayer.tsx`; each screen says its picture with `backdrop.ts`, one player at the bottom of the app shows it):
 1. The still picture is there at once. The film loads behind it, starts at `stillAt` and only then becomes visible, so nothing jumps.
@@ -59,6 +60,8 @@ Everything that differs per world and light is a CSS variable in `src/theme/toke
 **The turn** (`Turn.tsx`), when Done changes the picture: his car drives across (Vice Nights), he swings over (Skyline), a camera closes and opens (First Light). 0.6 s; with Reduce motion a short fade.
 
 **What each app carries:** the build copies only what the device needs (`ART=phone`, `ART=windows`, else everything; `vite.config.ts`).
+
+**The dog** on a walk is a black Labrador with a blue vest and a yellow edge, in all three worlds. The widgets have none.
 
 **Drawing more:** the programs are in `design/new-look/source/draw/`, its `README.md` says how. Same two people everywhere: Ro is 180 cm, Ar 170, checked against `design/new-look/cast-1.webp`.
 
@@ -87,12 +90,16 @@ Four, built with Jetpack Glance (`android/app/src/main/java/com/lifetracker/app/
 - The phone's own corner radius, text over a fade, 48 dp taps, no empty areas, no old day's numbers after midnight. Headlines are drawn in the world's font; other text uses the phone's own.
 
 ## Watch
-`design/new-look/watch/README.md` has the face, `docs/FEATURE-WATCH-FACE.md` the rules; pictures, parts and fonts are in `art/watch/`. `scripts/watch-faces.mjs` makes the twelve faces (three worlds: everyday, date day, movie night, movie night apart) from one template in Watch Face Format 4 and has Google's validator check each one. Ring, marker, line and pictures are in the face; the dots and the next plan come from the watch app (`DotsDrawing.kt`, `Sources.kt`). `src/rules/watchHours.ts` is the one place for the ring's hours and angles.
-- The three questions [91] to [93] are the watch app's own: a notification that buzzes, and on a tap the drawn screen (`Asks.kt`, `AskView.kt`).
-- `node scripts/watch-faces.mjs --xml && node scripts/watch-preview.mjs <folder>` draws every face at every hour in a browser and fails when more than 15% is lit with the wrist down.
-- `scripts/watch-test/emulator.sh` (in GitHub Actions) puts the faces on a real Wear OS 6 system, moves its clock through the day and takes pictures. Trust those over the browser.
-- After a change to the artwork or the template the phone sends the new face by itself. The laptop is only needed again after a change in `android/wear` or `android/watch-shared`.
+The face [r3-10] is in `design/round-3/README.md` and `docs/FEATURE-ROUND-3.md` § 11, the ring and the idea in `docs/FEATURE-WATCH-FACE.md`.
+- **The pictures** are in `art/watch/now/`: every scene of the phone, by day and by night, 400 × 400, with the frames of what moves cut to a box (`now.json`). They are cut down to 16 bit. **Don't resave them.** `parts/` has the ring by day and by night and his ride, `preview/` the pictures for the watch's own list, `fonts/` the fonts.
+- **`scripts/watch-faces.mjs` makes six faces** from one template in Watch Face Format 4: two for each world, with the same pictures. Everything that moves does not fit into one, because Google counts four bytes for every dot of what moves: the everyday face moves what is on every day, the other one a day out or a film for two (`WatchKind`). `LEAVE_OUT` in the script says what stands still to fit: in the everyday faces the dog moves with half the frames by day; in Skyline also at night, and there packing, push-ups and chai stand still at night. The script counts it and Google's validator checks each face; `memory-footprint` from github.com/google/watchface measured at most 103,961,460 of 104,857,600 bytes (Skyline), 2.5 MB with the wrist down.
+- **How a face knows:** the lowest slot of the face gets one number from the watch app, 2 × the picture + 1 at night (`PictureSource` in `Sources.kt`, the numbers in `src/rules/watchPictures.ts`). Everything that depends on day or night is in this slot. Dots and next plan come from two more sources and use the same light. Nothing known: the picture by the clock (`src/rules/watchHours.ts`) and the sun.
+- **The remote** (`RemoteView.kt`): round pictures cut from the phone's with `npm run watch:art`, icons with `npm run watch:icons`. By day a light veil and dark words, at night the dark one. Still pictures; with the wrist down the time, what runs and for how long. Everything the bezel does, two small arrows or a swipe do too; 48 dp at least.
+- **What it asks** ([91] to [93], [r3-09]) is the watch app's own: a notification that buzzes, and the drawn screen (`Asks.kt`, `AskView.kt`).
+- `node scripts/watch-faces.mjs --xml && node scripts/watch-preview.mjs <folder>` draws every face in a browser and fails when more than 15% is lit with the wrist down (measured: 5.8% at most).
+- `scripts/watch-test/emulator.sh` (in GitHub Actions) puts the faces on a real Wear OS 6 system, moves its clock through the day, taps through the remote and takes pictures. Trust those over the browser.
+- After a change to the artwork or the template the phone sends the new face by itself. The laptop is only needed again after a change in `android/wear` or `android/watch-shared`; when the phone needs a newer watch app, `KNOWS` in `WatchModel.kt` goes up and Settings, Watch says so.
 
 ## Checking a change
-- `npm run test:visual` (Playwright): every screen in three worlds against `e2e/__screenshots__`, and the fifteen secrets. The pictures behind most pages are left out of the comparison (`e2e/no-pictures.css`), so a new drawing does not change all of them. The baselines are from GitHub's machine: when a change is meant, take the new ones from the branch `screenshots/<branch>` that the check proposes, and look at them first.
+- `npm run test:visual` (Playwright): every screen in three worlds against `e2e/__screenshots__`, the fifteen secrets, and every card of the pop-up. The pictures behind most pages are left out of the comparison (`e2e/no-pictures.css`), so a new drawing does not change all of them. The baselines are from GitHub's machine: when a change is meant, take the new ones from the branch `screenshots/<branch>` that the check proposes, and look at them first.
 - `SIDE=1 npm run test:visual` puts each screen next to its approved page (`test-results/side/`).

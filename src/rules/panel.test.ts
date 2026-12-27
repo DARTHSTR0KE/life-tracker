@@ -11,7 +11,6 @@ import {
   pinnedTask,
   sameBox,
   switchChoices,
-  todayNow,
   parseHM,
   workDay,
   type PanelShow,
@@ -136,13 +135,6 @@ describe('what he picked, and what else there is', () => {
 
     it('a parked task can never be pinned into NOW', () => {
       expect(pinnedTask(pin(parked.id), tasks)).toBeNull();
-    });
-
-    it('Today: pinned task first (its step, or the task itself), else the usual next step', () => {
-      expect(todayNow(tasks, steps, pin(site.id))).toMatchObject({ task: { id: site.id }, step: null, pinned: true });
-      expect(todayNow(tasks, steps, pin(proposal.id))).toMatchObject({ step: { id: 's2' }, index: 1, total: 3, pinned: true });
-      expect(todayNow(tasks, steps, null)).toMatchObject({ task: { id: proposal.id }, step: { id: 's2' }, pinned: false });
-      expect(todayNow(tasks, steps, pin('missing'))).toMatchObject({ task: { id: proposal.id }, pinned: false });
     });
 
     it('Switch list: current list first in box order, with each first open step, capped', () => {

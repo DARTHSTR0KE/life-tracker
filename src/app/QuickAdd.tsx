@@ -5,6 +5,7 @@ import ui from '../components/ui.module.css';
 import { addNote, addTask, BoxFullError } from '../data/tasksRepo';
 import { useHelps, useSettings, useTodayKey } from '../data/hooks';
 import { wantedOf } from '../rules/tries';
+import { BOXES_AS_GRAPH } from '../components/BoxPicker';
 import type { Quadrant } from '../rules/config';
 import { parseQuickAdd, quickAddBox } from '../rules/quickAdd';
 import { taskView, type TaskView } from '../rules/route';
@@ -17,8 +18,6 @@ import { beforeLabel, dueLabel } from './taskLabels';
 import { WhenLine } from './WhenPicker';
 import css from './quickAdd.module.css';
 import { ruleOf } from '../data/settings';
-
-const BOX_ORDER: readonly Quadrant[] = [1, 3, 2, 4];
 
 /** Typing a task in one line: what was understood, what you changed, and saving it. */
 export function useQuickAdd(tab: TaskView) {
@@ -120,8 +119,8 @@ export function QuickAddChips({ a, onMore, onPlan }: { a: QuickAddState; onMore?
           ))}
         </div>
       )}
-      <div className={css.chips} role="radiogroup" aria-label="When">
-        {BOX_ORDER.map((b) => (
+      <div className={cx(css.chips, css.boxes)} role="radiogroup" aria-label="When">
+        {BOXES_AS_GRAPH.map((b) => (
           <button key={b} type="button" role="radio" aria-checked={a.box === b} className={cx(ui.small, css.pick, a.box === b && css.on)} onClick={() => a.setBox(b)}>
             {v.boxes[b - 1]}
           </button>

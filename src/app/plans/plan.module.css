@@ -85,7 +85,6 @@ button.stop:active { opacity: 0.6; }
 .wideRow > span:last-child:not(:first-child) { flex: none; color: var(--acc); }
 .wideHead + .wideRow { margin-top: 0; }
 .wideRow + .wideHead { margin-top: 12px; }
-.wideCount { color: var(--acc); font-size: 16.5px; font-weight: 700; }
 .compact .day { height: 34px; }
 .compact .day > span:first-child { width: 36px; height: 32px; padding-bottom: 4px; border-radius: 9px; }
 .compact .dot { bottom: 1px; }

@@ -2,6 +2,16 @@
 
 Agreed with Rohit on 27 December 2026, after he tested phase 12 on his phone, laptop and watch. The pictures are in `design/round-3/pages/`. They are screenshots of a trial version of the real app; the trial's code is `design/round-3/prototype.patch` (made on top of commit `b69d45a`). **Use the patch as a start, not as finished work**: it has no settings sync, few tests, and only what the pictures needed.
 
+> **Built (Dec 2026).** Where things are: `SPEC.md`, `DESIGN.md`, `DATA-MODEL.md`. What differs from this page:
+> - § 2: "Something came up" in the pop-up opens the big window's page for a time of his own. The strip has Undo for 10 seconds after Done. "Bigger words" makes the pop-up bigger too.
+> - § 3: the boxes say what they are for; a number only when one is full ("Full, 5 of 5"). The laptop's Ctrl K has the same graph.
+> - § 9: hiding also takes her name out of tasks, steps, notes, treats and calendar entries, hides "Remember this day" and the occasion icons of the app, and on the laptop "Ideas for a day out". "Until tomorrow" is when he gets up next. The page for all plans is called "Everything ahead".
+> - § 10: the phone waits up to 5 seconds for the watch to say that it rang, then shows its note without a sound. In a meeting or before 9:30 a ring waits. It is not one of his six a day.
+> - § 11: **two faces for each world, not one.** Google counts four bytes for every dot of what moves. All pictures are in both; one moves on ordinary days, the other on a day out or a film for two. What stands still to fit: the dog moves with half the frames by day (Skyline also at night), and in Skyline packing, push-ups and chai stand still at night.
+> - § 11: a game that was forgotten counts as over after 3 hours in every picture, not only on the watch (it was 4).
+> - § 12: the phone doesn't write `live` itself. `live` holds the snapshot twice, for a phone with and without "Only my own things". Without Firebase the phone looks every 15 minutes. The clock's card is for tasks and his book (the book without buttons).
+> - § 13: **why the watch stayed silent on 27 December:** its questions were made by the phone's app, and only while that app was open. A clock started on the laptop reached the watch when the phone's app was opened next, and by then the question was older than 20 minutes and was dropped. § 12 is the cure; "Buzz my watch now" shows what else could stand in the way.
+
 This document wins over older ones where they disagree. `docs/COPY.md` has every word. `docs/FEATURE-WATCH-INPUT.md` is the watch as a remote. `docs/FIREBASE-SETUP.md` is what he does himself.
 
 | § | What | Picture |

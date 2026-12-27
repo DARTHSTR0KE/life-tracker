@@ -238,15 +238,3 @@ export function sortPlan<T extends { time: string | null }>(plan: readonly T[], 
   const at = (t: string | null) => (t ? minuteOfDay(t, from) : 9999);
   return [...plan].sort((a, b) => at(a.time) - at(b.time));
 }
-
-// ---------------------------------------------------------------------------------------------
-// Words.
-
-export const KIND_LABEL: Record<SpecialKind, string> = {
-  date_day: 'Day out',
-  movie_night: 'Movie night',
-  birthday: 'Birthday',
-  anniversary: 'Anniversary',
-  other: 'Other',
-};
-
