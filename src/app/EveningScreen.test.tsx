@@ -138,8 +138,8 @@ it('the laptop says it once, and stays quiet when nothing is open', async () => 
   expect(said).toEqual([]);
   r.rerender(<Panel time="2026-12-22T21:30" />);
   await waitFor(() => expect(said).toHaveLength(1));
-  expect(said[0][0]).toBe('Still open today: 1 task');
-  expect(said[0][1]).toMatch(/^Reel\. Habits: /);
+  expect(said[0][0]).toBe('One task still open');
+  expect(said[0][1]).toMatch(/^Reel\. Also /);
   r.rerender(<Panel time="2026-12-22T21:31" />);
   await act(async () => void (await new Promise((go) => setTimeout(go, 50))));
   expect(said).toHaveLength(1);

@@ -1,15 +1,16 @@
 import { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { create } from 'zustand';
 import { Btn } from '../components/kit';
 import { NumberSheet } from '../components/NumberSheet';
 import { Sheet } from '../components/Sheet';
 import ui from '../components/ui.module.css';
-import { readPages, restorePages } from '../data/booksRepo';
+import { currentBook, readPages, restorePages } from '../data/booksRepo';
+import { startReadClock } from '../data/clocksRepo';
 import { updateHabits, type HabitPatch } from '../data/habitsRepo';
 import { useCurrentBook, useHabitDay, useSettings, useTargets, useTodayKey } from '../data/hooks';
 import { RULES } from '../rules/config';
-import { habitCompletion, type HabitId } from '../rules/habits';
+import { habitCompletion, PAGE_MIN, type HabitId } from '../rules/habits';
 import { HabitDial } from '../components/HabitDial';
 import type { IconName } from '../components/Icon';
 import { useVocab } from '../theme/themeStore';
@@ -64,14 +65,16 @@ const lengthOf = (s: number) => (s < 60 ? `${s} seconds` : s % 60 ? `${Math.floo
 /** 2000: "2k", 3540: "3.5k" */
 export const short = (n: number) => (n >= 1000 ? `${(Math.floor(n / 100) / 10).toFixed(1).replace('.0', '')}k` : String(n));
 
-/** "Start both" on the evening's note (/?habits=1): the plank's timer is ready, if that is one of them. */
-function useFromNote(plankOpen: boolean, open: () => void) {
+/** "Start" on the evening's note (/?habits=pushups,plank): only what it offered. The plank's timer is ready; reading alone starts its clock. */
+function useFromNote(open: (id: HabitId) => boolean, plank: () => void, read: () => void) {
   const [q, setQ] = useSearchParams();
-  const asked = q.has('habits');
+  const asked = q.get('habits');
   useEffect(() => {
-    if (!asked) return;
-    if (plankOpen) open();
+    if (asked === null) return;
+    const ids = asked.split(',');
     setQ((was) => (was.delete('habits'), was), { replace: true });
+    if (ids.includes('plank') && open('plank')) plank();
+    else if (ids.length === 1 && ids[0] === 'read' && open('read')) read();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [asked]);
 }
@@ -90,7 +93,14 @@ export function HabitRow({ size = 44, quiet }: { size?: number; quiet?: boolean 
     return change(patch);
   };
   const [sheet, setSheet] = useState<HabitId | null>(null);
-  useFromNote(!done.plank, () => setSheet('plank'));
+  const navigate = useNavigate();
+  const read = async () => {
+    const book = await currentBook();
+    if (!book) return setSheet('read');
+    await startReadClock(book.id, Math.max(1, targets.pages - state.pages_read) * PAGE_MIN);
+    navigate(`/focus/book/${book.id}`);
+  };
+  useFromNote((id) => !done[id], () => setSheet('plank'), () => void read());
   const plank = usePlank();
   const { plankS } = useSettings();
   const plankFor = useHabits(plank.day || null);

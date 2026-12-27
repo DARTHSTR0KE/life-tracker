@@ -2,6 +2,8 @@ import { RULES } from './config';
 import type { AwardSlot } from './types';
 
 export const HABITS = ['walk', 'pushups', 'plank', 'read'] as const;
+/** How long a page takes him. */
+export const PAGE_MIN = 2;
 export type HabitId = (typeof HABITS)[number];
 
 export interface HabitState {

@@ -16,17 +16,18 @@ class NotesTest {
 
     @Test fun `says the same as the app`() {
         val cases = JSONArray(javaClass.getResource("/notes.json")!!.readText())
-        assertEquals(10, cases.length())
+        assertEquals(17, cases.length())
         for (i in 0 until cases.length()) {
             val c = cases.getJSONObject(i)
-            val want = c.optJSONObject("says")?.let { Notes.Words(it.getString("title"), it.getString("body")) }
+            if (c.has("of")) { assertEquals(c.getString("pic"), Notes.habitPicture(c.getString("of"))); continue }
+            val want = c.optJSONObject("says")?.let { Notes.Words(it.getString("title"), it.getString("body"), it.optJSONArray("start")?.let { a -> (0 until a.length()).map { i -> a.getString(i) } } ?: emptyList()) }
             if (c.has("left")) {
                 val left = c.getInt("left")
                 val n = Notes.list(snapshot(note("steps", 1, ""","goal":${8600 + left}""").replace("\"T\"", "\"{n} steps to go\"").replace("\"B\"", "\"A {m} minute walk does it, with time to spare before dinner.\""))).single()
                 assertEquals(want, Notes.words(n, snapshot(), "2026-12-17", 1))
             } else {
                 val open = c.getJSONArray("habits").let { a -> (0 until a.length()).map { a.getJSONObject(it) } }.map { Notes.HabitLeft(it.getString("id"), it.getString("label"), it.getInt("min")) }
-                assertEquals(want, Notes.habitWords(open))
+                assertEquals(want, Notes.habitWords(open, c.getInt("room")))
             }
         }
     }
@@ -155,16 +156,45 @@ class NotesTest {
         assertNull(Notes.words(steps, WidgetModel.withSteps(snapshot(), 9800, "2026-12-17"), "2026-12-17", 1))
     }
 
-    @Test fun `habits ticked on a widget are left out`() {
-        val left = """,\"habits\":[{\"id\":\"pushups\",\"label\":\"Push-ups\",\"min\":3},{\"id\":\"plank\",\"label\":\"Plank\",\"min\":1},{\"id\":\"walk\",\"label\":\"Walk\",\"min\":15}]""".replace("\\", "")
-        val n = Notes.list(snapshot(note("h", 1, left).replace("\"task\"", "\"habits\""))).single()
-        assertNull(Notes.words(n, snapshot(), "2026-12-17", 1))
-        val two = WidgetModel.markDone(snapshot(), "habit", "walk", 5)
-        assertEquals("Push-ups and plank. Four minutes for both.", Notes.words(n, two, "2026-12-17", 1)!!.body)
-        val one = WidgetModel.markDone(two, "habit", "plank", 5)
-        val words = Notes.words(n, one, "2026-12-17", 1)!!
-        assertEquals("One habit left", words.title)
-        assertEquals("Start", Notes.labelOf(Notes.Button("open", "Start both", null), words))
-        assertEquals("Start both", Notes.labelOf(Notes.Button("open", "Start both", null), Notes.Words("Two habits left", "")))
+    @Test fun `habits ticked on a widget are left out, and only what fits is offered`() {
+        fun habit(id: String, label: String, min: Int) = """{"id":"$id","label":"$label","min":$min}"""
+        fun note(vararg h: String) = Notes.list(snapshot(note("h", 1, ""","closes":${46 * MIN},"pic":"home-night","habits":[${h.joinToString(",")}]""").replace("\"task\"", "\"habits\""))).single()
+        val start = Notes.Button("open", "Start both", "/?habits=x")
+        val n = note(habit("pushups", "Push-ups", 3), habit("plank", "Plank", 1), habit("read", "Read", 12), habit("walk", "Walk", 60))
+        // Reading is done; a walk of an hour doesn't fit any more.
+        val both = Notes.words(n, snapshot(), "2026-12-17", MIN)!!
+        assertEquals(Notes.Words("Two habits still fit", "Plank and push-ups. Four minutes for both. The rest can wait until tomorrow.", listOf("plank", "pushups")), both)
+        assertEquals(Notes.Button("open", "Start both", "/?habits=plank,pushups"), Notes.buttonOf(start, both))
+        assertEquals("home-night", Notes.picture(n, both))
+        val one = Notes.words(n, WidgetModel.markDone(snapshot(), "habit", "plank", 1), "2026-12-17", MIN)!!
+        assertEquals("Push-ups. Three minutes. The rest can wait until tomorrow.", one.body)
+        assertEquals("Push-ups. Three minutes.", Notes.first(one.body))
+        assertEquals(Notes.Button("open", "Start", "/?habits=pushups"), Notes.buttonOf(start, one))
+        assertEquals("pushups-night", Notes.picture(n, one))
+        // It rings late, or it is closed already: less, or nothing at all.
+        assertEquals(listOf("plank"), Notes.words(n, snapshot(), "2026-12-17", 44 * MIN)!!.start)
+        assertNull(Notes.words(n, snapshot(), "2026-12-17", 46 * MIN))
+        assertNull(Notes.words(note(habit("walk", "Walk", 60)), snapshot(), "2026-12-17", MIN))
+        val skip = Notes.Button("ok", "Skip today", null)
+        assertEquals(skip, Notes.buttonOf(skip, one))
     }
+
+    @Test fun `closed it shows whole sentences, as many as fit`() {
+        assertEquals("First step: find the letter.", Notes.first("First step: find the letter. 15 minutes."))
+        assertEquals("Read. Twenty minutes.", Notes.first("Read. Twenty minutes. The rest can wait until tomorrow."))
+        assertEquals("11:00 Annual report.", Notes.first("11:00 Annual report.\nCall the bank."))
+        assertEquals("You were at: the second slide, the one with the table.", Notes.first("You were at: the second slide, the one with the table."))
+        assertEquals("A 15 minute walk does it.", Notes.first("A 15 minute walk does it, with time to spare before dinner."))
+    }
+
+    @Test fun `the running clock has the picture of what he does`() {
+        fun of(task: String, title: String, art: String = "work-day") = ClockCard.picture(com.lifetracker.app.live.LiveModel.Clock(task, title, 0, 20), art)
+        assertEquals(listOf("call-day", "pack-day", "work-day", "work-night", "read-night"), listOf(of("a", "“Call the bank”"), of("a", "Packing for Goa"), of("a", "Recall the parcel"), of("a", "Slides", "work-night"), of("", "Your book", "read-night")))
+    }
+
+    @Test fun `each picture it names is one the app carries`() {
+        for (w in WidgetModel.THEMES) for (p in listOf("read", "pushups", "steps", "home", "call", "pack", "work", "plan")) for (l in listOf("day", "night"))
+            org.junit.Assert.assertTrue("$w-$p-$l", listOf("../../art", "../../../art").any { java.io.File("$it/round/$w-$p-$l.webp").exists() } || !java.io.File("../../art").exists())
+    }
+
 }

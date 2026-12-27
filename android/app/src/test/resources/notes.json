@@ -12,9 +12,14 @@
         "min": 1
       }
     ],
+    "room": 45,
     "says": {
       "title": "Two habits left",
-      "body": "Push-ups and plank. Four minutes for both."
+      "body": "Plank and push-ups. Four minutes for both.",
+      "start": [
+        "plank",
+        "pushups"
+      ]
     }
   },
   {
@@ -25,9 +30,13 @@
         "min": 30
       }
     ],
+    "room": 45,
     "says": {
       "title": "One habit left",
-      "body": "Walk. Thirty minutes."
+      "body": "Walk. Thirty minutes.",
+      "start": [
+        "walk"
+      ]
     }
   },
   {
@@ -43,9 +52,14 @@
         "min": 30
       }
     ],
+    "room": 45,
     "says": {
       "title": "Two habits left",
-      "body": "Read and walk. Forty-two minutes for both."
+      "body": "Read and walk. Forty-two minutes for both.",
+      "start": [
+        "read",
+        "walk"
+      ]
     }
   },
   {
@@ -56,13 +70,18 @@
         "min": 1
       }
     ],
+    "room": 45,
     "says": {
       "title": "One habit left",
-      "body": "Plank. One minute."
+      "body": "Plank. One minute.",
+      "start": [
+        "plank"
+      ]
     }
   },
   {
     "habits": [],
+    "room": 45,
     "says": null
   },
   {
@@ -83,7 +102,86 @@
         "min": 12
       }
     ],
+    "room": 45,
+    "says": {
+      "title": "Two habits still fit",
+      "body": "Plank and push-ups. Four minutes for both. The rest can wait until tomorrow.",
+      "start": [
+        "plank",
+        "pushups"
+      ]
+    }
+  },
+  {
+    "habits": [
+      {
+        "id": "read",
+        "label": "Read",
+        "min": 12
+      },
+      {
+        "id": "walk",
+        "label": "Walk",
+        "min": 60
+      }
+    ],
+    "room": 45,
+    "says": {
+      "title": "One habit still fits",
+      "body": "Read. Twelve minutes. The rest can wait until tomorrow.",
+      "start": [
+        "read"
+      ]
+    }
+  },
+  {
+    "habits": [
+      {
+        "id": "walk",
+        "label": "Walk",
+        "min": 60
+      }
+    ],
+    "room": 45,
     "says": null
+  },
+  {
+    "habits": [
+      {
+        "id": "pushups",
+        "label": "Push-ups",
+        "min": 3
+      },
+      {
+        "id": "read",
+        "label": "Read",
+        "min": 12
+      }
+    ],
+    "room": 10,
+    "says": {
+      "title": "One habit still fits",
+      "body": "Push-ups. Three minutes. The rest can wait until tomorrow.",
+      "start": [
+        "pushups"
+      ]
+    }
+  },
+  {
+    "of": "read",
+    "pic": "read"
+  },
+  {
+    "of": "pushups",
+    "pic": "pushups"
+  },
+  {
+    "of": "plank",
+    "pic": "home"
+  },
+  {
+    "of": "walk",
+    "pic": "steps"
   },
   {
     "left": 500,

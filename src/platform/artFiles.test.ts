@@ -19,13 +19,13 @@ it('the Windows app and the phone carry every picture and film the wrap plays', 
     }
 });
 
-it('the pop-up has a round picture of every scene, by day and by night; the phone has no use for them', () => {
+it('the pop-up has a round picture of every scene, by day and by night; the phone cuts its notifications from them', () => {
   for (const world of ['vice', 'skyline', 'firstlight'] as const)
     for (const light of ['day', 'night'] as const)
       for (const p of PICTURES) {
         const file = roundArt(p, world, light).replace(/^.*?art\//, '');
         expect(existsSync(`art/${file}`), file).toBe(true);
-        expect([CARRIES.windows(file), CARRIES.phone(file)]).toEqual([true, false]);
+        expect([CARRIES.windows(file), CARRIES.phone(file)]).toEqual([true, true]);
         if (NIGHT_ONLY.includes(p)) expect(file).toMatch(/-night\.webp$/);
       }
 });

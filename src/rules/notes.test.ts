@@ -1,5 +1,6 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { habitPicture } from './notePicture';
 import { habitWords, morningNotes, notesAhead, reminderNote, stepsWords, talkNote, watchAsks, type HabitLeft, type NotesInput } from './notes';
 import { istAt } from './notify';
 
@@ -184,12 +185,31 @@ it('a film in his plans: the watch asks at its time, for a quarter of an hour, a
 });
 
 describe('habits before the day closes', () => {
+  const at = (habits: HabitLeft[], close = '22:15', o: Partial<NotesInput> = {}) => notes({ closeAt: t(close), habits, ...o })[0];
   it('45 minutes before, with how long both take', () => {
-    const [n] = notes({ closeAt: t('22:15'), habits: [H.pushups, H.plank] });
-    expect([hm(n.at), n.title, n.body, ...labels(n)]).toEqual(['21:30', 'Two habits left', 'Push-ups and plank. Four minutes for both.', 'Start both', 'Skip today']);
+    const n = at([H.pushups, H.plank]);
+    expect([hm(n.at), n.title, n.body, ...labels(n)]).toEqual(['21:30', 'Two habits left', 'Plank and push-ups. Four minutes for both.', 'Start both', 'Skip today']);
+    expect(n.buttons[0].route).toBe('/?habits=plank,pushups');
+    expect([n.until, n.closes]).toEqual([t('22:15'), t('22:15')]);
   });
-  it('with three open it is ready, and says nothing yet', () => {
-    expect(notes({ closeAt: t('22:15'), habits: [H.pushups, H.plank, H.read] })[0]).toMatchObject({ title: '', habits: [{ id: 'pushups' }, { id: 'plank' }, { id: 'read' }] });
+  it('offers only what still fits, and starts only that', () => {
+    const n = at([H.read, { ...H.walk, min: 60 }]);
+    expect([n.title, n.body, n.buttons[0]]).toEqual(['One habit still fits', 'Read. Twelve minutes. The rest can wait until tomorrow.', { act: 'open', label: 'Start', route: '/?habits=read' }]);
+    // Together they are too long.
+    expect(habitWords([{ ...H.read, min: 20 }, { ...H.walk, min: 30 }], 45)!.start).toEqual(['read']);
+    // It rings late: less room.
+    expect(habitWords([H.pushups, H.read], 10)!.start).toEqual(['pushups']);
+  });
+  it('never offers more than 45 minutes, nor more than two', () => {
+    const mins = [1, 3, 12, 20, 30, 44, 45, 46, 60, 120];
+    for (const a of mins) for (const b of mins) for (const c of mins) for (const room of [0, 5, 30, 45, 90]) {
+      const w = habitWords([{ ...H.walk, min: a }, { ...H.read, min: b }, { ...H.pushups, min: c }], room);
+      const sum = [a, b, c].sort((x, y) => x - y).slice(0, w?.start.length ?? 0).reduce((x, y) => x + y, 0);
+      expect(sum).toBeLessThanOrEqual(Math.min(45, room));
+      expect(w?.start.length ?? 0).toBeLessThanOrEqual(2);
+      if (!w) expect(Math.min(a, b, c)).toBeGreaterThan(Math.min(45, room));
+    }
+    expect(at([{ ...H.walk, min: 60 }]).title).toBe('');
   });
 });
 
@@ -235,7 +255,11 @@ const PATH = 'android/app/src/test/resources/notes.json';
 describe('the words the phone says by itself', () => {
   it('are the same there', () => {
     const cases = [
-      ...[[H.pushups, H.plank], [H.walk], [H.read, H.walk], [H.plank], [], [H.pushups, H.plank, H.read]].map((open) => ({ habits: open, says: habitWords(open) })),
+      ...[[H.pushups, H.plank], [H.walk], [H.read, H.walk], [H.plank], [], [H.pushups, H.plank, H.read]].map((habits) => ({ habits, room: 45, says: habitWords(habits, 45) })),
+      { habits: [H.read, { ...H.walk, min: 60 }], room: 45, says: habitWords([H.read, { ...H.walk, min: 60 }], 45) },
+      { habits: [{ ...H.walk, min: 60 }], room: 45, says: habitWords([{ ...H.walk, min: 60 }], 45) },
+      { habits: [H.pushups, H.read], room: 10, says: habitWords([H.pushups, H.read], 10) },
+      ...['read', 'pushups', 'plank', 'walk'].map((of) => ({ of, pic: habitPicture(of) })),
       ...[500, 1400, 1501, 4000].map((left) => ({ left, says: stepsWords(left, 'Dinner') })),
     ];
     const text = JSON.stringify(cases, null, 2) + '\n';

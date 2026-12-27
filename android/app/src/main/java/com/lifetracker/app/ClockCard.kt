@@ -29,17 +29,31 @@ object ClockCard {
         val json = WidgetStore.snapshotJson(c)
         val clock = LiveModel.clock(json, WidgetStore.pending(c), now)
         val manager = NotificationManagerCompat.from(c)
-        if (clock == null || !Notes.mayShow(c)) manager.cancel(TAG, ID) else show(c, manager, clock, WidgetModel.parse(json)?.theme ?: "vice", now)
+        if (clock == null || !Notes.mayShow(c)) manager.cancel(TAG, ID) else WidgetModel.parse(json).let { s -> show(c, manager, clock, s?.theme ?: "vice", s?.let { WidgetModel.sceneArt(it, now) } ?: "", now) }
         tick(c, clock?.let { minOf(it.end, now + MIN) })
     }
 
-    private fun show(c: Context, manager: NotificationManagerCompat, x: LiveModel.Clock, theme: String, now: Long) {
+    /** What he does while it runs (`clockPicture` in src/rules/scene.ts), in the light of the picture the widgets show. */
+    fun picture(x: LiveModel.Clock, art: String): String {
+        val title = x.title.trim('“', '”', ' ')
+        val what = when {
+            x.task.isEmpty() -> "read"
+            CALL.containsMatchIn(title) -> "call"
+            PACK.containsMatchIn(title) -> "pack"
+            else -> "work"
+        }
+        return what + if (art.endsWith("-night")) "-night" else "-day"
+    }
+    private val CALL = Regex("^calls?\\b", RegexOption.IGNORE_CASE)
+    private val PACK = Regex("^(re)?pack(ing)?\\b", RegexOption.IGNORE_CASE)
+
+    private fun show(c: Context, manager: NotificationManagerCompat, x: LiveModel.Clock, theme: String, art: String, now: Long) {
         manager.createNotificationChannel(NotificationChannel(CHANNEL, "Running clock", NotificationManager.IMPORTANCE_LOW).apply { description = "The time left, without a sound"; setShowBadge(false) })
         val page = if (x.task.isEmpty()) "/" else "/focus/${x.task}"
         fun open(route: String, code: Int) = PendingIntent.getActivity(c, code, Intent(Intent.ACTION_VIEW, Notes.link(route)).setClass(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val b = NotificationCompat.Builder(c, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_notify)
-            .setLargeIcon(Notes.head(c, theme))
+            .setLargeIcon(Notes.round(c, theme, picture(x, art)))
             .setContentTitle(x.title.trim('“', '”'))
             .setContentIntent(open(page, ID))
             // The minutes and seconds count down by themselves.

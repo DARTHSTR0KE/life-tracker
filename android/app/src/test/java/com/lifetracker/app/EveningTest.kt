@@ -12,11 +12,11 @@ class EveningTest {
 
     @Test fun `says the same as the app`() {
         val cases = JSONArray(javaClass.getResource("/evening.json")!!.readText())
-        assertEquals(7, cases.length())
+        assertEquals(9, cases.length())
         for (i in 0 until cases.length()) {
             val c = cases.getJSONObject(i)
             val open = c.getJSONArray("open").let { a -> (0 until a.length()).map { a.getJSONObject(it).getString("title") } }
-            val want = c.optJSONObject("says")?.let { Evening.Words(it.getString("title"), it.getString("body")) }
+            val want = c.optJSONObject("says")?.let { Evening.Words(it.getString("title"), it.getString("first"), it.getString("body")) }
             assertEquals(want, Evening.say(open, c.getJSONArray("habits").texts(), c.getJSONArray("before").length(), c.getString("line")))
         }
     }
@@ -27,13 +27,13 @@ class EveningTest {
                    {"day":"2026-12-23","at":90000000,"open":[{"id":"d","title":"Gym"}],"before":["a","b","c"],"line":""}]}"""
 
     @Test fun `what was ticked with the app closed is not in it`() {
-        assertEquals("Reel and Bank. Habits: Walk and Push-ups, and 1 from before.\nOne is plenty.", Evening.words(json, "2026-12-22")!!.body)
+        assertEquals("Reel and Bank. Also Walk and Push-ups. An older one can move to tomorrow.\nOne is plenty.", Evening.words(json, "2026-12-22")!!.body)
         val task = WidgetModel.markDone(json, "task", "a", 5)
         val habit = WidgetModel.markDone(task, "habit", "pushups", 5)
         val steps = WidgetModel.withSteps(habit, 12000, "2026-12-22")
-        assertEquals(Evening.Words("Still open today: 1 task", "Bank, and 1 from before.\nOne is plenty."), Evening.words(steps, "2026-12-22"))
+        assertEquals(Evening.Words("One task still open", "Bank", "Bank. An older one can move to tomorrow.\nOne is plenty."), Evening.words(steps, "2026-12-22"))
         // The day after, with the app still closed: the habits begin again, and it knows what was ticked.
-        assertEquals("Gym. Habits: Walk, Push-ups and Read, and 2 from before.", Evening.words(steps, "2026-12-23")!!.body)
+        assertEquals("Gym. Also Walk, Push-ups and Read. 2 older ones can move to tomorrow.", Evening.words(steps, "2026-12-23")!!.body)
         assertNull(Evening.words(json, "2026-12-24"))
         assertNull(Evening.words(JSONObject(json).apply { remove("evening") }.toString(), "2026-12-22"))
     }

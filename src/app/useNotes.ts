@@ -9,11 +9,13 @@ import { WALK } from '../data/noteActions';
 import { bedtimeAt, outingOf, ruleOf } from '../data/settings';
 import { addDays, dayKey, dayStart } from '../rules/day';
 import { filmsAndAr } from '../rules/remote';
-import { habitCompletion, HABITS, type HabitId, type HabitState, type HabitTargets } from '../rules/habits';
+import { habitCompletion, HABITS, PAGE_MIN, type HabitId, type HabitState, type HabitTargets } from '../rules/habits';
 import { dur, gapTask } from '../rules/mentor';
 import { mentorTask } from '../rules/mentorDay';
 import { closesAt, isWorkDay, sleepsFrom } from '../rules/myDay';
+import { withPictures } from '../rules/notePicture';
 import { morningNotes, NOTES, notesAhead, reminderNote, talkNote, watchAsks, type HabitLeft, type Note, type NotesInput, type WatchAsk, type WatchClock } from '../rules/notes';
+import { lightAt } from '../rules/sun';
 import { istAt, planBedtime, planReminders } from '../rules/notify';
 import { dayOff, noNudgeSpans } from '../rules/planTime';
 import { flagsFor, movieNightPause, titleOn } from '../rules/specialDays';
@@ -40,7 +42,7 @@ export function habitsLeft(h: HabitState, targets: HabitTargets, plankS: number)
   const min: Record<HabitId, number> = {
     pushups: 3,
     plank: Math.max(1, Math.ceil(plankS / 60)),
-    read: Math.max(1, targets.pages - h.pages_read) * 2,
+    read: Math.max(1, targets.pages - h.pages_read) * PAGE_MIN,
     walk: Math.max(5, Math.ceil((targets.steps - h.steps) / NOTES.steps.aMinute / 5) * 5),
   };
   return HABITS.filter((id) => !done[id]).map((id) => ({ id, label: NAME[id], min: min[id] }));
@@ -145,7 +147,9 @@ export function useNotes(): () => { notes: NotePart; asks: WatchAsk[]; clock: Wa
       hushed: (x) => hidden !== null && (aboutBoth(x, hidden) || ((x.kind === 'date_day' || x.kind === 'movie_night') && whoOfSpecial(x, hidden) === 'both')),
       text: { partnerName: d.partner, when: (n) => (n === 0 ? 'Today.' : n === 1 ? 'Tomorrow.' : `In ${n} days.`), title: (x, date) => (hidden === null ? titleOn(x, date, d.partner) : plainTitle(titleOn(x, date, d.partner), hidden)) },
     });
-    const all = [...list, ...mornings, ...sunday, ...[...(bed ? [bed] : []), ...special].map(reminderNote)].sort((x, y) => x.at - y.at);
+    const all = withPictures([...list, ...mornings, ...sunday, ...[...(bed ? [bed] : []), ...special].map(reminderNote)].sort((x, y) => x.at - y.at), {
+      tasks: d.tasks, plans: d.plans, events: d.calendar, outings: coming, partner: d.partner, hidden: hidden !== null, light: (at) => lightAt(at, settings.light),
+    });
     const f = d.focus;
     const end = f ? Date.parse(f.started_at) + f.planned_min * MIN : 0;
     const doing = f?.task_id ? d.tasks.find((t) => t.id === f.task_id) : null;

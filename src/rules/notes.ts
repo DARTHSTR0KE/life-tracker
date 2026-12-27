@@ -4,6 +4,7 @@
 // Everything here is pure, and the same inputs always give the same keys, so nothing comes twice.
 import { cap1, said } from '../content/mentor';
 import { addDays, dayKey, dayStart, type DayRule } from './day';
+import type { HabitId } from './habits';
 import { theEvent, type MDay, type NextAsk } from './mentor';
 import type { PlannedReminder } from './notify';
 import { kindOf } from './planKinds';
@@ -67,13 +68,16 @@ export interface Note {
   goal?: number;
   /** What {left} counts down to: "10 minutes" when it comes on time, less when the phone was late. */
   clock?: number;
-  /** The habits that are open now; the phone leaves out what was ticked since. */
+  /** The habits that are open now; the phone leaves out what was ticked since, and what no longer fits before `closes`. */
   habits?: HabitLeft[];
+  closes?: number;
+  /** The small round picture on its right: art/round/<world>-<pic>.webp (notePicture.ts). */
+  pic?: string;
   /** Where it is he leaves for, and when it starts: the watch says "39 min to the ferry". */
   to?: { name: string; at: number };
 }
 export interface HabitLeft {
-  id: string;
+  id: HabitId;
   label: string;
   /** How long it takes, in minutes. */
   min: number;
@@ -150,15 +154,35 @@ export function stepsWords(left: number, next: string | null): { title: string; 
 }
 export const stepsLeft = (have: number, goal: number): number | null => (goal - have >= NOTES.steps.min && goal - have <= NOTES.steps.max ? goal - have : null);
 
-/** "Two habits left": only for one or two. The phone says the same (Notes.kt); both are tested with notes.json. */
-export function habitWords(open: readonly HabitLeft[]): { title: string; body: string } | null {
-  if (!open.length || open.length > 2) return null;
-  const min = open.reduce((s, h) => s + h.min, 0);
-  const names = cap1(open.map((h, i) => (i ? h.label.toLowerCase() : h.label)).join(' and '));
-  const long = `${spelled(min)} minute${min === 1 ? '' : 's'}`;
+/** What still fits before the day closes: the shortest first, as long as they fit together, and never more than two. */
+export function habitsThatFit(open: readonly HabitLeft[], room: number): HabitLeft[] {
+  const out: HabitLeft[] = [];
+  let left = Math.min(room, NOTES.habits);
+  for (const h of [...open].sort((a, b) => a.min - b.min)) {
+    if (out.length === 2 || h.min > left) break;
+    out.push(h);
+    left -= h.min;
+  }
+  return out;
+}
+export interface HabitWords {
+  title: string;
+  body: string;
+  /** What the button starts: only what the words name. */
+  start: HabitId[];
+}
+/** "Two habits left", or "One habit still fits" when the rest is for tomorrow. The phone says the same (Notes.kt); both are tested with notes.json. */
+export function habitWords(open: readonly HabitLeft[], room: number): HabitWords | null {
+  const now = habitsThatFit(open, room);
+  if (!now.length) return null;
+  const all = now.length === open.length;
+  const one = now.length === 1;
+  const min = now.reduce((s, h) => s + h.min, 0);
+  const names = cap1(now.map((h, i) => (i ? h.label.toLowerCase() : h.label)).join(' and '));
   return {
-    title: open.length === 1 ? 'One habit left' : 'Two habits left',
-    body: `${names}. ${long}${open.length === 2 ? ' for both' : ''}.`,
+    title: `${one ? 'One habit' : 'Two habits'} ${all ? 'left' : `still fit${one ? 's' : ''}`}`,
+    body: `${names}. ${spelled(min)} minute${min === 1 ? '' : 's'}${one ? '' : ' for both'}.${all ? '' : ' The rest can wait until tomorrow.'}`,
+    start: now.map((h) => h.id),
   };
 }
 
@@ -238,7 +262,7 @@ export function notesAhead(i: NotesInput): Note[] {
   for (const e of i.events) add(endedNote(e, i, ms));
   add(gapNote(i, ms));
   add(stepsNote(i, ms, free));
-  add(habitsNote(i));
+  add(habitsNote(i, free));
   if (i.remindPlans) out.push(...planNotes(i, free));
   return out.sort((a, b) => a.at - b.at || a.key.localeCompare(b.key));
 }
@@ -322,14 +346,14 @@ function stepsNote(i: NotesInput, ms: (m: number) => number, free: (t: number) =
   return null;
 }
 
-function habitsNote(i: NotesInput): Draft | null {
+function habitsNote(i: NotesInput, free: (t: number) => number): Draft | null {
   if (i.closeAt === null || !i.habits.length) return null;
-  const words = habitWords(i.habits);
-  const both = i.habits.length === 2;
+  const at = free(i.closeAt - NOTES.habits * MIN);
+  const words = habitWords(i.habits, (i.closeAt - at) / MIN);
   return {
-    key: `habits:${i.day}`, kind: 'habits', at: i.closeAt - NOTES.habits * MIN, until: i.closeAt + 60 * MIN, target: null, habits: [...i.habits],
-    // With more than two open now it stays quiet, unless some are ticked on a widget until then.
-    title: words?.title ?? '', body: words?.body ?? '', buttons: [{ act: 'open', label: both ? 'Start both' : 'Start', route: '/?habits=1' }, { act: 'ok', label: 'Skip today' }],
+    key: `habits:${i.day}`, kind: 'habits', at, until: i.closeAt, target: null, habits: [...i.habits], closes: i.closeAt,
+    // It is said again when it rings, with what is open then (Notes.kt).
+    title: words?.title ?? '', body: words?.body ?? '', buttons: [{ act: 'open', label: words?.start.length === 2 ? 'Start both' : 'Start', route: `/?habits=${words?.start.join(',') ?? ''}` }, { act: 'ok', label: 'Skip today' }],
   };
 }
 

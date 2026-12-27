@@ -31,6 +31,7 @@ export function useEvening(here = true): EveningDay[] {
       specialDays,
       pausedUntil: Math.max((here && pausedUntil()) || 0, movieNightPause(specialDays, t) ?? 0) || null,
       lines: linesFor(theme, 'evening'),
+      light: settings.light,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [theme, settings, day, tasks, plans, events, specialDays, tick, here]);

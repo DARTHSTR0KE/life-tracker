@@ -9,7 +9,12 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.BitmapShader
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Shader
 import android.net.Uri
 import android.os.Build
 import androidx.core.app.NotificationCompat
@@ -36,6 +41,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.ceil
+import kotlin.math.roundToInt
 
 /**
  * The notes (docs/FEATURE-NEW-LOOK.md § 6). src/rules/notes.ts says which ones are ahead, with their
@@ -52,8 +58,12 @@ object Notes {
     private const val LATE = 45 * MIN
     /** A task made for a time that has just passed rings at once. */
     private const val JUST_PASSED = 5 * MIN
+    /** src/rules/notes.ts NOTES.habits. */
+    private const val HABITS = 45
+    /** So many letters fit on the one line of a closed notification. */
+    private const val ROOM = 38
     private const val PREFS = "lt-notes"
-    private const val ID = 2131
+    const val ID = 2131
     const val CHANNEL = "life-tracker"
 
     data class Button(val act: String, val label: String, val route: String?)
@@ -63,8 +73,13 @@ object Notes {
         val buttons: List<Button>, val target: String?, val counts: Boolean, val goal: Int, val clock: Long, val habits: List<HabitLeft>,
         /** Notes with the same one are one notification. */
         val tag: String = key,
+        /** The small round picture: "call-day". */
+        val pic: String? = null,
+        /** When the day closes, for the habits. */
+        val closes: Long = 0,
     )
-    data class Words(val title: String, val body: String)
+    /** start: the habits its button starts. */
+    data class Words(val title: String, val body: String, val start: List<String> = emptyList())
     /** What was said, and what the alarm knew ahead. */
     data class State(val day: String, val count: Int, val asked: Int, val said: Set<String>, val known: Set<String>)
 
@@ -78,7 +93,7 @@ object Notes {
             objects(o.optJSONArray("buttons")).map { Button(it.optString("act"), it.optString("label"), it.text("route")) },
             o.text("target"), o.optBoolean("counts"), o.optInt("goal"), o.optLong("clock"),
             objects(o.optJSONArray("habits")).map { HabitLeft(it.optString("id"), it.optString("label"), it.optInt("min")) },
-            o.text("tag") ?: o.optString("key"),
+            o.text("tag") ?: o.optString("key"), o.text("pic"), o.optLong("closes"),
         )
     }
 
@@ -86,7 +101,7 @@ object Notes {
     private val TEENS = listOf("Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen")
     private val TENS = listOf("Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy", "Eighty", "Ninety")
     /** "Four", "Twelve", "Forty-two" (`spelled` in src/rules/words.ts). */
-    private fun spelled(n: Int): String = when {
+    fun spelled(n: Int): String = when {
         n in 0..10 -> ONES[n]
         n in 11..19 -> TEENS[n - 11]
         n in 20..99 -> TENS[n / 10 - 2] + if (n % 10 > 0) "-${ONES[n % 10].lowercase()}" else ""
@@ -94,13 +109,42 @@ object Notes {
     }
     private fun minutes(n: Int) = "$n minute${if (n == 1) "" else "s"}"
 
+    /** What still fits in `room` minutes: the shortest first, never more than two (habitsThatFit in src/rules/notes.ts). */
+    fun habitsThatFit(open: List<HabitLeft>, room: Int): List<HabitLeft> {
+        val out = mutableListOf<HabitLeft>()
+        var left = minOf(room, HABITS)
+        for (h in open.sortedBy { it.min }) {
+            if (out.size == 2 || h.min > left) break
+            out += h
+            left -= h.min
+        }
+        return out
+    }
     /** The same as habitWords in src/rules/notes.ts (both are tested with notes.json). */
-    fun habitWords(open: List<HabitLeft>): Words? {
-        if (open.isEmpty() || open.size > 2) return null
-        val min = open.sumOf { it.min }
-        val names = open.mapIndexed { i, h -> if (i > 0) h.label.lowercase() else h.label }.joinToString(" and ")
-        val long = "${spelled(min)} minute${if (min == 1) "" else "s"}"
-        return Words(if (open.size == 1) "One habit left" else "Two habits left", "$names. $long${if (open.size == 2) " for both" else ""}.")
+    fun habitWords(open: List<HabitLeft>, room: Int): Words? {
+        val now = habitsThatFit(open, room)
+        if (now.isEmpty()) return null
+        val all = now.size == open.size
+        val one = now.size == 1
+        val min = now.sumOf { it.min }
+        val names = now.mapIndexed { i, h -> if (i > 0) h.label.lowercase() else h.label }.joinToString(" and ")
+        return Words(
+            "${if (one) "One habit" else "Two habits"} ${if (all) "left" else "still fit${if (one) "s" else ""}"}",
+            "$names. ${spelled(min)} minute${if (min == 1) "" else "s"}${if (one) "" else " for both"}.${if (all) "" else " The rest can wait until tomorrow."}",
+            now.map { it.id },
+        )
+    }
+    /** habitPicture in src/rules/notePicture.ts. */
+    fun habitPicture(id: String?): String = when (id) { "read" -> "read"; "pushups" -> "pushups"; "walk" -> "steps"; else -> "home" }
+    /** Its round picture now: for the habits the one that is offered first. */
+    fun picture(n: Note, w: Words): String? = if (n.kind == "habits") habitPicture(w.start.firstOrNull()) + if (n.pic?.endsWith("-day") == true) "-day" else "-night" else n.pic
+    /** The start of the words that a closed notification has room for: whole sentences, at least one. */
+    fun first(body: String): String {
+        val line = body.substringBefore('\n').replace(Regex("(walk does it), with time.*"), "$1.")
+        val parts = line.split(Regex("(?<=[.!?]) "))
+        var out = parts.first()
+        for (p in parts.drop(1)) { if (out.length + 1 + p.length > ROOM) break; out += " $p" }
+        return out
     }
     fun walkMinutes(left: Int): Int = ceil(left / A_MINUTE.toDouble() / 5).toInt() * 5
 
@@ -113,7 +157,7 @@ object Notes {
         }
         if (n.kind == "habits") {
             val done = objects(JSONObject(json).optJSONArray("habits")).filter { it.optBoolean("done") }.map { it.optString("id") }.toSet()
-            return habitWords(n.habits.filter { it.id !in done })
+            return habitWords(n.habits.filter { it.id !in done }, ((n.closes - now) / MIN.toDouble()).roundToInt())
         }
         if ("{left}" in n.title) {
             val left = ((n.clock - now + MIN / 2) / MIN).toInt()
@@ -121,8 +165,8 @@ object Notes {
         }
         return Words(n.title, n.body)
     }
-    /** Two things to start, or one. */
-    fun labelOf(b: Button, words: Words): String = if (b.label == "Start both" && words.title.startsWith("One")) "Start" else b.label
+    /** Two habits to start or one, and only the ones it names. */
+    fun buttonOf(b: Button, w: Words): Button = if (w.start.isEmpty() || b.route == null) b else b.copy(label = if (w.start.size == 2) "Start both" else "Start", route = "/?habits=${w.start.joinToString(",")}")
 
     /** Tasks ticked on a widget or answered "Done" while the app was closed. */
     fun ticked(queue: JSONArray): Set<String> = objects(queue).mapNotNull {
@@ -245,8 +289,17 @@ object Notes {
     }
     fun mayShow(c: Context): Boolean = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || ContextCompat.checkSelfPermission(c, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
 
-    /** Ro of his world, next to the words. */
-    fun head(c: Context, theme: String) = BitmapFactory.decodeResource(c.resources, when (theme) { "skyline" -> R.drawable.head_skyline; "firstlight" -> R.drawable.head_firstlight; else -> R.drawable.head_vice })
+    /** The small round picture of what it is about, from the app's own files; null: none. */
+    fun round(c: Context, theme: String, pic: String?): Bitmap? = if (pic == null) null else try {
+        c.assets.open("public/art/round/${if (theme in WidgetModel.THEMES) theme else "vice"}-$pic.webp").use { BitmapFactory.decodeStream(it) }?.let(::cut)
+    } catch (e: Exception) {
+        null
+    }
+    /** Cut round, with clear corners. */
+    private fun cut(b: Bitmap): Bitmap = Bitmap.createBitmap(b.width, b.height, Bitmap.Config.ARGB_8888).also {
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { shader = BitmapShader(b, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP) }
+        Canvas(it).drawCircle(b.width / 2f, b.height / 2f, minOf(b.width, b.height) / 2f, paint)
+    }
 
     fun link(route: String): Uri = Uri.parse("lifetracker://${route.trimStart('/').ifEmpty { "today" }.let { if (it.startsWith("?")) "today$it" else it }}")
     private fun open(c: Context, n: Note, route: String, code: Int): PendingIntent =
@@ -257,9 +310,9 @@ object Notes {
         val code = n.tag.hashCode()
         val b = NotificationCompat.Builder(c, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_notify)
-            .setLargeIcon(head(c, theme))
+            .setLargeIcon(round(c, theme, picture(n, w)))
             .setContentTitle(w.title)
-            .setContentText(w.body)
+            .setContentText(first(w.body))
             .setStyle(NotificationCompat.BigTextStyle().bigText(w.body))
             .setContentIntent(open(c, n, n.route, code))
             .setTimeoutAfter((n.until - System.currentTimeMillis()).coerceAtLeast(MIN))
@@ -267,10 +320,10 @@ object Notes {
             // The watch says these by itself, with its own two buttons.
             .setLocalOnly(if (n.kind == "task") WatchLink.tasks(c) else n.kind in WATCH && WatchLink.asks(c))
             .setSilent(quiet)
-        n.buttons.forEachIndexed { i, x ->
+        n.buttons.map { buttonOf(it, w) }.forEachIndexed { i, x ->
             val go = if (x.route != null) open(c, n, x.route, code + 1 + i)
             else PendingIntent.getBroadcast(c, code + 1 + i, Intent(c, NoteReceiver::class.java).setAction("${n.tag}#${x.act}").putExtra(KEY, n.tag).putExtra(ACT, x.act).putExtra(TARGET, n.target ?: ""), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-            b.addAction(NotificationCompat.Action.Builder(0, labelOf(x, w), go).build())
+            b.addAction(NotificationCompat.Action.Builder(0, x.label, go).build())
         }
         channel(c).notify(n.tag, ID, b.build())
     }

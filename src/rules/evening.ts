@@ -5,10 +5,13 @@
 import { addDays, type DayRule } from './day';
 import { asleepAt, type MyDay } from './myDay';
 import { istAt, occurrences, type SpecialDayLike } from './notify';
+import { roundName } from './notePicture';
 import { noNudgeSpans, type TimedPlan } from './planTime';
 import { todayTasks, type RouteTask } from './route';
 import { MOVIE_PAUSE_MIN } from './specialDays';
+import { lightAt, type LightMode } from './sun';
 import { leftovers, type TaskLike } from './tasks';
+import { inWords } from './words';
 
 const MIN = 60_000;
 /** Said at most this much late (the laptop was asleep, Android was busy); after that not at all. */
@@ -27,6 +30,8 @@ export interface EveningDay {
   before: string[];
   /** A friendly line in the theme's voice. */
   line: string;
+  /** The small round picture: art/round/<world>-<pic>.webp. */
+  pic: string;
 }
 export interface EveningInput {
   now: number;
@@ -41,6 +46,7 @@ export interface EveningInput {
   /** "Pause nudges", or a film that was started. */
   pausedUntil?: number | null;
   lines: readonly string[];
+  light?: LightMode;
 }
 
 /** The evenings it may come: never on a date day, during a film or a show, on the way, or asleep. */
@@ -62,20 +68,32 @@ export function eveningDays(i: EveningInput): EveningDay[] {
         open: todayTasks(i.tasks, day).map((t) => ({ id: t.id, title: t.title })),
         before: leftovers(i.tasks, day).map((t) => t.id),
         line: i.lines.length ? i.lines[Number(day.replace(/-/g, '')) % i.lines.length] : '',
+        pic: roundName('plan', lightAt(at, i.light)),
       },
     ];
   });
 }
 
 const and = (l: readonly string[]): string => (l.length < 2 ? (l[0] ?? '') : `${l.slice(0, -1).join(', ')} and ${l[l.length - 1]}`);
-const count = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
+const open = (n: number, one: string) => `${inWords(n)} ${one}${n === 1 ? '' : 's'} still open`;
 
+export interface EveningWords {
+  title: string;
+  /** All a closed notification shows: the first sentence. */
+  first: string;
+  body: string;
+}
 /** What it says, or null when nothing of today is open. `habits`: the open ones, by name. */
-export function eveningText(e: { open: readonly { title: string }[]; before: readonly string[]; line: string }, habits: readonly string[]): { title: string; body: string } | null {
+export function eveningText(e: { open: readonly { title: string }[]; before: readonly string[]; line: string }, habits: readonly string[]): EveningWords | null {
   if (!e.open.length && !habits.length) return null;
   const names = e.open.slice(0, NAMES).map((t) => t.title.trim());
   const more = e.open.length - names.length;
-  const parts = [and(more ? [...names, `${more} more`] : names), habits.length ? (names.length ? `Habits: ${and(habits)}` : and(habits)) : ''].filter(Boolean);
-  const what = `${parts.join('. ')}${e.before.length ? `, and ${e.before.length} from before` : ''}.`;
-  return { title: `Still open today: ${e.open.length ? count(e.open.length, 'task') : count(habits.length, 'habit')}`, body: [what, e.line].filter(Boolean).join('\n') };
+  const old = e.before.length;
+  const first = names.length ? and(more ? [...names, `${more} more`] : names) : and(habits);
+  const what = [
+    first,
+    names.length && habits.length ? `Also ${and(habits)}` : '',
+    old ? (old === 1 ? 'An older one can move to tomorrow' : `${old} older ones can move to tomorrow`) : '',
+  ].filter(Boolean).map((s) => (/[.!?…]$/.test(s) ? s : `${s}.`)).join(' ');
+  return { title: names.length ? open(e.open.length, 'task') : open(habits.length, 'habit'), first, body: [what, e.line].filter(Boolean).join('\n') };
 }

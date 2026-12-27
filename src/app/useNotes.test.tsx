@@ -34,9 +34,10 @@ afterEach(() => {
 it('the evening’s note counts what is still open, and says nothing once it is all done', async () => {
   await updateHabits({ steps: 10_000, pages_read: 10 }, { day: D });
   const r = notes();
-  await waitFor(() => expect(r.current.notes.list.find((n) => n.kind === 'habits')?.title).toBeTruthy());
-  const note = r.current.notes.list.find((n) => n.kind === 'habits')!;
-  expect(note.habits!.map((h) => h.id)).toEqual(['pushups', 'plank']);
+  await waitFor(() => expect(r.current.notes.list.find((n) => n.kind === 'habits')?.habits!.map((h) => h.id)).toEqual(['pushups', 'plank']));
+  // Every note has its picture.
+  expect(r.current.notes.list.find((n) => n.kind === 'habits')).toMatchObject({ title: 'Two habits left', pic: 'home-night' });
+  expect(r.current.notes.list.every((n) => n.pic)).toBe(true);
   await updateHabits({ pushups_done: true, plank_done: true }, { day: D });
   await waitFor(() => expect(r.current.notes.list.some((n) => n.kind === 'habits')).toBe(false));
 });
