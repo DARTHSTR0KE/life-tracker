@@ -1,21 +1,20 @@
 /* Plans: the sheet, the cards on Today, the bag list and Coming up (design/plans/screens). */
 .kinds { display: flex; flex-wrap: wrap; gap: 8px; }
-.kind { min-height: 44px; padding: 0 13px; display: flex; align-items: center; gap: 8px; border: none; background: var(--fill); color: var(--ink); font: inherit; font-size: 14px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.kind { min-height: 44px; padding: 0 13px; display: flex; align-items: center; gap: 8px; border: none; border-radius: var(--rb); background: var(--fill); color: var(--ink); font: inherit; font-size: 15px; font-weight: 600; white-space: nowrap; cursor: pointer; }
 .kind svg { color: var(--acc); }
 .kindOn, .kindOn svg { background: var(--acc); color: var(--on); }
 .more { margin-top: 12px; align-self: flex-start; }
 
-/* ---- The card on Today ---- */
 .cardBtns { margin-top: 14px; display: flex; gap: 8px; }
 .cardBtns > * { flex: 1; padding: 0 10px; }
 
 /* ---- The calendar ---- */
-.askCal { margin: 2px 0 8px; padding: 12px 14px; background: var(--gl); font-size: 14px; line-height: 1.4; }
+.askCal { margin: 2px 0 8px; padding: 12px 14px; background: var(--fill); border-radius: var(--rs); font-size: 15px; line-height: 1.4; }
 .askCal p { margin: 0 0 10px; }
 .askBtns { display: flex; align-items: center; gap: 14px; }
 .about { margin: 0 0 6px; padding: 0; list-style: none; }
 .about li { min-height: 40px; display: flex; align-items: center; gap: 12px; font-size: 16px; font-weight: 500; overflow-wrap: anywhere; }
 .about svg { flex: none; color: var(--soft); }
 .calName { min-width: 0; display: flex; flex-direction: column; line-height: 1.3; text-align: left; }
-.calName > :nth-child(2) { font-size: 12px; font-weight: 500; opacity: 0.8; }
+.calName > :nth-child(2) { font-size: 14px; font-weight: 500; opacity: 0.8; }
 .openCal { margin-top: 4px; display: flex; justify-content: center; }

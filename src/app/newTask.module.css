@@ -20,10 +20,10 @@
   min-height: 44px;
   display: grid;
   place-items: center;
-  background: var(--gl);
+  background: var(--fill);
   opacity: 0.6;
   border-radius: var(--rs);
   color: var(--soft);
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 500;
 }

@@ -24,8 +24,6 @@ interface Props {
   /** Not the light of now. */
   light?: Light;
   theme?: ThemeId;
-  /** The film runs once and stays on its last frame (the wrap's map). */
-  once?: boolean;
   className?: string;
 }
 
@@ -53,7 +51,7 @@ export function useReduceMotion(): boolean {
   return own || system;
 }
 
-export function ScenePlayer({ name, device = 'phone', blur, still, light, theme, once, className }: Props) {
+export function ScenePlayer({ name, device = 'phone', blur, still, light, theme, className }: Props) {
   const lightNow = useLight();
   const own = useThemeStore((s) => s.theme);
   const less = useReduceMotion();
@@ -69,7 +67,7 @@ export function ScenePlayer({ name, device = 'phone', blur, still, light, theme,
   return (
     <div className={cx(css.stage, css[device], blur && css.blur, className)} aria-hidden data-picture={name}>
       {layers.map((l, i) => {
-        const pic = <Moving key={l.key} layer={l} device={device} still={!!still || !!blur || less || i < layers.length - 1} once={once} />;
+        const pic = <Moving key={l.key} layer={l} device={device} still={!!still || !!blur || less || i < layers.length - 1} />;
         return i === 0 || l.how === 'cut' ? pic : l.how === 'turn' ? (
           <Turn key={l.key} theme={l.theme} wide={device === 'laptop'} onEnd={() => settled(l.key)}>{pic}</Turn>
         ) : (
@@ -83,7 +81,7 @@ export function ScenePlayer({ name, device = 'phone', blur, still, light, theme,
 /** Only one film plays at a time: the one that was asked for last. */
 let playing: { stop: () => void } | null = null;
 
-function Moving({ layer, device, still, once }: { layer: Layer; device: Device; still: boolean; once?: boolean }) {
+function Moving({ layer, device, still }: { layer: Layer; device: Device; still: boolean }) {
   const { name, theme, light } = layer;
   const src = stillOf(device, theme, light, name);
   const film = filmOf(device, theme, light, name);
@@ -133,7 +131,7 @@ function Moving({ layer, device, still, once }: { layer: Layer; device: Device; 
       if (shown) go();
       else {
         v.addEventListener('seeked', go, { once: true });
-        v.currentTime = once ? 0 : stillAt;
+        v.currentTime = stillAt;
       }
       return () => {
         gone = true;
@@ -172,7 +170,7 @@ function Moving({ layer, device, still, once }: { layer: Layer; device: Device; 
   return (
     <div className={css.pic} style={{ backgroundColor: floor } as CSSProperties}>
       <img className={css.img} src={src} alt="" decoding="async" draggable={false} />
-      {url && <video ref={video} className={cx(css.img, css.film, shown && css.on)} src={url} muted playsInline loop={!once} preload="auto" disablePictureInPicture tabIndex={-1} />}
+      {url && <video ref={video} className={cx(css.img, css.film, shown && css.on)} src={url} muted playsInline loop preload="auto" disablePictureInPicture tabIndex={-1} />}
       <div className={css.grain} />
     </div>
   );

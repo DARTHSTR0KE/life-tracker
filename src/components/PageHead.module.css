@@ -2,10 +2,12 @@
 .head a, .head button { pointer-events: auto; }
 /* Nothing to see on a plain wall; over a window it keeps the words readable. */
 .head h1, .wide h1 { text-shadow: 0 0 8px var(--pg), 0 0 3px var(--pg); }
-:global(html:not([data-theme='skyline'])) .sub { text-shadow: 0 0 6px var(--pg), 0 0 2px var(--pg), 0 0 2px var(--pg); }
+:global(html:not([data-theme='skyline'])) .sub { text-shadow: 0 0 7px var(--pg), 0 0 3px var(--pg), 0 0 2px var(--pg), 0 0 2px var(--pg), 0 0 1px var(--pg); }
 .top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
 .title { flex: 1; min-width: 0; padding-bottom: 2px; }
 .back { margin: -2px -8px 0 0; }
+/* His lamp is just there: a glow keeps the arrow readable. */
+:global([data-theme='firstlight']) .back { background: radial-gradient(closest-side, color-mix(in srgb, var(--pg) 78%, transparent) 50%, transparent); }
 .wideBack { margin: 6px 0 0 -10px; }
 .sub { margin-top: 2px; font-size: 16.5px; font-weight: 600; line-height: 1.3; }
 :global([data-theme='skyline']) .sub { width: fit-content; margin-top: 5px; padding: 2px 9px 3px; background: #ffcf4a; color: #15233a; box-shadow: 0 0 0 2px #15233a, 3px 3px 0 1px #15233a55; font-weight: 700; transform: rotate(-1.4deg); }

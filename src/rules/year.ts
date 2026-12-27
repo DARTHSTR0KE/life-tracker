@@ -17,7 +17,6 @@ import { whoOfPlan, whoOfSpecial, type Who } from './who';
 
 const W = RULES.wrap;
 const HOUR = 3_600_000;
-const pad = (n: number) => String(n).padStart(2, '0');
 export const firstOf = (year: number): string => `${year}-01-01`;
 export const lastOf = (year: number): string => `${year}-12-31`;
 const monthOf = (day: string) => Number(day.slice(5, 7));

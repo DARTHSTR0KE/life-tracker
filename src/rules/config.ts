@@ -64,8 +64,6 @@ export const RULES = {
 
   earlyBirdBeforeMin: 12 * 60,
 
-  /** Nudges (phone notifications, desktop toasts): a daily cap per nudge style, and a gap between them. */
-
   /** Phone local notifications (Phase 4). Clock times are India time. */
   notifications: {
     bedtime: '23:30',
