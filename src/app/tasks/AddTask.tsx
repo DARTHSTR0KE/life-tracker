@@ -251,7 +251,7 @@ function Fit({ title, minutes, onPut, onOther, back }: { title: string; minutes:
   const at = moved ?? (gap ? { day: d.day, time: gap } : null);
   if (!at)
     return (
-      <CardPage picture="plan" back={back} say="Today is full" sub={`No free ${lengthLabel(minutes ?? 30)} left today. When then?`}>
+      <CardPage picture="plan" back={back} say="When then?" sub={`There is no ${lengthLabel(minutes ?? 30)} in one piece left today.`}>
         <Btn block size="lg" className={css.save} onClick={onOther}>
           Pick another day
         </Btn>

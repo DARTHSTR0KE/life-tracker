@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, 
 import { createPortal } from 'react-dom';
 import { Icon } from '../../components/Icon';
 import { Btn, cx, Heading, TextLink } from '../../components/kit';
+import { Resting } from '../../components/Resting';
 import ui from '../../components/ui.module.css';
 import { drop, fitAll, PLAN, snapTo } from '../../rules/dayPlan';
 import { stacks } from '../../rules/finish';
@@ -47,6 +48,7 @@ const SHAKE = 9;
 const HOLD_MS = 240;
 /** At the edge this long, and the day moves along. */
 const EDGE_MS = 280;
+const SLIDE_MS = 200;
 /** Up to this long they are drawn as one block when they follow each other. */
 const QUICK = 10;
 const TOP = 13;
@@ -247,6 +249,14 @@ export function DayPlan({ plan, wide, still, calm, children, end, ...on }: Props
     }
   };
 
+  // With less motion nothing slides: what has a new place fades in there.
+  const places = useRef(new Map<string, number>());
+  useLayoutEffect(() => {
+    const now = new Map(shown.map((b) => [b.id, b.from]));
+    if (still) for (const [id, from] of now) if ((places.current.get(id) ?? from) !== from && id !== drag?.id) page.current?.querySelector(`[data-block="${CSS.escape(id)}"]`)?.animate?.([{ opacity: 0.15 }, { opacity: 1 }], SLIDE_MS);
+    places.current = now;
+  }, [shown, still, drag?.id]);
+
   const loose = tasks.filter((t) => t.at === null);
   const fits = toFit(tasks);
   const fit = () => {
@@ -292,7 +302,8 @@ export function DayPlan({ plan, wide, still, calm, children, end, ...on }: Props
         </form>
       )}
       <div className={css.rows} data-rows>
-        {GROUPS.map(([g, name]) => {
+        {!calm && !loose.some((t) => !t.lunch) && <Resting className={css.rest}>{tasks.some((t) => !t.lunch) ? 'Everything has a time. Nothing left to place.' : 'Nothing on the list. Enjoy it.'}</Resting>}
+        {(calm || loose.length > 0 ? GROUPS : []).map(([g, name]) => {
           const of = loose.filter((t) => t.group === g);
           const is = open.includes(g);
           if (calm && !of.length) return null;
@@ -388,7 +399,7 @@ export function DayPlan({ plan, wide, still, calm, children, end, ...on }: Props
             const ghost = drag?.id === t.id;
             return (
               <div key={t.id} data-block={t.id} role="button" tabIndex={0} aria-label={`${t.title}, ${say12(b.from)}, ${spell(b.len)}. Arrow keys move it, Delete takes it off the day`}
-                className={cx(css.block, css.task, t.lunch && css.lunch, ghost && css.ghost, moved.has(t.id) && css.shift, low(b.id) && css.small)}
+                className={cx(css.block, css.task, t.lunch && css.lunch, ghost && css.ghost, size?.id === t.id && css.sizing, moved.has(t.id) && css.shift, low(b.id) && css.small)}
                 style={where(b.id)} onPointerDown={(e) => start(e, t, 'day', t.lunch ? undefined : () => on.onOpen(t.id))} onKeyDown={(e) => keys(e, t)} onClick={(e) => e.detail === 0 && e.target === e.currentTarget && !t.lunch && on.onOpen(t.id)} onContextMenu={(e) => e.preventDefault()}>
                 <b>{t.title}</b>
                 <Times from={b.from} to={b.from + b.len} />

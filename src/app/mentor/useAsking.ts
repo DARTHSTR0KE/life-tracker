@@ -35,6 +35,9 @@ export interface Asking {
   /** What stands: due now, or asked and not answered yet. */
   stands: { why: NextAsk['why']; id: string | null } | null;
   note: AskNote;
+  /** What the mentor's line is about: the same as long as it is the same question. `line`: the one another device chose. */
+  about: string;
+  line: number | null;
   /** "Ask in 5 min": until then (ms) his clock waits with its question. */
   wait: number | null;
   /** When he last did something here (ms); null: not known, or nothing today. */
@@ -55,7 +58,7 @@ export function useAsking(m: Mentor, pausedUntil: number | null = null): Asking 
   return useMemo(() => {
     const note = facts ? askNote(facts.asks) : NO_ASKS;
     // Nothing is asked before it is known what was asked already.
-    if (!facts || facts.day !== d.day) return { next: null, due: false, stands: null, note, wait: null, active: null };
+    if (!facts || facts.day !== d.day) return { next: null, due: false, stands: null, note, about: '', line: null, wait: null, active: null };
     const t = d.now.getTime();
     const minute = (iso: string | null) => (iso ? (Date.parse(iso) - zero) / MIN : null);
     const { asks } = d.settings;
@@ -83,6 +86,12 @@ export function useAsking(m: Mentor, pausedUntil: number | null = null): Asking 
     // The day is looked at every half minute; a clock ends to the second.
     const due = !!next && (next.at <= m.now || (next.why === 'round' && ended && Date.now() >= (wait ?? 0)));
     const open = note.open && note.why === 'quiet' && roundEnd === null && asks.on && !quiet && t - Date.parse(note.at) < STANDS_MIN * MIN;
-    return { next, due, stands: due ? { why: next.why, id: next.id ?? (next.why === 'round' ? (d.focus?.task_id ?? null) : null) } : open ? { why: 'quiet', id: null } : null, note, wait, active: facts.active ? Date.parse(facts.active) : null };
+    const stands = due ? { why: next.why, id: next.id ?? (next.why === 'round' ? (d.focus?.task_id ?? null) : null) } : open ? { why: 'quiet' as const, id: null } : null;
+    const why = stands?.why ?? next?.why ?? 'quiet';
+    const id = stands ? stands.id : (next?.id ?? (why === 'round' ? (d.focus?.task_id ?? null) : null));
+    const about = why === 'round' ? `${d.focus?.id} ${d.focus?.planned_min} ${wait ?? ''}` : why === 'held' ? `${id} ${m.held.find((x) => x.id === id)?.hold_at}` : `${d.day} ${note.n - (open ? 1 : 0)}`;
+    // Shown somewhere already: it was said there, with that line.
+    const line = note.open && note.why === why && note.id === id && t - Date.parse(note.at) < STANDS_MIN * MIN ? note.line : null;
+    return { next, due, stands, note, about, line, wait, active: facts.active ? Date.parse(facts.active) : null };
   }, [facts, m, d, zero, pausedUntil, ended]);
 }

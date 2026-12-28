@@ -4,6 +4,7 @@ import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { Icon } from '../../components/Icon';
 import { Btn, TextLink } from '../../components/kit';
 import { Card, ListPage } from '../../components/Page';
+import { Resting } from '../../components/Resting';
 import { useEventPlans, useNow, usePlans, useSettings, useSpecialDays } from '../../data/hooks';
 import { useHidden } from '../../data/onlyMine';
 import { ruleOf } from '../../data/settings';
@@ -99,7 +100,7 @@ export function ComingUp() {
         {lines.length > 0 ? (
           <Lines lines={lines.slice(0, most)} today={today} noDay={!!picked} />
         ) : (
-          <p className={css.none}>{picked ? 'Nothing on this day.' : 'A trip, a film, a dinner: anything to look forward to.'}</p>
+          picked ? <p className={css.none}>Nothing on this day.</p> : <Resting>A trip, a film, a dinner: anything to look forward to.</Resting>
         )}
         <Btn block icon="plus" className={css.add} to={`/us/plans/new${picked && picked >= today ? `?day=${picked}` : ''}`}>
           Add a plan

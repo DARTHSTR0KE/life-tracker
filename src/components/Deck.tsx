@@ -23,8 +23,10 @@ interface Props {
   more?: (c: DeckCard) => ReactNode;
   /** At the lower edge of the card: the way back to what waits. */
   under?: (c: DeckCard) => ReactNode;
+  /** What the mentor says about it, for a moment, in the place of its name. */
+  says?: (c: DeckCard) => string | null;
 }
-export function Deck({ cards, big, onAct, onOpen, pointsOf, more, under }: Props) {
+export function Deck({ cards, big, onAct, onOpen, pointsOf, more, under, says }: Props) {
   const [gone, setGone] = useState<{ card: DeckCard; points?: number; n: number } | null>(null);
   const [badge, setBadge] = useState(false);
   const n = useRef(0);
@@ -46,14 +48,26 @@ export function Deck({ cards, big, onAct, onOpen, pointsOf, more, under }: Props
         {ACT_LABEL[c.act]}
       </button>
     );
+  const words = (c: DeckCard) => {
+    const line = says?.(c);
+    return line ? (
+      <span className={css.says} role="status">
+        {line}
+      </span>
+    ) : (
+      <>
+        <span className={css.sub}>{c.sub}</span>
+        <span className={css.title}>
+          <Fit least={0.75}>{c.title}</Fit>
+        </span>
+      </>
+    );
+  };
   const card = (c: DeckCard, off: boolean) => (
     <section key={c.id} className={cx(ui.glass, more && ui.solid, css.card, off ? css.gone : gone && css.up)} aria-label={off ? undefined : 'Now'} aria-hidden={off} inert={off}>
       <div className={css.in}>
         <button type="button" className={css.open} onClick={() => onOpen(c)}>
-          <span className={css.sub}>{c.sub}</span>
-          <span className={css.title}>
-            <Fit least={0.75}>{c.title}</Fit>
-          </span>
+          {words(c)}
         </button>
         {!more && act(c)}
       </div>

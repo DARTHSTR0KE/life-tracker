@@ -17,6 +17,7 @@
 .fold span { display: flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 600; color: var(--soft); }
 .fold svg { transition: transform 0.18s var(--out); }
 .fold[aria-expanded='true'] svg { transform: rotate(90deg); }
+.rest { padding: 10px 8px 14px; }
 .none { margin: 0; padding: 4px 8px 12px; color: var(--soft); font-size: 15.5px; }
 .row { position: relative; display: grid; grid-template-columns: 30px minmax(0, 1fr) 92px; column-gap: 8px; row-gap: 2px; align-items: center; padding: 9px 8px 7px; border-radius: var(--rs); cursor: grab; touch-action: pan-y; -webkit-touch-callout: none; user-select: none; transition: background 0.15s, opacity 0.15s; }
 .row + .row { box-shadow: 0 -1px 0 var(--ln); }
@@ -85,7 +86,8 @@
 .now { position: absolute; left: 56px; right: 0; height: 2px; margin-top: -1px; background: var(--acc); pointer-events: none; z-index: 3; }
 .short { right: auto; width: 12px; }
 .now::before { content: ''; position: absolute; left: -5px; top: -4px; width: 10px; height: 10px; border-radius: 50%; background: var(--acc); }
-.task { background: var(--acc); color: var(--on); cursor: grab; touch-action: none; -webkit-touch-callout: none; user-select: none; transition: top 0.2s ease-out, box-shadow 0.15s; }
+.task { background: var(--acc); color: var(--on); cursor: grab; touch-action: none; -webkit-touch-callout: none; user-select: none; transition: top 0.2s ease-out, height 0.2s ease-out, left 0.2s ease-out, right 0.2s ease-out, background-color 0.2s ease-out, box-shadow 0.15s; }
+.sizing { transition: none; }
 .quick { width: auto; cursor: pointer; touch-action: pan-y; }
 .task:focus-visible { outline: 3px solid var(--ink); outline-offset: 1px; }
 .lunch { background: color-mix(in srgb, var(--ink) 14%, transparent); color: var(--ink); }

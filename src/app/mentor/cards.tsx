@@ -15,6 +15,7 @@ import { dayFor, momentAt, ownStart } from '../../rules/typedTime';
 import { whenBack } from '../taskLabels';
 import { briefDay } from '../useDay';
 import { Field } from '../WhenPicker';
+import { useLine } from './lines';
 import { About, Next } from './parts';
 import css from './mentor.module.css';
 import type { Mentor } from './useMentor';
@@ -24,13 +25,14 @@ export function CameUp({ m, task, quiet, onHeld, back }: { m: Mentor; task: Task
   const [when, setWhen] = useState<string | null>(null);
   const [own, setOwn] = useState(() => ownStart(m.d.day, m.d.clockMin));
   const [line, setLine] = useState(quiet ? '' : (task.hold_line ?? ''));
+  const came = useLine(m.world, 'came', `page ${task.id} ${m.d.day}`);
   const tomorrow = addDays(m.d.day, 1);
   const other = own.day !== m.d.day && own.day !== tomorrow ? own.day : null;
   /** A time that has passed today is tomorrow. */
   const at = (day: string, time: string) => setOwn({ day: day === m.d.day ? dayFor(time, day, m.d.clockMin) : day, time });
   const moment = when === 'own' ? momentAt(own.day, own.time) : m.holdTimes.find((h) => h.key === when)?.moment;
   return (
-    <CardPage picture="mentor" back={back} say={quiet ? 'All right. When do I bring it back?' : SAY.came[m.world]}>
+    <CardPage picture="mentor" back={back} say={quiet ? 'All right. When do I bring it back?' : came}>
       <About title={task.title} />
       <div className={cx(ui.chips, css.chips)} role="radiogroup" aria-label="When it comes back">
         {m.holdTimes.map((h) => (

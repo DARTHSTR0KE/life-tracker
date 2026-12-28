@@ -108,12 +108,12 @@ export async function setAside(ids: readonly string[], to: string): Promise<() =
 /** Today's questions: how many, when the last one came, and whether it still stands. */
 export const askedToday = async (day?: string): Promise<AskNote> => askNote(await factOf(day ?? (await today()), 'asks'));
 /** "How's it going?" is on a screen now: it counts once, whichever device showed it first. */
-export async function noteAsk(why: AskNote['why'], id: string | null, at: Date = now()): Promise<void> {
+export async function noteAsk(why: AskNote['why'], id: string | null, at: Date = now(), line: number | null = null): Promise<void> {
   const day = await today();
   const n = await askedToday(day);
   // One that stands is not asked twice; one that was left alone is over.
   if (n.open && at.getTime() - Date.parse(n.at) < STANDS_MIN * 60_000) return;
-  await setFact(day, 'asks', askNoteOf({ n: n.n + (why === 'quiet' ? 1 : 0), at: at.toISOString(), open: true, why, id }));
+  await setFact(day, 'asks', askNoteOf({ n: n.n + (why === 'quiet' ? 1 : 0), at: at.toISOString(), open: true, why, id, line }));
 }
 /** Answered on one device: closed on all of them. */
 export async function closeAsk(): Promise<void> {

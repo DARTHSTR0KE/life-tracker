@@ -277,6 +277,13 @@ class WatchModelTest {
         assertEquals(json, WatchModel.withSaid(json, emptyList()))
     }
 
+    @Test fun `the mentor's line goes with the question, and an older phone sends none`() {
+        fun asks(more: String) = WatchModel.parse("{\"theme\":\"vice\",\"asks\":[{\"key\":\"round:r:1\",\"kind\":\"ask\",\"at\":1,\"until\":2,\"line\":\"x\",\"target\":\"r\"$more}]}")
+        assertEquals("", asks("")?.asks?.single()?.say)
+        assertEquals(-1, asks("")?.asks?.single()?.nr)
+        assertEquals("Where are we?" to 1, asks(",\"say\":\"Where are we?\",\"nr\":1")?.asks?.single()?.let { it.say to it.nr })
+    }
+
     @Test fun `it asks at its minute, once, and again when he says so`() {
         val t = at("2026-12-22T10:00")
         val min = 60_000L

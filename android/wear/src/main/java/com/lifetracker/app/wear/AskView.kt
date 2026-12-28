@@ -69,19 +69,26 @@ class AskView(context: Context, private val theme: String, private val tap: (Str
         buttons(canvas, Asks.buttons(s.ask), y + 40f + small * 1.3f + 42f, 42f, 50f, second = 0x26FFFFFF)
     }
     private fun ask(canvas: Canvas, s: Asks.Screen.Ask) {
-        val lines = wrap(Asks.title(context, s.ask), 37.5f, 330f)
-        val up = (lines.size - 1) * 21f
-        mentor?.run { setBounds(132, (46 - up / 2).toInt(), 318, (232 - up / 2).toInt()); draw(canvas) }
-        lines.forEachIndexed { i, l -> write(canvas, l, 253f - up / 2 + i * 42f, 37.5f, look.ink, text, 350f) }
+        // A long line of his gets smaller letters and more lines, and his face makes room for it.
+        val said = Asks.title(context, s.ask)
+        val (size, lines) = listOf(37.5f to 1, 34f to 2, 29f to 3, 26f to 4).firstNotNullOfOrNull { (z, n) -> fill(said, z, 350f).takeIf { it.size <= n }?.let { z to it } } ?: (24f to fill(said, 24f, 366f).take(4))
+        val step = size * 1.12f
+        val by = 336f + ((lines.size - 1) * 21f).coerceAtMost(26f)
+        val top = by - 46.5f - 14f - step * lines.size
+        val face = (top - 34f).coerceAtMost(186f).toInt()
+        mentor?.run { setBounds(225 - face / 2, (top - face).toInt() - 1, 225 + face / 2, top.toInt() - 1); draw(canvas) }
+        lines.forEachIndexed { i, l -> write(canvas, l, top + step * (i + 0.5f), size, look.ink, text, 366f) }
         val rows = Asks.buttons(s.ask)
-        buttons(canvas, rows, 336f + up, 46.5f, 58f)
+        buttons(canvas, rows, by, 46.5f, 58f)
     }
 
     /** design/round-4/pages/06: his clock is over. Two buttons with words, and later. */
     private fun ended(canvas: Canvas, s: Asks.Screen.Ask) {
-        val lines = wrap(Asks.title(context, s.ask), 38f, 376f)
+        val title = Asks.title(context, s.ask)
+        val size = if (fill(title, 38f, 376f).size > 2) 32f else 38f
+        val lines = wrap(title, size, 376f)
         val up = (lines.size - 1) * 21f
-        lines.forEachIndexed { i, l -> write(canvas, l, 142f - up + i * 42f, 38f, look.ink, text, 376f) }
+        lines.forEachIndexed { i, l -> write(canvas, l, 142f - up + i * 42f, size, look.ink, text, 376f) }
         write(canvas, s.ask.line.trim('“', '”'), 186f + up, 24f * wide, look.soft, text, 370f)
         val (more, done, later) = Asks.buttons(s.ask)
         for ((b, x) in listOf(more to 155f, done to 295f)) {
@@ -114,6 +121,14 @@ class AskView(context: Context, private val theme: String, private val tap: (Str
         if (paint.measureText(t) <= w) return listOf(t)
         val cut = t.indices.filter { t[it] == ' ' }.minByOrNull { kotlin.math.abs(paint.measureText(t, 0, it) - paint.measureText(t, it, t.length)) } ?: return listOf(t)
         return listOf(t.take(cut), t.drop(cut + 1))
+    }
+    /** As many words in each line as fit in it. */
+    private fun fill(t: String, size: Float, w: Float): List<String> {
+        paint.typeface = text
+        paint.textSize = size
+        val out = mutableListOf("")
+        for (x in t.split(' ')) if (out.last().isEmpty()) out[out.size - 1] = x else if (paint.measureText("${out.last()} $x") <= w) out[out.size - 1] = "${out.last()} $x" else out += x
+        return out
     }
     /** One line with its middle at `y`; it gets smaller, then shorter, before it leaves the circle. */
     private fun write(canvas: Canvas, t: String, y: Float, size: Float, colour: Int, face: Typeface, w: Float, x: Float = 225f) {

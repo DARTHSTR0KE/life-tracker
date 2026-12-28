@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Icon } from '../../components/Icon';
 import { cx, Heading, Tick } from '../../components/kit';
 import { ListPage } from '../../components/Page';
+import { Resting } from '../../components/Resting';
 import { Sheet } from '../../components/Sheet';
 import ui from '../../components/ui.module.css';
 import type { BrainDumpNote, Task } from '../../data/db';
@@ -206,7 +207,7 @@ export function WideTasks({ lists: l, filter, setFilter }: TasksProps) {
               );
             })}
           </ul>
-          {cards[c.id].length === 0 && <p className={css.empty}>{c.empty}</p>}
+          {cards[c.id].length === 0 && (COLS.find((x) => !cards[x.id].length) === c ? <Resting>{c.empty}</Resting> : <p className={css.empty}>{c.empty}</p>)}
           {c.id === 'today' && <FromBefore tasks={l.before} steps={l.steps} today={l.day} onOpen={onOpen} className={css.before} />}
         </section>
       ))}

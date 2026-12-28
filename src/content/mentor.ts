@@ -14,13 +14,8 @@ export const SAY = {
   helloLater: { vice: 'What’s the big one now?', skyline: 'What are we testing now?', firstlight: 'What has to be done now?' },
   put: { vice: 'Put it all on the table. No sorting yet.', skyline: 'Hand it all to the robots. No sorting yet.', firstlight: 'Write it all down. No sorting yet.' },
   enough: { vice: 'What counts as a win today?', skyline: 'When do we call it a success?', firstlight: 'What is enough for today?' },
-  stuck: { vice: 'What’s blocking the shot?', skyline: 'Which part isn’t working?', firstlight: 'What is in the way?' },
-  came: { vice: 'Go. The table will wait. When do I bring it back?', skyline: 'Go. A robot will hold it. When do I bring it back?', firstlight: 'Go. I have stopped the clock. When shall I bring it back?' },
   slip: { vice: 'So the plan changed. They do. What still fits?', skyline: 'That test went another way. Good, now we know. What still fits?', firstlight: 'The plan has changed, so we adjust. What still fits?' },
   done: { vice: 'Clean. That one is off the table.', skyline: 'It works. That one is finished.', firstlight: 'Done. Good work.' },
-  /** When a round is over. */
-  round: { vice: 'How’s it going, Ro?', skyline: 'Progress check. How is it going?', firstlight: 'How are we getting on?' },
-  rest: { vice: 'Step outside for a bit.', skyline: 'Let it cool down.', firstlight: 'At ease.' },
   /** The ten minutes are over. */
   rested: { vice: 'Break’s over when you say so.', skyline: 'Restart whenever you like.', firstlight: 'At ease. Back when you are ready.' },
   /** Today's part is finished, all of it isn't. */
@@ -38,8 +33,6 @@ export const quickSays = (world: ThemeId, n: number): string =>
 /** More than an hour in one go: `t` is "1 h 10". */
 export const longSays = (world: ThemeId, t: string): string =>
   ({ vice: `That’s ${t} straight. Up you get, ten minutes.`, skyline: `${t} in one go. Your brain needs water.`, firstlight: `${t} without a pause. Ten minutes off, please.` })[world];
-/** Back after "Something came up". */
-export const backSays = (world: ThemeId, t: string): string => ({ vice: `Ready to pick ${t} up again?`, skyline: `${t} is still running. Back to it?`, firstlight: `${t} is still with me. Shall we?` })[world];
 export const oneSays = (world: ThemeId, t: string): string => ({ vice: `Shall we open with ${t}?`, skyline: `Shall we try ${t} first?`, firstlight: `Shall we begin with ${t}?` })[world];
 
 /** Sunday, five minutes [147]. */

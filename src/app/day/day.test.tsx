@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { ensureSeeded, getSettings, pointsBalance, updateSettings } from '../../data/base';
 import { db } from '../../data/db';
 import { seedCalendar } from '../../data/demo';
-import { addTask, pauseFocus, startFocus } from '../../data/tasksRepo';
+import { addTask, completeTask, pauseFocus, startFocus, takeUp } from '../../data/tasksRepo';
 import { useFeedback } from '../feedback';
 import { TodayScreen } from '../TodayScreen';
 import { DayScreen } from './DayScreen';
@@ -63,6 +63,30 @@ it('another one is on: the one he left is one tap away, with the minutes it had;
   await undo();
   await waitFor(async () => expect((await running())?.title).toBe('Annual report'));
   await waitFor(async () => expect((await getSettings()).focusPaused).toBeNull());
+});
+
+it('as a clock starts the mentor says a line for a moment, once a day what he remembers, and that the other one waits', async () => {
+  const [report, reel, bank] = [await add('Annual report', { estimate_min: 45 }), await add('Edit the reel', { estimate_min: 60 }), await add('Call the bank', { estimate_min: 15 })];
+  await db.slips.add({ id: 's1', user_id: null, created_at: '', updated_at: '', deleted_at: null, task_id: report.id, day: '2026-12-21', reason: 'came_up', easier: null, nth: 2, title: 'Annual report', list: 'work', est_min: 45, had_steps: false, plan_time: null, moved_to: null } as never);
+  await startFocus(report.id, 45);
+  show(<TodayScreen />);
+  expect((await screen.findByText(/Something got in the way of “Annual report” on Monday/)).getAttribute('role')).toBe('status');
+  // Six seconds later its name stands there again.
+  vi.setSystemTime(new Date(`${DAY}T11:00:10+05:30`));
+  cleanup();
+  show(<TodayScreen />);
+  await screen.findByRole('button', { name: /^Done: Annual report/ });
+  expect(screen.queryByText(/got in the way/)).toBeNull();
+  await takeUp((await db.tasks.get(reel.id))!, 45);
+  expect((await screen.findByText(/other one/)).getAttribute('role')).toBe('status');
+  // What happened last time is said once a day.
+  await db.slips.update('s1', { task_id: bank.id });
+  vi.setSystemTime(new Date(`${DAY}T11:01:00+05:30`));
+  await act(async () => {
+    await completeTask(reel.id);
+    await startFocus(bank.id, 15);
+  });
+  expect((await screen.findByText(/“Call the bank”. I’ll keep the time/)).getAttribute('role')).toBe('status');
 });
 
 it('a full day: "Move … to tomorrow" shows which, lets him keep one, and Undo brings them back', async () => {

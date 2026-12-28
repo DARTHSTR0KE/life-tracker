@@ -4,6 +4,7 @@ import { Btn, cx, TextLink } from '../../components/kit';
 import { extendFocus } from '../../data/tasksRepo';
 import { youWereAt, type DeckCard } from '../../rules/deck';
 import { isRunning, useDeckActions } from '../useDeck';
+import { useClockLine } from '../mentor/useClockLine';
 import { openTalk } from '../mentor/talk';
 import type { useTodaySheets } from '../TodayScreen';
 import type { Day } from '../useDay';
@@ -28,6 +29,7 @@ export function WayBack({ d, className }: { d: Day; className?: string }) {
 
 export function NowCard({ d, cards, sheets, wide }: { d: Day; cards: readonly DeckCard[]; sheets: ReturnType<typeof useTodaySheets>; wide?: boolean }) {
   const { run, open, pointsOf } = useDeckActions(d, sheets);
+  const line = useClockLine(d);
   const some = d.tasks.some((t) => t.status === 'open');
   const more = (c: DeckCard) =>
     isRunning(d, c) ? (
@@ -42,5 +44,5 @@ export function NowCard({ d, cards, sheets, wide }: { d: Day; cards: readonly De
         Pick one for me
       </Btn>
     ) : null;
-  return <Deck cards={cards} onAct={run} onOpen={open} pointsOf={pointsOf} more={wide ? more : undefined} under={(c) => isRunning(d, c) && <WayBack d={d} />} />;
+  return <Deck cards={cards} onAct={run} onOpen={open} pointsOf={pointsOf} more={wide ? more : undefined} says={(c) => (isRunning(d, c) ? line : null)} under={(c) => isRunning(d, c) && <WayBack d={d} />} />;
 }

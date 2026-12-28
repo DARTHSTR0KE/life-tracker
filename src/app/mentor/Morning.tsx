@@ -24,6 +24,7 @@ import { useWide } from '../../theme/useWide';
 import { lastList } from '../tasks/lastList';
 import { noted } from '../tasks/SortScreen';
 import { CameUp, FinishLine, Held } from './cards';
+import { useRecall } from './useClockLine';
 import css from './mentor.module.css';
 import { markPlanned } from './offer';
 import { About, Dots, Line, nextGuess } from './parts';
@@ -74,7 +75,7 @@ function Look({ m }: { m: Mentor }) {
   useEffect(() => set({ ...FRESH, on: true }), [set]);
   const later = m.now > m.day.start + 120;
   const free = m.free >= MENTOR.minGap;
-  const plan = free ? `${dur(m.free)} free today. We plan ${dur(m.cap)} of it, no more.` : 'The day is full as it is. One small thing is plenty.';
+  const plan = free ? `${dur(m.free)} free today. I’d plan ${dur(m.cap)} of it and leave the rest open.` : 'Today has its plans already. One small thing is plenty.';
   // What he wanted to try this week, in his own words.
   const { own } = m.d.helps;
   return (
@@ -349,6 +350,7 @@ function One({ m }: { m: Mentor }) {
   const l = useMemo(() => m.lead(skip), [m, skip]);
   const t = l.one;
   const back = () => navigate(on ? '/plan/put' : '/', { replace: true });
+  const recall = useRecall(m.d.day, on && t ? { id: t.id, title: t.title, steps: m.d.steps.filter((s) => s.task_id === t.id).length } : null, `morning ${t?.id}`);
   if (!t && m.enoughBig)
     return (
       <CardPage picture="chai" back={back} say={SAY.twoBig[m.world]} sub="The next big one waits for tomorrow. You wanted it like that.">
@@ -374,7 +376,7 @@ function One({ m }: { m: Mentor }) {
     else set({ skip: next, say: null });
   };
   return (
-    <CardPage key={t.id} picture="mentor" back={back} top={dots} say={say ?? oneSays(m.world, said(t.title))}>
+    <CardPage key={t.id} picture="mentor" back={back} top={dots} say={say ?? recall ?? oneSays(m.world, said(t.title))}>
       <About title={t.title}>
         {m.enoughBig && 'Two big things are done, so a small one. '}
         {cap1(because(t))}. {time}

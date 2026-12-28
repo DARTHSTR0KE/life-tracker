@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { FINISH, lessonOf, oneSays, quickSays, said, SAY, STUCK, WAITS, wayOut, backSays, longSays, weekSays } from './mentor';
+import { FINISH, lessonOf, oneSays, quickSays, said, SAY, STUCK, WAITS, wayOut, longSays, weekSays } from './mentor';
 import { SLIP_EASIER, SLIP_REASONS, type SlipEasier, type SlipReason } from '../rules/slips';
 
 it('says a title short enough for a sentence', () => {
@@ -27,7 +27,7 @@ const WORLDS = ['vice', 'skyline', 'firstlight'] as const;
 const i = { t: 'x', was: '1 h', now: '2 h' };
 /** Everything the mentor of a world says. */
 const mind = (w: (typeof WORLDS)[number]): string[] => [
-  ...Object.values(SAY).map((s) => s[w]), weekSays(w, 3), oneSays(w, 'x'), quickSays(w, 2), quickSays(w, 1), longSays(w, '1 h 10'), backSays(w, 'x'),
+  ...Object.values(SAY).map((s) => s[w]), weekSays(w, 3), oneSays(w, 'x'), quickSays(w, 2), quickSays(w, 1), longSays(w, '1 h 10'),
   ...STUCK.flatMap((s) => [wayOut(w, s.code).say, wayOut(w, s.code).sub]), ...SLIP_REASONS.map((r) => lessonOf(w, { reason: r.code, easier: null }, i).say),
 ];
 it('each mentor has a voice of their own', () => {

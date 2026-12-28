@@ -8,7 +8,7 @@ import { CardPage } from '../../components/Page';
 import { Option, Options } from '../../components/rows';
 import { Sheet } from '../../components/Sheet';
 import ui from '../../components/ui.module.css';
-import { backSays, cap1, finishOf, GETTING_IN, lastBits, longSays, said, SAY, SMALL_PARTS, STUCK, wayOut, type Stuck } from '../../content/mentor';
+import { cap1, finishOf, GETTING_IN, lastBits, longSays, said, SAY, SMALL_PARTS, STUCK, wayOut, type Stuck } from '../../content/mentor';
 import type { FocusSession, Task, TaskStep } from '../../data/db';
 import { useActiveFocus, useDayFact, useFocusSessions, useSteps, useTask } from '../../data/hooks';
 import { askLater, closeAsk, noteAsk, partDone, snoozeOf, startOn, takeBreak } from '../../data/mentorRepo';
@@ -31,6 +31,7 @@ import ask from './ask.module.css';
 import { CameUp, Held } from './cards';
 import css from './mentor.module.css';
 import { useMorning } from './Morning';
+import { lineNumber, useLine } from './lines';
 import { Next, Ring, TickRow, Ticks } from './parts';
 import { doingOf, useRun, type Run } from './run';
 import { useEnded } from './useEnded';
@@ -207,11 +208,13 @@ function How({ c }: { c: Ctx }) {
   const finish = useFinish(c);
   const sessions = useFocusSessions();
   const f = running!;
-  useEffect(() => void noteAsk('round', task.id), [task.id]);
+  const about = `${f.id} ${f.planned_min} `;
+  const says = useLine(m.world, 'round', about, { t: dur(f.planned_min) });
+  useEffect(() => void noteAsk('round', task.id, undefined, lineNumber(m.world, 'round', about)), [task.id, about, m.world]);
   const inOneGo = continuousFocusMin(sessions, Date.parse(f.started_at) + f.planned_min * 60_000);
   const long = inOneGo >= breakOf(m.d.settings);
   return (
-    <CardPage picture="chai" back={c.leave} say={long ? longSays(m.world, dur(inOneGo)) : SAY.round[m.world]} sub={`${dur(f.planned_min)} on ${said(task.title)}.`}>
+    <CardPage picture="chai" back={c.leave} say={long ? longSays(m.world, dur(inOneGo)) : says} sub={`${dur(f.planned_min)} on ${said(task.title)}.`}>
       {long && (
         <Btn block size="lg" className={css.button} onClick={async () => (await takeBreak(BREAK), await closeAsk(), show('rest', true))}>
           Ten minutes off
@@ -240,7 +243,7 @@ function How({ c }: { c: Ctx }) {
 function StuckAt({ c }: { c: Ctx }) {
   const navigate = useNavigate();
   return (
-    <CardPage picture="chai" back={() => navigate(-1)} say={SAY.stuck[c.m.world]}>
+    <CardPage picture="chai" back={() => navigate(-1)} say={useLine(c.m.world, 'stuck', `page ${c.task.id}`)}>
       <Options>
         {STUCK.map((s) => (
           <Option key={s.code} icon={s.icon} onClick={() => c.show(s.code)}>
@@ -282,12 +285,14 @@ function WayOut({ c, why, first }: { c: Ctx; why: Stuck; /** Before the first ro
 function BackIn({ c }: { c: Ctx }) {
   const { m, run, task, t, show } = c;
   const due = Date.parse(task.hold_at!) <= m.d.now.getTime();
+  const about = `${task.id} ${task.hold_at}`;
+  const says = useLine(m.world, 'back', about, { task: said(task.title) });
   useEffect(() => {
-    if (due) void noteAsk('held', task.id);
-  }, [due, task.id]);
+    if (due) void noteAsk('held', task.id, undefined, lineNumber(m.world, 'back', about));
+  }, [due, task.id, about, m.world]);
   const min = run.length(t);
   return (
-    <CardPage picture="chai" back={c.leave} say={backSays(m.world, said(task.title))} sub={task.hold_line ? `You were at: ${task.hold_line}.` : due ? `${cap1(because(t))}.` : `I’m holding it until ${whenBack(task.hold_at!, m.d.day)}.`}>
+    <CardPage picture="chai" back={c.leave} say={says} sub={task.hold_line ? `You were at: ${task.hold_line}.` : due ? `${cap1(because(t))}.` : `I’m holding it until ${whenBack(task.hold_at!, m.d.day)}.`}>
       <Options>
         <Option icon="glass" onClick={() => void run.start(task.id, MENTOR.quick, { doing: GETTING_IN })}>
           Two minutes, just to get in
@@ -367,8 +372,9 @@ function Done({ c }: { c: Ctx }) {
 function Rest({ c }: { c: Ctx }) {
   const [until] = useState(() => new Date(Date.now() + BREAK * 60_000));
   const over = c.m.d.now >= until;
+  const rests = useLine(c.m.world, 'rest', until.toISOString());
   return (
-    <CardPage picture="chai" back={c.leave} say={over ? SAY.rested[c.m.world] : `${SAY.rest[c.m.world]} I’ll ask again at ${whenBack(until, c.m.d.day)}.`} sub={over ? undefined : 'Away from the screen, if you can.'}>
+    <CardPage picture="chai" back={c.leave} say={over ? SAY.rested[c.m.world] : `${rests} I’ll ask again at ${whenBack(until, c.m.d.day)}.`} sub={over ? undefined : 'Away from the screen, if you can.'}>
       <Btn block size="lg" className={css.button} to="/plan/one">
         I’m back
       </Btn>

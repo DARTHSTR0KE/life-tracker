@@ -45,6 +45,7 @@
 .what { flex: 1; min-width: 0; min-height: 56px; padding: 0 4px; display: flex; flex-direction: column; justify-content: center; border: none; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .sub { display: block; max-width: 100%; color: var(--soft); font-size: 14.8px; font-weight: 600; line-height: 1.25; font-variant-numeric: tabular-nums; }
 /* His own words may be cut, after two lines. */
+.says { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; font-size: 15.5px; font-weight: 600; line-height: 1.22; }
 .title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin-top: 1px; font-size: 18px; font-weight: 700; line-height: 1.15; overflow-wrap: anywhere; }
 .side { flex: none; width: 44px !important; min-width: 44px; height: 44px; }
 .strip .side { margin: 0 -2px; }

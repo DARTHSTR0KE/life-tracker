@@ -4,6 +4,7 @@ import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { Icon } from '../../components/Icon';
 import { cx } from '../../components/kit';
 import { ListPage } from '../../components/Page';
+import { Resting } from '../../components/Resting';
 import { GoRow } from '../../components/rows';
 import ui from '../../components/ui.module.css';
 import { useNotes } from '../../data/hooks';
@@ -24,7 +25,7 @@ import { useOpenTask } from './useOneTask';
 import css from './tasks.module.css';
 
 const VIEWS: readonly { id: TaskView; title: string; empty: string }[] = [
-  { id: 'today', title: 'Today', empty: 'Nothing left today. One small thing is enough to start.' },
+  { id: 'today', title: 'Today', empty: 'One small thing is enough to start.' },
   { id: 'week', title: 'This week', empty: 'Things that matter but can wait a few days go here.' },
   { id: 'someday', title: 'Someday', empty: 'Ideas for later go here.' },
 ];
@@ -118,7 +119,7 @@ function List({ lists: l, view }: { lists: TasksProps['lists']; view: (typeof VI
           })}
         </ul>
       ) : (
-        <p className={css.empty}>{view.empty}</p>
+        <Resting>{view.empty}</Resting>
       )}
     </section>
   );

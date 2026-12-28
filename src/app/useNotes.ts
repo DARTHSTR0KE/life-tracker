@@ -1,7 +1,9 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useCallback } from 'react';
 import { linesFor } from '../content/messages';
+import { fillLine, linesOf } from '../content/lines';
 import { NO_BLAME, said } from '../content/mentor';
+import { LINE_OF, lineNumber } from './mentor/lines';
 import { db } from '../data/db';
 import { factOf } from '../data/factsRepo';
 import { useEventFacts, useEveryDay, useHabitDay, useHiddenName, useLastNight, useSeries, useSpecialDays, useTargets } from '../data/hooks';
@@ -106,9 +108,12 @@ export function useNotes(): () => { notes: NotePart; asks: WatchAsk[]; clock: Wa
     const since = a.next && (a.due || !a.stands) ? zero + a.next.at * MIN : a.stands ? Date.parse(a.note.at) : null;
     const about = a.stands ? a.stands.id : (a.next?.id ?? (a.next?.why === 'round' ? (d.focus?.task_id ?? null) : null));
     const task = d.tasks.find((t) => t.id === about);
+    // The line is the same on the phone, the watch and the laptop.
+    const nr = why && since !== null ? lineNumber(theme, LINE_OF[why], a.about, a.line) : 0;
+    const say = why ? fillLine(linesOf(theme, LINE_OF[why])[nr], { task: said(task?.title ?? ''), t: dur(d.focus?.planned_min ?? m.clock) }) : '';
     const question: NoteAsk | null =
       asks.on && why && since !== null
-        ? { why, id: about, at: since, body: why === 'held' ? (task?.hold_line ? `You were at: ${task.hold_line.replace(/[.\s]+$/, '')}.` : 'It is time, as you said.') : why === 'round' && task ? `${dur(d.focus?.planned_min ?? m.clock)} on ${said(task.title)}.` : 'Shall we pick one thing?' }
+        ? { why, id: about, at: since, say, nr, body: why === 'held' ? (task?.hold_line ? `You were at: ${task.hold_line.replace(/[.\s]+$/, '')}.` : 'It is time, as you said.') : why === 'round' && task ? `${dur(d.focus?.planned_min ?? m.clock)} on ${said(task.title)}.` : 'I can show you what fits now.' }
         : null;
 
     const ask = question && asks.phone ? { ...question, at: question.at + wait } : null;
@@ -179,7 +184,7 @@ export function useNotes(): () => { notes: NotePart; asks: WatchAsk[]; clock: Wa
       notes: { max: asks.max + d.helps.asks, asked: a.note.at && dayKey(a.note.at, rule) === d.day ? a.note.n : 0, list: all.filter((n) => settings.watchFallback || !n.only).slice(0, 80) },
       asks: watchAsks({
         now, notes: all, on: { ask: asks.on && asks.watch, leave: settings.watch.leave, clock: settings.watch.clock, tasks: settings.watch.tasks, meetings: settings.meetingBuzz },
-        ask: why && since !== null ? { why, at: since, id: about, title: task?.title ?? null } : null,
+        ask: why && since !== null ? { why, at: since, id: about, title: task?.title ?? null, say, nr } : null,
         other: reading?.min ? { id: reading.run ?? reading.started_at, line: `${dur(reading.min)} of reading`, end: Date.parse(reading.started_at) + reading.min * MIN } : null,
         films,
       }),

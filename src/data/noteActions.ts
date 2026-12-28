@@ -73,8 +73,8 @@ export async function applyNote(target: string, ts: number): Promise<Outcome> {
   };
   switch (act) {
     case 'asked': {
-      const [why, about] = id.split(':');
-      if (why === 'round' || why === 'held' || why === 'quiet') await noteAsk(why, about || null, new Date(ts));
+      const [why, about, line] = id.split(':');
+      if (why === 'round' || why === 'held' || why === 'quiet') await noteAsk(why, about || null, new Date(ts), line ? Number(line) : null);
       return NOTHING;
     }
     case 'start':

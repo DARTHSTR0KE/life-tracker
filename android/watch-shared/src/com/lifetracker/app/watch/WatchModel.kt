@@ -29,8 +29,9 @@ data class Say(val todo: String, val left: String, val done: String, val free: S
 /**
  * What the watch asks or says by itself (src/rules/notes.ts watchAsks). kind: ask, held, leave, clock, task, meeting.
  * target: the task, the meeting, or the plan he leaves for. leave: `to` ("the ferry") starts at `start`; a task and a meeting too.
+ * say: the mentor's line for a question, nr: which one it is.
  */
-data class WatchAsk(val key: String, val kind: String, val at: Long, val until: Long, val line: String, val target: String, val to: String, val start: Long)
+data class WatchAsk(val key: String, val kind: String, val at: Long, val until: Long, val line: String, val target: String, val to: String, val start: Long, val say: String = "", val nr: Int = -1)
 /** A clock that runs. */
 data class WatchClock(val id: String, val line: String, val from: Long, val min: Int) {
     val end: Long get() = from + min * 60_000L
@@ -115,7 +116,7 @@ object WatchModel {
                 counts = list(o.optJSONArray("counts")) { DayCount(it.optLong("from"), it.optJSONArray("open")?.length() ?: 0, it.optBoolean("done"), it.optJSONArray("meets")?.length() ?: 0) }.sortedBy { it.from },
                 say = Say(s?.optString("todo") ?: "", s?.optString("left") ?: "", (s ?: w)?.optString("done") ?: "", (s ?: w)?.optString("free") ?: ""),
                 night = w?.optString("night") ?: "",
-                asks = list(o.optJSONArray("asks")) { WatchAsk(it.optString("key"), it.optString("kind"), it.optLong("at"), it.optLong("until"), it.optString("line"), it.optString("target"), it.optString("to"), it.optLong("start")) }.sortedBy { it.at },
+                asks = list(o.optJSONArray("asks")) { WatchAsk(it.optString("key"), it.optString("kind"), it.optLong("at"), it.optLong("until"), it.optString("line"), it.optString("target"), it.optString("to"), it.optLong("start"), it.optString("say"), it.optInt("nr", -1)) }.sortedBy { it.at },
                 clock = o.optJSONObject("clock")?.let { WatchClock(it.optString("id"), it.optString("line"), it.optLong("from"), it.optInt("min")) }?.takeIf { it.min > 0 },
                 round = o.optInt("round", 20).coerceIn(1, 180),
                 now = list(o.optJSONArray("now")) { NowFrom(it.optLong("from"), it.optInt("n"), it.optBoolean("night")) }.filter { it.n > 0 }.sortedBy { it.from },

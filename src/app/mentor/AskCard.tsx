@@ -65,7 +65,7 @@ function Says({ c, title, sub, children }: { c: Ctx; title: string; sub?: ReactN
     </section>
   );
 }
-const useSays = (c: Ctx, moment: LineMoment, vars: { task?: string; t?: string } = {}): string => useLine(c.m.world, moment, c.q.key, vars);
+const useSays = (c: Ctx, moment: LineMoment, vars: { task?: string; t?: string } = {}): string => useLine(c.m.world, moment, c.q.about ?? c.q.key, vars, c.q.line ?? null);
 
 /** One row of short answers, the first choice in the accent. */
 const Rows = ({ children }: { children: ReactNode }) => <div className={css.row}>{children}</div>;

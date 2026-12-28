@@ -82,6 +82,8 @@ export interface Note {
   closes?: number;
   /** The small round picture on its right: art/round/<world>-<pic>.webp (notePicture.ts). */
   pic?: string;
+  /** ask, held: the number of the mentor's line, which goes with the question. */
+  nr?: number;
   /** task, meeting: what it is called, for three at once ("Call the bank, Gym and Send the deck"). */
   name?: string;
   /** The watch says this one. The phone only when the watch can't (Notes.kt). */
@@ -119,6 +121,9 @@ export interface NoteMeeting {
   way?: number;
 }
 export interface NoteAsk {
+  /** The mentor's line, and its number for the other devices. */
+  say?: string;
+  nr?: number;
   why: NextAsk['why'];
   at: number;
   id: string | null;
@@ -362,9 +367,9 @@ function askNoteOf(a: NoteAsk, i: NotesInput): Draft {
   // His own clock, and what he asked for himself, are never one of the six.
   const counts = a.why === 'quiet';
   if (a.why === 'held' && t)
-    return { key, tag, kind: 'held', at: a.at, until: a.at + 120 * MIN, target: t.id, route: `/focus/${t.id}?v=held`, counts, title: `Back to ${name}?`, body: a.body, buttons: [{ act: 'open', label: 'Get back in', route: `/focus/${t.id}?v=held` }, { act: 'later', label: 'Later' }] };
-  if (!t) return { key, tag, counts, kind: 'ask', at: a.at, until, target: null, route: '/', title: 'How’s it going?', body: a.body, buttons: [{ act: 'good', label: 'Good' }, { act: 'open', label: 'What fits now?', route: '/fits' }] };
-  return { key, tag, counts, kind: 'ask', at: a.at, until, target: t.id, route: `/focus/${t.id}`, title: 'How’s it going?', body: a.body, buttons: [{ act: 'more', label: '+15 min' }, { act: 'done', label: 'Done' }, { act: 'open', label: 'Stuck', route: `/focus/${t.id}?v=stuck` }] };
+    return { key, tag, kind: 'held', at: a.at, until: a.at + 120 * MIN, target: t.id, route: `/focus/${t.id}?v=held`, counts, nr: a.nr, title: a.say ?? `Back to ${name}?`, body: a.body, buttons: [{ act: 'open', label: 'Get back in', route: `/focus/${t.id}?v=held` }, { act: 'later', label: 'Later' }] };
+  if (!t) return { key, tag, counts, kind: 'ask', at: a.at, until, target: null, route: '/', nr: a.nr, title: a.say ?? 'How’s it going?', body: a.body, buttons: [{ act: 'good', label: 'Good' }, { act: 'open', label: 'What fits now?', route: '/fits' }] };
+  return { key, tag, counts, kind: 'ask', at: a.at, until, target: t.id, route: `/focus/${t.id}`, nr: a.nr, title: a.say ?? 'How’s it going?', body: a.body, buttons: [{ act: 'more', label: '+15 min' }, { act: 'done', label: 'Done' }, { act: 'open', label: 'Stuck', route: `/focus/${t.id}?v=stuck` }] };
 }
 
 /** A call that may have run over: nothing was done here since it should have ended. */
@@ -500,6 +505,9 @@ export interface WatchAsk {
   line: string;
   /** The task, or the plan he leaves for. */
   target: string;
+  /** ask, held: the mentor's line, and its number. */
+  say?: string;
+  nr?: number;
   /** leave: "the ferry". leave, task and meeting: when it starts. */
   to?: string;
   start?: number;
@@ -513,7 +521,7 @@ export interface WatchClock {
 }
 export interface WatchAsksInput {
   /** The mentor's next question, at its own time: the watch doesn't wait. */
-  ask: { why: NextAsk['why']; at: number; id: string | null; title: string | null } | null;
+  ask: { why: NextAsk['why']; at: number; id: string | null; title: string | null; say?: string; nr?: number } | null;
   /** The notes ahead: the watch takes the ones about leaving. */
   notes: readonly Note[];
   /** A clock without a task: reading. */
@@ -527,7 +535,7 @@ export interface WatchAsksInput {
 export function watchAsks(i: WatchAsksInput): WatchAsk[] {
   const out: WatchAsk[] = [];
   const { ask, other } = i;
-  if (i.on.ask && ask) out.push({ key: `${ask.why}:${ask.id ?? ''}:${Math.round(ask.at / MIN)}`, kind: ask.why === 'held' && ask.title ? 'held' : 'ask', at: ask.at, until: ask.at + (ask.why === 'held' ? 120 : 30) * MIN, line: ask.title ? said(ask.title) : '', target: ask.id ?? '' });
+  if (i.on.ask && ask) out.push({ key: `${ask.why}:${ask.id ?? ''}:${Math.round(ask.at / MIN)}`, kind: ask.why === 'held' && ask.title ? 'held' : 'ask', at: ask.at, until: ask.at + (ask.why === 'held' ? 120 : 30) * MIN, line: ask.title ? said(ask.title) : '', target: ask.id ?? '', ...(ask.say ? { say: ask.say, nr: ask.nr } : {}) });
   if (i.on.leave)
     for (const n of i.notes) if ((n.kind === 'leave' ? n.only : n.kind === 'meeting') && n.clock && n.to) out.push({ key: n.key, kind: 'leave', at: n.at, until: n.until, line: `${n.to.name} at ${at12(n.to.at)}`, target: n.target ?? '', to: before(n.to.name) === n.to.name && RIDES.includes(n.to.name.toLowerCase()) ? `the ${n.to.name.toLowerCase()}` : before(n.to.name), start: n.to.at });
   for (const n of i.notes) if (n.clock && n.name && ((n.kind === 'task' && i.on.tasks) || (n.kind === 'meeting' && !n.to && i.on.meetings))) out.push({ key: n.key, kind: n.kind, at: n.at, until: n.until, line: n.name, target: n.target ?? '', start: n.clock });

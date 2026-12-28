@@ -79,7 +79,7 @@ object Asks {
                 show(c, manager, p, due, all, now)
                 if (here) for (a in new) send(c, if (why == null) WatchModel.rangText(a.key) else WatchModel.silentText(a.key, why), now)
                 // He felt it: it stands as asked on all devices.
-                if (due.kind == "ask" && why == null && here) send(c, "asked:${due.key.substringBefore(':')}:${due.target}", now)
+                if (due.kind == "ask" && why == null && here) send(c, "asked:${due.key.substringBefore(':')}:${due.target}${if (due.nr >= 0) ":${due.nr}" else ""}", now)
             }
         }
         val next = WatchModel.nextAsk(p, now, done, again)
@@ -112,7 +112,7 @@ object Asks {
         "task", "meeting" -> WatchModel.names(all.map { it.line })
         WatchModel.TEST -> c.getString(R.string.test)
         // Each mentor in his own words (docs/COPY.md § 3).
-        else -> c.getString(when (Store.part(c)?.theme) { "skyline" -> R.string.how_skyline; "firstlight" -> R.string.how_firstlight; else -> R.string.how })
+        else -> a.say.ifEmpty { c.getString(when (Store.part(c)?.theme) { "skyline" -> R.string.how_skyline; "firstlight" -> R.string.how_firstlight; else -> R.string.how }) }
     }
     /** The small line: "in 10 minutes", "now", and after a meeting "from 3:00 pm". */
     fun line(c: Context, a: WatchAsk, now: Long): String = if (a.kind != "task" && a.kind != "meeting") a.line else ceil((a.start - now) / MIN.toDouble()).toInt().let {

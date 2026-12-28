@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { Btn, TextLink } from '../components/kit';
 import { Card, ListPage } from '../components/Page';
+import { Resting } from '../components/Resting';
 import type { Task } from '../data/db';
 import { useAllSteps, useTasks, useTodayKey } from '../data/hooks';
 import { addDays } from '../rules/day';
@@ -24,7 +25,12 @@ export function EveningScreen() {
   const open = todayTasks(tasks, today);
   const before = leftovers(tasks, today);
   return (
-    <ListPage title="Still open today" sub={open.length ? undefined : 'No tasks left for today'} back="/" picture="chai" blur>
+    <ListPage title="Still open today" back="/" picture="chai" blur>
+      {!open.length && (
+        <Card label="Tasks">
+          <Resting>Nothing left for today. The evening is yours.</Resting>
+        </Card>
+      )}
       {open.length > 0 && (
         <Card label="Tasks">
           <Ticks>

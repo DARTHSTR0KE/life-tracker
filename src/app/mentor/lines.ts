@@ -6,6 +6,8 @@ import { lineAbout, UNUSED, type Used } from '../../rules/lines';
 import type { ThemeId } from '../../theme/vocabulary';
 
 const [useLines, putLines] = sharedStore<{ said: Record<string, Used> }>('lt-lines', (x) => ({ said: (x as { said?: Record<string, Used> } | null)?.said ?? {} }));
+/** What the mentor says to each of his questions. */
+export const LINE_OF = { round: 'round', held: 'back', quiet: 'quiet' } as const satisfies Record<string, LineMoment>;
 export type LineVars = { task?: string; t?: string; day?: string };
 
 /** The number of the line about `key`, and that it was said. `set`: another device chose it. */

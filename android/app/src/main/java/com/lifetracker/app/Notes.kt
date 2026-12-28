@@ -82,6 +82,8 @@ object Notes {
         val name: String = "",
         /** Said only when the watch can't. */
         val only: Boolean = false,
+        /** ask, held: which of the mentor's lines it is. */
+        val nr: Int = -1,
     )
     /** start: the habits its button starts. */
     data class Words(val title: String, val body: String, val start: List<String> = emptyList())
@@ -98,7 +100,7 @@ object Notes {
             objects(o.optJSONArray("buttons")).map { Button(it.optString("act"), it.optString("label"), it.text("route")) },
             o.text("target"), o.optBoolean("counts"), o.optInt("goal"), o.optLong("clock"),
             objects(o.optJSONArray("habits")).map { HabitLeft(it.optString("id"), it.optString("label"), it.optInt("min")) },
-            o.text("tag") ?: o.optString("key"), o.text("pic"), o.optLong("closes"), o.optString("name"), o.text("only") != null,
+            o.text("tag") ?: o.optString("key"), o.text("pic"), o.optLong("closes"), o.optString("name"), o.text("only") != null, o.optInt("nr", -1),
         )
     }
 
@@ -268,7 +270,7 @@ object Notes {
     /** It is on the phone's screen: a question counts, on all devices. */
     private fun asked(c: Context, n: Note, s: State, had: Int, day: String): State {
         if (n.kind != "ask" && n.kind != "held") return if (n.counts) s.copy(count = s.count + 1) else s
-        WidgetStore.recordNote(c, "asked:${n.key.substringBefore(':')}:${n.target ?: ""}", day)
+        WidgetStore.recordNote(c, "asked:${n.key.substringBefore(':')}:${n.target ?: ""}${if (n.nr >= 0) ":${n.nr}" else ""}", day)
         WidgetBridgePlugin.tell()
         Live.soon(c)
         return if (n.counts) s.copy(asked = maxOf(s.asked, had) + 1) else s

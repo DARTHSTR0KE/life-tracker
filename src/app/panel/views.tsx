@@ -41,6 +41,8 @@ export interface On {
   running: FocusSession | null;
   sub: string;
   title: string;
+  /** What the mentor says as a clock starts, for a moment. */
+  line: string | null;
   picture: Picture;
   steps: number;
   step: { n: number; title: string } | null;
@@ -103,10 +105,18 @@ export function Strip({ on, act, menu, onOpen, onMenu }: { on: On; act: PanelAct
         <Round on={on} />
       </button>
       <button type="button" className={s.what} data-drag onClick={onOpen} aria-label={`${on.title}. ${on.sub}. Open the pop-up`}>
-        <span className={s.sub}>
-          <Fit>{on.sub}</Fit>
-        </span>
-        <span className={s.title}>{on.title}</span>
+        {on.line ? (
+          <span className={s.says} role="status">
+            {on.line}
+          </span>
+        ) : (
+          <>
+            <span className={s.sub}>
+              <Fit>{on.sub}</Fit>
+            </span>
+            <span className={s.title}>{on.title}</span>
+          </>
+        )}
       </button>
       {!on.quiet &&
         (task ? (

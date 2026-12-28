@@ -14,6 +14,7 @@ import { COME, type PopupSize } from '../../rules/popup';
 import { orderedSteps } from '../../rules/steps';
 import { useThemeStore } from '../../theme/themeStore';
 import { AskCard } from '../mentor/AskCard';
+import { useClockLine } from '../mentor/useClockLine';
 import { openTalk, useTalkState } from '../mentor/talk';
 import { useMentor } from '../mentor/useMentor';
 import { useQuestion } from '../mentor/useQuestion';
@@ -67,12 +68,14 @@ export function PanelScreen() {
   const steps = task ? orderedSteps(d.steps, task.id) : [];
   const step = steps.find((x) => !x.done);
   const about = f?.task_id ?? task?.id ?? null;
+  const line = useClockLine(d);
   const on: On = {
     card,
     task,
     running: task && f?.task_id === task.id ? f : null,
     sub: off ? `Until ${at12(off)}` : closed ? `Tomorrow, ${m.holdTimes.at(-1)!.clock}` : card.sub.replace(/^Now, /, ''),
     title: off ? 'Ten minutes off' : closed ? 'That was the day' : card.title,
+    line,
     picture,
     steps: steps.length,
     step: step ? { n: steps.indexOf(step) + 1, title: step.title } : null,
