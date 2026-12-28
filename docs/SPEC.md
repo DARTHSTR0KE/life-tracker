@@ -31,7 +31,7 @@ On the phone a bar at the bottom: **Today, Tasks, +, Plans, Shelf**. The points 
 | `/focus/:taskId`, `/focus/book/:id` | The clock [25] to [31] |
 | `/fits` | What still fits [32] |
 | `/tasks`, `/tasks/new`, `/tasks/sort`, `/tasks/:id` | Tasks [37], Add a task [34] [35], Sorting notes [38], One task [39] |
-| `/shelf`, `/shelf/all`, `/shelf/add`, `/shelf/find`, `/shelf/book/:id`, `/shelf/game/:id` | Shelf [40] to [44] |
+| `/shelf`, `/shelf/all`, `/shelf/add`, `/shelf/find`, `/shelf/book/:id`, `/shelf/game/:id`, `/shelf/comic/:id` | Shelf [40] to [44], comics [r3-14] |
 | `/us`, `/us/plans`, `/us/plans/new`, `/us/plan/:id` (`/edit`, `/bag`), `/us/live/:id`, `/us/been` | Plans [r3-07], Everything ahead, Add a plan, a plan [45] to [54], Been and done. The addresses keep the name from before, so old links and widgets go on working |
 | `/us/days`, `/us/days/:id`, `/us/two`, `/us/notes`, `/us/ideas` | Birthdays, one day, The two of you [r3-07], Things about Ar [56], ideas from them |
 | `/me`, `/me/treats`, `/me/badges`, `/me/time`, `/me/secrets` | You [57] to [61] |
@@ -78,6 +78,8 @@ Three lists: **Today**, **This week**, **Someday**. The four boxes stay in the d
 
 ### Shelf
 On the go with how far he is and a quick button, up next, "Find me one for tonight" (two questions, one suggestion from his own shelf), Add, and everything on the shelf with search, finished ones and year goals. **A book:** the page he is on, when he finishes at ten a day, "Read for 20 min", finished. **A game:** hours against how long it takes most people, "Stop me at" a limit for tonight (then it asks), Play, and under More add time, play log, finished.
+
+**Manga, manhwa and comics** [r3-14] (`FEATURE-COMICS.md`). As many as he follows, on a card of their own, "New chapters", between "On the go" and "Up next"; without one the Shelf stays as it was. New ones first, then by their next day. **+1** marks the next chapter as read, fills the reading habit and has Undo. The page of one: what is next, "I’ve read up to", "Read 214", and under More its day, "Tell me when one is out", "Where I read it" (his own https address), the newest one out, the kind, put it aside, "It has ended, I’m through". Never a count of what he is behind. The app only keeps track: it shows no chapters. New ones are looked up when the app opens or comes to the front, at most every six hours; one he typed in goes on by one on its weekday, "should be out". Without the look-up everything else works.
 - **Add:** one line. Books from Open Library, or by barcode (Android), or by hand. Games from IGDB (signed in), or by hand; the hours are looked up afterwards and can be typed.
 
 ### Plans [r3-07] [r3-08]
@@ -161,6 +163,8 @@ The face **Round trip** on a Galaxy Watch (Wear OS 6) [r3-10]. The ring round th
 Each one names the thing, says why now, and can be answered there. Nothing useful to say: nothing is sent. `src/rules/notes.ts` plans them, rebuilt on open, resume and every change; the words are in `COPY.md`. At most six a day (his number; reminders of plans, special days and tasks with a time don't count), never before 9:30, in a meeting, while he sleeps, or while something for both of them is on.
 - **A task with a time rings 10 minutes before and at the time**; made less than 10 minutes before, only at the time. It is one notification. When the watch is near and shows it, the phone stays quiet.
 - A clock ended; something held is due; an event is over; a gap for something small; steps missing with time for a walk; leave in 15 minutes; pack tonight; the day before a plan; habits left. Also the talk on Sunday, birthdays, anniversaries, movie nights, and bedtime 30 minutes before he sleeps.
+- **New chapters:** one note for all of them, only for the series he switched it on for, at 19:30 or when work is over. A free half hour without a small task offers one chapter instead.
+- **Its picture:** each note has a small round picture of what it is about, by day or at night (`src/rules/notePicture.ts`, `art/round`). The habits note offers the shortest first, two at most and never more than 45 minutes; its button starts only those.
 - **Still open today** (21:30, `src/rules/evening.ts`): what is open is put into words when it fires, so what was ticked in a widget with the app closed is not in it. On the phone Android does that itself (`Evening.kt`, from the widgets' snapshot).
 - Answered with the app closed, a tap on a button is kept and counted when the app next opens. On the laptop the pop-up asks, and "Still open today" is a Windows toast.
 

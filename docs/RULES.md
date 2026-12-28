@@ -52,6 +52,13 @@ All numbers here are the single source of truth. Implement them as pure function
 ## Books
 - Finishing a book: +500 points, +500 XP. (Pages are already rewarded through the reading habit.)
 
+## Manga, manhwa and comics (`src/rules/comics.ts`, `RULES.comic`)
+- A chapter counts as **5 pages** for the reading habit, an issue of a comic as **10**. The limit for extra pages holds. Only +1 and "Read 214" count, for today or with "Count for yesterday" for yesterday; Undo takes back exactly what it gave. Setting a number gives nothing.
+- +1 goes to the next whole chapter; half ones (12.5) exist.
+- "It has ended, I’m through": 10 points and XP for each chapter read here, at least 50, at most 500, once.
+- It is no book: nothing for the year goal, First chapter, Bookworm or the pages of a book. Week and year say "31 chapters" on a line of their own and leave these pages out of the pages of books. In the week a page of a chapter is a minute, a page of a book two.
+- Typed in, with a fixed day: one more is out on that weekday, only while he is up to date. Looked up: a higher number of the source counts, a lower one never, and what he set holds until the source has a higher one. Asked at most every 6 hours, 20 at a time.
+
 ## Games
 - Finishing a game: points = hours-to-beat × 40, rounded to the nearest 50, minimum 300, maximum 2,500. XP = same number.
   - Hours-to-beat = HowLongToBeat "main story" hours if found, otherwise the user's own estimate.

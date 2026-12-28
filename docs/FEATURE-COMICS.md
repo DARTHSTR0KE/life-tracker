@@ -1,5 +1,11 @@
 # Round 3, part three: manga, manhwa and comics
 
+> **Built (Dec 2026).** Where things are: `SPEC.md` (Shelf), `RULES.md`, `DATA-MODEL.md` (`series`, `series_logs`, `comic-search`). What differs from this page:
+> - Under More there is one more row, "The newest one out", so that this number can be changed by itself. `series` has one more column for it, `source_out`.
+> - A series without a fixed day whose newest chapter nobody knows says "Chapter 15 is next" and always has +1. It counts as nothing new.
+> - MangaUpdates doesn't give the newest chapter in its search, so "chapter 214" appears in the list of hits a moment later. "Weekly" isn't said: it doesn't know it.
+> - `COMIC_VINE_KEY` isn't set, so American comics are typed in for now.
+
 He reads series that get a new chapter every week. A book is read one at a time, from its first to its last page; a series goes on, and he follows many. So they are on the Shelf, but in a table and a card of their own. Pages: `design/round-3/pages/14-comics.webp`. `design/round-3/comics-look.patch` is a trial of the look with made-up comics (on top of `full-screen.patch`): take the layout from it, not the data.
 
 The app only keeps track. It never shows, loads or links to chapters by itself.

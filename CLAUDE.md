@@ -13,7 +13,7 @@ Personal, non-commercial project. Not affiliated with any game publisher.
 - `docs/FEATURE-PLANS-CALENDAR-SETTINGS.md`, `docs/FEATURE-WATCH-FACE.md` — plans, calendar and Settings; the watch face
 - `docs/FEATURE-ROUND-2.md` — round 2, after testing on real devices; it wins over the two above
 - `docs/PHASE-12.md` — the new look, the mentor, why things slip and the yearly wrap: its four documents win over everything older
-- `docs/FEATURE-ROUND-3.md` — round 3, after testing phase 12: title bar, pop-up, Plans, "Only my own things", reminders, the watch face that follows him, the phone that hears the laptop. It wins over everything older; pictures in `design/round-3/`
+- `docs/FEATURE-ROUND-3.md` — round 3, after testing phase 12: title bar, pop-up, Plans, "Only my own things", reminders, the watch face that follows him, the phone that hears the laptop. It wins over everything older; pictures in `design/round-3/`. Parts two and three: `docs/FEATURE-ROUND-3B.md` (full screen, icons, notifications) and `docs/FEATURE-COMICS.md` (manga, manhwa and comics on the Shelf)
 - `docs/FEATURE-WATCH-INPUT.md` — the watch as a remote; `docs/COPY.md` — how the app and the three mentors talk; `docs/FIREBASE-SETUP.md` — what Rohit sets up himself
 - `docs/PHASES.md` — how it was built, phase by phase; only build the phase you are asked to build
 - `.claude/skills/` holds design skills for UI work (see its README). They guide the work; the project's own docs always win. Impeccable's hooks stay off and usage sharing stays off.
@@ -26,7 +26,7 @@ Personal, non-commercial project. Not affiliated with any game publisher.
 - Watch: a small Kotlin app (`android/wear`, Wear OS 6), which is also a remote, and six faces in Watch Face Format (two for each world), made by `scripts/watch-faces.mjs`.
 - The phone hears the laptop while its app is closed: Edge Functions `wake`, `live`, `answer` and Firebase Cloud Messaging (free; the message carries no content). The app must work the same without it, and the build without `google-services.json`.
 - Android app: Capacitor 8 (`android/`). Health Connect via `@capgo/capacitor-health`. Home-screen widgets in Kotlin with Jetpack Glance inside `android/`.
-- Local-first data: Dexie (IndexedDB) in the app; sync to Supabase (Postgres + Auth + Realtime). Supabase Edge Functions in `supabase/functions/`, also for IGDB and HowLongToBeat lookups.
+- Local-first data: Dexie (IndexedDB) in the app; sync to Supabase (Postgres + Auth + Realtime). Supabase Edge Functions in `supabase/functions/`, also for IGDB, HowLongToBeat and comic lookups (`comic-search`; its secret `COMIC_VINE_KEY` is optional).
 - State: Zustand. Routing: React Router (hash router, works in Tauri and Capacitor).
 - Styling: CSS variables per theme (`src/theme/`), plain CSS modules. Fonts bundled locally via `@fontsource` (Sansita Swashed, Bowlby One, Bodoni Moda; Figtree, Barlow, Jost), icons from Phosphor, so the app works offline. The pictures and films are in `art/`; each build carries only what its device needs.
 - Tests: Vitest. The rules engine (`src/rules/`) must have unit tests for every rule in `docs/RULES.md`.

@@ -1,5 +1,9 @@
 # Round 3, part two: full screen, icons, notifications
 
+> **Built (Dec 2026).** Where things are: `DESIGN.md` (full screen, strip, icons), `SPEC.md` (notifications). What differs from this page:
+> - § 15: the You page has two columns on the laptop, so that every row is in sight. While the strip is hidden behind the app, the mentor doesn't ask on the laptop.
+> - § 17: the habits note offers two habits at most, also when three or four are open, the shortest first. "Start" for reading alone starts the book's clock. The card of the running clock has a round picture too.
+
 Comes on top of `FEATURE-ROUND-3.md`, after his screenshots of 27 December, 23:21. It wins over `FEATURE-NEW-LOOK.md` (which said the phone's old icons stay: that was a mistake in the plan) and over the reminder table in `COPY.md`. Pages: `design/round-3/pages/11-full-screen.webp`, `12-icons.webp`, `13-notifications.webp`.
 
 ## 15. Full screen: the picture follows his head and feet

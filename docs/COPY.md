@@ -102,6 +102,8 @@ The app says them, not the mentor: the lock screen has room for facts only.
 | Steps | 1,400 steps to go | A 15 minute walk does it, with time to spare before dinner. | I'm walking |
 | Leave | Leave in 15 minutes | Dinner is 25 minutes away. | On my way |
 | Two habits left | Two habits left | Push-ups and reading. Twelve minutes for both. | Start both, Skip today |
+| New chapters, in the evening | Chapter 214 is out | The Last Ferryman. About five minutes. | Read it, Later |
+| A free half hour, no small task | Free until 16:00 | Chapter 214 of The Last Ferryman takes about five minutes. | Read it, Not now |
 | While "Only my own things" is on | Something you saved is tomorrow | Open the app to see it. | Open |
 
 ## 5. When a new sentence is needed
