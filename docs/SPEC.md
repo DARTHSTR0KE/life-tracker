@@ -135,7 +135,7 @@ It hides everything about the two of them, on this device only. It hides, it doe
 - Every screen reads its rows through the hooks in `src/data/hooks.ts`, which hand them out as anyone may see them. `src/app/onlyMine.test.tsx` opens every page, widget and watch screen with it on and looks for her: a new page has to be added there.
 
 ### Evening
-- **Still open today** (`/evening`, from the reminder at 9:30 pm): each open task with "Do it now", "In 30 minutes", "Tomorrow" and "Pick a day", the habits, and From before.
+- **Still open today** (`/evening`, from the reminder at 9:30 pm): each open task with "Do it now", "In 30 min", "Tomorrow" and "Pick a day", the habits, and From before.
 - **Close the day** [71]: tick what got done; whatever is left gets a time; what is held is listed. Then one question for the biggest thing that slipped, then **Good night** with a heart for a day to remember. It changes no points.
 
 ### Why things slip
