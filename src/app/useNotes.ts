@@ -4,18 +4,19 @@ import { linesFor } from '../content/messages';
 import { NO_BLAME, said } from '../content/mentor';
 import { db } from '../data/db';
 import { factOf } from '../data/factsRepo';
-import { useEveryDay, useHabitDay, useHiddenName, useLastNight, useSeries, useSpecialDays, useTargets } from '../data/hooks';
+import { useEventFacts, useEveryDay, useHabitDay, useHiddenName, useLastNight, useSeries, useSpecialDays, useTargets } from '../data/hooks';
 import { WALK } from '../data/noteActions';
 import { bedtimeAt, outingOf, ruleOf } from '../data/settings';
 import { addDays, dayKey, dayStart } from '../rules/day';
 import { filmsAndAr } from '../rules/remote';
+import { eventKey, isMeeting, wasThere } from '../rules/meetings';
 import { habitCompletion, HABITS, PAGE_MIN, type HabitId, type HabitState, type HabitTargets } from '../rules/habits';
 import { dur, gapTask } from '../rules/mentor';
 import { mentorTask } from '../rules/mentorDay';
 import { comicNews, forAGap } from '../rules/comics';
 import { closesAt, isWorkDay, mins, sleepsFrom } from '../rules/myDay';
 import { withPictures } from '../rules/notePicture';
-import { morningNotes, NOTES, notesAhead, reminderNote, talkNote, watchAsks, type HabitLeft, type Note, type NotesInput, type WatchAsk, type WatchClock } from '../rules/notes';
+import { morningNotes, NOTES, notesAhead, reminderNote, talkNote, watchAsks, type HabitLeft, type Note, type NoteAsk, type NotesInput, type WatchAsk, type WatchClock } from '../rules/notes';
 import { lightAt } from '../rules/sun';
 import { istAt, planBedtime, planReminders } from '../rules/notify';
 import { dayOff, noNudgeSpans } from '../rules/planTime';
@@ -26,6 +27,7 @@ import { firstOpenStep, orderedSteps } from '../rules/steps';
 import { todayTasks } from '../rules/route';
 import { taskDay } from '../rules/tasks';
 import type { NotePart } from '../rules/widgets';
+import { BUSY } from '../rules/watch';
 import { useThemeStore, useVocab } from '../theme/themeStore';
 import { useAsking } from './mentor/useAsking';
 import { useMentor } from './mentor/useMentor';
@@ -34,6 +36,8 @@ import { talkWords, useTalk } from './why/useTalk';
 
 const NAME: Record<HabitId, string> = { walk: 'Walk', pushups: 'Push-ups', plank: 'Plank', read: 'Read' };
 const MIN = 60_000;
+/** So long the running clock stays on the phone's card after its end, in minutes (LiveModel.OVER). */
+const OVER = 60;
 const DAY = 24 * 60 * MIN;
 const NONE: HabitState = { steps: 0, pushups_done: false, plank_done: false, pages_read: 0 };
 
@@ -65,6 +69,7 @@ export function useNotes(): () => { notes: NotePart; asks: WatchAsk[]; clock: Wa
   const series = useSeries();
   const hidden = useHiddenName();
   const { coming } = useUs();
+  const facts = useEventFacts();
   const talk = useTalk(d);
   const theme = useThemeStore((s) => s.theme);
   const v = useVocab();
@@ -100,10 +105,17 @@ export function useNotes(): () => { notes: NotePart; asks: WatchAsk[]; clock: Wa
     const since = a.next && (a.due || !a.stands) ? zero + a.next.at * MIN : a.stands ? Date.parse(a.note.at) : null;
     const about = a.stands ? a.stands.id : (a.next?.id ?? (a.next?.why === 'round' ? (d.focus?.task_id ?? null) : null));
     const task = d.tasks.find((t) => t.id === about);
-    const ask: NotesInput['ask'] =
-      asks.on && asks.phone && why && since !== null
-        ? { why, id: about, at: since + wait, body: why === 'held' ? (task?.hold_line ? `You were at: ${task.hold_line.replace(/[.\s]+$/, '')}.` : 'It is time, as you said.') : why === 'round' && task ? `${dur(d.focus?.planned_min ?? m.clock)} on ${said(task.title)}.` : 'Shall we pick one thing?' }
+    const question: NoteAsk | null =
+      asks.on && why && since !== null
+        ? { why, id: about, at: since, body: why === 'held' ? (task?.hold_line ? `You were at: ${task.hold_line.replace(/[.\s]+$/, '')}.` : 'It is time, as you said.') : why === 'round' && task ? `${dur(d.focus?.planned_min ?? m.clock)} on ${said(task.title)}.` : 'Shall we pick one thing?' }
         : null;
+
+    const ask = question && asks.phone ? { ...question, at: question.at + wait } : null;
+    const askWatch = question && asks.watch && settings.watchFallback ? question : null;
+    // Before each meeting, on every day the calendar was read for; what he ticked is done.
+    const meetings: NotesInput['meetings'] = settings.meetingBuzz
+      ? d.calendar.filter((p) => isMeeting(p.cal) && !wasThere(p.cal, facts)).map((p) => ({ id: p.id, key: eventKey(p.cal), title: settings.calendar.hideTitles ? BUSY : p.title, from: Date.parse(p.cal.starts_at), to: Date.parse(p.cal.ends_at) })).filter((x) => x.from > now - 60 * MIN && x.from < now + 3 * DAY)
+      : [];
 
     const waiting = d.tasks.filter((t) => t.status === 'open' && !t.deleted_at && !t.plan_time && now - Date.parse(t.created_at) >= NOTES.gap.waited * DAY && (taskDay(t) ?? d.day) <= d.day).map((t) => mentorTask(t, { today: d.day, steps: d.steps, slips: m.slips, order: 0 }));
     const small = gapTask(NOTES.gap.small, waiting, m.past);
@@ -121,13 +133,13 @@ export function useNotes(): () => { notes: NotePart; asks: WatchAsk[]; clock: Wa
             return { ...t, step: step ? { title: step.title, first: orderedSteps(d.steps, t.id)[0]?.id === step.id } : null };
           }),
           running: d.focus?.task_id ?? null,
-          plans: d.plans, events: d.calendar, active: a.active, ask, small: small ? { id: small.id, title: small.title, min: small.est } : null, chapter: small ? null : forAGap(series, d.day), news,
+          plans: d.plans, events: d.calendar, active: a.active, ask, askWatch, meetings, small: small ? { id: small.id, title: small.title, min: small.est } : null, chapter: small ? null : forAGap(series, d.day), news,
           outings: coming.filter((o) => o.table === 'day' && o.leave && (o.time ?? o.stops[0]?.time)).map((o) => ({ id: o.id, title: o.title, day: o.date, at: istAt(o.date, (o.time ?? o.stops.find((s) => s.time)?.time)!), leave: istAt(o.date, o.leave!), travel: o.travel })),
           steps: { have: row?.steps ?? 0, goal: targets.steps }, walked: d.passed.has(WALK),
           closeAt: closesAt(d.evening, d.hours, settings.closeAt), habits: left,
           packMorning: pack, wake: (day) => istAt(day, d.hours.wake), remindPlans: settings.remind.plans,
         })
-      : notesAhead({ now, day: d.day, rule, m: { ...m.day, events: [] }, gaps: [], quiet, from: asks.from, inMeetings: true, tasks: [], running: null, plans: d.plans, outings: [], events: [], active: null, ask: null, small: null, news, steps: { have: 0, goal: 0 }, walked: true, closeAt: null, habits: [], packMorning: pack, wake: (day) => istAt(day, d.hours.wake), remindPlans: settings.remind.plans });
+      : notesAhead({ meetings, now, day: d.day, rule, m: { ...m.day, events: [] }, gaps: [], quiet, from: asks.from, inMeetings: true, tasks: [], running: null, plans: d.plans, outings: [], events: [], active: null, ask: null, small: null, news, steps: { have: 0, goal: 0 }, walked: true, closeAt: null, habits: [], packMorning: pack, wake: (day) => istAt(day, d.hours.wake), remindPlans: settings.remind.plans });
 
     // What he tries this week, in the morning; and the talk on Sunday.
     const { threeOut, own } = d.helps;
@@ -164,14 +176,15 @@ export function useNotes(): () => { notes: NotePart; asks: WatchAsk[]; clock: Wa
     const { reading } = settings;
     const films = settings.outing?.k === 'film' ? [] : filmsAndAr({ now, day: d.day, rule, my: d.hours, plans: d.plans, specialDays: specialDays.filter((s) => !s.started_at), partner: d.partner }).films;
     return {
-      notes: { max: asks.max + d.helps.asks, asked: a.note.at && dayKey(a.note.at, rule) === d.day ? a.note.n : 0, list: all.slice(0, 60) },
+      notes: { max: asks.max + d.helps.asks, asked: a.note.at && dayKey(a.note.at, rule) === d.day ? a.note.n : 0, list: all.filter((n) => settings.watchFallback || !n.only).slice(0, 80) },
       asks: watchAsks({
-        now, notes: all, on: { ask: asks.on && asks.watch, leave: settings.watch.leave, clock: settings.watch.clock, tasks: settings.watch.tasks },
+        now, notes: all, on: { ask: asks.on && asks.watch, leave: settings.watch.leave, clock: settings.watch.clock, tasks: settings.watch.tasks, meetings: settings.meetingBuzz },
         ask: why && since !== null ? { why, at: since, id: about, title: task?.title ?? null } : null,
         other: reading?.min ? { id: reading.run ?? reading.started_at, line: `${dur(reading.min)} of reading`, end: Date.parse(reading.started_at) + reading.min * MIN } : null,
         films,
       }),
-      clock: f && end > now ? { id: f.task_id ?? '', line: doing ? said(doing.title) : 'Your book', from: Date.parse(f.started_at), min: f.planned_min } : null,
+      // After the end the phone's card counts up (LiveModel.kt).
+      clock: f && end + OVER * MIN > now ? { id: f.task_id ?? '', line: doing ? said(doing.title) : 'Your book', from: Date.parse(f.started_at), min: f.planned_min } : null,
     };
-  }, [m, d, a, series, settings, row, targets, night, nightRow, nightTargets, specialDays, everyDay, hidden, coming, theme, v, pack, gameRunning, talk]);
+  }, [m, d, a, facts, series, settings, row, targets, night, nightRow, nightTargets, specialDays, everyDay, hidden, coming, theme, v, pack, gameRunning, talk]);
 }

@@ -77,6 +77,9 @@ describe('plans for the watch', () => {
       [ist('2026-12-24T00:00'), [], false],
     ]);
     expect(say).toEqual({ todo: '{n} to do', left: '{n} left', done: 'All done', free: 'Free day' });
+    // Its meetings, without the ones he has ticked (widgets.ts leaves those out).
+    const meeting = (id: string, day: string) => ({ id, title: 'Review', start_date: day, end_date: null, time: '15:00', end_time: '15:30', kind: 'other', deleted_at: null }) as never;
+    expect(buildWatchPart(input({ tasks, meetings: [meeting('cal:1', '2026-12-22'), meeting('cal:2', '2026-12-23')] })).counts.map((c) => c.meets)).toEqual([['cal:1'], ['cal:2'], []]);
     // On a date day the tasks wait.
     expect(buildWatchPart(input({ tasks, specialDays: [special({})] })).counts[0].open).toEqual([]);
   });

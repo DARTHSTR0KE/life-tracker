@@ -49,6 +49,7 @@ export function pictureOfNote(n: About, i: NoteAbout): Picture {
       return t ? clockPicture(t.title) : 'mentor';
     }
     case 'event':
+    case 'meeting':
     case 'leave':
     case 'eve':
       return plan(n.target) ?? outing();

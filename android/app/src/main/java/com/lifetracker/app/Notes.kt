@@ -21,6 +21,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.lifetracker.app.live.Live
+import com.lifetracker.app.watch.Clock12
 import com.lifetracker.app.watch.RemoteModel
 import com.lifetracker.app.watch.WatchLink
 import com.lifetracker.app.watch.WatchModel
@@ -77,6 +78,10 @@ object Notes {
         val pic: String? = null,
         /** When the day closes, for the habits. */
         val closes: Long = 0,
+        /** task, meeting: what it is called. */
+        val name: String = "",
+        /** Said only when the watch can't. */
+        val only: Boolean = false,
     )
     /** start: the habits its button starts. */
     data class Words(val title: String, val body: String, val start: List<String> = emptyList())
@@ -93,7 +98,7 @@ object Notes {
             objects(o.optJSONArray("buttons")).map { Button(it.optString("act"), it.optString("label"), it.text("route")) },
             o.text("target"), o.optBoolean("counts"), o.optInt("goal"), o.optLong("clock"),
             objects(o.optJSONArray("habits")).map { HabitLeft(it.optString("id"), it.optString("label"), it.optInt("min")) },
-            o.text("tag") ?: o.optString("key"), o.text("pic"), o.optLong("closes"),
+            o.text("tag") ?: o.optString("key"), o.text("pic"), o.optLong("closes"), o.optString("name"), o.text("only") != null,
         )
     }
 
@@ -172,10 +177,13 @@ object Notes {
     fun ticked(queue: JSONArray): Set<String> = objects(queue).mapNotNull {
         when (it.optString("type")) {
             "task_done" -> it.optString("target")
-            "note" -> it.optString("target").let { t -> if (t.startsWith("done:")) t.removePrefix("done:") else WatchSaid.done(t) }
+            // On his way, or in the meeting already: nothing more about it either.
+            "note" -> it.optString("target").let { t -> GONE.firstOrNull(t::startsWith)?.let(t::removePrefix) ?: WatchSaid.done(t) }
             else -> null
         }
     }.toSet()
+
+    private val GONE = listOf("done:", "left:", "there:")
 
     /** Which ones to say now: each once, at its time, known before, and no more of his own than he wants. still: a film runs, or he sleeps; only what he has to leave for is said then. */
     fun due(list: List<Note>, now: Long, s: State, max: Int, asked: Int, gone: Set<String>, still: Boolean = false): List<Note> {
@@ -189,9 +197,19 @@ object Notes {
             true
         }
     }
+    /** Tasks with the same minute are one notification: its key is the first one's, and it names them all. */
+    fun together(due: List<Note>): List<List<Note>> = due.groupBy { if (it.kind == "task") "task:${it.at / MIN}" else it.key }.values.toList()
+    fun joined(all: List<Note>, now: Long): Pair<Note, Words> {
+        val a = all.first()
+        val names = WatchModel.names(all.map { it.name })
+        val left = ((a.clock - now + MIN / 2) / MIN).toInt()
+        val since = if (a.at > a.clock) "from ${Clock12.at(a.clock)}" else "now"
+        val note = a.copy(tag = "tasks:${a.at / MIN}", title = names, route = "/", target = null, pic = a.pic, buttons = listOf(Button("open", "Open the day", "/day"), Button("ok", "Got it", null)))
+        return note to Words(if (left > 0) "$names in ${minutes(left)}" else "$names, $since", "${spelled(all.size)} things at ${Clock12.at(a.clock)}.".takeIf { all.all { x -> x.clock == a.clock } } ?: "${spelled(all.size)} things.")
+    }
     /** The notifications to take away: what is over or gone, unless another note took the place of it. */
     fun over(list: List<Note>, now: Long, said: Set<String>, gone: Set<String>, tags: Map<String, String>): Set<String> {
-        val live = list.filter { it.key in said && it.until > now && (it.target == null || it.target !in gone) }.map { it.tag }.toSet()
+        val live = list.filter { it.key in said && it.until > now && (it.target == null || it.target !in gone) }.map { tags[it.key] ?: it.tag }.toSet()
         return said.map { tags[it] ?: it }.toSet() - live
     }
     fun next(list: List<Note>, now: Long, s: State): Long? = list.filter { it.at > now && it.key !in s.said }.minOfOrNull { it.at }
@@ -220,35 +238,43 @@ object Notes {
         // Something he did, or that is over: its note goes.
         val manager = NotificationManagerCompat.from(c)
         val gone = ticked(WidgetStore.pending(c))
-        val tags = tagsOf(c) + list.associate { it.key to it.tag }
+        val tags = list.associate { it.key to it.tag } + tagsOf(c)
         over(list, now, s.said, gone, tags).forEach { manager.cancel(it, ID) }
         s = s.copy(said = s.said.filter { it in keys }.toSet())
-        val onWatch = objects(JSONObject(json).optJSONObject("watch")?.optJSONArray("asks")).filter { it.optString("kind") == "task" }.map { it.optString("key") }.toSet()
-        val jobs = mutableListOf<Job>()
+        val onWatch = asksOf(json).associate { it.optString("key") to it.optString("kind") }
         val still = stillOf(c)?.until?.takeIf { it > now }
-        for (n in due(list, now, s, part.optInt("max", 6), part.optInt("asked"), gone, still != null)) {
-            val words = words(n, json, day, now)
-            s = s.copy(said = s.said + n.key)
-            if (words == null) continue
-            val theme = WidgetModel.parse(json)?.theme ?: "vice"
-            // One buzz, not two: when the watch rings for it, this is only here to read.
-            if (n.key in onWatch && WatchLink.tasks(c)) jobs += scope.launch { show(c, n, words, theme, quiet = watchRang(c, n.key)) }
-            else show(c, n, words, theme)
-            val asks = n.kind == "ask" || n.kind == "held"
-            if (asks) {
-                s = s.copy(asked = maxOf(s.asked, part.optInt("asked")) + 1)
-                val why = n.key.substringBefore(':')
-                WidgetStore.recordNote(c, "asked:$why:${n.target ?: ""}", day)
-                WidgetBridgePlugin.tell()
-                Live.soon(c)
-            } else if (n.counts) s = s.copy(count = s.count + 1)
+        // One that was still waiting for the watch when Android stopped the app.
+        val jobs = waits(c).filter { it.until + SPARE < now && !it.here }.map { w -> scope.launch { settle(c, w.keys, WatchModel.NO_WORD) } }.toMutableList()
+        val shown = mutableMapOf<String, String>()
+        for (all in together(due(list, now, s, part.optInt("max", 6), part.optInt("asked"), gone, still != null))) {
+            s = s.copy(said = s.said + all.map { it.key })
+            val (n, words) = say(all, json, day, now) ?: continue
+            val key = all.first().key
+            val watch = key in onWatch && (WatchLink.reports(c) || onWatch[key] == "task" && WatchLink.tasks(c))
+            if (n.only && !(watch && WatchLink.reports(c))) continue
+            all.forEach { shown[it.key] = n.tag }
+            // One buzz, not two: the watch first, and the phone when it says that it couldn't, or says nothing.
+            if (watch) jobs += expect(c, all.map { it.key }, now)
+            else { show(c, n, words, theme(json)); s = asked(c, n, s, part.optInt("asked"), day) }
         }
         s = s.copy(known = (s.known.filter { it in keys } + list.filter { it.at > now }.map { it.key }).toSet())
         write(c, s)
-        keepTags(c, tags.filterKeys { it in s.said })
-        arm(c, listOfNotNull(next(list, now, s), still).minOrNull())
+        keepTags(c, (tags + shown).filterKeys { it in s.said })
+        arm(c, listOfNotNull(next(list, now, s), still, waits(c).minOfOrNull { it.until + SPARE + 1_000 }).minOrNull())
         return if (jobs.isEmpty()) DONE else scope.launch { jobs.joinAll() }
     }
+    /** What to show for one, or for the tasks of one minute; null: nothing to say any more. */
+    private fun say(all: List<Note>, json: String, day: String, now: Long): Pair<Note, Words>? = if (all.size > 1) joined(all, now) else words(all.first(), json, day, now)?.let { all.first() to it }
+    /** It is on the phone's screen: a question counts, on all devices. */
+    private fun asked(c: Context, n: Note, s: State, had: Int, day: String): State {
+        if (n.kind != "ask" && n.kind != "held") return if (n.counts) s.copy(count = s.count + 1) else s
+        WidgetStore.recordNote(c, "asked:${n.key.substringBefore(':')}:${n.target ?: ""}", day)
+        WidgetBridgePlugin.tell()
+        Live.soon(c)
+        return if (n.counts) s.copy(asked = maxOf(s.asked, had) + 1) else s
+    }
+    private fun theme(json: String) = WidgetModel.parse(json)?.theme ?: "vice"
+    private fun asksOf(json: String): List<JSONObject> = objects(JSONObject(json).optJSONObject("watch")?.optJSONArray("asks"))
     private fun stillOf(c: Context): WatchSaid.Still? = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).let { p -> p.getString("still", null)?.let { WatchSaid.Still(it, p.getLong("stillUntil", 0)) } }
     private fun keepStill(c: Context, s: WatchSaid.Still?) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("still", s?.run).putLong("stillUntil", s?.until ?: 0).apply()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -260,15 +286,97 @@ object Notes {
 
     // ── One buzz, not two ─────────────────────────────────────────────────────────────────────
 
-    /** How long the phone waits for the watch to say that it rang. */
-    private const val WAIT = 5_000L
-    private val rang = ConcurrentHashMap<String, CompletableDeferred<Unit>>()
-    private fun word(key: String) = rang.getOrPut(key) { CompletableDeferred() }
-    /** Did the watch ring for this one, on his wrist? It says so itself; without a watch near nobody waits. */
-    private suspend fun watchRang(c: Context, key: String): Boolean {
-        val word = word(key)
-        if (!word.isCompleted && !WatchLink.near(c)) return false
-        return withTimeoutOrNull(WAIT) { word.await() } != null
+    /** Android stopped the app while it waited: so much later than the watch had time for, the phone says it itself. */
+    private const val SPARE = 10_000L
+    /** From the watch: "" when it buzzed, else why not. */
+    private val heard = ConcurrentHashMap<String, CompletableDeferred<String>>()
+    private fun word(key: String) = heard.getOrPut(key) { CompletableDeferred() }
+    private val here: MutableSet<String> = ConcurrentHashMap.newKeySet()
+    /** Notes that wait for the watch, kept through a restart. here: this very process waits. */
+    private data class Wait(val keys: List<String>, val until: Long, val here: Boolean)
+    private const val SEP = "\u001f"
+    private fun prefs(c: Context) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    private fun lines(c: Context, key: String) = (prefs(c).getString(key, "") ?: "").split('\n').filter { it.isNotEmpty() }
+    private fun waits(c: Context): List<Wait> = lines(c, "waits").mapNotNull { l -> l.substringBefore('\t').toLongOrNull()?.let { at -> l.substringAfter('\t').split(SEP).let { Wait(it, at, it.first() in here) } } }
+    private fun keepWaits(c: Context, all: List<Wait>) = prefs(c).edit().putString("waits", all.joinToString("\n") { "${it.until}\t${it.keys.joinToString(SEP)}" }).commit()
+
+    /** Waits until the watch has said how it went, 20 seconds at most; without a watch near nobody waits. */
+    private fun expect(c: Context, keys: List<String>, now: Long): Job {
+        here += keys.first()
+        keepWaits(c, waits(c).filter { it.keys.first() != keys.first() } + Wait(keys, now + WatchModel.WAIT, true))
+        return scope.launch {
+            val word = word(keys.first())
+            val why = if (!word.isCompleted && !WatchLink.near(c)) WatchModel.FAR else withTimeoutOrNull(WatchModel.WAIT) { word.await() } ?: WatchModel.NO_WORD
+            settle(c, keys, why.ifEmpty { null })
+        }
+    }
+    /** It is known now. why: null when the watch buzzed; then the phone shows it without a sound, or not at all. */
+    @Synchronized
+    private fun settle(c: Context, keys: List<String>, why: String?) {
+        val now = System.currentTimeMillis()
+        val wait = waits(c)
+        here -= keys.first()
+        if (wait.none { it.keys.first() == keys.first() }) return
+        keepWaits(c, wait.filter { it.keys.first() != keys.first() })
+        val json = WidgetStore.snapshotJson(c) ?: return
+        val gone = ticked(WidgetStore.pending(c))
+        val all = list(json).filter { it.key in keys && it.until > now && (it.target == null || it.target !in gone) }
+        if (all.isEmpty()) return
+        val day = WidgetClock.now(c).day
+        val (n, words) = say(all, json, day, now) ?: return
+        note(c, all.first().key, all.first().at, nameOf(all), why, phone = why != null || !n.only)
+        if (why == null && n.only) return
+        show(c, n, words, theme(json), quiet = why == null, why = why)
+        if (why == null) return
+        write(c, asked(c, n, read(c, day), part(json)?.optInt("asked") ?: 0, day).let { s ->
+            // The same question for "only if the other two are away" has been asked now.
+            s.copy(said = s.said + list(json).filter { it.tag == n.tag && it.kind == n.kind && n.only && !it.only && n.kind != "leave" }.map { it.key })
+        })
+        prefs(c).edit().putString("rung", (lines(c, "rung") + keys).takeLast(20).joinToString("\n")).apply()
+        WatchLink.soon(c)
+    }
+    /** What the phone rang for because the watch couldn't: when the watch is back it doesn't buzz for it again. */
+    fun rungHere(c: Context): List<String> = lines(c, "rung")
+    private fun report(c: Context, r: WatchModel.Report, ts: Long) {
+        if (r.key.startsWith("${WatchModel.TEST}:")) return WatchLink.tested(r)
+        word(r.key).complete(r.why ?: "")
+        val wait = waits(c).firstOrNull { r.key == it.keys.first() }
+        if (wait != null) { if (!wait.here) settle(c, wait.keys, r.why); return }
+        val json = WidgetStore.snapshotJson(c) ?: return
+        val named = list(json).firstOrNull { it.key == r.key }?.let { nameOf(listOf(it)) } ?: asksOf(json).firstOrNull { it.optString("key") == r.key }?.optString("line") ?: return
+        note(c, r.key, ts, named, r.why, phone = false)
+    }
+    /** "Buzz my watch now": why not, or null. When the watch can't, the phone rings, as for a real one. */
+    suspend fun test(c: Context, both: Boolean = false): String? {
+        val now = System.currentTimeMillis()
+        val r = if (WatchLink.near(c)) WatchLink.test(c) else WatchModel.Report("", WatchModel.FAR)
+        val why = if (r == null) WatchModel.NO_WORD else r.why
+        note(c, "test", now, "A test", why, phone = why != null)
+        if (why != null || both) show(c, Note("test", "test", now, now + 5 * MIN, "", "", "/me/settings/watch", listOf(Button("ok", "Got it", null)), null, false, 0, 0, emptyList()), Words("Only a test", "Your phone can ring."), theme(WidgetStore.snapshotJson(c) ?: "{}"), why = why)
+        return why
+    }
+
+    // ── The last five, for Settings, Watch ────────────────────────────────────────────────────
+
+    private const val LAST = 5
+    private fun nameOf(all: List<Note>): String = if (all.size > 1) WatchModel.names(all.map { it.name }) else all.first().let { it.name.ifEmpty { it.title.replace(" in {left}", "") } }
+    fun log(c: Context): JSONArray = try { JSONArray(prefs(c).getString("log", "[]")) } catch (e: Exception) { JSONArray() }
+    /** Kept on this phone only. phone: it rang here, or stands here. */
+    @Synchronized
+    private fun note(c: Context, key: String, at: Long, name: String, why: String?, phone: Boolean) {
+        val one = JSONObject().put("key", key).put("at", at).put("name", name).put("why", why ?: JSONObject.NULL).put("phone", why != null && phone)
+        prefs(c).edit().putString("log", JSONArray((listOf(one) + objects(log(c)).filter { it.optString("key") != key || key == "test" }).sortedByDescending { it.optLong("at") }.take(LAST)).toString()).apply()
+    }
+
+    /** Why the phone rings and not the watch: its second line. The same words are in src/content/watchWords.ts. */
+    fun because(why: String): String = when (why) {
+        WatchModel.OFF -> "Your watch may not show notifications."
+        WatchModel.CHARGING -> "Your watch is charging."
+        WatchModel.BEDTIME -> "Your watch is in Bedtime mode."
+        WatchModel.THEATRE -> "Your watch is in Theatre mode."
+        WatchModel.DND -> "Your watch is on Do not disturb."
+        WatchModel.FAR -> "Your watch is out of reach."
+        else -> "Your watch didn’t answer."
     }
 
     private fun arm(c: Context, at: Long?) {
@@ -305,20 +413,20 @@ object Notes {
     private fun open(c: Context, n: Note, route: String, code: Int): PendingIntent =
         PendingIntent.getActivity(c, code, Intent(Intent.ACTION_VIEW, link(route)).setClass(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra(KEY, n.tag), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
 
-    private fun show(c: Context, n: Note, w: Words, theme: String, quiet: Boolean = false) {
+    private fun show(c: Context, n: Note, w: Words, theme: String, quiet: Boolean = false, why: String? = null) {
         if (!mayShow(c)) return
         val code = n.tag.hashCode()
         val b = NotificationCompat.Builder(c, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_notify)
             .setLargeIcon(round(c, theme, picture(n, w)))
             .setContentTitle(w.title)
-            .setContentText(first(w.body))
-            .setStyle(NotificationCompat.BigTextStyle().bigText(w.body))
+            .setContentText(if (why == null) first(w.body) else because(why))
+            .setStyle(NotificationCompat.BigTextStyle().bigText(if (why == null) w.body else "${w.body}\n${because(why)}"))
             .setContentIntent(open(c, n, n.route, code))
             .setTimeoutAfter((n.until - System.currentTimeMillis()).coerceAtLeast(MIN))
             .setAutoCancel(true)
             // The watch says these by itself, with its own two buttons.
-            .setLocalOnly(if (n.kind == "task") WatchLink.tasks(c) else n.kind in WATCH && WatchLink.asks(c))
+            .setLocalOnly(when (n.kind) { "task" -> WatchLink.tasks(c); "meeting", "test" -> WatchLink.reports(c); else -> n.kind in WATCH && WatchLink.asks(c) })
             .setSilent(quiet)
         n.buttons.map { buttonOf(it, w) }.forEachIndexed { i, x ->
             val go = if (x.route != null) open(c, n, x.route, code + 1 + i)
@@ -328,7 +436,7 @@ object Notes {
         channel(c).notify(n.tag, ID, b.build())
     }
 
-    val WATCH = setOf("ask", "held", "leave", "task")
+    val WATCH = setOf("ask", "held", "leave", "task", "meeting")
     /** The tag of the notification. */
     const val KEY = "note"
     const val ACT = "act"
@@ -351,9 +459,9 @@ object Notes {
     /** From the watch: it asked, or he answered there. The phone doesn't say the same thing again. */
     @Synchronized
     fun heard(c: Context, target: String, ts: Long) {
-        if (target.startsWith(WatchModel.RANG)) return Unit.also { word(target.removePrefix(WatchModel.RANG)).complete(Unit) }
-        if (target.startsWith(WatchModel.TESTED)) return WatchLink.tested(target)
-        WidgetStore.recordNote(c, target, WidgetClock.now(c).day, ts)
+        WatchModel.parseReport(target)?.let { return report(c, it, ts) }
+        // "Got it" is only seen: nothing for the app to do.
+        if (!target.startsWith("ok:")) WidgetStore.recordNote(c, target, WidgetClock.now(c).day, ts)
         val wake = { WatchModel.parse(WidgetStore.snapshotJson(c)?.let { JSONObject(it).optJSONObject("watch")?.toString() })?.remote?.let { RemoteModel.night(it, ts)?.to } }
         keepStill(c, WatchSaid.still(stillOf(c), target, ts, if ("\"night\"" in target) wake() else null))
         if (!target.startsWith("asked:")) {

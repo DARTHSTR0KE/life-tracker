@@ -18,15 +18,14 @@
     <string name="no_plans">Open Life Tracker on your phone once, and your plans show up here.</string>
     <string name="unsupported">This needs Wear OS 6. Check for a software update on your watch.</string>
     <string name="problem">The face did not go on. Restart your watch and open this again.</string>
-    <string name="may_buzz">May it buzz when I ask how it is going, when a task has its time, or when you should leave?</string>
+    <string name="may_buzz">May it buzz when I ask how it is going, for a task or a meeting, and when you should leave?</string>
     <string name="buzz_yes">Yes, buzz</string>
-    <string name="asks">Questions and leaving</string>
+    <string name="asks">Questions, tasks and meetings</string>
     <!-- The mentors, each in their own words (docs/COPY.md § 3). -->
     <string name="how">How’s it going, Ro?</string>
     <string name="how_skyline">Progress check. How is it going?</string>
     <string name="how_firstlight">How are we getting on?</string>
     <string name="test">Only a test. Your watch can buzz.</string>
-    <string name="ends">Time to stop</string>
     <string name="runs">What runs now</string>
     <string name="say">What is on your mind?</string>
     <string name="tile">What now, in one tap</string>
@@ -41,6 +40,12 @@
     <string name="start">Start</string>
     <string name="in_hour">In 1 hour</string>
     <string name="now">now</string>
+    <string name="from">from %1$s</string>
+    <string name="there">I’m there</string>
+    <string name="got_it">Got it</string>
+    <string name="more">+15 min</string>
+    <string name="done">Done</string>
+    <string name="ask_again">Ask in 5 min</string>
     <plurals name="in_min">
         <item quantity="one">in %1$d minute</item>
         <item quantity="other">in %1$d minutes</item>

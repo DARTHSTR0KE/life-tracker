@@ -1,15 +1,12 @@
 package com.lifetracker.app.wear
 
 import android.app.AlarmManager
-import android.app.Notification
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.graphics.BitmapFactory
 import android.os.SystemClock
-import android.os.VibrationEffect
-import android.os.Vibrator
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.wear.ongoing.OngoingActivity
@@ -93,9 +90,12 @@ object Remote {
             val knock = x.knock()
             if (knock == null || open) manager.cancel(ID)
             else if (knock.first !in x.mine.buzzed) {
-                x.mark { it.copy(buzzed = it.buzzed + knock.first) }
-                notify(c, manager, x, knock.second, now)
-                if (x.ui.scr == Scr.BACK) x.mark { m -> m.copy(out = m.out + Out(id(), "asked:held:${x.ui.held!!.id}", now)) }
+                val why = Buzzer.whyNot(c)
+                val here = knock.first !in x.part.said
+                if (why == null && here) Buzzer.ring(c, knock.second)
+                notify(c, manager, x, now)
+                x.mark { m -> m.copy(buzzed = m.buzzed + knock.first, out = if (here) m.out + Out(id(), if (why == null) WatchModel.rangText(knock.first) else WatchModel.silentText(knock.first, why), now) else m.out) }
+                if (x.ui.scr == Scr.BACK && why == null && here) x.mark { m -> m.copy(out = m.out + Out(id(), "asked:held:${x.ui.held!!.id}", now)) }
             }
             // Every time: the time on it goes on by itself, but a restart takes it away.
             ongoing(c, x)
@@ -127,7 +127,7 @@ object Remote {
                 // "Back into it?", the time to stop and the film have their screens in the remote.
                 else -> false
             }
-        } + listOfNotNull(own?.let { WatchAsk("round:${it.id}:${it.run}", "ask", it.end!!, it.end!! + 30 * MIN, "“${it.t}”", it.id, "", 0) })
+        } + listOfNotNull(own?.let { WatchAsk("round:${it.id}:${(it.end!! + MIN / 2) / MIN}", "ask", it.end!!, it.end!! + 30 * MIN, "“${it.t}”", it.id, "", 0) })
     }
 
     /** The phone's pictures, with the one for what he does here and the phone doesn't know yet. */
@@ -139,29 +139,16 @@ object Remote {
         return RemoteModel.withPicture(p.now, r.pics[c.k] ?: 0, c.from, maxOf(to, now + MIN))
     }
 
-    // ── Buzzing ───────────────────────────────────────────────────────────────────────────────
-
-    private val PATTERNS = mapOf(Buzz.ASK to longArrayOf(0, 160, 110, 160), Buzz.END to longArrayOf(0, 520), Buzz.SOFT to longArrayOf(0, 70, 160, 70, 160, 70), Buzz.TICK to longArrayOf(0, 12))
-    /** While its screen is open. */
-    fun feel(c: Context, b: Buzz) {
-        val v = c.getSystemService(Vibrator::class.java) ?: return
-        val p = PATTERNS.getValue(b)
-        v.vibrate(if (b == Buzz.SOFT && v.hasAmplitudeControl()) VibrationEffect.createWaveform(p, IntArray(p.size) { if (it % 2 == 0) 0 else 110 }, -1) else VibrationEffect.createWaveform(p, -1))
-    }
+    // ── Notifications ─────────────────────────────────────────────────────────────────────────
 
     private fun screen(c: Context) = PendingIntent.getActivity(c, ID, Intent(c, RemoteActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-    private fun notify(c: Context, manager: NotificationManager, x: Flow, b: Buzz, now: Long) {
-        if (!Asks.mayBuzz(c)) return
-        val note = Notification.Builder(c, Asks.channel(c, manager, b))
-            .setSmallIcon(R.drawable.ic_road)
+    private fun notify(c: Context, manager: NotificationManager, x: Flow, now: Long) {
+        if (!Buzzer.mayShow(c)) return
+        val note = Buzzer.note(c, manager)
             .setLargeIcon(BitmapFactory.decodeResource(c.resources, Asks.mentor(x.part.theme)))
             .setContentTitle(x.sheet(now).lines.filterIsInstance<Big>().firstOrNull()?.text ?: c.getString(R.string.app_name))
             .setContentText(x.sheet(now).lines.filterIsInstance<Sub>().firstOrNull()?.text)
-            .setCategory(Notification.CATEGORY_REMINDER)
             .setContentIntent(screen(c))
-            .setAutoCancel(true)
-            .setLocalOnly(true)
-        if (manager.canUseFullScreenIntent()) note.setFullScreenIntent(screen(c), true)
         manager.notify(ID, note.build())
     }
 
@@ -169,7 +156,7 @@ object Remote {
     private fun ongoing(c: Context, x: Flow) {
         val manager = c.getSystemService(NotificationManager::class.java)
         val r = x.running
-        if (r == null || !Asks.mayBuzz(c)) return manager.cancel(RUNS)
+        if (r == null || !Buzzer.mayShow(c)) return manager.cancel(RUNS)
         Asks.quietChannel(c, manager, RUN_CHANNEL)
         val since = SystemClock.elapsedRealtime() - r.ran(System.currentTimeMillis())
         val note = NotificationCompat.Builder(c, RUN_CHANNEL)

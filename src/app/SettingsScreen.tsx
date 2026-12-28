@@ -31,6 +31,7 @@ import { HabitsPage } from './settings/HabitsPage';
 import { LookPage } from './settings/LookPage';
 import { MyDayPage } from './settings/MyDayPage';
 import { BEHIND, MENU, OLD_GROUPS, pageTo, type PageId } from './settings/pages';
+import { ReachPage } from './settings/ReachPage';
 import { RemindersPage } from './settings/RemindersPage';
 import { usePhoneState } from './settings/usePhoneState';
 import { useWatchStatus, WatchPage } from './settings/WatchPage';
@@ -42,7 +43,7 @@ import { untilWords, type OnlyMine } from '../rules/onlyMine';
 import css from './settings/settings.module.css';
 import { time12 } from '../rules/clock12';
 
-const PAGES: Record<PageId, () => ReactNode> = { account: AccountPage, look: LookPage, day: MyDayPage, habits: HabitsPage, reminders: RemindersPage, calendar: CalendarPage, device: DevicePage, watch: WatchPage, backup: BackupPage, problem: ProblemPage, about: AboutPage, fresh: FreshPage };
+const PAGES: Record<PageId, () => ReactNode> = { account: AccountPage, look: LookPage, day: MyDayPage, habits: HabitsPage, reminders: RemindersPage, calendar: CalendarPage, device: DevicePage, watch: WatchPage, reach: ReachPage, backup: BackupPage, problem: ProblemPage, about: AboutPage, fresh: FreshPage };
 const isPage = (id: string | undefined): id is PageId => !!id && Object.hasOwn(PAGES, id);
 const behind = (id: PageId) => BEHIND.some((b) => b.id === id);
 

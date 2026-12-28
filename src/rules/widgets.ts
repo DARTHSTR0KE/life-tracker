@@ -10,6 +10,7 @@ import type { Note, WatchAsk, WatchClock } from './notes';
 import { partOfDay, spell } from './deck';
 import { dayRoute, minutesLeft, type RouteTask } from './route';
 import { officialDay } from './specialDays';
+import { isMeeting } from './meetings';
 import type { Lunches } from './lunch';
 import { isLunch } from './scene';
 import type { RemotePart } from './remote';
@@ -118,6 +119,8 @@ export interface WidgetInput {
   /** From the phone's calendar: only their scene, while they are on. */
   events?: readonly EventPlan[];
   hideTitles?: boolean;
+  /** "I was there". */
+  there?: (e: CalEvent) => boolean;
   /** What he said is over (plans, events, lunch): not on the widgets any more. */
   gone?: ReadonlySet<string>;
   light?: LightMode;
@@ -224,7 +227,7 @@ export function buildWidgetSnapshot(i: WidgetInput): WidgetSnapshot {
     scene: sceneMoments(ahead),
     next: nextPlanMoments({ ...shared, plans: (i.plans ?? []).filter(on) }),
     since: official ? `${official.since_year}-${String(official.month).padStart(2, '0')}-${String(official.day).padStart(2, '0')}` : null,
-    watch: buildWatchPart({ now: i.now, pictures: watchNow(ahead), day: i.day, rolloverMin: i.rolloverMin, myDay: i.myDay, theme: i.watchWorld ?? i.theme, asks: i.watchAsks, clock: i.watchClock, round: i.round, remote: i.remote, tasks: i.tasks, plans: i.plans ?? [], specialDays: i.specialDays, events: i.calendar, hideTitles: i.hideTitles, ended: i.ended, partner: i.partner, onlyMine: i.onlyMine }),
+    watch: buildWatchPart({ now: i.now, pictures: watchNow(ahead), day: i.day, rolloverMin: i.rolloverMin, myDay: i.myDay, theme: i.watchWorld ?? i.theme, asks: i.watchAsks, clock: i.watchClock, round: i.round, remote: i.remote, tasks: i.tasks, plans: i.plans ?? [], specialDays: i.specialDays, events: i.calendar, meetings: (i.events ?? []).filter((p) => on(p) && isMeeting(p.cal) && !i.there?.(p.cal)), hideTitles: i.hideTitles, ended: i.ended, partner: i.partner, onlyMine: i.onlyMine }),
     evening: [...(i.evening ?? [])],
     notes: i.notes ?? { max: 0, asked: 0, list: [] },
     calendar: { busy: i.hideTitles ? BUSY : null, skip: [...(i.calendarSkip ?? [])] },

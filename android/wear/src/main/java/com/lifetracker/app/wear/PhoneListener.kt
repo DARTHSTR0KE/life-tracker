@@ -19,6 +19,8 @@ import java.util.concurrent.TimeUnit
 /** Plans and faces from the phone. The calls come on a background thread, and the service lives until they return. */
 class PhoneListener : WearableListenerService() {
     override fun onDataChanged(events: DataEventBuffer) {
+        // "How are you?": Settings on the phone wants to know now.
+        if (events.any { it.type == DataEvent.TYPE_CHANGED && it.dataItem.uri.path == WatchModel.LOOK }) apply(looked = true)
         val json = events.filter { it.type == DataEvent.TYPE_CHANGED && it.dataItem.uri.path == WatchModel.PLANS }
             .mapNotNull { DataMapItem.fromDataItem(it.dataItem).dataMap.getString("json") }.lastOrNull() ?: return
         val news = Store.savePlans(this, json)
@@ -62,7 +64,7 @@ class PhoneListener : WearableListenerService() {
         }
     }
 
-    private fun apply() = runBlocking { withTimeoutOrNull(60_000) { Faces.apply(this@PhoneListener) } }
+    private fun apply(looked: Boolean = false) = runBlocking { withTimeoutOrNull(60_000) { Faces.apply(this@PhoneListener, looked) } }
 
     companion object {
         private const val MAX_BYTES = 24 * 1024 * 1024

@@ -220,6 +220,9 @@ class WatchModelTest {
         val json = JSONObject(fixture.getJSONObject("part").toString()).put("asks", org.json.JSONArray("""[{"key":"a","kind":"task"},{"key":"b","kind":"leave"}]""")).toString()
         assertEquals(listOf("b"), WatchModel.parse(WatchModel.asksFor(json, 3))!!.asks.map { it.key })
         assertEquals(2, WatchModel.parse(WatchModel.asksFor(json, 4))!!.asks.size)
+        // Meetings came with the watch app that buzzes by itself.
+        val meet = JSONObject(json).put("asks", org.json.JSONArray("""[{"key":"m","kind":"meeting"}]""")).toString()
+        assertEquals(listOf(0, 0, 1), listOf(3, 4, 5).map { WatchModel.parse(WatchModel.asksFor(meet, it))!!.asks.size })
     }
 
     @Test fun `a test goes the way of a question, and the watch says how it went`() {
@@ -232,12 +235,46 @@ class WatchModelTest {
         assertNull(WatchModel.askAt(p, now + WatchModel.TEST_MS, emptySet(), emptyMap()))
         // An older watch app would ask "How's it going?" instead.
         assertTrue(WatchModel.parse(WatchModel.asksFor(json, 3))!!.asks.none { it.kind == WatchModel.TEST })
-        for (t in listOf(WatchModel.Tested(true, true, false), WatchModel.Tested(true, false, true), WatchModel.Tested(false, true, false)))
-            assertEquals(key to t, WatchModel.parseTested(WatchModel.testedText(key, t)))
-        assertTrue(WatchModel.Tested(true, false, false).buzzed)
-        assertFalse(WatchModel.Tested(true, true, true).buzzed)
-        assertNull(WatchModel.parseTested("rang:$key"))
-        assertNull(WatchModel.parseTested("tested:"))
+    }
+
+    @Test fun `it says whether it buzzed, and why not`() {
+        val key = "task:t:2026-12-22:15:00:now"
+        assertEquals(WatchModel.Report(key, null), WatchModel.parseReport(WatchModel.rangText(key)))
+        for (why in listOf(WatchModel.OFF, WatchModel.CHARGING, WatchModel.THEATRE, WatchModel.BEDTIME, WatchModel.DND)) assertEquals(WatchModel.Report(key, why), WatchModel.parseReport(WatchModel.silentText(key, why)))
+        assertNull(WatchModel.parseReport("asked:ask:t"))
+        fun why(off: Boolean = false, charging: Boolean = false, theatre: Boolean = false, bedtime: Boolean = false, quiet: Boolean = false) = WatchModel.whyNot(off, charging, theatre, bedtime, quiet)
+        assertNull(why())
+        assertEquals("off", why(off = true, charging = true, quiet = true))
+        assertEquals("charging", why(charging = true))
+        // Bedtime and theatre mode switch Do not disturb on too: their own name says more.
+        assertEquals("bedtime", why(bedtime = true, quiet = true, charging = true))
+        assertEquals("theatre", why(theatre = true, quiet = true))
+        assertEquals("dnd", why(quiet = true))
+    }
+
+    @Test fun `three at the same time are one buzz with three names`() {
+        val t = at("2026-12-22T15:00")
+        fun task(id: String, title: String, at: Long = t) = WatchAsk("task:$id:now", "task", at, at + 1_200_000, title, id, "", at)
+        val p = part.copy(asks = listOf(task("a", "Call the bank"), task("b", "Gym"), task("c", "Send the deck"), task("d", "Later", t + 60_000), WatchAsk("meet:x", "meeting", t, t + 600_000, "Review", "cal:x", "", t + 300_000)))
+        val all = WatchModel.together(p, t, emptySet(), emptyMap())
+        assertEquals("Call the bank, Gym and Send the deck", WatchModel.names(all.map { it.line }))
+        assertEquals(listOf("b", "c"), WatchModel.together(p, t, setOf("task:a:now"), emptyMap()).map { it.target })
+        assertEquals(listOf("Review", ""), listOf(WatchModel.names(listOf("Review")), WatchModel.names(emptyList())))
+    }
+
+    @Test fun `the two numbers of a day, with the examples of the app`() {
+        val cases = org.json.JSONArray(java.io.File("../../src/rules/count.fixture.json").readText())
+        assertTrue(cases.length() > 4)
+        for (i in 0 until cases.length()) cases.getJSONObject(i).let { assertEquals(if (it.isNull("words")) null else it.getString("words"), WatchModel.countWords(it.getInt("todo"), it.getInt("meetings"), it.getBoolean("had"))) }
+        val none = part.copy(days = listOf(part.days[0].copy(plans = emptyList())))
+        assertEquals("2 to do, 3 meetings", line("2026-12-22T12:00", none.copy(counts = listOf(DayCount(0, 2, false, 3))))!!.title)
+        assertEquals("1 meeting", line("2026-12-22T12:00", none.copy(counts = listOf(DayCount(0, 0, true, 1))))!!.title)
+    }
+
+    @Test fun `what the phone rang for already is known to the watch`() {
+        val json = fixture.getJSONObject("part").toString()
+        assertEquals(setOf("a:1", "b"), WatchModel.parse(WatchModel.withSaid(json, listOf("a:1", "b")))!!.said)
+        assertEquals(json, WatchModel.withSaid(json, emptyList()))
     }
 
     @Test fun `it asks at its minute, once, and again when he says so`() {

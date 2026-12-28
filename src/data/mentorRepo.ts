@@ -113,7 +113,7 @@ export async function noteAsk(why: AskNote['why'], id: string | null, at: Date =
   const n = await askedToday(day);
   // One that stands is not asked twice; one that was left alone is over.
   if (n.open && at.getTime() - Date.parse(n.at) < STANDS_MIN * 60_000) return;
-  await setFact(day, 'asks', askNoteOf({ n: n.n + 1, at: at.toISOString(), open: true, why, id }));
+  await setFact(day, 'asks', askNoteOf({ n: n.n + (why === 'quiet' ? 1 : 0), at: at.toISOString(), open: true, why, id }));
 }
 /** Answered on one device: closed on all of them. */
 export async function closeAsk(): Promise<void> {

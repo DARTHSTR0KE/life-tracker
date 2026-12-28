@@ -1,4 +1,5 @@
 // "Buzz my watch now" (docs/FEATURE-ROUND-3.md § 13): a test that goes the same way as a real question.
+import { BECAUSE, THEN, whyOf } from '../../content/watchWords';
 import { liveDevice, wake } from '../../data/live';
 import { liveStatus } from '../../platform/live';
 import { testWatch, watchStatus } from '../../platform/watch';
@@ -13,12 +14,11 @@ export interface BuzzLine {
 const LINES: Omit<BuzzLine, 'state'>[] = [
   { label: 'The watch is near', todo: 'Bring it closer, or open Galaxy Wearable.' },
   { label: 'The watch app is new enough', todo: 'Put it on from the laptop, like the first time.' },
-  { label: 'The watch may show notifications and full screens', todo: 'On the watch: Settings, Apps, Life Tracker, Notifications.' },
-  { label: 'Do not disturb and bedtime are off on the watch', todo: 'Swipe down on the watch and switch them off.' },
-  { label: 'It buzzed', todo: 'No answer from the watch. Open Life Tracker there once, then try again.' },
+  { label: 'The watch may buzz', todo: '' },
+  { label: 'It buzzed', todo: '' },
   { label: 'The phone hears the laptop', todo: 'It works while the app is open.' },
 ];
-const [NEAR, APP, MAY, CALM, BUZZED, HEARS] = [0, 1, 2, 3, 4, 5];
+const [NEAR, APP, MAY, BUZZED, HEARS] = [0, 1, 2, 3, 4];
 /** How long a message from Firebase may take, and how often to look. */
 const HEAR_MS = 20_000;
 const LOOK_MS = 500;
@@ -37,7 +37,7 @@ async function hears(pause: (ms: number) => Promise<void>): Promise<boolean> {
   return false;
 }
 
-/** Calls `tell` with all six lines each time one is known. */
+/** Calls `tell` with all five lines each time one is known. */
 export async function buzzMyWatch(tell: (lines: BuzzLine[]) => void, pause = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))): Promise<BuzzLine[]> {
   let lines: BuzzLine[] = LINES.map((l) => ({ ...l, state: 'wait' }));
   const say = (i: number, ok: boolean, todo?: string) => tell((lines = lines.map((l, k) => (k === i ? { ...l, state: ok ? 'ok' : 'no', todo: todo ?? l.todo } : l))));
@@ -48,11 +48,10 @@ export async function buzzMyWatch(tell: (lines: BuzzLine[]) => void, pause = (ms
     if (!s.near) return;
     say(APP, s.app && !s.old);
     if (!s.app || s.old) return;
-    const t = await testWatch();
-    if (!t.answered) return say(BUZZED, false);
-    say(MAY, t.may && t.full);
-    say(CALM, !t.quiet);
-    say(BUZZED, t.buzzed, 'It will, once the line above has its tick.');
+    const why = whyOf(await testWatch());
+    if (why === 'none' || why === 'far') return say(BUZZED, false, `${BECAUSE[why]} ${THEN[why]}`);
+    say(MAY, why === null, why ? `${BECAUSE[why]} ${THEN[why]}` : undefined);
+    say(BUZZED, why === null, 'So the phone rang.');
   };
   await Promise.all([watch(), hears(pause).then((ok) => say(HEARS, ok))]);
   return lines;

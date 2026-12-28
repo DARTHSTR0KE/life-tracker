@@ -105,6 +105,7 @@ export function DevicePage() {
   return (
     <Group label="This device">
       {isAndroid() && <MayUse />}
+      {isAndroid() && <GoRow title="Make sure it reaches me" small="What a reminder needs, and a test" to={pageTo('reach')} line />}
       {isDesktop() && <StartsWithWindows />}
       {isDesktop() && <ButtonRow label="The pop-up" hint="Ctrl Shift Space opens it, ready to type. × hides it for 30 minutes" action="Show" say="Show the pop-up" onClick={() => void showPanel()} />}
       <ValueRow label="Use it without internet" hint="It catches up when you are back" value="Always" />

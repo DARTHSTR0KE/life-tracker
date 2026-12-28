@@ -59,7 +59,8 @@ process.stdout.write(
     say: { todo: '{n} to do', left: '{n} left', done: 'All done', free: 'Free day' },
     words: { done: 'All done', free: 'Free day', night: 'Good night' },
     round: 25,
-    asks: [],
+    // The clock is wound to a minute before; the alarm has to ring by itself (emulator.sh).
+    asks: [{ key: 'task:bank:now', kind: 'task', at: at('2026-12-22T09:30'), until: at('2026-12-22T09:38'), start: at('2026-12-22T09:30'), line: 'Call the bank', target: id(1), to: '' }],
     remote,
   }),
 );

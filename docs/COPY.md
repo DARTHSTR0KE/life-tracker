@@ -98,6 +98,9 @@ The app says them, not the mentor: the lock screen has room for facts only.
 |---|---|---|---|
 | Task, 10 minutes before | Call the bank in 10 minutes | First step: find the letter. 15 minutes. | Start now, Move 1 hour |
 | Task, at the time | Call the bank, now | the same | Start now, Move 1 hour |
+| Task whose time fell into a meeting | Call the bank, from 3:00 pm | the same | Start now, Move 1 hour |
+| Three at the same minute | Call the bank, Gym and Send the deck, now | Three things at 3:00 pm. | Open the day, Got it |
+| Meeting, 5 minutes before | Design review in 5 minutes | From your calendar. | I'm there |
 | Held | Back to the annual report? | You were at: the numbers on page 3 | Get back in, Later |
 | Call that ran over | Still on the client call? | It was meant to end at 3:00 pm. | It's over, 30 more minutes |
 | A free half hour | Free until 4:00 pm | Water the plants takes 5 minutes. | Do it now, Tomorrow |
@@ -107,6 +110,8 @@ The app says them, not the mentor: the lock screen has room for facts only.
 | New chapters, in the evening | Chapter 214 is out | The Last Ferryman. About five minutes. | Read it, Later |
 | A free half hour, no small task | Free until 4:00 pm | Chapter 214 of The Last Ferryman takes about five minutes. | Read it, Not now |
 | While "Only my own things" is on | Something you saved is tomorrow | Open the app to see it. | Open |
+
+**Why the phone rings and not the watch** (first line, `src/content/watchWords.ts`): Your watch is charging. Your watch is in Theatre mode. Your watch is in Bedtime mode. Your watch is on Do not disturb. Your watch may not show notifications. Your watch is out of reach. Your watch didn't answer.
 
 ## 5. When a new sentence is needed
 Write it plainly first. Read it aloud. Cut a third. If it is the mentor's, check § 2: could one of the other two have said it the same way? Then it is not theirs yet. Every new line goes into `src/content/` or `src/theme/vocabulary.ts`, never into a screen.

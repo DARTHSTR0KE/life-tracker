@@ -8,6 +8,7 @@ import com.google.android.gms.wearable.DataMapItem
 import com.google.android.gms.wearable.PutDataMapRequest
 import com.google.android.gms.wearable.Wearable
 import com.google.android.gms.wearable.WearableStatusCodes
+import com.lifetracker.app.Notes
 import com.lifetracker.app.live.Live
 import com.lifetracker.app.live.LiveModel
 import com.lifetracker.app.widgets.WidgetStore
@@ -16,6 +17,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.sync.Mutex
@@ -41,7 +43,7 @@ object WatchLink {
 
     private fun prefs(c: Context) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     private fun part(c: Context): String? = try {
-        WidgetStore.snapshotJson(c)?.let { JSONObject(it).optJSONObject("watch")?.toString() }?.let { WatchModel.withWords(it, System.currentTimeMillis()) }?.let { LiveModel.withGot(it, Live.got(c)) }?.let { WatchModel.asksFor(it, prefs(c).getInt("knows", 0)) }
+        WidgetStore.snapshotJson(c)?.let { JSONObject(it).optJSONObject("watch")?.toString() }?.let { WatchModel.withWords(it, System.currentTimeMillis()) }?.let { LiveModel.withGot(it, Live.got(c)) }?.let { WatchModel.asksFor(it, prefs(c).getInt("knows", 0)) }?.let { WatchModel.withSaid(it, Notes.rungHere(c)) }
     } catch (e: Exception) {
         null
     }
@@ -56,6 +58,8 @@ object WatchLink {
     fun asks(c: Context): Boolean = prefs(c).getInt("knows", 0) >= WatchModel.ASKS
     /** Does it ring for tasks with a time as well? */
     fun tasks(c: Context): Boolean = prefs(c).getInt("knows", 0) >= WatchModel.TASKS
+    /** Does it say whether it buzzed? */
+    fun reports(c: Context): Boolean = prefs(c).getInt("knows", 0) >= WatchModel.REPORTS
     /** The watch with our app, near enough to hear from right now. */
     suspend fun near(c: Context): Boolean = quietly(false) { withTimeout(2_000) { watchApp(c) != null } }
     /** Kept, so a note can look without waiting. */
@@ -91,20 +95,17 @@ object WatchLink {
     // ── "Buzz my watch now" ───────────────────────────────────────────────────────────────────
 
     @Volatile
-    private var testing: Pair<String, CompletableDeferred<WatchModel.Tested>>? = null
+    private var testing: Pair<String, CompletableDeferred<WatchModel.Report>>? = null
     /** From the watch: how the test went. */
-    fun tested(target: String) {
-        val (key, how) = WatchModel.parseTested(target) ?: return
-        testing?.takeIf { it.first == key }?.second?.complete(how)
-    }
-    /** A test among the questions, the same way as a real one. Null: the watch did not answer. */
-    suspend fun test(c: Context): WatchModel.Tested? {
+    fun tested(r: WatchModel.Report) { testing?.takeIf { it.first == r.key }?.second?.complete(r) }
+    /** A test among the questions, on exactly the way of a real one. Null: no word from the watch in time. */
+    suspend fun test(c: Context): WatchModel.Report? {
         val now = System.currentTimeMillis()
         val key = WatchModel.testKey(now)
-        val answer = CompletableDeferred<WatchModel.Tested>()
+        val answer = CompletableDeferred<WatchModel.Report>()
         testing = key to answer
         return quietly(null) {
-            withTimeout(25_000) {
+            withTimeout(WatchModel.WAIT) {
                 lock.withLock {
                     val json = WatchModel.withTest(part(c) ?: return@withTimeout null, key, now)
                     Wearable.getDataClient(c).putDataItem(PutDataMapRequest.create(WatchModel.PLANS).apply { dataMap.putString("json", json) }.asPutDataRequest().setUrgent()).await()
@@ -112,6 +113,20 @@ object WatchLink {
                 answer.await()
             }
         }
+    }
+
+    /** What the watch says about itself right now; what it said last when it doesn't answer. */
+    suspend fun look(c: Context): Status = quietly(status(c)) {
+        val asked = System.currentTimeMillis()
+        Wearable.getDataClient(c).putDataItem(PutDataMapRequest.create(WatchModel.LOOK).apply { dataMap.putLong("at", asked) }.asPutDataRequest().setUrgent()).await()
+        var s = status(c)
+        for (n in 0 until 8) {
+            // Its clock may be a little behind.
+            if (!s.near || (s.state?.at ?: 0) > asked - 5_000) break
+            delay(750)
+            s = status(c)
+        }
+        s
     }
 
     /** The watch that has our app and can be reached now. */

@@ -179,6 +179,31 @@ class NotesTest {
         assertEquals(skip, Notes.buttonOf(skip, one))
     }
 
+    @Test fun `three at the same time are one notification with three names`() {
+        fun one(id: String, name: String, at: Long = 120 * MIN) = note("task:$id:now", at, ""","target":"$id","tag":"task:$id","clock":${120 * MIN},"name":"$name"""")
+        val list = Notes.list(snapshot(one("a", "Call the bank"), one("b", "Gym"), one("c", "Send the deck"), one("d", "Read", 121 * MIN)))
+        val (three, alone) = Notes.together(list)
+        assertEquals(listOf("a", "b", "c") to listOf("d"), three.map { it.target } to alone.map { it.target })
+        val (n, w) = Notes.joined(three, 120 * MIN)
+        assertEquals("Call the bank, Gym and Send the deck, now", w.title)
+        assertEquals(listOf("Open the day", "Got it"), n.buttons.map { it.label })
+        assertEquals("Call the bank, Gym and Send the deck in 10 minutes", Notes.joined(three, 110 * MIN).second.title)
+        // They waited for the end of the same meeting: since when.
+        assertEquals("Call the bank and Gym, from ${com.lifetracker.app.watch.Clock12.at(120 * MIN)}", Notes.joined(three.take(2).map { it.copy(at = 150 * MIN) }, 150 * MIN).second.title)
+        // It stands while one of them is open.
+        fun over(gone: Set<String>) = Notes.over(three, 125 * MIN, three.map { it.key }.toSet(), gone, three.associate { it.key to n.tag })
+        assertEquals(emptySet<String>(), over(setOf("a")))
+        assertEquals(setOf(n.tag), over(setOf("a", "b", "c")))
+    }
+
+    @Test fun `why the phone rings and not the watch`() {
+        assertEquals("Your watch is in Bedtime mode.", Notes.because("bedtime"))
+        assertEquals("Your watch didn’t answer.", Notes.because("none"))
+        assertEquals(20_000L, com.lifetracker.app.watch.WatchModel.WAIT)
+        // On his way, or in the meeting: nothing more about it.
+        assertEquals(setOf("p", "cal:7"), Notes.ticked(JSONArray().put(WidgetModel.action("1", "note", "left:p", "2026-12-17", 1)).put(WidgetModel.action("2", "note", "there:cal:7", "2026-12-17", 1))))
+    }
+
     @Test fun `closed it shows whole sentences, as many as fit`() {
         assertEquals("First step: find the letter.", Notes.first("First step: find the letter. 15 minutes."))
         assertEquals("Read. Twenty minutes.", Notes.first("Read. Twenty minutes. The rest can wait until tomorrow."))

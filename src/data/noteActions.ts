@@ -24,7 +24,7 @@ const MIN = 60_000;
  * and the clock of a task that rang.
  */
 export type NoteAct = NoteButton['act'] | 'two' | 'again' | 'asked' | 'start';
-const ACTS: readonly NoteAct[] = ['ok', 'hour', 'good', 'done', 'later', 'over', 'longer', 'tomorrow', 'walk', 'left', 'morning', 'open', 'notalk', 'two', 'again', 'asked', 'start'];
+const ACTS: readonly NoteAct[] = ['ok', 'hour', 'good', 'done', 'later', 'over', 'longer', 'tomorrow', 'walk', 'left', 'morning', 'open', 'notalk', 'there', 'more', 'two', 'again', 'asked', 'start'];
 
 /** "good:<task>" */
 export function noteTarget(target: string): { act: NoteAct; id: string } | null {
@@ -37,7 +37,7 @@ export function noteTarget(target: string): { act: NoteAct; id: string } | null 
 export function taskOfNote(target: string): string | null {
   if (target.startsWith(REMOTE_TARGET)) return taskOfRemote(target.slice(REMOTE_TARGET.length));
   const a = noteTarget(target);
-  return a && ['done', 'later', 'hour', 'tomorrow', 'start', 'good', 'two'].includes(a.act) ? a.id || null : null;
+  return a && ['done', 'later', 'hour', 'tomorrow', 'start', 'good', 'more', 'two'].includes(a.act) ? a.id || null : null;
 }
 /** "Done": all of it, or the part he said is enough; then the rest is tomorrow's. */
 export async function answerDone(id: string, at: Date): Promise<Outcome> {
@@ -82,6 +82,9 @@ export async function applyNote(target: string, ts: number): Promise<Outcome> {
       if (id) await round(id, clockOf(settings), ts);
       else await closeAsk();
       return NOTHING;
+    case 'more':
+      if (id) await round(id, MENTOR.more, ts);
+      return NOTHING;
     case 'two':
       await round(id, MENTOR.quick, ts);
       return NOTHING;
@@ -107,6 +110,8 @@ export async function applyNote(target: string, ts: number): Promise<Outcome> {
       await setFact(day, 'longer', `${ts + 30 * MIN} ${id}`);
       return NOTHING;
     }
+    case 'there':
+      return overWith(id);
     case 'over':
     case 'walk':
       // Said yesterday: it is over anyway.

@@ -25,6 +25,8 @@ export function RemindersPage() {
         <SwitchRow label="The pop-up on the laptop" on={st.asks.laptop} onChange={(laptop) => asks({ laptop })} />
         <SwitchRow label="A buzz on the watch" on={st.asks.watch} onChange={(watch) => asks({ watch })} />
         <SwitchRow label="A note on this phone" hint="Only if the other two are away" on={st.asks.phone} onChange={(phone) => asks({ phone })} />
+        <SwitchRow label="When the watch can’t" hint="On its charger, quiet or out of reach: then the phone rings, and says why" on={st.watchFallback} onChange={(watchFallback) => updateSettings({ watchFallback })} />
+        <SwitchRow label="Meetings, 5 minutes before" hint="From your calendar" on={st.meetingBuzz} onChange={(meetingBuzz) => updateSettings({ meetingBuzz })} />
         <NumberRow label="Clock" value={clockOf(st)} step={5} min={5} max={600} text={minutes} onChange={(clockMin) => updateSettings({ clockMin })} />
         <SwitchRow label="Show the running clock" hint="A quiet card on this phone, with the time left" on={st.remind.clock} onChange={(clock) => remind({ clock })} />
         <More>

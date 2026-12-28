@@ -96,7 +96,7 @@ export async function addTask(input: NewTask): Promise<Task> {
   });
 }
 
-export async function updateTask(id: string, patch: Partial<Pick<Task, 'title' | 'estimate_min' | 'due_date' | 'list' | 'plan_day' | 'plan_time'>>): Promise<void> {
+export async function updateTask(id: string, patch: Partial<Pick<Task, 'title' | 'estimate_min' | 'due_date' | 'list' | 'plan_day' | 'plan_time' | 'remind_again'>>): Promise<void> {
   await db.transaction('rw', TASK_TABLES, async () => {
     const t = await db.tasks.get(id);
     await db.tasks.update(id, touched(patch));

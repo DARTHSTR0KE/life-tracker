@@ -16,6 +16,8 @@ export const MENTOR = {
   careful: 1.25,
   /** "Two minutes: do it right away", the short clock, and when a break is offered first. */
   quick: 2,
+  /** "+15 min", at the end of a clock. */
+  more: 15,
   round: 20,
   restAfter: 60,
   /** What a task without a guess counts as. */

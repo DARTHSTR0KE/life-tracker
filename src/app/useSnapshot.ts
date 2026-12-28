@@ -2,9 +2,10 @@
 // (useWidgets.ts); the laptop makes the same one for a phone whose app is closed (LiveBridge.tsx).
 import { useCallback } from 'react';
 import { now } from '../data/base';
-import { useActiveFocus, useAllSteps, useCalendarEvents, useCalendarSkips, useHabitDay, useLastPagesAt, useNow, usePlans, useRunningSession, useSettings, useSpecialDays, useTasks, useTodayKey, useTargets } from '../data/hooks';
+import { useActiveFocus, useAllSteps, useCalendarEvents, useCalendarSkips, useEventFacts, useHabitDay, useLastPagesAt, useNow, usePlans, useRunningSession, useSettings, useSpecialDays, useTasks, useTodayKey, useTargets } from '../data/hooks';
 import { useHidden } from '../data/onlyMine';
 import { clockOf, ruleOf } from '../data/settings';
+import { wasThere } from '../rules/meetings';
 import { partnerName } from '../rules/partner';
 import { clockScene } from '../rules/remote';
 import { buildWidgetSnapshot, type WidgetSnapshot } from '../rules/widgets';
@@ -45,6 +46,7 @@ export function useSnapshot(): () => WidgetSnapshot {
   const specialDays = useSpecialDays();
   const plans = usePlans();
   const calendar = useCalendarEvents();
+  const facts = useEventFacts();
   const calendarSkip = useCalendarSkips();
   const evening = useEvening(false);
   const onlyMine = useHidden();
@@ -85,6 +87,7 @@ export function useSnapshot(): () => WidgetSnapshot {
         gone,
         calendar,
         calendarSkip,
+        there: (e) => wasThere(e, facts),
         evening,
         notes,
         watchWorld: settings.watch.world,
@@ -100,6 +103,6 @@ export function useSnapshot(): () => WidgetSnapshot {
       });
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [theme, v, day, settings, targets, row, tasks, steps, unplanned, allDone, lunch, lastFun, focus, running, lastPagesAt, tick, specialDays, plans, mine, gone, events, calendar, calendarSkip, evening, notesNow, onlyMine, remoteNow, timer],
+    [theme, v, day, settings, targets, row, tasks, steps, unplanned, allDone, lunch, lastFun, focus, running, lastPagesAt, tick, specialDays, plans, mine, gone, events, calendar, calendarSkip, facts, evening, notesNow, onlyMine, remoteNow, timer],
   );
 }

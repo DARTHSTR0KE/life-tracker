@@ -18,7 +18,7 @@ import java.util.UUID
 /** The screens of the remote, by their names in design/round-3/watch-remote. PICK: which of two games. */
 enum class Scr { MENU, PICK, ASK, RUN, DAY, WHEN, FIVEUP, KEPT, LIMIT, STILL, ENDED, PAGES, COUNT, PLANK, RATE, CAME, HELD, BACK, SAY, SAYOK, NIGHT, SLEEP, DONE }
 /** ASK two short, END one long, SOFT three soft, TICK one step of the bezel. */
-enum class Buzz { ASK, END, SOFT, TICK }
+enum class Buzz { ASK, TASK, END, SOFT, TICK }
 /** A time for a task from the calendar. day: null for now. */
 data class Slot(val at: Long, val min: Int, val big: String, val sub: String, val now: Boolean = false)
 /** What comes back when, for "Something came up". */
@@ -206,6 +206,11 @@ class Flow(part: WatchPart, mine: Mine, now: Long, private val zone: ZoneId = Zo
         put(listOf(a))
         mine = mine.copy(clock = Clock(k, run, id, t, from, min, by = a.id), still = null, held = mine.held?.takeIf { it.id != id })
         ui = Ui(Scr.RUN, at = now)
+    }
+    /** "Done" at the end of a round, from outside. */
+    fun finish(id: String, now: Long) {
+        running?.takeIf { it.id == id }?.let { mine = mine.copy(clock = null, ended = mine.ended + it.run) }
+        put(listOf(say("done", now) { put("id", id) }))
     }
     private fun stop(c: Clock, to: Long, now: Long, forgot: Boolean = false): Said {
         mine = mine.copy(clock = null, ended = mine.ended + c.run, still = null)

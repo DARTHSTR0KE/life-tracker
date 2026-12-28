@@ -125,7 +125,7 @@ it('the end of a clock asks once; Keep going starts another round', async () => 
   await ran(t.id, 21, 20);
   show();
   expect(await screen.findByRole('alertdialog', { name: 'How’s it going, Ro?' })).toBeTruthy();
-  await waitFor(async () => expect(await askedToday()).toMatchObject({ n: 1, open: true, why: 'round', id: t.id }));
+  await waitFor(async () => expect(await askedToday()).toMatchObject({ n: 0, open: true, why: 'round', id: t.id }));
   await tap('Keep going');
   await waitFor(async () => expect(await clock()).toMatchObject({ task_id: t.id, planned_min: 20 }));
   await waitFor(async () => expect((await askedToday()).open).toBe(false));
@@ -174,7 +174,7 @@ it('what is held comes back at its time, with his line; two minutes is enough', 
   await waitFor(async () => expect(await clock()).toMatchObject({ planned_min: 2 }));
   expect(await screen.findByText('Just getting back in')).toBeTruthy();
   // The answer is written down after that: it must not land in the next test.
-  await waitFor(async () => expect(await askedToday()).toMatchObject({ n: 1, open: false }));
+  await waitFor(async () => expect(await askedToday()).toMatchObject({ n: 0, open: false }));
 });
 
 it('after a quiet hour it asks; Not today is the last one of this day', async () => {

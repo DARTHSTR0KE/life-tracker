@@ -12,7 +12,7 @@ vi.hoisted(() =>
 );
 const phone = vi.hoisted(() => ({ health: 'granted', notify: 'granted' }));
 const watch = vi.hoisted(() => ({}));
-vi.mock('../platform/watch', () => ({ watchStatus: async () => ({ ...watch }), sendToWatch: async () => true }));
+vi.mock('../platform/watch', () => ({ watchStatus: async () => ({ ...watch }), sendToWatch: async () => true, testWatch: async () => null, lastBuzzes: async () => [] }));
 vi.mock('../platform/native', () => ({ isAndroid: () => true }));
 vi.mock('../platform/health', async (original) => ({ ...(await original<object>()), healthStatus: async () => ({ kind: phone.health, background: true }) }));
 vi.mock('../platform/notifications', () => ({ notificationPermission: async () => phone.notify, requestNotificationPermission: async () => 'granted' }));

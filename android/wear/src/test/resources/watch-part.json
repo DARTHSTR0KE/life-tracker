@@ -134,16 +134,19 @@
           "mail",
           "lunch"
         ],
+        "meets": [],
         "done": true
       },
       {
         "from": 1797964200000,
         "open": [],
+        "meets": [],
         "done": false
       },
       {
         "from": 1798050600000,
         "open": [],
+        "meets": [],
         "done": false
       }
     ],

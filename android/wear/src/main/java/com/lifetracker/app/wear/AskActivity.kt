@@ -29,7 +29,7 @@ class AskActivity : Activity() {
     private fun answer(act: String) {
         (view.screen as? Asks.Screen.Ask)?.let { Asks.answer(this, it.ask.key, act) }
         // The next round has begun: its clock.
-        if ((act == "good" || act == "start") && Remote.with(this) { it.running } != null) startActivity(Intent(this, RemoteActivity::class.java))
+        if (act in setOf("good", "start", "more") && Remote.with(this) { it.running } != null) startActivity(Intent(this, RemoteActivity::class.java))
         // On his way he sees how long he has; the rest needs nothing more from him.
         if (act == "left") look() else finish()
     }

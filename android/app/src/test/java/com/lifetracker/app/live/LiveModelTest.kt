@@ -1,5 +1,6 @@
 package com.lifetracker.app.live
 
+import com.lifetracker.app.ClockCard
 import com.lifetracker.app.widgets.WidgetModel
 import org.json.JSONArray
 import org.json.JSONObject
@@ -98,7 +99,10 @@ class LiveModelTest {
 
     @Test fun itShowsWhileTheClockRunsAndIsGoneAfter() {
         assertEquals(LiveModel.Clock("t1", "Slides", now, 20), at(clock(), now + min))
-        assertNull(at(clock(), now + 20 * min))
+        // After the end it counts up, for an hour.
+        val over = at(clock(), now + 23 * min)!!
+        assertEquals(listOf("20 min", "1 min", "+0 min", "+3 min"), listOf(now, over.end - 1000, over.end, now + 23 * min).map { ClockCard.short(over, it) })
+        assertNull(at(clock(), now + 80 * min))
         assertNull(at(clock(card = false), now + min))
         assertNull(at(null, now))
         assertNull(at("""{"watch":{}}""", now))
@@ -122,6 +126,7 @@ class LiveModelTest {
         val t = now + 5 * min
         assertEquals(LiveModel.Clock("t2", "Call the plumber", t, 5), at(clock(), t + 1, act("a", "note", said("""{"i":"1","a":"start","k":"five","run":"x","id":"t2","from":$t,"min":5}"""), t)))
         assertEquals(LiveModel.Clock("t2", "Call the plumber", t, 25), at(clock(), t + 1, act("a", "note", "start:t2", t)))
+        assertEquals(LiveModel.Clock("t1", "Slides", t, 15), at(clock(), t + 1, act("a", "note", "more:t1", t)))
         // A film or a game is no work.
         assertNull(at(clock(), t + 1, act("a", "note", said("""{"i":"1","a":"start","k":"game","run":"x","id":"g","from":$t,"min":null}"""), t)))
     }

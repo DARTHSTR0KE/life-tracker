@@ -158,9 +158,11 @@ object Live {
     suspend fun show(c: Context) {
         WidgetStore.checkCalendar(c, System.currentTimeMillis())
         Evening.check(c)
-        Notes.check(c).join()
+        val notes = Notes.check(c)
         Widgets.updateAll(c)
+        // First to the watch: the phone may be waiting for what it says.
         WatchLink.sync(c)
+        notes.join()
     }
 }
 

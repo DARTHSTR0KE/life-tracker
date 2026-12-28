@@ -15,6 +15,8 @@ const input = (o: Partial<NotesInput> = {}): NotesInput => ({
   tasks: [], running: null, plans: [], outings: [], events: [], active: null, ask: null, small: null, steps: { have: 10_000, goal: 10_000 }, walked: false, closeAt: null, habits: [], packMorning: null, wake: (d) => istAt(d, '09:00'), remindPlans: true, ...o,
 });
 const notes = (o: Partial<NotesInput>) => notesAhead(input(o));
+/** Without the ones that are the watch's. */
+const here = (o: Partial<NotesInput>) => notes(o).filter((n) => !n.only);
 const hm = (ms: number) => new Date(ms + 330 * 60_000).toISOString().slice(11, 16);
 const labels = (n: { buttons: { label: string }[] }) => n.buttons.map((b) => b.label);
 
@@ -54,9 +56,16 @@ describe('a task with a time', () => {
 describe('when nothing may ring', () => {
   it('waits for the end of a meeting, or doesn’t come', () => {
     const m = { ...input().m, events: [{ title: 'Client call', from: min('14:30'), to: min('15:10') }] };
-    expect(notes({ m, tasks: [task({})] }).map((n) => [hm(n.at), n.title])).toEqual([['15:10', 'Edit the reel, now']]);
-    expect(notes({ m: { ...m, events: [{ title: 'Client call', from: min('14:30'), to: min('16:00') }] }, tasks: [task({})] })).toEqual([]);
+    expect(notes({ m, tasks: [task({})] }).map((n) => [hm(n.at), n.title])).toEqual([['15:10', 'Edit the reel, from 3:00 pm']]);
+    // However long it was, and the next one straight after it too.
+    const long = { ...m, events: [{ title: 'Client call', from: min('14:30'), to: min('16:00') }, { title: 'Review', from: min('16:00'), to: min('17:30') }] };
+    expect(notes({ m: long, tasks: [task({})] })).toMatchObject([{ at: t('17:30'), until: t('17:50'), clock: t('15:00'), title: 'Edit the reel, from 3:00 pm' }]);
     expect(hm(notes({ m, tasks: [task({})], inMeetings: true })[0].at)).toBe('14:50');
+  });
+  it('“Keep reminding me”: three times more, ten minutes apart, as the same notification', () => {
+    const all = notes({ tasks: [task({ remind_again: true })] });
+    expect(all.map((n) => [hm(n.at), n.title])).toEqual([['14:50', 'Edit the reel in {left}'], ['15:00', 'Edit the reel, now'], ['15:10', 'Edit the reel, from 3:00 pm'], ['15:20', 'Edit the reel, from 3:00 pm'], ['15:30', 'Edit the reel, from 3:00 pm']]);
+    expect([new Set(all.map((n) => n.tag)).size, new Set(all.map((n) => n.key)).size]).toEqual([1, 5]);
   });
   it('never before 9:30, not while he sleeps', () => {
     expect(notes({ now: t('07:00'), tasks: [task({ plan_time: '09:20' })] }).map((n) => hm(n.at))).toEqual(['09:30']);
@@ -67,14 +76,44 @@ describe('when nothing may ring', () => {
 describe('how it is going', () => {
   it('the question with its answers', () => {
     const [n] = notes({ tasks: [task({ plan_time: null })], ask: { why: 'round', at: t('16:10'), id: 't', body: '25 minutes on the reel.' } });
-    expect([n.title, n.body, ...labels(n)]).toEqual(['How’s it going?', '25 minutes on the reel.', 'Good', 'Stuck', 'Done']);
+    expect([n.title, n.body, ...labels(n)]).toEqual(['How’s it going?', '25 minutes on the reel.', '+15 min', 'Done', 'Stuck']);
+    // He started that clock himself: it is not one of the six.
+    expect(n.counts).toBe(false);
   });
   it('something it holds', () => {
     const [n] = notes({ tasks: [task({ plan_time: null })], ask: { why: 'held', at: t('16:10'), id: 't', body: 'You were at: the second half.' } });
     expect([n.title, n.body, ...labels(n)]).toEqual(['Back to “Edit the reel”?', 'You were at: the second half.', 'Get back in', 'Later']);
   });
   it('after a quiet hour there is no task to be stuck on', () => {
-    expect(labels(notes({ ask: { why: 'quiet', at: t('16:10'), id: null, body: 'A quiet hour.' } })[0])).toEqual(['Good', 'What fits now?']);
+    const [n] = notes({ ask: { why: 'quiet', at: t('16:10'), id: null, body: 'A quiet hour.' } });
+    expect([n.counts, ...labels(n)]).toEqual([true, 'Good', 'What fits now?']);
+  });
+  it('the watch asks at its time; the phone has the same question for when it can’t', () => {
+    const ask = { why: 'round' as const, at: t('16:10'), id: 't', body: '25 minutes on the reel.' };
+    const all = notes({ tasks: [task({ plan_time: null })], ask: { ...ask, at: t('16:12') }, askWatch: ask });
+    expect(all.map((n) => [hm(n.at), n.only])).toEqual([['16:10', 'watch'], ['16:12', undefined]]);
+    expect(all[0].tag).toBe(all[1].tag);
+    const [w] = watchAsks({ ask: { ...ask, title: 'Edit the reel' }, notes: all, other: null, on: { ask: true, leave: true, clock: true, tasks: true, meetings: true }, now: t('12:00') });
+    expect(w.key).toBe(all[0].key);
+  });
+});
+
+describe('meetings', () => {
+  const meet = (o: object = {}) => ({ id: 'cal:1', key: 'review@1', title: 'Design review', from: t('15:00'), to: t('15:30'), ...o });
+  it('five minutes before, with its times, and never one of the six', () => {
+    expect(notes({ meetings: [meet()] })).toMatchObject([{ kind: 'meeting', at: t('14:55'), until: t('15:10'), clock: t('15:00'), title: 'Design review in {left}', body: '3:00 to 3:30 pm.', target: 'cal:1', counts: false, name: 'Design review' }]);
+    expect(labels(notes({ meetings: [meet()] })[0])).toEqual(['I’m there']);
+  });
+  it('not while he is in the one before it that ends later, and not while he sleeps', () => {
+    expect(notes({ meetings: [meet(), meet({ id: 'cal:0', key: 'x', title: 'Long call', from: t('14:00'), to: t('15:15') })] }).map((n) => n.name)).toEqual(['Long call']);
+    // One that ends as the next begins is no reason.
+    expect(notes({ meetings: [meet(), meet({ id: 'cal:0', key: 'x', title: 'Call', from: t('14:00'), to: t('15:00') })] }).map((n) => n.name)).toEqual(['Call', 'Design review']);
+    expect(notes({ meetings: [meet({ from: t('03:00', '2026-12-18'), to: t('04:00', '2026-12-18') })] })).toEqual([]);
+  });
+  it('on the watch with its name and its beginning', () => {
+    const run = (meetings: boolean) => watchAsks({ ask: null, notes: notes({ meetings: [meet()] }), other: null, on: { ask: true, leave: true, clock: true, tasks: true, meetings }, now: t('12:00') });
+    expect(run(true)).toMatchObject([{ kind: 'meeting', at: t('14:55'), line: 'Design review', target: 'cal:1', start: t('15:00') }]);
+    expect(run(false)).toEqual([]);
   });
 });
 
@@ -120,36 +159,41 @@ describe('steps', () => {
 });
 
 describe('plans', () => {
+  it('and at the minute he leaves, which is the watch’s', () => {
+    const list = notes({ now: t('12:00', '2026-12-18'), day: '2026-12-18', plans: [plan({})] });
+    expect(list.map((n) => [hm(n.at), n.title, n.only])).toEqual([['19:20', 'Leave in {left}', undefined], ['19:35', 'Leave now', 'watch']]);
+    expect(list[1].tag).toBe(list[0].key);
+  });
   it('15 minutes before he leaves, whatever else is on, and not one of his six', () => {
-    const list = notes({ now: t('12:00', '2026-12-18'), day: '2026-12-18', plans: [plan({})], quiet: [{ from: t('19:00', '2026-12-18'), to: t('23:00', '2026-12-18') }] });
+    const list = here({ now: t('12:00', '2026-12-18'), day: '2026-12-18', plans: [plan({})], quiet: [{ from: t('19:00', '2026-12-18'), to: t('23:00', '2026-12-18') }] });
     expect(list).toHaveLength(1);
     expect([hm(list[0].at), list[0].title, list[0].body, list[0].counts, ...labels(list[0])]).toEqual(['19:20', 'Leave in {left}', 'Dinner is 25 minutes away.', false, 'On my way']);
   });
   it('the day before: when to leave the house', () => {
-    const [n] = notes({ plans: [plan({ title: 'Day out', start_date: '2026-12-19', leave_at: '10:20', time: '11:00' })] });
+    const [n] = here({ plans: [plan({ title: 'Day out', start_date: '2026-12-19', leave_at: '10:20', time: '11:00' })] });
     expect([n.at, n.title, n.body, ...labels(n)]).toEqual([t('18:00', '2026-12-18'), 'Day out on Saturday', 'Leave the house at 10:20 am.', 'Got it']);
   });
   it('before a trip only the bag, and once more in the morning if he said so', () => {
     const trip = plan({ title: 'Alibaug', kind: 'trip', start_date: '2026-12-19', end_date: '2026-12-20', leave_at: '10:20', time: '11:00', bag: Array.from({ length: 9 }, (_, i) => ({ done: i === 0 })) });
-    const [n, ...rest] = notes({ plans: [trip] });
+    const [n, ...rest] = here({ plans: [trip] });
     expect([n.at, n.title, n.body, ...labels(n)]).toEqual([t('18:40', '2026-12-18'), 'Pack for Alibaug tonight?', 'Eight things on the list. You leave at 10:20 am on Saturday.', 'Tonight', 'Tomorrow']);
     expect(rest.map((x) => x.kind)).toEqual(['leave']);
-    expect(notes({ plans: [trip], packMorning: 'p' }).map((x) => [x.kind, hm(x.at)])).toEqual([['pack', '18:40'], ['pack', '08:50'], ['leave', '10:05']]);
-    expect(notes({ plans: [plan({ ...trip, bag: [{ done: true }] })] }).map((x) => x.kind)).toEqual(['eve', 'leave']);
+    expect(here({ plans: [trip], packMorning: 'p' }).map((x) => [x.kind, hm(x.at)])).toEqual([['pack', '18:40'], ['pack', '08:50'], ['leave', '10:05']]);
+    expect(here({ plans: [plan({ ...trip, bag: [{ done: true }] })] }).map((x) => x.kind)).toEqual(['eve', 'leave']);
   });
   it('on his way already, or switched off: nothing', () => {
-    expect(notes({ now: t('12:00', '2026-12-18'), day: '2026-12-18', plans: [plan({ left_at: new Date(t('19:10', '2026-12-18')).toISOString() })] })).toEqual([]);
-    expect(notes({ plans: [plan({})], remindPlans: false })).toEqual([]);
+    expect(here({ now: t('12:00', '2026-12-18'), day: '2026-12-18', plans: [plan({ left_at: new Date(t('19:10', '2026-12-18')).toISOString() })] })).toEqual([]);
+    expect(here({ plans: [plan({})], remindPlans: false })).toEqual([]);
   });
   it('a date day with a way to get there', () => {
-    const list = notes({ outings: [{ id: 'd', title: 'Day out', day: '2026-12-19', at: t('11:00', '2026-12-19'), leave: t('10:20', '2026-12-19'), travel: 30 }] });
+    const list = here({ outings: [{ id: 'd', title: 'Day out', day: '2026-12-19', at: t('11:00', '2026-12-19'), leave: t('10:20', '2026-12-19'), travel: 30 }] });
     expect(list.map((n) => [n.kind, n.title, n.body])).toEqual([['eve', 'Day out on Saturday', 'Leave the house at 10:20 am.'], ['leave', 'Leave in {left}', 'Day out is 30 minutes away.']]);
   });
 });
 
 const H: Record<string, HabitLeft> = { pushups: { id: 'pushups', label: 'Push-ups', min: 3 }, plank: { id: 'plank', label: 'Plank', min: 1 }, read: { id: 'read', label: 'Read', min: 12 }, walk: { id: 'walk', label: 'Walk', min: 30 } };
 describe('what the watch says by itself', () => {
-  const on = { ask: true, leave: true, clock: true, tasks: true };
+  const on = { ask: true, leave: true, clock: true, tasks: true, meetings: true };
   const list = notes({ now: t('08:00', '2026-12-19'), day: '2026-12-19', plans: [plan({ title: 'Alibaug', kind: 'trip', going_by: 'ferry', start_date: '2026-12-19', end_date: '2026-12-20', leave_at: '10:20', time: '11:00', bag: [{ done: true }] })] });
   const run = (o: Partial<Parameters<typeof watchAsks>[0]> = {}) => watchAsks({ ask: null, notes: list, other: null, on, now: t('08:00', '2026-12-19'), ...o });
   it('leaving, at the minute he leaves', () => {
@@ -178,7 +222,7 @@ describe('what the watch says by itself', () => {
 
 it('a film in his plans: the watch asks at its time, for a quarter of an hour, and not when he wants no questions there', () => {
   const films = [{ id: 'p', t: 'The night film', at: t('19:00') }];
-  const run = (now: string, ask = true) => watchAsks({ ask: null, notes: [], other: null, films, on: { ask, leave: true, clock: true, tasks: true }, now: t(now) });
+  const run = (now: string, ask = true) => watchAsks({ ask: null, notes: [], other: null, films, on: { ask, leave: true, clock: true, tasks: true, meetings: true }, now: t(now) });
   expect(run('18:00')).toEqual([{ key: `film:p:${t('19:00')}`, kind: 'film', at: t('19:00'), until: t('19:15'), line: 'The night film, 7:00 pm', target: 'p', start: t('19:00') }]);
   expect(run('19:16')).toEqual([]);
   expect(run('18:00', false)).toEqual([]);

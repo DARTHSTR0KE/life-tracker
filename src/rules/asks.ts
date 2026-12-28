@@ -18,6 +18,6 @@ export const NO_ASKS: AskNote = { n: 0, at: '', open: false, why: 'quiet', id: n
 export const askNoteOf = (a: AskNote): string => [a.n, a.at, a.open ? 'open' : 'closed', a.why, a.id ?? ''].join(' ').trim();
 export function askNote(value: string | null | undefined): AskNote {
   const [n, at = '', state, why, id] = (value ?? '').split(' ');
-  if (!Number(n)) return NO_ASKS;
+  if (!n || Number.isNaN(Number(n))) return NO_ASKS;
   return { n: Number(n), at, open: state === 'open', why: why === 'round' || why === 'held' ? why : 'quiet', id: id || null };
 }

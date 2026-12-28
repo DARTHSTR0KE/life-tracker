@@ -129,7 +129,7 @@ it('the clock ends: how is it going; something came up, and it comes back at its
   at('2026-12-22T11:21');
   open(`/focus/${t.id}`);
   await screen.findByText('How’s it going, Ro?');
-  await waitFor(async () => expect(await factOf('2026-12-22', 'asks')).toMatch(/^1 .* open round/));
+  await waitFor(async () => expect(await factOf('2026-12-22', 'asks')).toMatch(/^0 .* open round/));
   await tap('Something came up');
   await tap('In 30 minutes, 11:55 am', 'radio');
   fireEvent.change(screen.getByLabelText('Where are you right now?'), { target: { value: 'page 12' } });

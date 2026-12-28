@@ -97,7 +97,7 @@ class RemoteActivity : ComponentActivity() {
                 Triple(x.sheet(t), generateSequence { x.buzz.removeFirstOrNull() }.toList(), x.ui.scr)
             }
         } ?: return finish()
-        for (b in sheet.second) if (b == Buzz.TICK) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK) else Remote.feel(this, b)
+        for (b in sheet.second) if (b == Buzz.TICK) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK) else Buzzer.ring(this, b)
         val part = Store.part(this)
         if (part != null && part.theme != theme) look(part.theme)
         view.show(sheet.first, part?.let { WatchModel.nightAt(it, t, PlansSource.minuteOf(t), Instant.ofEpochMilli(t).atZone(ZoneId.systemDefault()).dayOfYear) } ?: true)

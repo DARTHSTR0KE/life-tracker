@@ -76,6 +76,23 @@ remote() {
   home
 }
 
+# A reminder with the app closed (docs/FEATURE-ROUND-4.md § 12): nobody opens anything, the alarm alone has to wake it, buzz and tell the phone.
+rings() {
+  clock 2026-12-22T09:28 || true
+  sleep 4; feed "$1"
+  # Opened once, as after an update, then closed: what is left is the alarm.
+  open_app 6; home; sh_ input keyevent KEYCODE_SLEEP
+  sh_ cmd alarm set-time $(( ($(date -d "2026-12-22T09:29:30+05:30" +%s) + WEEK * 604800) * 1000 )) > /dev/null 2>&1; sleep 6
+  sh_ am kill $PKG; sleep 2
+  say "Closed: $(sh_ pidof $PKG || echo 'it does not run'), $(sh_ date +%H:%M:%S), alarms: $(sh_ dumpsys alarm | grep -c "wear.AskReceiver")"
+  sleep 34
+  local told; told=$(sh_ "run-as $PKG cat shared_prefs/lt-remote.xml" | grep -o 'rang:task:bank:now\|silent:task:bank:now:[a-z]*' | head -1)
+  sh_ dumpsys vibrator_manager 2>/dev/null | grep "$PKG" | tail -2 | cut -c1-260
+  shot "$1-rang"
+  if [ "$told" = rang:task:bank:now ]; then say "The reminder rang with the app closed: $told"; else say "THE REMINDER DID NOT RING WITH THE APP CLOSED: ${told:-nothing}"; WRONG=1; fi
+  sh_ input keyevent KEYCODE_WAKEUP
+}
+
 # Each theme a week later: the clock of a watch does not go back.
 WEEK=-1
 adb logcat -G 16M
@@ -92,6 +109,7 @@ WRONG=0
 for theme in ${THEMES:-vice skyline firstlight}; do
   WEEK=$((WEEK + 1))
   say "$theme"
+  [ "$theme" = vice ] && rings "$theme"
   # The plans go over once. From then on only the clock moves, and the watch does the rest, as on his wrist.
   clock 2026-12-22T09:40 || true
   sleep 8; feed "$theme"; open_app 12
@@ -125,6 +143,6 @@ grep -q "OpenOnPhone" "$TMP/all.txt" && say "A tap on the plan goes to the phone
 grep "LifeTracker\|AndroidRuntime" "$TMP/all.txt" | tail -200 > "$OUT/log.txt"
 [ "$(find "$OUT" -name '*.png' -size +3k | wc -l)" -ge 9 ] || { say "Too few pictures"; exit 1; }
 if grep -q "AndroidRuntime: Process: $PKG," "$TMP/all.txt"; then say "The watch app stopped by itself:"; grep -A1 "AndroidRuntime: Process: $PKG," "$TMP/all.txt" | cut -c1-300 | tail -8; exit 1; fi
-[ "$WRONG" = 0 ] || { say "A face did not come on"; exit 1; }
+[ "$WRONG" = 0 ] || { say "A face did not come on, or the reminder did not ring"; exit 1; }
 "$ROOT/scripts/watch-test/which-picture.sh" "$OUT" || { say "The face shows another picture than the phone said"; exit 1; }
 say "All well"

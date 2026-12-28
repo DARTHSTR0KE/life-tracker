@@ -53,7 +53,7 @@ class MainActivity : Activity() {
     private fun remote() = startActivity(Intent(this, RemoteActivity::class.java))
 
     /** Nothing left to say or to ask: from then on it is only the way in. */
-    private fun settled() = Store.part(this) != null && Store.on(this) != null && problem == null && (Faces.mayShow(this) || shownOnce || asked()) && (Asks.mayBuzz(this) || getPreferences(MODE_PRIVATE).getInt("buzz", 0) > 1)
+    private fun settled() = Store.part(this) != null && Store.on(this) != null && problem == null && (Faces.mayShow(this) || shownOnce || asked()) && (Buzzer.mayShow(this) || getPreferences(MODE_PRIVATE).getInt("buzz", 0) > 1)
 
     private fun look() = scope.launch { show(Faces.apply(applicationContext)) }
 
@@ -75,7 +75,7 @@ class MainActivity : Activity() {
                 words(R.string.by_hand)
             }
         }
-        if (!Asks.mayBuzz(this) && problem == null) {
+        if (!Buzzer.mayShow(this) && problem == null) {
             words(R.string.may_buzz)
             button(R.string.buzz_yes, ACCENT[part?.theme] ?: ACCENT.getValue("vice")) {
                 // After two times "no" Android doesn't ask any more: then its own page for this app.

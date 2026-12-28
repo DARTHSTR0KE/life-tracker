@@ -60,6 +60,7 @@ object LiveModel {
                 "habit_done" -> if (a.optString("day") == s.day) WidgetModel.markDone(out, "habit", target, now) else out
                 "note" -> when {
                     target.startsWith("hour:") -> WidgetModel.moveHour(out, target.removePrefix("hour:"))
+                    target.startsWith("there:") -> WidgetModel.markDone(out, "meeting", target.removePrefix("there:"), now)
                     else -> (if (target.startsWith("done:")) target.removePrefix("done:") else WatchSaid.done(target))?.let { WidgetModel.markDone(out, "task", it, now) } ?: out
                 }
                 else -> out
@@ -73,7 +74,10 @@ object LiveModel {
     /** task: empty for his book. */
     data class Clock(val task: String, val title: String, val from: Long, val min: Int) {
         val end: Long get() = from + min * MIN
+        /** He goes on after the end: so long the card counts up. src/app/useNotes.ts sends it as long. */
+        val gone: Long get() = end + OVER * MIN
     }
+    const val OVER = 60
     /** What the snapshot says, and what he did on the phone or the watch since: one that ends, or one that starts. */
     fun clock(json: String?, queue: JSONArray, now: Long): Clock? {
         val o = try { JSONObject(json ?: return null) } catch (e: Exception) { return null }
@@ -101,9 +105,10 @@ object LiveModel {
                 target.startsWith("done:") || target.startsWith("later:") || target.startsWith("tomorrow:") -> c?.takeIf { it.task != id }
                 (target.startsWith("good:") || target.startsWith("start:")) && id.isNotEmpty() -> round(id, watch.optInt("round", 20), ts)
                 target.startsWith("two:") -> round(id, 2, ts)
+                target.startsWith("more:") -> round(id, 15, ts)
                 else -> c
             }
         }
-        return c?.takeIf { it.min > 0 && now >= it.from - MIN && now < it.end }
+        return c?.takeIf { it.min > 0 && now >= it.from - MIN && now < it.gone }
     }
 }

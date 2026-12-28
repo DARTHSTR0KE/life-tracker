@@ -3,7 +3,7 @@
 // by itself for as long as the phone is away. The phone's 15-minute job puts new calendar events in
 // by itself (WidgetModel.withEvents), so what an event looks like here is the same there.
 import { addDays, dayKey, dayStart, type DayRule } from './day';
-import type { CalEvent } from './calendar';
+import type { CalEvent, EventPlan } from './calendar';
 import { eveningOf, lateUntil, settlesAt, type MyDay } from './myDay';
 import type { WatchAsk, WatchClock } from './notes';
 import { occurrences } from './notify';
@@ -42,6 +42,8 @@ export interface WatchDay {
 export interface WatchCount {
   from: number;
   open: string[];
+  /** Its meetings that he hasn't ticked (meetings.ts). */
+  meets: string[];
   /** Something was done. */
   done: boolean;
 }
@@ -106,6 +108,8 @@ export interface WatchInput {
   specialDays: readonly WatchSpecial[];
   /** From the calendars he shows, without the ones that are his plans or tasks. */
   events?: readonly CalEvent[];
+  /** The timed events still to come or not ticked yet: the second number of a day. */
+  meetings?: readonly EventPlan[];
   /** "Hide titles on the lock screen". */
   hideTitles?: boolean;
   ended?: Ended | null;
@@ -216,6 +220,7 @@ function countOf(i: WatchInput, day: string): WatchCount {
   return {
     from: dayStart(day, i.rolloverMin).getTime(),
     open: waitsOn(i, day) ? [] : todayTasks(i.tasks, day).map((t) => t.id),
+    meets: waitsOn(i, day) ? [] : plansOfDay(i.meetings ?? [], day, i.rolloverMin).filter((p) => planSpan(p, i.rolloverMin).first === day).map((p) => p.id),
     done: i.tasks.some((t) => !t.deleted_at && t.status === 'done' && !!t.completed_at && dayKey(t.completed_at, i.rolloverMin) === day),
   };
 }

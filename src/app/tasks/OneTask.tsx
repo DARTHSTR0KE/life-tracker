@@ -27,6 +27,7 @@ import { shortDay } from '../useDay';
 import { useTaskActions } from '../useTaskActions';
 import { WhenSheet } from '../WhenSheet';
 import { taskPicture } from './taskPicture';
+import { SwitchRow } from '../settings/parts';
 import { useOneTask } from './useOneTask';
 import css from './tasks.module.css';
 import { time12 } from '../../rules/clock12';
@@ -180,6 +181,9 @@ function TaskMore({ task, onClose }: { task: Task; onClose: () => void }) {
           else if (title !== task.title) void updateTask(task.id, { title });
         }}
       />
+      {open && task.plan_time && (
+        <SwitchRow label="Keep reminding me" hint="Three times more, 10 minutes apart, until you answer" on={!!task.remind_again} onChange={(remind_again) => void updateTask(task.id, { remind_again })} />
+      )}
       {open && (
         <>
           <Ask>Where does it go?</Ask>

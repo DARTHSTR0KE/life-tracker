@@ -3,11 +3,12 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { db } from './db';
 import { ensureSeeded, getSettings, pointsBalance, setClock } from './base';
 import { factOf } from './factsRepo';
-import { askedToday, holdTask, noteAsk, setEnough } from './mentorRepo';
+import { askedToday, closeAsk, holdTask, noteAsk, setEnough } from './mentorRepo';
 import { longerOf, noteTarget } from './noteActions';
 import { addPlan } from './plansRepo';
 import { addTask, planTask } from './tasksRepo';
 import { noteTalk } from './triesRepo';
+import { RULES } from '../rules/config';
 import { readSaid } from '../rules/slipWeeks';
 import { applyWidgetActions } from './widgetActions';
 
@@ -45,6 +46,26 @@ describe('answers from a note go through the same way as in the app', () => {
     await say(`good:${id}`, at('16:05'));
     expect(await openClock()).toMatchObject({ task_id: id, started_at: at('16:05').toISOString() });
     expect((await askedToday()).open).toBe(false);
+  });
+  it('+15 min: fifteen more on the same task, from when he said so', async () => {
+    await noteAsk('round', id, at('16:00'));
+    await say(`more:${id}`, at('16:05'));
+    expect(await openClock()).toMatchObject({ task_id: id, started_at: at('16:05').toISOString(), planned_min: 15 });
+    expect((await askedToday()).open).toBe(false);
+  });
+  it('I’m there: the meeting is ticked, with its points, once', async () => {
+    const e = { id: '7@1', event_id: '7', calendar: '1', title: 'Design review', starts_at: at('16:15').toISOString(), ends_at: at('16:45').toISOString(), all_day: false, place: null, link: null };
+    await db.calendar_events.put(e as never);
+    await say('there:cal:7@1');
+    await say('there:cal:7@1');
+    expect(await pointsBalance()).toBe(RULES.meeting.pts);
+  });
+  it('the end of his own clock is not one of the six; a quiet hour is', async () => {
+    await noteAsk('round', id, at('15:00'));
+    expect((await askedToday()).n).toBe(0);
+    await closeAsk();
+    await noteAsk('quiet', null, at('16:00'));
+    expect((await askedToday()).n).toBe(1);
   });
   it('Good, heard three hours later, starts nothing', async () => {
     await say(`good:${id}`, at('13:00'));
@@ -86,9 +107,9 @@ describe('answers from a note go through the same way as in the app', () => {
     expect(await factOf(D, 'pack')).toBe(p.id);
   });
   it('a question the phone showed by itself counts once', async () => {
-    await say(`asked:round:${id}`);
-    await say(`asked:round:${id}`);
-    expect(await askedToday()).toMatchObject({ n: 1, open: true, why: 'round', id });
+    await say('asked:quiet:');
+    await say('asked:quiet:');
+    expect(await askedToday()).toMatchObject({ n: 1, open: true, why: 'quiet' });
   });
   it('something deleted in between is simply gone', async () => {
     await db.tasks.delete(id);

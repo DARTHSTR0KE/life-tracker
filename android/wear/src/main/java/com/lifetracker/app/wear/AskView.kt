@@ -33,7 +33,7 @@ class AskView(context: Context, private val theme: String, private val tap: (Str
         set(v) { field = v; contentDescription = say(v); invalidate() }
 
     private fun say(s: Asks.Screen?): String = when (s) {
-        is Asks.Screen.Ask -> "${Asks.title(context, s.ask)} ${Asks.line(context, s.ask, System.currentTimeMillis())}"
+        is Asks.Screen.Ask -> "${Asks.title(context, s.ask, s.all)} ${Asks.line(context, s.ask, System.currentTimeMillis())}"
         is Asks.Screen.Way -> context.getString(R.string.on_way)
         null -> ""
     }
@@ -53,7 +53,7 @@ class AskView(context: Context, private val theme: String, private val tap: (Str
                 val min = ceil((s.ask.start - System.currentTimeMillis()) / 60_000.0).toInt().coerceAtLeast(1)
                 write(canvas, context.getString(R.string.min_to, min, s.ask.to), 272f, 26f * wide, look.soft, text, 370f)
             }
-            is Asks.Screen.Ask -> when (s.ask.kind) { "leave" -> leave(canvas, s); "task" -> task(canvas, s); else -> ask(canvas, s) }
+            is Asks.Screen.Ask -> when { s.ask.kind == "leave" -> leave(canvas, s); s.ask.kind == "task" || s.ask.kind == "meeting" -> task(canvas, s); Asks.ended(s.ask) -> ended(canvas, s); else -> ask(canvas, s) }
             null -> {}
         }
         canvas.restore()
@@ -77,14 +77,35 @@ class AskView(context: Context, private val theme: String, private val tap: (Str
         buttons(canvas, rows, 336f + up, 46.5f, 58f)
     }
 
+    /** design/round-4/pages/06: his clock is over. Two buttons with words, and later. */
+    private fun ended(canvas: Canvas, s: Asks.Screen.Ask) {
+        val lines = wrap(Asks.title(context, s.ask), 38f, 376f)
+        val up = (lines.size - 1) * 21f
+        lines.forEachIndexed { i, l -> write(canvas, l, 142f - up + i * 42f, 38f, look.ink, text, 376f) }
+        write(canvas, s.ask.line.trim('“', '”'), 186f + up, 24f * wide, look.soft, text, 370f)
+        val (more, done, later) = Asks.buttons(s.ask)
+        for ((b, x) in listOf(more to 155f, done to 295f)) {
+            val first = b === more
+            paint.color = if (first) look.ring else 0x2EFFFFFF
+            val r = if (theme == "vice") 33f else 14f
+            canvas.drawRoundRect(x - 65f, 217f + up, x + 65f, 283f + up, r, r, paint)
+            write(canvas, context.getString(b.label), 250f + up, 25f * wide, if (first) look.bg else look.ink, text, 116f, x = x)
+            spots = spots + Triple(x, 250f + up, b.act)
+        }
+        write(canvas, context.getString(later.label), 328f + up, 25f * wide, look.ring, text, 260f)
+        spots = spots + Triple(225f, 328f + up, later.act)
+    }
     /** design/round-3/pages/09: the mentor, the task, when, and the two buttons with their words. */
     private fun task(canvas: Canvas, s: Asks.Screen.Ask) {
         mentor?.run { setBounds(155, 34, 295, 174); draw(canvas) }
-        write(canvas, s.ask.line, 205f, 38f * wide, look.ink, text, 372f)
-        write(canvas, Asks.line(context, s.ask, System.currentTimeMillis()), 249f, 26f * wide, look.soft, text, 340f)
-        val rows = Asks.buttons(s.ask)
+        // Three names take two lines.
+        val names = Asks.title(context, s.ask, s.all).let { if (s.all.size > 1) wrap(it, 30f * wide, 340f) else listOf(it) }
+        if (names.size == 1) write(canvas, names[0], 205f, 38f * wide, look.ink, text, 372f)
+        else names.forEachIndexed { i, n -> write(canvas, n, 194f + i * 33f, 30f * wide, look.ink, text, 385f) }
+        write(canvas, Asks.line(context, s.ask, System.currentTimeMillis()), if (names.size == 1) 249f else 262f, 26f * wide, look.soft, text, 340f)
+        val rows = Asks.buttons(s.ask, s.all.size > 1)
         buttons(canvas, rows, 346f, 46f, 58f, second = 0x26FFFFFF)
-        rows.forEachIndexed { i, b -> write(canvas, context.getString(b.label), 407f, 18f, look.soft, text, 110f, x = if (i == 0) 167f else 283f) }
+        rows.forEachIndexed { i, b -> write(canvas, context.getString(b.label), 407f, 18f, look.soft, text, 110f, x = if (rows.size == 1) 225f else if (i == 0) 167f else 283f) }
     }
 
     private fun wrap(t: String, size: Float, w: Float): List<String> {

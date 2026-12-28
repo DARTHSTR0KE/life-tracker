@@ -2,6 +2,8 @@ package com.lifetracker.app.widgets
 
 import com.lifetracker.app.Timed
 import com.lifetracker.app.watch.Clock12
+import com.lifetracker.app.watch.DayCount
+import com.lifetracker.app.watch.WatchModel
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.LocalDate
@@ -39,6 +41,8 @@ data class Snapshot(
     /** The first day of "days together". */
     val since: String?,
     val words: Map<String, String>,
+    /** Its days' numbers, "3 to do, 2 meetings". */
+    val counts: List<DayCount> = emptyList(),
 ) {
     fun word(key: String, fallback: String = ""): String = words[key] ?: fallback
 }
@@ -102,6 +106,7 @@ object WidgetModel {
                 next = list(o.optJSONArray("next")) { NextMoment(it.optLong("from"), it.optString("art"), it.optString("title"), it.optString("line"), it.optString("route")) },
                 since = o.text("since"),
                 words = o.optJSONObject("words")?.let { w -> w.keys().asSequence().associateWith { w.optString(it) } } ?: emptyMap(),
+                counts = WatchModel.parse(o.optJSONObject("watch")?.toString() ?: "")?.counts ?: emptyList(),
             )
         } catch (e: Exception) {
             null
@@ -115,11 +120,14 @@ object WidgetModel {
     /** "Now, 38 min left", and only "Now" when nobody said until when. */
     private fun left(until: Long?, now: Long): String = if (until == null || until - now < 30_000) "Now" else "Now, ${spell(((until - now + 59_999) / 60_000).toInt())} left"
 
+    /** No task any more, but meetings: "2 meetings". */
+    private fun meetings(s: Snapshot, now: Long): String? = s.counts.lastOrNull { it.from <= now }?.takeIf { it.meetings > 0 }?.let { WatchModel.countWords(it.open, it.meetings, it.done) }
+
     /** What the Now widget says. Never yesterday's: the snapshot holds today and tomorrow, then says so. */
     fun nowView(s: Snapshot, today: String, nowMs: Long): NowView {
         s.scene.lastOrNull { it.from <= nowMs }?.live?.let { return NowView(it.title, if (it.until != null) left(it.until, nowMs) else it.line, null, it.route.ifEmpty { "today" }) }
         val day = s.days.firstOrNull { it.day == today } ?: return NowView(s.word("stale", "A new day"), s.word("staleLine"), null, "today")
-        val t = day.tasks.firstOrNull() ?: return NowView(day.empty.title, day.empty.line, null, "today")
+        val t = day.tasks.firstOrNull() ?: return NowView(day.empty.title, meetings(s, nowMs) ?: day.empty.line, null, "today")
         return NowView(t.title, if (t.from != null && t.from <= nowMs) left(t.until, nowMs) else t.line, t.id, "tasks/${t.id}")
     }
 
@@ -209,6 +217,10 @@ object WidgetModel {
                 for (i in 0 until open.length()) if (open.optString(i) != id) left.put(open.optString(i))
                 if (left.length() < open.length()) count.put("open", left).put("done", true)
             }
+        }
+        if (kind == "meeting") for (count in list(o.optJSONObject("watch")?.optJSONArray("counts")) { it }) {
+            val meets = count.optJSONArray("meets") ?: continue
+            count.put("meets", JSONArray((0 until meets.length()).map { meets.optString(it) }.filter { it != id }))
         }
         if (kind == "habit") {
             for (h in list(o.optJSONArray("habits")) { it }) if (h.optString("id") == id) h.put("done", true).put("progress", 1.0)
