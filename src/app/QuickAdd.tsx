@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Icon } from '../components/Icon';
 import { cx } from '../components/kit';
 import ui from '../components/ui.module.css';
-import { addNote, addTask, BoxFullError } from '../data/tasksRepo';
+import { addTask } from '../data/tasksRepo';
 import { useHelps, useSettings, useTodayKey } from '../data/hooks';
 import { wantedOf } from '../rules/tries';
 import { BOXES_AS_GRAPH } from '../components/BoxPicker';
@@ -11,7 +11,6 @@ import { parseQuickAdd, quickAddBox } from '../rules/quickAdd';
 import { taskView, type TaskView } from '../rules/route';
 import type { TaskList } from '../rules/tasks';
 import { useVocab } from '../theme/themeStore';
-import { fill } from '../theme/vocabulary';
 import { useFeedback } from './feedback';
 import { lastList, rememberList } from './tasks/lastList';
 import { beforeLabel, dueLabel } from './taskLabels';
@@ -21,7 +20,6 @@ import { ruleOf } from '../data/settings';
 
 /** Typing a task in one line: what was understood, what you changed, and saving it. */
 export function useQuickAdd(tab: TaskView) {
-  const v = useVocab();
   const today = useTodayKey();
   const rule = ruleOf(useSettings());
   const say = useFeedback((s) => s.say);
@@ -76,23 +74,11 @@ export function useQuickAdd(tab: TaskView) {
       if (!q.title) return false;
       const day = q.day ?? (q.time ? today : null);
       const row = { quadrant: inBox, status: 'open' as const, due_date: q.by ? day : null, plan_day: q.by ? null : day };
-      try {
-        await addTask({ title: q.title, list, quadrant: inBox, estimate_min: q.minutes, due_date: row.due_date, plan_day: row.plan_day, plan_time: q.time, steps: [] });
-      } catch (e) {
-        if (!(e instanceof BoxFullError)) throw e;
-        say(`${fill(v.boxFull, { box: v.boxes[e.quadrant - 1] })}. Pick another, or keep it as a note.`);
-        return false;
-      }
+      await addTask({ title: q.title, list, quadrant: inBox, estimate_min: q.minutes, due_date: row.due_date, plan_day: row.plan_day, plan_time: q.time, steps: [] });
       const view = taskView(row, today);
       say(`Added to ${view === 'today' ? 'today' : view === 'week' ? 'this week' : 'someday'}`);
       clear();
       return true;
-    },
-    keepAsNote: async () => {
-      if (!text.trim()) return;
-      await addNote(text);
-      say('Kept as a note to sort later');
-      clear();
     },
   };
 }
@@ -135,9 +121,6 @@ export function QuickAddChips({ a, onMore, onPlan }: { a: QuickAddState; onMore?
             </button>
           ))}
         </div>
-        <button type="button" className={css.word} onClick={() => void a.keepAsNote()}>
-          Sort later
-        </button>
         {onPlan && (
           <button type="button" className={css.word} onClick={onPlan}>
             As a plan

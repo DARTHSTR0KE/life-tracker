@@ -2,41 +2,26 @@ import type { Quadrant } from '../rules/config';
 import { followEvent, type CalEvent } from '../rules/calendar';
 import { addDays, dayKey } from '../rules/day';
 import { baseRefId, grantOnce, reconcileAwards } from '../rules/ledger';
-import { xpMultiplier } from '../rules/levels';
 import { orderedSteps, sortOrdersFor, type StepLike } from '../rules/steps';
-import { captureTarget, cleanCapture, type CaptureChoice, type CaptureResult } from '../rules/capture';
 import { endedMsLeft } from '../rules/panel';
 import { stoppedMinutes } from '../rules/time';
-import { canAddToBox, deskClearAward, isLeftover, leftovers, stepAward, taskAward, type TaskLike, type TaskList } from '../rules/tasks';
+import { deskClearAward, isLeftover, leftovers, stepAward, taskAward, type TaskLike, type TaskList } from '../rules/tasks';
 import { checkAchievements } from './achievementsRepo';
-import { appendLedger, getInventory, getSettings, newRow, now, today, touched, updateSettings } from './base';
+import { appendLedger, getSettings, newRow, now, today, touched, updateSettings } from './base';
 import { endClock, takeTurn } from './clocksRepo';
 import { db, type Task } from './db';
 import { NOTHING, type Outcome } from './outcome';
 import { hiddenName } from './onlyMine';
 import { plainTitle } from '../rules/onlyMine';
 import { noteDone, noteMove } from './slipsRepo';
-import { ruleOf } from './settings';
+import { ruleOf, type Settings } from './settings';
 
 const TABLES = [db.tasks, db.task_steps, db.ledger, db.inventory, db.achievements, db.habit_days, db.profiles, db.books, db.games, db.game_sessions, db.focus_sessions, db.brain_dump, db.slips];
-
-export class BoxFullError extends Error {
-  constructor(
-    public list: TaskList,
-    public quadrant: Quadrant,
-  ) {
-    super('box full');
-  }
-}
 
 async function asLike(): Promise<TaskLike[]> {
   const rule = ruleOf(await getSettings());
   const tasks = await db.tasks.toArray();
   return tasks.map((t) => ({ ...t, completed_day: t.completed_at ? dayKey(t.completed_at, rule) : null }));
-}
-
-export async function boxHasRoom(list: TaskList, quadrant: Quadrant, ignoreId?: string): Promise<boolean> {
-  return canAddToBox(await asLike(), list, quadrant, ignoreId, await today());
 }
 
 /** Moved to Today without a day of its own: it is for today, not from the day it was once added. */
@@ -54,6 +39,7 @@ export interface NewStep {
 }
 
 export interface NewTask {
+  remind_again?: boolean;
   /** What it is called where it was made (the watch). */
   id?: string;
   title: string;
@@ -76,7 +62,6 @@ export async function addTask(input: NewTask): Promise<Task> {
   const [note, name] = [input.fromNoteId && (await db.brain_dump.get(input.fromNoteId)), await hiddenName()];
   const title = note && name !== null && input.title.trim() === plainTitle(note.text, name, { none: 'A note' }) ? note.text : input.title;
   return db.transaction('rw', TABLES, async () => {
-    if (!(await boxHasRoom(input.list, input.quadrant))) throw new BoxFullError(input.list, input.quadrant);
     const task: Task = {
       ...newRow(),
       ...(input.id ? { id: input.id } : {}),
@@ -98,6 +83,7 @@ export async function addTask(input: NewTask): Promise<Task> {
       enough: null,
       hold_at: null,
       hold_line: null,
+      remind_again: input.remind_again ?? false,
     };
     await db.tasks.add(task);
     const steps = input.steps
@@ -123,7 +109,6 @@ export async function moveTask(id: string, quadrant: Quadrant): Promise<void> {
   await db.transaction('rw', TABLES, async () => {
     const t = await db.tasks.get(id);
     if (!t) return;
-    if (t.status === 'open' && !(await boxHasRoom(t.list, quadrant, id))) throw new BoxFullError(t.list, quadrant);
     const day = await today();
     // One from before stays one until you give it a day.
     await db.tasks.update(id, touched({ quadrant, ...(isLeftover(t, day) ? {} : forToday({ ...t, quadrant }, day)) }));
@@ -137,8 +122,7 @@ const BOX_OF = { matters: 1, quick: 3, week: 2, someday: 4 } as const satisfies 
 
 /**
  * Move a task by when it is for (the Tasks tab, the laptop's columns and keys, Goodnight). The box
- * gives the points and keeps its cap: a full box throws BoxFullError, except Someday, where
- * the task is parked instead. Returns a function that puts everything back.
+ * gives the points. Returns a function that puts everything back.
  */
 export async function placeTask(id: string, place: Place): Promise<() => Promise<void>> {
   return db.transaction('rw', TABLES, async () => {
@@ -149,7 +133,6 @@ export async function placeTask(id: string, place: Place): Promise<() => Promise
     let patch: Partial<Task>;
     if (place === 'today' || place === 'tomorrow') {
       const to = place === 'today' ? day : addDays(day, 1);
-      await roomFor(t, day);
       patch = { plan_day: to, plan_time: null, ...dueAlong(t, day, to) };
     } else {
       const quadrant = BOX_OF[place];
@@ -159,10 +142,6 @@ export async function placeTask(id: string, place: Place): Promise<() => Promise
         status: 'open',
         ...(now ? (t.plan_day && t.plan_day > day ? { plan_day: day, plan_time: null } : forToday({ ...t, quadrant, status: 'open' }, day)) : { plan_day: null, plan_time: null, ...(dueNow ? { due_date: null } : {}) }),
       };
-      if (!(await boxHasRoom(t.list, quadrant, id))) {
-        if (place !== 'someday') throw new BoxFullError(t.list, quadrant);
-        patch = { ...patch, quadrant: t.quadrant, status: 'parked' };
-      }
     }
     await db.tasks.update(id, touched(patch));
     const unslip = await noteMove(t, { ...t, ...patch });
@@ -175,24 +154,17 @@ export async function placeTask(id: string, place: Place): Promise<() => Promise
   });
 }
 
-/** One from before starts to count again when it gets a day: is there a place for it? */
-async function roomFor(t: Task, day: string, box = t.quadrant): Promise<void> {
-  if ((box !== t.quadrant || isLeftover(t, day)) && !(await boxHasRoom(t.list, box, t.id))) throw new BoxFullError(t.list, box);
-}
-
-/** Pick it up on this day (at this time), in another box if you like. A leftover needs a place in its box: BoxFullError. Returns Undo. */
-export async function planTask(id: string, plan_day: string | null, plan_time: string | null, box?: Quadrant): Promise<() => Promise<void>> {
+/** Pick it up on this day (at this time). Returns Undo. */
+export async function planTask(id: string, plan_day: string | null, plan_time: string | null): Promise<() => Promise<void>> {
   return db.transaction('rw', TABLES, async () => {
     const t = await db.tasks.get(id);
     if (!t) return async () => {};
-    const quadrant = box ?? t.quadrant;
     const day = await today();
-    await roomFor(t, day, quadrant);
-    const patch = { quadrant, plan_day, plan_time: plan_day ? plan_time : null, ...dueAlong(t, day, plan_day) };
+    const patch = { plan_day, plan_time: plan_day ? plan_time : null, ...dueAlong(t, day, plan_day) };
     await db.tasks.update(id, touched(patch));
     const unslip = await noteMove(t, { ...t, ...patch });
     return async () => {
-      await db.tasks.update(id, touched({ quadrant: t.quadrant, plan_day: t.plan_day, plan_time: t.plan_time, due_date: t.due_date }));
+      await db.tasks.update(id, touched({ plan_day: t.plan_day, plan_time: t.plan_time, due_date: t.due_date }));
       await unslip();
     };
   });
@@ -206,33 +178,22 @@ export async function followEvents(events: readonly CalEvent[]): Promise<void> {
   }
 }
 
-/** What happened to all of them, with one Undo. `stayed`: their box is full. */
+/** What happened to all of them, with one Undo. */
 export interface MovedAll {
   moved: number;
-  stayed: number;
   undo: () => Promise<void>;
 }
 async function moveAll(place: 'today' | 'someday'): Promise<MovedAll> {
   const undos: (() => Promise<void>)[] = [];
-  let stayed = 0;
-  // One by one: a full box refuses its own and stops none of the others.
-  for (const t of leftovers(await db.tasks.toArray(), await today())) {
-    try {
-      undos.push(await placeTask(t.id, place));
-    } catch (e) {
-      if (!(e instanceof BoxFullError)) throw e;
-      stayed++;
-    }
-  }
+  for (const t of leftovers(await db.tasks.toArray(), await today())) undos.push(await placeTask(t.id, place));
   return {
     moved: undos.length,
-    stayed,
     undo: async () => {
       for (const u of undos) await u();
     },
   };
 }
-/** "Bring all to today": the oldest first, as many as fit. */
+/** "Bring all to today". */
 export const allToToday = () => moveAll('today');
 /** "Move all to Someday". */
 export const allToSomeday = () => moveAll('someday');
@@ -248,6 +209,7 @@ export async function pinNow(taskId: string | null): Promise<void> {
 /** The pinned task left the board: drop the pin so NOW falls back to the usual order. */
 async function unpinIf(id: string): Promise<void> {
   if ((await getSettings()).nowPin?.taskId === id) await pinNow(null);
+  await stopWaiting(id);
 }
 
 export async function parkTask(id: string): Promise<void> {
@@ -264,7 +226,6 @@ export async function unparkTask(id: string): Promise<void> {
   await db.transaction('rw', TABLES, async () => {
     const t = await db.tasks.get(id);
     if (!t) return;
-    if (!(await boxHasRoom(t.list, t.quadrant))) throw new BoxFullError(t.list, t.quadrant);
     await db.tasks.update(id, touched({ status: 'open' as const, ...forToday({ ...t, status: 'open' }, await today()) }));
   });
 }
@@ -291,15 +252,13 @@ export async function completeTask(id: string, at: Date = now()): Promise<Outcom
     await unpinIf(id);
     // Its focus timer ends with it (the minutes are kept).
     for (const f of await db.focus_sessions.filter((x) => x.task_id === id && x.actual_min === null && !x.deleted_at).toArray()) await finishFocus(f.id, true, at);
-    const inv = await getInventory();
-    const mult = xpMultiplier(at, inv.double_xp_until);
     const existing = await db.ledger.where('day').equals(day).toArray();
-    const drafts = [grantOnce(taskAward(t, day), existing, ts, mult)];
+    const drafts = [grantOnce(taskAward(t, day), existing, ts)];
     const clear = deskClearAward(await asLike(), t.list, day);
-    if (clear) drafts.push(grantOnce(clear, existing, ts, mult));
+    if (clear) drafts.push(grantOnce(clear, existing, ts));
     const delta = await appendLedger(drafts);
     const ach = await checkAchievements();
-    return { xp: delta.xp, pts: delta.pts + ach.pts, unlocked: ach.unlocked };
+    return { pts: delta.pts + ach.pts, unlocked: ach.unlocked };
   });
 }
 
@@ -322,7 +281,7 @@ export async function reopenTask(id: string): Promise<Outcome> {
     const existing = all.filter((e) => mine.some((m) => m.refType === e.ref_type && m.refId === baseRefId(e.ref_id)));
     const drafts = reconcileAwards({ desired: [], existing, managedKinds: mine.map((m) => m.kind), day, ts: now().toISOString() });
     const delta = await appendLedger(drafts);
-    return { xp: delta.xp, pts: delta.pts, unlocked: [] };
+    return { pts: delta.pts, unlocked: [] };
   });
 }
 
@@ -359,7 +318,7 @@ export async function deleteStep(stepId: string): Promise<void> {
   await db.task_steps.update(stepId, touched({ deleted_at: now().toISOString() }));
 }
 
-/** Ticking a step gives +5 XP; unticking reverses it. */
+/** Ticking a step gives 5 points; unticking reverses it. */
 export async function toggleStep(stepId: string): Promise<Outcome> {
   return db.transaction('rw', TABLES, async () => {
     const step = await db.task_steps.get(stepId);
@@ -370,14 +329,13 @@ export async function toggleStep(stepId: string): Promise<Outcome> {
     const rows = (await db.ledger.where('kind').anyOf('step', 'step:undo').toArray()).filter((r) => baseRefId(r.ref_id) === stepId);
     let drafts;
     if (done) {
-      const inv = await getInventory();
-      drafts = [grantOnce(stepAward(stepId, await today()), rows, ts, xpMultiplier(now(), inv.double_xp_until))];
+      drafts = [grantOnce(stepAward(stepId, await today()), rows, ts)];
     } else {
       const lastDay = rows.map((r) => r.day).sort().pop();
       drafts = lastDay ? reconcileAwards({ desired: [], existing: rows, managedKinds: ['step'], day: lastDay, ts }) : [];
     }
     const delta = await appendLedger(drafts);
-    return { ...NOTHING, xp: delta.xp };
+    return { ...NOTHING, pts: delta.pts };
   });
 }
 
@@ -388,6 +346,7 @@ export async function toggleStep(stepId: string): Promise<Outcome> {
  */
 export async function startFocus(taskId: string | null, plannedMin: number, enough?: Task['enough'], at: Date = now(), id?: string): Promise<string> {
   if (id && (await db.focus_sessions.get(id))) return id;
+  const before = taskId ? await runningTask(taskId, at) : null;
   const end = await takeTurn(at, id);
   const row = { ...newRow(), ...(id ? { id } : {}), task_id: taskId, started_at: at.toISOString(), planned_min: plannedMin, actual_min: null, completed: false };
   await db.focus_sessions.add(row);
@@ -395,9 +354,64 @@ export async function startFocus(taskId: string | null, plannedMin: number, enou
     await endClock('work', row.id, end);
     return row.id;
   }
-  if ((await getSettings()).focusPaused) await updateSettings({ focusPaused: null });
-  if (taskId) await backInIt(taskId, enough);
+  if (taskId) {
+    await makeWait(taskId, before);
+    await backInIt(taskId, enough);
+  }
   return row.id;
+}
+
+/** What waits for him: the task he left, the minutes left on its clock, where he was, and since when. */
+export type Waiting = NonNullable<Settings['focusPaused']>;
+/** The least a task that waits has left: its clock may have been over. */
+const LEFT_LEAST = 5;
+
+/** The other task whose clock runs at that moment, as it will wait. */
+async function runningTask(but: string, at: Date): Promise<Waiting | null> {
+  const f = await db.focus_sessions.filter((x) => x.actual_min === null && !x.deleted_at && !!x.task_id && x.task_id !== but && x.started_at <= at.toISOString()).first();
+  const t = f && (await db.tasks.get(f.task_id!));
+  if (!f || !t || t.deleted_at || t.status !== 'open') return null;
+  return { taskId: t.id, leftMin: Math.max(LEFT_LEAST, Math.round(endedMsLeft(f.started_at, f.planned_min, at) / 60_000)), line: await lineOf(t), at: at.toISOString() };
+}
+/** Where he was: what he typed, else the open step; null: the start. */
+async function lineOf(t: Pick<Task, 'id' | 'hold_line'>): Promise<string | null> {
+  return t.hold_line?.trim() || (await liveSteps(t.id)).find((x) => !x.done)?.title || null;
+}
+/** One waits at a time. The one before it is on the list again, without a time, and says where he was. */
+async function makeWait(starts: string, left: Waiting | null): Promise<void> {
+  const { focusPaused: waits } = await getSettings();
+  // Back to the one that waited: what he leaves for it is on the list again.
+  const back = waits?.taskId === starts;
+  if (left && back) await setDown(left);
+  else if (left && waits && waits.taskId !== left.taskId) await setDown(waits);
+  const next = left && !back ? left : back ? null : waits;
+  if (next !== waits) await updateSettings({ focusPaused: next });
+}
+async function setDown(w: Waiting): Promise<void> {
+  const t = await db.tasks.get(w.taskId);
+  if (t?.status === 'open' && !t.deleted_at) await db.tasks.update(t.id, touched({ plan_day: await today(), plan_time: null, hold_line: w.line ?? null }));
+}
+/** The task that waited is done, put away, or it is another day: nothing waits any more. */
+async function stopWaiting(id: string): Promise<void> {
+  if ((await getSettings()).focusPaused?.taskId === id) await updateSettings({ focusPaused: null });
+}
+
+/**
+ * "Take it up now" (docs/FEATURE-ROUND-4.md § 5): its clock starts at once, with its own length, else
+ * `clock`. What is on waits for him. Returns Undo: everything is as it was a moment ago.
+ */
+export async function takeUp(t: Pick<Task, 'id' | 'estimate_min'>, clock: number): Promise<() => Promise<void>> {
+  const { focusPaused: waits } = await getSettings();
+  const [runs] = await db.focus_sessions.filter((x) => x.actual_min === null && !x.deleted_at).toArray();
+  if (runs?.task_id === t.id) return async () => {};
+  const tasks = (await db.tasks.bulkGet([t.id, waits?.taskId ?? '', runs?.task_id ?? ''])).filter((x) => !!x);
+  const id = await startFocus(t.id, waits?.taskId === t.id ? waits.leftMin : (t.estimate_min ?? clock));
+  return async () => {
+    await db.focus_sessions.update(id, touched({ actual_min: 0, deleted_at: now().toISOString() }));
+    if (runs) await db.focus_sessions.update(runs.id, touched({ actual_min: null, completed: false }));
+    for (const { id: of, plan_day, plan_time, hold_line, hold_at, enough, actual_min } of tasks) await db.tasks.update(of, touched({ plan_day, plan_time, hold_line, hold_at, enough, actual_min }));
+    await updateSettings({ focusPaused: waits });
+  };
 }
 
 /** He is in it: nothing holds it any more. The finish line counts for one day; a new day has none yet. */
@@ -407,7 +421,7 @@ async function backInIt(id: string, enough?: Task['enough']): Promise<void> {
   const rule = ruleOf(await getSettings());
   const day = dayKey(now(), rule);
   const line = enough !== undefined ? enough : (await db.focus_sessions.filter((f) => f.task_id === id && !f.deleted_at && dayKey(f.started_at, rule) === day).count()) > 1 ? t.enough : null;
-  if (t.hold_at || line !== t.enough) await db.tasks.update(id, touched({ hold_at: null, enough: line }));
+  if (t.hold_at || t.hold_line || line !== t.enough) await db.tasks.update(id, touched({ hold_at: null, hold_line: null, enough: line }));
 }
 
 /** Pause: the minutes so far are saved, and "Go on" starts a timer with what was left. */
@@ -416,14 +430,17 @@ export async function pauseFocus(sessionId: string, at: Date = now()): Promise<v
   if (!f?.task_id || f.actual_min !== null) return;
   const leftMin = Math.max(1, Math.round(endedMsLeft(f.started_at, f.planned_min, at) / 60_000));
   await finishFocus(sessionId, false, at);
-  await updateSettings({ focusPaused: { taskId: f.task_id, leftMin } });
+  const { focusPaused: waits } = await getSettings();
+  if (waits && waits.taskId !== f.task_id) await setDown(waits);
+  const t = await db.tasks.get(f.task_id);
+  await updateSettings({ focusPaused: { taskId: f.task_id, leftMin, line: t ? await lineOf(t) : null, at: at.toISOString() } });
 }
 
 /** Leave it for later: the timer stops, the minutes are saved, the task stays open. */
 export async function keepForLater(taskId: string, at: Date = now()): Promise<void> {
   const f = await db.focus_sessions.filter((x) => x.task_id === taskId && x.actual_min === null && !x.deleted_at).first();
   if (f) await finishFocus(f.id, false, at);
-  if ((await getSettings()).focusPaused?.taskId === taskId) await updateSettings({ focusPaused: null });
+  await stopWaiting(taskId);
 }
 
 export async function finishFocus(sessionId: string, completed: boolean, at: Date = now()): Promise<void> {
@@ -465,35 +482,9 @@ export interface PickUp {
   time: string | null;
 }
 const asPlan = (p?: PickUp) => ({ plan_day: p?.day ?? null, plan_time: p?.day ? p.time : null });
-/** Is there a place in that box today? */
-export const placeHasRoom = (list: TaskList, place: BoxPlace) => boxHasRoom(list, BOX_OF[place]);
 
 /**
- * Save a line typed into the brain dump (panel, phone) or Quick note as a task, after the box
- * picker. `picked.quadrant` null = skipped: Park it. If the box you picked is full nothing is
- * saved (`full`, pick another); if Park it is full on a skip, the line is kept as a brain-dump
- * note instead, so nothing typed is lost.
- */
-export async function captureTask(
-  text: string,
-  picked: { quadrant: Quadrant | null; list: TaskList | null },
-  defaults: CaptureChoice,
-  plan?: PickUp,
-  first = '',
-): Promise<CaptureResult | null> {
-  const title = cleanCapture(text);
-  if (!title) return null;
-  const like = await asLike();
-  const day = await today();
-  const target = captureTarget(picked, defaults, (list, q) => canAddToBox(like, list, q, undefined, day));
-  if (target.kind === 'task') await addTask({ title, list: target.list, quadrant: target.quadrant, estimate_min: null, due_date: null, steps: first.trim() ? [{ title: first.trim(), est_min: null }] : [], ...asPlan(plan) });
-  else if (target.kind === 'note') await addNote(title);
-  return target;
-}
-
-/**
- * Sort a quick note into a task by when it is for. A full box throws BoxFullError and the note
- * stays where it is. Returns a function that puts it back in the notes.
+ * Sort a quick note into a task by when it is for. Returns a function that puts it back in the notes.
  */
 export async function sortNote(noteId: string, place: BoxPlace, list: TaskList, plan?: PickUp, estimate_min: number | null = null): Promise<() => Promise<void>> {
   const note = await db.brain_dump.get(noteId);

@@ -34,9 +34,8 @@ export function Toast() {
   }, [scene, theme]);
   if (!toast && !scene) return null;
 
-  const xp = Number(scene?.vars.xp ?? toast?.xp) || 0;
   const pts = Number(scene?.vars.pts ?? toast?.pts) || 0;
-  const reward = [pts ? signed(pts, money(v, Math.abs(pts))) : '', xp ? signed(xp, `${Math.abs(xp)} XP`) : ''].filter(Boolean).join(', ');
+  const reward = pts ? signed(pts, money(v, Math.abs(pts))) : '';
   const x = scene?.kind === 'habit_done' ? v.habitShort[scene.vars.habit as keyof typeof v.habitShort] : scene?.kind === 'task_cleared' ? String(scene.vars.task ?? '') : '';
   // Plainly what it was; the mentor's line and the points go under it.
   const was = x ? fill(v.moments.done, { x }) : scene?.kind === 'pages' ? fill(v.moments.pages, { n: scene.vars.n }) : toast?.text;

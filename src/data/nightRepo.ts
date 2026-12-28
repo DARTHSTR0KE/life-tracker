@@ -10,6 +10,8 @@ import { namelessPlan } from '../rules/planKinds';
 import { dayOff } from '../rules/planTime';
 import { minutesLeft, todayTasks } from '../rules/route';
 import { onDate } from '../rules/specialDays';
+import { lunches } from '../rules/lunch';
+import { forMe } from '../rules/meetings';
 import { helpsOf } from '../rules/tries';
 import { getSettings, now, updateSettings } from './base';
 import { db, type Slip, type Task } from './db';
@@ -17,7 +19,7 @@ import { dropFact, factOf, noteAsleep, setFact, setHeart } from './factsRepo';
 import { takeBack } from './mentorRepo';
 import { hoursOf, ruleOf, workOf } from './settings';
 import { closeDay, eveningSlip, mayAskWhy } from './slipsRepo';
-import { BoxFullError, planTask } from './tasksRepo';
+import { planTask } from './tasksRepo';
 
 export interface Moved {
   title: string;
@@ -34,8 +36,9 @@ export async function giveTimes(left: readonly Task[], eve: string, at: Date = n
   const [hours, rule, helps] = [hoursOf(settings), ruleOf(settings), helpsOf(tries)];
   const today = dayKey(at, rule);
   const { hour, minute } = istClock(at);
-  const shown = withoutTasks(withoutPlans(events.filter((e) => settings.calendar.show[e.calendar] !== false), plans), tasks);
-  const busy: BusyInput = { rule, hours, hasHours: !!settings.myDay, hour: helps.hour, tasks, steps, plans: plans.map(namelessPlan), calendar: shown.map((e) => eventPlan(e, settings.calendar.scene)), specialDays };
+  const said = new Set((await db.day_facts.where('kind').startsWith('notme:').toArray()).filter(alive).map((f) => f.kind as string));
+  const shown = forMe(withoutTasks(withoutPlans(events.filter((e) => settings.calendar.show[e.calendar] !== false), plans), tasks), said, settings.notMine);
+  const busy: BusyInput = { rule, hours, hasHours: !!settings.myDay, lunch: lunches(settings.myDay ? settings.lunch : null, Object.fromEntries((await db.day_facts.where('kind').equals('lunch').toArray()).filter(alive).map((f) => [f.day, f.value]))), hour: helps.hour, tasks, steps, plans: plans.map(namelessPlan), calendar: shown.map((e) => eventPlan(e, settings.calendar.scene)), specialDays };
   const dayOf = (t: Task) => {
     let key = addDays(eve, 1);
     if (settings.myDay && t.list === 'work' && hours.workDays.length) while (!isWorkDay(key, hours)) key = addDays(key, 1);
@@ -48,15 +51,11 @@ export async function giveTimes(left: readonly Task[], eve: string, at: Date = n
   for (const day of [...new Set(rows.map(dayOf))]) {
     const of = rows.filter((t) => dayOf(t) === day);
     const times = gapsOn(busy, workOf(settings), day, of.map((t) => (minutesLeft(t, steps) ? real(mine(t), past) : null)), day === today ? hour * 60 + minute : 0);
-    for (const [i, t] of of.entries())
-      try {
-        await planTask(t.id, day, times[i]);
-        await takeBack(t.id);
-        moved.push({ title: t.title, day, time: times[i] });
-      } catch (e) {
-        // Its box is full that day: it stays where it is, and comes up under "From before".
-        if (!(e instanceof BoxFullError)) throw e;
-      }
+    for (const [i, t] of of.entries()) {
+      await planTask(t.id, day, times[i]);
+      await takeBack(t.id);
+      moved.push({ title: t.title, day, time: times[i] });
+    }
   }
   return moved;
 }

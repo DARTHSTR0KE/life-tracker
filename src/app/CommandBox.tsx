@@ -62,7 +62,7 @@ const places = (partner: string, hidden: boolean): Hit[] =>
             ['note', 'Things about Ar', 'What to remember', '/us/notes', `partner notes about ${partner}`],
             ['idea', 'Ideas for a day out', '', '/us/ideas', 'presents gifts food'],
           ] as const)),
-      ['me', 'Me', 'Points, streak and level', '/me', 'your place xp'],
+      ['me', 'Me', 'Points, streak and level', '/me', 'your place'],
       ['gift', 'Treats', 'Spend your points', '/me/treats', 'shop rewards freeze'],
       ['star', 'Badges', '', '/me/badges', 'achievements'],
       ['search', 'Little secrets', '', '/me/secrets', 'hidden'],

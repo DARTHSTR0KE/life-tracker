@@ -10,7 +10,6 @@ import { addDays, dayStart, minuteOfDay } from '../../rules/day';
 import { ASK, nextAsk, type NextAsk } from '../../rules/mentor';
 import { asleepAt } from '../../rules/myDay';
 import { noNudgeSpans } from '../../rules/planTime';
-import { LUNCH_MIN } from '../../rules/scene';
 import { dayAfter } from '../../rules/slips';
 import { useEnded } from './useEnded';
 import type { Mentor } from './useMentor';
@@ -61,7 +60,7 @@ export function useAsking(m: Mentor, pausedUntil: number | null = null): Asking 
     const forBoth = !!d.dateDay || !!d.movie?.started_at || noNudgeSpans(d.plans, t, ruleOf(d.settings)).some((s) => s.from <= t);
     const quiet = forBoth || (pausedUntil ?? 0) > t || d.settings.goodnightDay === d.evening || (!!d.settings.myDay && asleepAt(d.now, d.hours));
     const alone = d.off || facts.alone || !m.tasks.length;
-    const more = d.lunch && dayAfter(m.slips, addDays(d.evening, -1)).askMore ? [minuteOfDay(d.lunch, d.from) + LUNCH_MIN + ASK.quiet] : [];
+    const more = d.lunch && dayAfter(m.slips, addDays(d.evening, -1)).askMore ? [minuteOfDay(d.lunch.at, d.from) + d.lunch.min + ASK.quiet] : [];
     const next = nextAsk({
       now: m.now,
       day: m.day,

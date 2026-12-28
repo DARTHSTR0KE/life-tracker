@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { bookFinishAward, bookFinishDay, gameFinishPoints, hoursToBeat, pagesGained, sessionMinutes, addPlayHours, lateSessionDay } from './media';
+import { bookFinishAward, bookFinishDay, aimHours, gameFinishPoints, hoursToBeat, pagesGained, sessionMinutes, addPlayHours, lateSessionDay } from './media';
 
 describe('books', () => {
-  it('finishing a book gives +500 points and +500 XP', () => {
+  it('finishing a book gives +500 points', () => {
     const a = bookFinishAward('b1', '2026-12-17');
-    expect([a.pts, a.xp]).toEqual([500, 500]);
+    expect(a.pts).toBe(500);
   });
   it('projects the finish day at 10 pages a day', () => {
     // 178 pages left → 18 reading days, the 18th is 17 days after today
@@ -32,6 +32,15 @@ describe('games', () => {
   it('uses HowLongToBeat main story, else the estimate', () => {
     expect(hoursToBeat(22, 30)).toBe(22);
     expect(hoursToBeat(null, 30)).toBe(30);
+  });
+});
+
+describe('what he plays for', () => {
+  const g = { hltb_main_hours: 22, plus_hours: 40, all_hours: 95, aim: null };
+  it('the story until he says otherwise; what nobody knows falls back', () => {
+    expect([aimHours(g), aimHours({ ...g, aim: 'plus' }), aimHours({ ...g, aim: 'all' })]).toEqual([22, 40, 95]);
+    expect(aimHours({ ...g, all_hours: null, aim: 'all' })).toBe(40);
+    expect(aimHours({ hltb_main_hours: null, plus_hours: null, all_hours: 9, aim: 'plus' })).toBeNull();
   });
 });
 

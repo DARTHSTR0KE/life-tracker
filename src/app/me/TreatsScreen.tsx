@@ -6,16 +6,13 @@ import { End, GoRow, Row } from '../../components/rows';
 import { Sheet } from '../../components/Sheet';
 import ui from '../../components/ui.module.css';
 import type { Reward } from '../../data/db';
-import { useInventory, useLastRedemption, useNow, useSettings } from '../../data/hooks';
-import { buyPowerUp, claimReward, NotEnoughPointsError, removeReward, saveReward } from '../../data/shopRepo';
-import { RULES } from '../../rules/config';
-import { treatBudget, type PowerUp } from '../../rules/shop';
-import { useVocab } from '../../theme/themeStore';
+import { useLastRedemption, useSettings } from '../../data/hooks';
+import { claimReward, removeReward, saveReward } from '../../data/shopRepo';
+import { treatBudget } from '../../rules/shop';
 import { useMe } from './useMe';
 import css from './me.module.css';
 
 const nf = (n: number) => n.toLocaleString('en-IN');
-const timeFmt = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', hour: 'numeric', minute: '2-digit' });
 const dateFmt = new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'long' });
 
 const ICONS: [RegExp, IconName][] = [
@@ -31,34 +28,15 @@ const ICONS: [RegExp, IconName][] = [
 ];
 export const treatIcon = (name: string): IconName => ICONS.find(([r]) => r.test(name))?.[1] ?? 'gift';
 
-/** Treats: his own list, then what helps a streak. */
+/** Treats: only his own. */
 export function TreatsScreen() {
-  const v = useVocab();
   const me = useMe();
   const { pts } = me;
   const { treatFactor } = useSettings();
-  const inv = useInventory();
   const last = useLastRedemption();
-  const now = useNow();
   const [confirm, setConfirm] = useState<Reward | null>(null);
   const [editing, setEditing] = useState<Partial<Reward> | null>(null);
   const [got, setGot] = useState<string | null>(null);
-  const [msg, setMsg] = useState<string | null>(null);
-  const doubleActive = inv?.double_xp_until && Date.parse(inv.double_xp_until) > now.getTime();
-
-  const buy = async (p: PowerUp) => {
-    setMsg(null);
-    try {
-      await buyPowerUp(p);
-    } catch (e) {
-      setMsg(e instanceof NotEnoughPointsError ? 'Not enough points yet.' : 'Not available right now.');
-    }
-  };
-  const powerUps: { id: PowerUp; icon: IconName; name: string; desc: string; enabled: boolean }[] = [
-    { id: 'freeze', icon: 'snow', name: v.freeze, desc: `Covers a missed day by itself. You have ${inv?.freezes_held ?? 0} of ${inv?.freeze_slots ?? 2}`, enabled: !!inv && inv.freezes_held < inv.freeze_slots },
-    { id: 'repair', icon: 'wrench', name: v.repair, desc: me.repairable ? 'Brings your row of days back, until tonight' : 'Brings a broken row back within a day', enabled: !!me.repairable },
-    { id: 'doubleXp', icon: 'bolt', name: 'Double-XP hour', desc: doubleActive ? `On until ${timeFmt.format(new Date(inv!.double_xp_until!))}` : 'For when you need a push to start', enabled: true },
-  ];
 
   return (
     <ListPage title="Treats" sub={`${nf(pts)} points to spend`} back="/me" picture="eat">
@@ -81,27 +59,10 @@ export function TreatsScreen() {
           <GoRow plain icon="plus" title="Add your own treat" onClick={() => setEditing({ name: '', cost: 500 })} />
         </div>
       </Card>
-      <Card title="For a hard day">
-        {powerUps.map((p) => (
-          <div key={p.id} className={css.treat}>
-            <span className={css.treatName}>
-              <Row icon={p.icon} title={<span className={css.first}>{p.name}</span>} small={p.desc} />
-            </span>
-            <Btn line size="mid" disabled={!p.enabled || pts < RULES.shop[p.id]} onClick={() => void buy(p.id)} aria-label={`Buy ${p.name} for ${RULES.shop[p.id]} points`}>
-              {nf(RULES.shop[p.id])}
-            </Btn>
-          </div>
-        ))}
-        {msg && (
-          <p className={css.quiet} role="status">
-            {msg}
-          </p>
-        )}
         <p className={css.quiet}>
           {nf(me.weekPts)} points this week, about ₹{nf(treatBudget(pts, treatFactor))} of treats.
           {last && ` Last one: ${last.name}, ${dateFmt.format(new Date(last.claimed_at))}.`}
         </p>
-      </Card>
 
       <Sheet open={!!confirm} title={confirm?.name ?? ''} onClose={() => setConfirm(null)}>
         <p className={ui.muted}>This spends {nf(confirm?.cost ?? 0)} points. You order or buy it yourself, the app only writes it down. Enjoy it.</p>

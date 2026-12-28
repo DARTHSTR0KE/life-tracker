@@ -29,7 +29,7 @@ export function useWidgets() {
         const { now, elsewhere } = await mayDo(waiting);
         const { handled, outcome } = await applyWidgetActions(now);
         await clearWidgetActions([...handled, ...elsewhere]);
-        if (outcome.xp || outcome.pts || outcome.unlocked.length) report(outcome);
+        if (outcome.pts || outcome.unlocked.length) report(outcome);
       } finally {
         busy.current = false;
       }

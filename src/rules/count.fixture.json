@@ -1,0 +1,8 @@
+[
+  { "todo": 11, "meetings": 6, "had": false, "words": "11 to do, 6 meetings" },
+  { "todo": 1, "meetings": 1, "had": true, "words": "1 to do, 1 meeting" },
+  { "todo": 0, "meetings": 2, "had": true, "words": "2 meetings" },
+  { "todo": 4, "meetings": 0, "had": false, "words": "4 to do" },
+  { "todo": 0, "meetings": 0, "had": true, "words": "All done" },
+  { "todo": 0, "meetings": 0, "had": false, "words": null }
+]

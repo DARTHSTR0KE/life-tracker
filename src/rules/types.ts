@@ -20,7 +20,6 @@ export interface AwardSlot {
   refType: string;
   refId: string;
   day: string;
-  xp: number;
   pts: number;
   note?: string;
 }

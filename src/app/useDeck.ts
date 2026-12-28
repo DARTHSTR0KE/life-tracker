@@ -2,14 +2,13 @@
 // buttons do. The phone, the laptop and the pop-up use the same.
 import { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { passOn } from '../data/base';
+import { overWith } from '../data/meetingsRepo';
 import type { Plan } from '../data/db';
 import { useCurrentBook, useHabitDay, useSettings, useTargets } from '../data/hooks';
-import { NOTHING } from '../data/outcome';
 import { onMyWay } from '../data/plansRepo';
 import { saveMyDay } from '../data/myDayRepo';
 import { DEFAULT_SETTINGS, ruleOf } from '../data/settings';
-import { RULES } from '../rules/config';
+import { taskPoints } from '../rules/tasks';
 import { deckOf, inOrder, nextRows, readRow, type DeckCard, type NextThing } from '../rules/deck';
 import { mins, MY_DAY, plainTime, until } from '../rules/myDay';
 import { planSpan, shortName } from '../rules/planTime';
@@ -111,8 +110,8 @@ export function useDeckActions(d: Day, sheets: { openTask: (id: string) => void;
   const report = useFeedback((s) => s.report);
   const { addPages } = useHabits(d.night);
   const pass = async (id: string) => {
-    const undo = await passOn(id);
-    report(NOTHING, { undo });
+    const { undo, ...got } = await overWith(id);
+    report(got, { undo });
   };
   /** True when the card is finished and flies off. */
   const run = (c: DeckCard): boolean => {
@@ -188,7 +187,7 @@ export function useDeckActions(d: Day, sheets: { openTask: (id: string) => void;
   };
   const pointsOf = (c: DeckCard): number | undefined => {
     const t = c.kind === 'task' ? d.tasks.find((x) => x.id === c.id) : null;
-    return t ? RULES.tasks.byQuadrant[t.quadrant].pts : undefined;
+    return t ? taskPoints(t) : undefined;
   };
   return { run, open, pointsOf };
 }

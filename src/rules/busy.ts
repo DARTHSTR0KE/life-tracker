@@ -1,6 +1,9 @@
 // What stands on a day with a time, and the free time around it: for "Add a task", for closing the day,
 // and for the watch (docs/FEATURE-WATCH-INPUT.md § 3).
 import type { DayRule } from './day';
+import { LUNCH } from './doing';
+import type { Lunches } from './lunch';
+import { isLunch } from './scene';
 import { isWorkDay, mins, until, type MyDay } from './myDay';
 import type { WorkHours } from './panel';
 import { plansOfDay, planSpan, type TimedPlan } from './planTime';
@@ -21,6 +24,7 @@ export interface BusyInput {
   hours: MyDay;
   /** He has said his hours. */
   hasHours: boolean;
+  lunch?: Lunches;
   /** "One hour nobody gets", 'HH:MM', on work days. */
   hour: string | null;
   tasks: readonly (RouteTask & { title: string })[];
@@ -31,7 +35,9 @@ export interface BusyInput {
 }
 
 export function busyOn(i: BusyInput, day: string): Busy[] {
+  const lunch = i.lunch?.(day);
   return [
+    ...(lunch && !i.tasks.some((t) => t.plan_day === day && isLunch(t.title)) && ![...i.plans, ...i.calendar].some((p) => p.start_date === day && isLunch(p.title)) ? [{ id: LUNCH, title: 'Lunch', time: lunch.at, minutes: lunch.min }] : []),
     ...(i.hour && (!i.hasHours || isWorkDay(day, i.hours)) ? [{ id: '', title: '', time: i.hour, minutes: 60 }] : []),
     ...i.tasks.filter((t) => t.status === 'open' && t.plan_day === day && t.plan_time).map((t) => ({ id: t.id, title: t.title, time: t.plan_time!, minutes: minutesLeft(t, i.steps) })),
     ...[...plansOfDay(i.plans, day, i.rule), ...plansOfDay(i.calendar, day, i.rule)].filter((p) => p.time && planSpan(p, i.rule).first === day).map((p) => ({ id: p.id, title: p.title, time: p.time!, minutes: p.end_time ? until(mins(p.time!), mins(p.end_time)) : null })),

@@ -63,7 +63,7 @@ export function BadgesScreen() {
           ))}
         </ul>
       </Card>
-      <Card title={`Level ${me.level}`} note={`${nf(me.toNext)} XP to level ${me.level + 1}`}>
+      <Card title={`Level ${me.level}`} note={`${nf(me.toNext)} points to level ${me.level + 1}`}>
         <div className={css.next}>
           <Bar value={me.levelPart} label={`Level ${me.level}`} />
           {next && (

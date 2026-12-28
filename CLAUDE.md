@@ -5,7 +5,7 @@ Personal, non-commercial project. Not affiliated with any game publisher.
 
 ## Read these before any work
 - `docs/SPEC.md` — what every screen does (source of truth for behaviour)
-- `docs/RULES.md` — points, XP, streaks, achievements (source of truth for numbers)
+- `docs/RULES.md` — points, streaks, achievements (source of truth for numbers)
 - `docs/DATA-MODEL.md` — tables, sync, Supabase schema, the widget, watch and icon bridges
 - `docs/DESIGN.md` — the look: three worlds' tokens by day and night, layout, the pictures and how they play, icons, widgets, watch
 - `design/new-look/` — the 153 approved pages, the same screens as HTML, films, and the programs the pictures are drawn with. `design/history/` is old and unused
@@ -55,7 +55,7 @@ supabase/         migrations/, functions/, tests/
 ## Conventions
 - Indian English in all user-facing copy (colour, organise, programme). Currency ₹. Time zone Asia/Kolkata.
 - Words that differ per theme (badges, the mentor's name, the currency: "pts", "tokens", "CR") come from `src/theme/vocabulary.ts`, never hard-coded in screens. Places, titles and buttons are the same in every theme.
-- All points/XP changes go through `rules/` and are written to the append-only `ledger` table. Never mutate a balance directly.
+- One number: points; XP is shown nowhere. All changes go through `rules/` and are written to the append-only `ledger` table. Never mutate a balance directly.
 - The date changes at midnight. "My day" only says when he is up; a day is settled when he sleeps (`src/rules/myDay.ts`).
 - Never call `lt_start_fresh` on the real account, not even to test. Its checks: `src/data/fresh.test.ts` and `supabase/tests/run.sh` (a throwaway Postgres).
 - **The repository is public.** Nothing personal from his account goes into code, tests, logs, screenshots or pull requests, only made-up examples; no secret anywhere in it. The `live` snapshot and Firebase messages: `docs/DATA-MODEL.md`.

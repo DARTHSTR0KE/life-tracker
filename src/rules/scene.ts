@@ -1,5 +1,6 @@
 // What Ro is doing right now: one pure function, used by every screen, the widgets, the panel and
 // the notifications (docs/DESIGN.md "Ro and Ar"). The first match wins.
+import type { Lunch } from './lunch';
 import { addDays, dayKey, istClock, type DayRule } from './day';
 import { asleepAt, dayPart, eveningOf, mins, MY_DAY, until, type MyDay } from './myDay';
 import type { SpecialKind } from './notify';
@@ -115,7 +116,7 @@ export interface PictureInput {
   /** A work day and nothing is chosen yet. */
   unplanned?: boolean;
   /** 'HH:MM', or null: none. */
-  lunch?: string | null;
+  lunch?: Lunch | null;
   /** There was something to do today, and all of it is done. */
   allDone?: boolean;
   stepsMissing?: boolean;
@@ -165,7 +166,7 @@ export function pictureNow(i: PictureInput): Picture {
   if (clock.hour >= PACK_FROM && near.some(({ plan, phase }) => phase === 'eve' && !plan.event && kindOf(plan) === 'trip' && !(plan.bag?.length && plan.bag.every((b) => b.done)))) return 'pack';
   if (i.unplanned) return 'plan';
   const m = clock.hour * 60 + clock.minute;
-  if (i.lunch && until(mins(i.lunch), m) < LUNCH_MIN) return 'eat';
+  if (i.lunch && until(mins(i.lunch.at), m) < i.lunch.min) return 'eat';
   if (i.allDone) return 'rest';
   const hours = my ?? MY_DAY;
   const part = dayPart(t, hours);

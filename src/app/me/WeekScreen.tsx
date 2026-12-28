@@ -15,6 +15,7 @@ import { useHidden } from '../../data/onlyMine';
 import { partnerName } from '../../rules/partner';
 import { ACCURACY_TASKS, estimateAccuracy, minutesByTask, timeReport, type TimeRange } from '../../rules/time';
 import { lastSevenDays, slipCounts, weekHours, weekWords, type WeekDay } from '../../rules/week';
+import { count } from '../../rules/words';
 import { useMe, type DayMark } from './useMe';
 import css from './me.module.css';
 
@@ -109,7 +110,7 @@ function Bars({ week }: { week: readonly WeekDay[] }) {
 const MARK_WORDS: Record<DayMark, string> = { done: 'done', freeze: 'covered', none: 'a day off', today: 'today' };
 /** The four habits of these days. A day off is just a plain mark. */
 function GoodDays() {
-  const { week, streak } = useMe();
+  const { week, streak, back, freezes, freezeSlots } = useMe();
   return (
     <Card title="Every day" note={streak ? `${streak} in a row` : undefined}>
       <ul className={css.marks}>
@@ -120,9 +121,14 @@ function GoodDays() {
           </li>
         ))}
       </ul>
+      {back && <p className={css.chapters}>Do three of four today and your {count(back.days, 'day is', 'days are')} back.</p>}
+      <p className={css.chapters}>{freezeWords(freezes, freezeSlots)}</p>
     </Card>
   );
 }
+/** "One day covered": earned, never bought (rules/streak.ts). */
+const freezeWords = (held: number, slots: number): string =>
+  `${held ? `${count(held, 'day', 'days', true)} can be missed.` : 'No day covered yet.'} Five good days in a week cover one more, up to ${slots}.`;
 
 /** Time per task, a day or a week at a time, and how his guesses compare. */
 function TimeSpent() {

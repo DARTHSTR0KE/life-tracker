@@ -1,9 +1,8 @@
 import { grantOnce } from '../rules/ledger';
-import { xpMultiplier } from '../rules/levels';
 import { RULES } from '../rules/config';
 import { addedSessionTimes, addPlayHours, gameFinishAward, hoursToBeat, isQuickPlay, removePlayHours, sessionMinutes } from '../rules/media';
 import { checkAchievements } from './achievementsRepo';
-import { appendLedger, getInventory, getSettings, newRow, now, today, touched, updateSettings } from './base';
+import { appendLedger, getSettings, newRow, now, today, touched, updateSettings } from './base';
 import { endClock, takeTurn } from './clocksRepo';
 import { db, type Game, type GameSession } from './db';
 import { NOTHING, type Outcome } from './outcome';
@@ -16,6 +15,8 @@ export interface NewGame {
   platform?: string;
   /** HowLongToBeat main story, when the lookup found it. */
   hltb_main_hours?: number | null;
+  plus_hours?: number | null;
+  all_hours?: number | null;
   /** The user's own estimate, used when HowLongToBeat has nothing. */
   est_hours?: number | null;
 }
@@ -49,6 +50,11 @@ export async function addGame(input: NewGame): Promise<Game> {
       status: playing ? 'backlog' : 'playing',
       hours_logged: 0,
       finished_at: null,
+      plus_hours: hours(input.plus_hours),
+      all_hours: hours(input.all_hours),
+      aim: null,
+      mood: null,
+      pace: null,
     };
     await db.games.add(game);
     return game;
@@ -206,7 +212,7 @@ export async function deletePlayTime(sessionId: string): Promise<void> {
   });
 }
 
-/** Finished: hours-to-beat × 40 points and XP (300–2,500), once per game, then badge checks. */
+/** Finished: hours-to-beat × 40 points (300–2,500), once per game, then badge checks. */
 export async function finishGame(id: string): Promise<Outcome> {
   return db.transaction('rw', [db.games, db.game_sessions, db.ledger, db.inventory, db.achievements, db.habit_days, db.profiles, db.tasks, db.books], async () => {
     const g = await db.games.get(id);
@@ -217,9 +223,8 @@ export async function finishGame(id: string): Promise<Outcome> {
     await db.games.update(id, touched({ status: 'finished' as const, finished_at: ts }));
     const day = await today();
     const existing = await db.ledger.where('kind').equals('game_finished').toArray();
-    const inv = await getInventory();
-    const delta = await appendLedger([grantOnce(gameFinishAward(id, gameHours(g), day), existing, ts, xpMultiplier(now(), inv.double_xp_until))]);
+    const delta = await appendLedger([grantOnce(gameFinishAward(id, gameHours(g), day), existing, ts)]);
     const ach = await checkAchievements();
-    return { xp: delta.xp, pts: delta.pts + ach.pts, unlocked: ach.unlocked };
+    return { pts: delta.pts + ach.pts, unlocked: ach.unlocked };
   });
 }

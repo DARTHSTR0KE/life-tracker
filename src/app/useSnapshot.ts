@@ -18,8 +18,8 @@ import { useRemote } from './useRemote';
 
 /** What the day says about its picture. */
 function useDaySays() {
-  const { unplanned, route, settings, passed, plans, calendar, clock } = useDay();
-  return { running: clock, gone: passed, mine: plans, events: calendar, unplanned, allDone: route.done.length > 0 && route.left === 0, lunch: settings.myDay ? settings.lunch : null };
+  const { unplanned, route, lunchAt, passed, plans, calendar, clock } = useDay();
+  return { running: clock, gone: passed, mine: plans, events: calendar, unplanned, allDone: route.done.length > 0 && route.left === 0, lunch: lunchAt };
 }
 
 /**

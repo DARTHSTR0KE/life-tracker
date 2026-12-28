@@ -68,6 +68,7 @@ export interface MDay {
   /** How much of the free time gets planned: 0.7. */
   share: number;
   lunch: number | null;
+  lunchMin?: number;
   events: readonly MEvent[];
 }
 
@@ -100,7 +101,7 @@ export function real(t: Pick<MTask, 'est' | 'kind' | 'more'>, past: Past): numbe
 /** What a day can hold from a minute on: its gaps, all the free time, and how much of it gets planned. */
 export function room(day: MDay, from: number): { gaps: [number, number][]; free: number; plan: number } {
   const blocks = day.events.map((e) => ({ a: starts(e), b: ends(e) }));
-  if (day.lunch !== null && from < day.lunch + 15) blocks.push({ a: day.lunch, b: day.lunch + MENTOR.lunch });
+  if (day.lunch !== null && from < day.lunch + 15) blocks.push({ a: day.lunch, b: day.lunch + (day.lunchMin ?? MENTOR.lunch) });
   blocks.sort((x, y) => x.a - y.a);
   const gaps: [number, number][] = [];
   let at = from;

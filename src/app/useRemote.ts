@@ -50,7 +50,7 @@ export function useRemote(): () => RemotePart {
     const days = [d.day, addDays(d.day, 1), addDays(d.day, 2)];
     const walk = outingOf(settings, now);
     return buildRemote({
-      now, day: d.day, evening: d.evening, rule, my: d.hours, hasHours: !!settings.myDay, work: workOf(settings), goodnightDay: settings.goodnightDay, lunch: settings.myDay ? settings.lunch : null,
+      now, day: d.day, evening: d.evening, rule, my: d.hours, hasHours: !!settings.myDay, work: workOf(settings), goodnightDay: settings.goodnightDay, lunch: d.lunchAt,
       partner: d.partner, plain, tasks: d.tasks, steps: d.steps, first: d.route.now?.id ?? null, plans, specialDays, events, hideTitles: settings.calendar.hideTitles,
       busy: (day) => busyOn(on, day),
       away: new Set(days.filter((day) => onDate(specialDays, day).some((x) => x.kind === 'date_day') || !!dayOff(plans, Date.parse(`${day}T12:00:00+05:30`), rule))),

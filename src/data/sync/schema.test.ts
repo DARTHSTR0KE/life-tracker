@@ -5,7 +5,7 @@ import { appendLedger, ensureSeeded, newRow, setClock } from '../base';
 import { setFact } from '../factsRepo';
 import { db, ME } from '../db';
 import { seedDemo } from '../demo';
-import { buyPowerUp, claimReward } from '../shopRepo';
+import { claimReward } from '../shopRepo';
 import { addNote, finishFocus, startFocus, completeTask, planTask } from '../tasksRepo';
 import { finishBook } from '../booksRepo';
 import { addPartnerNote } from '../partnerRepo';
@@ -23,11 +23,11 @@ import { addSeries, readChapter } from '../seriesRepo';
  */
 const REMOTE_COLUMNS: Record<string, string> = {
   achievements: 'code,created_at,deleted_at,id,server_at,unlocked_at,updated_at,user_id',
-  books: 'author,cover_url,created_at,current_page,deleted_at,finished_at,id,isbn,ol_key,pages_total,server_at,started_at,status,title,updated_at,user_id',
+  books: 'author,cover_url,created_at,current_page,deleted_at,finished_at,id,isbn,mood,ol_key,pace,pages_total,server_at,started_at,status,title,updated_at,user_id',
   brain_dump: 'created_at,deleted_at,id,server_at,sorted_at,text,updated_at,user_id',
   focus_sessions: 'actual_min,completed,created_at,deleted_at,id,planned_min,server_at,started_at,task_id,updated_at,user_id',
   game_sessions: 'created_at,deleted_at,ended_at,game_id,id,minutes,server_at,started_at,updated_at,user_id',
-  games: 'cover_url,created_at,deleted_at,est_hours,finished_at,hltb_main_hours,hours_logged,id,igdb_id,platform,server_at,status,title,updated_at,user_id',
+  games: 'aim,all_hours,cover_url,created_at,deleted_at,est_hours,finished_at,hltb_main_hours,hours_logged,id,igdb_id,mood,pace,platform,plus_hours,server_at,status,title,updated_at,user_id',
   habit_days: 'created_at,day,deleted_at,field_at,id,pages_read,plank_done,pushups_done,server_at,status,steps,steps_source,steps_synced_at,updated_at,user_id',
   inventory: 'created_at,deleted_at,double_xp_until,freeze_slots,freezes_held,id,server_at,updated_at,user_id',
   partner_notes: 'category,created_at,deleted_at,id,server_at,text,updated_at,user_id',
@@ -45,7 +45,7 @@ const REMOTE_COLUMNS: Record<string, string> = {
   redemptions: 'claimed_at,cost,created_at,deleted_at,id,reward_id,server_at,updated_at,user_id',
   rewards: 'active,cost,created_at,deleted_at,id,name,server_at,sort_order,updated_at,user_id',
   task_steps: 'created_at,deleted_at,done,est_min,id,server_at,sort_order,task_id,title,updated_at,user_id',
-  tasks: 'actual_min,calendar_event,calendar_event_at,completed_at,created_at,deleted_at,due_date,enough,estimate_min,hold_at,hold_line,id,list,plan_day,plan_time,quadrant,server_at,sort_order,status,title,updated_at,user_id,wait,wait_who',
+  tasks: 'actual_min,calendar_event,calendar_event_at,completed_at,created_at,deleted_at,due_date,enough,estimate_min,hold_at,hold_line,id,list,plan_day,plan_time,quadrant,remind_again,server_at,sort_order,status,title,updated_at,user_id,wait,wait_who',
 };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -57,7 +57,6 @@ describe('rows sent to Supabase match its tables', () => {
     await ensureSeeded();
     await seedDemo();
     await appendLedger([{ ts: '2026-12-17T04:30:00.000Z', kind: 'grant', xp_delta: 0, pts_delta: 5000, ref_type: 'test', ref_id: 'x', day: '2026-12-17', note: null }]);
-    await buyPowerUp('freeze');
     await claimReward(ids.reward('Good food order'));
     await addNote('Call the plumber');
     await addPartnerNote('gifts', 'Polaroid camera');
@@ -71,7 +70,7 @@ describe('rows sent to Supabase match its tables', () => {
     await completeTask(task.id);
     await finishBook((await db.books.toArray())[0].id);
     const ts = '2026-12-17T04:30:00.000Z';
-    await db.games.add({ id: crypto.randomUUID(), user_id: null, created_at: ts, updated_at: ts, deleted_at: null, igdb_id: null, title: 'G', cover_url: null, platform: 'PS5', hltb_main_hours: null, est_hours: 20, status: 'playing', hours_logged: 1, finished_at: null });
+    await db.games.add({ id: crypto.randomUUID(), user_id: null, created_at: ts, updated_at: ts, deleted_at: null, igdb_id: null, title: 'G', cover_url: null, platform: 'PS5', hltb_main_hours: null, est_hours: 20, status: 'playing', hours_logged: 1, finished_at: null, plus_hours: null, all_hours: null, aim: null, mood: null, pace: null });
     await db.game_sessions.add({ id: crypto.randomUUID(), user_id: null, created_at: ts, updated_at: ts, deleted_at: null, game_id: crypto.randomUUID(), started_at: ts, ended_at: null, minutes: null });
 
     await setFact('2026-12-17', 'heart', '1');

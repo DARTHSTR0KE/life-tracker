@@ -24,10 +24,7 @@ describe('streak milestones', () => {
     expect(newlyEarned({ ...zero, streak: 14 }, new Set())).toEqual(['streak_7', 'streak_14']);
     expect(newlyEarned({ ...zero, streak: 14 }, new Set(['streak_7', 'streak_14']))).toEqual([]);
   });
-  it('awards points only', () => {
-    const a = achievementAward('streak_30', '2026-12-17');
-    expect([a.pts, a.xp]).toEqual([500, 0]);
-  });
+  it('awards its points', () => expect(achievementAward('streak_30', '2026-12-17').pts).toBe(500));
   it('next milestone progress', () => {
     expect(nextMilestone(23)).toMatchObject({ days: 30, pts: 500 });
     expect(nextMilestone(400)).toBeNull();

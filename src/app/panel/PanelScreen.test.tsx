@@ -99,15 +99,25 @@ it('open: steps, pause, ten more minutes, a task with its steps, something else'
   await waitFor(async () => expect((await db.profiles.toArray())[0].settings?.nowPin?.taskId).toBe(b.id));
 });
 
-it('jotting something down: when it is for, then it is a task', async () => {
+it('one line, and four places it can go', async () => {
+  const t = await add('Site copy');
+  await startFocus(t.id, 25);
   show('open');
-  await tap('Jot something down');
-  fireEvent.change(await screen.findByLabelText('What is it?'), { target: { value: '  Call the plumber ' } });
-  await tap('When?');
-  await tap('Matters today', 'radio');
-  await tap('Save');
-  await waitFor(async () => expect(await db.tasks.filter((t) => t.title === 'Call the plumber').first()).toMatchObject({ quadrant: 1, list: 'work' }));
-  expect(await screen.findByText('Saved to Matters today')).toBeTruthy();
+  const line = async (value: string) => {
+    await tap('Jot something down');
+    fireEvent.change(await screen.findByLabelText('What needs doing?'), { target: { value } });
+  };
+  const row = async (title: string) => (await db.tasks.filter((x) => x.title === title).first())!;
+  await line('  Call the plumber ');
+  await tap(/^Later today/);
+  await waitFor(async () => expect(await row('Call the plumber')).toMatchObject({ quadrant: 3, list: 'work', plan_day: '2026-12-22' }));
+  expect((await clock())?.task_id).toBe(t.id);
+  // It stays open for the next one.
+  fireEvent.change(await screen.findByLabelText('What needs doing?'), { target: { value: 'Order the frames 15 min' } });
+  await tap(/^Take it up now/);
+  await waitFor(async () => expect((await clock())?.task_id).toBe((await row('Order the frames'))?.id));
+  expect(await clock()).toMatchObject({ planned_min: 15 });
+  expect((await db.profiles.toArray())[0].settings?.focusPaused?.taskId).toBe(t.id);
 });
 
 it('the end of a clock asks once; Keep going starts another round', async () => {

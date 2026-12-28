@@ -11,21 +11,20 @@ import { StepsEditor, type EditableStep } from '../../components/StepsEditor';
 import { TimeField } from '../../components/TimeField';
 import ui from '../../components/ui.module.css';
 import type { Task } from '../../data/db';
-import { useHelps, useNotes, useSettings, useTasks } from '../../data/hooks';
+import { useHelps, useNotes, useSettings } from '../../data/hooks';
 import { ruleOf } from '../../data/settings';
-import { addTask, BoxFullError, type NewTask } from '../../data/tasksRepo';
-import { RULES, type Quadrant } from '../../rules/config';
+import { addTask, type NewTask } from '../../data/tasksRepo';
+import type { Quadrant } from '../../rules/config';
 import { fitLine, fitRows, nudge, type DayStop } from '../../rules/fit';
 import { partnerName } from '../../rules/partner';
 import { parsePlan } from '../../rules/planKinds';
 import { parseQuickAdd, quickAddBox } from '../../rules/quickAdd';
 import { lengthLabel, minutesLeft, taskView, type RouteStop } from '../../rules/route';
-import { openInBox, type TaskList } from '../../rules/tasks';
+import { type TaskList } from '../../rules/tasks';
 import { isCallTask } from '../../rules/scene';
 import { TRY, wantedOf } from '../../rules/tries';
 import { dayFor } from '../../rules/typedTime';
 import { askFirst } from '../askFirst';
-import { BoxFullSheet } from '../BoxFull';
 import { DueField } from '../DueField';
 import { useFeedback } from '../feedback';
 import { beforeLabel, dueLabel } from '../taskLabels';
@@ -78,7 +77,6 @@ export function AddTask({ start = {}, onClose }: { start?: AddStart; onClose: (a
   const [more, setMore] = useState(false);
   /** What was read in the line and tapped away again. */
   const [drop, setDrop] = useState<ReadonlySet<string>>(new Set());
-  const [full, setFull] = useState<{ quadrant: Quadrant; go: (q: Quadrant) => void } | null>(null);
   /** With an idea he tries (rules/tries.ts): the first step, and who could help. */
   const [first, setFirst] = useState('');
   const [who, setWho] = useState('');
@@ -112,12 +110,7 @@ export function AddTask({ start = {}, onClose }: { start?: AddStart; onClose: (a
   const boxFor = (w: When, s: Span): Quadrant => box ?? quickAddBox({ title, day: w.day ?? (s === 'today' && !by ? today : null), time: w.time, minutes: length, by }, today, s);
   const save = async (w: When, s: Span, q: Quadrant = boxFor(w, s)) => {
     const done_by = due ?? (by ? got.day : null);
-    try {
-      await addTask({ title, list, quadrant: q, estimate_min: length, due_date: done_by, plan_day: w.day ?? null, plan_time: w.day ? w.time : null, steps: first.trim() && !steps.length ? [{ title: first.trim(), est_min: null }] : steps, fromNoteId: start.noteId ?? undefined, event: start.event });
-    } catch (e) {
-      if (!(e instanceof BoxFullError)) throw e;
-      return setFull({ quadrant: e.quadrant, go: (to) => void save(w, s, to) });
-    }
+    await addTask({ title, list, quadrant: q, estimate_min: length, due_date: done_by, plan_day: w.day ?? null, plan_time: w.day ? w.time : null, steps: first.trim() && !steps.length ? [{ title: first.trim(), est_min: null }] : steps, fromNoteId: start.noteId ?? undefined, event: start.event });
     if (wanted.who && who.trim()) await askFirst({ title, list, day: w.day ?? null }, who);
     rememberList(list);
     const view = taskView({ quadrant: q, status: 'open', due_date: done_by, plan_day: w.day ?? null }, today);
@@ -135,21 +128,14 @@ export function AddTask({ start = {}, onClose }: { start?: AddStart; onClose: (a
     if (by || span !== 'today') return void save({ day: null, time: null }, span);
     setStep('fit');
   };
-  const fullSheet = full && <BoxFullSheet list={list} quadrant={full.quadrant} word="Put it here" go={full.go} onClose={() => setFull(null)} />;
 
   if (step === 'fit')
     return (
-      <>
-        <Fit title={title} minutes={length} onPut={(w) => void save(w, w.day === today ? 'today' : 'week')} onOther={() => setStep('other')} back={() => setStep('what')} />
-        {fullSheet}
-      </>
+      <Fit title={title} minutes={length} onPut={(w) => void save(w, w.day === today ? 'today' : 'week')} onOther={() => setStep('other')} back={() => setStep('what')} />
     );
   if (step === 'other')
     return (
-      <>
-        <NotToday title={title} today={today} back={() => setStep('fit')} onPick={(w, s) => void save(w, s)} />
-        {fullSheet}
-      </>
+      <NotToday title={title} today={today} back={() => setStep('fit')} onPick={(w, s) => void save(w, s)} />
     );
   return (
     <CardPage picture="work" back={() => onClose(false)} label="Add a task">
@@ -199,7 +185,7 @@ export function AddTask({ start = {}, onClose }: { start?: AddStart; onClose: (a
             <Ask>Work or personal?</Ask>
             <ListPicker value={list} onChange={setList} />
             <Ask>Where does it go?</Ask>
-            <Boxes list={list} today={today} value={box ?? boxFor(when ?? { day: undefined, time: null }, span)} onChange={setBox} />
+            <BoxPicker label="Where does it go?" value={box ?? boxFor(when ?? { day: undefined, time: null }, span)} onChange={setBox} />
             <Ask>In small steps?</Ask>
             <StepsEditor
               steps={steps}
@@ -218,7 +204,6 @@ export function AddTask({ start = {}, onClose }: { start?: AddStart; onClose: (a
           {(plan || more) && !start.event && !start.noteId && <TextLink onClick={() => navigate(`/us/plans/new?text=${encodeURIComponent(text)}`, { replace: true })}>{plan ? 'Make it a plan' : 'A plan or a trip'}</TextLink>}
         </div>
       </form>
-      {fullSheet}
     </CardPage>
   );
 }
@@ -228,12 +213,6 @@ const LENGTHS = [2, 10, 30, 60];
 export function Lengths({ value, onChange, also, long }: { value: number | null; onChange: (m: number | null) => void; also?: number | null; /** Two hours as well: he tries something with long ones. */ long?: boolean }) {
   const all = [...new Set([...LENGTHS, ...(long ? [TRY.long * 2] : []), ...[also, value].filter((m): m is number => !!m)])].sort((a, b) => a - b);
   return <Chips label="How long, roughly?" value={value ?? undefined} options={all.map((m) => ({ value: m, label: m === 60 ? '1 hour' : m === 120 && long ? '2 hours' : lengthLabel(m) }))} onChange={(m) => onChange(m === value ? null : m)} />;
-}
-
-function Boxes({ list, today, value, onChange }: { list: TaskList; today: string; value: Quadrant; onChange: (q: Quadrant) => void }) {
-  const tasks = useTasks();
-  const cap = RULES.tasks.capPerBox;
-  return <BoxPicker label="Where does it go?" value={value} onChange={onChange} detail={(q) => (openInBox(tasks, list, q, today).length >= cap ? `Full, ${cap} of ${cap}` : null)} />;
 }
 
 const stopOf = (s: RouteStop<Task>, minutes: number | null): DayStop => ({ id: s.id, time: s.time!, title: s.title, minutes });

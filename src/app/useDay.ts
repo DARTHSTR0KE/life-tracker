@@ -5,7 +5,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { factOf } from '../data/factsRepo';
 import { longerOf } from '../data/noteActions';
 import { useClock } from './useClock';
-import { useActiveFocus, useAllSteps, useEventPlans, useHelps, useLastNight, useLastStart, useNow, usePlans, useSettings, useSpecialDays, useTasks, useTodayKey } from '../data/hooks';
+import { useActiveFocus, useAllSteps, useEventFacts, useEventPlans, useHelps, useLastNight, useLastStart, useLunches, useNow, usePlans, useSettings, useSpecialDays, useTasks, useTodayKey } from '../data/hooks';
 import { useHidden } from '../data/onlyMine';
 import { ruleOf, hoursOf } from '../data/settings';
 import { addDays, dayFrom, dayKey, istClock, minuteOfDay, type DayRule } from '../rules/day';
@@ -16,6 +16,7 @@ import { kindOf } from '../rules/planKinds';
 import { dayOff, goesOn, planMoment, plansOfDay, planSpan, shortName } from '../rules/planTime';
 import { dayLineOf } from './plans/planText';
 import { calendarNote } from '../rules/calendar';
+import { countWords, isMeeting, wasThere } from '../rules/meetings';
 import { ownHour } from '../rules/ownHour';
 import { onDate, titleOn } from '../rules/specialDays';
 import { orderedSteps } from '../rules/steps';
@@ -42,6 +43,7 @@ export function useDay() {
   const plans = useMemo(() => allPlans.filter((p) => !passed.has(p.id)).map((p) => goesOn(p, longer)), [allPlans, passed, longer]);
   const specialDays = useSpecialDays();
   const helps = useHelps();
+  const said = useEventFacts();
   const focus = useActiveFocus();
   const clock = useClock(now);
   const { hour, minute } = istClock(now);
@@ -68,20 +70,23 @@ export function useDay() {
   // "One hour nobody gets" stands in his calendar on work days, where nothing else has the day.
   const mine = helps.hour && !special.dateDay && !away && (!settings.myDay || isWorkDay(day, hours)) ? helps.hour : null;
   const calendar = useMemo(() => [...allEvents, ...(mine ? [ownHour(day, mine)] : [])].filter((e) => !passed.has(e.id)).map((e) => goesOn(e, longer)), [allEvents, passed, longer, mine, day]);
+  /** What he is done with: said with a button, or a meeting with its tick. */
+  const over = useMemo(() => new Set([...passed, ...calendar.filter((p) => wasThere(p.cal, said)).map((p) => p.id)]), [passed, calendar, said]);
+  const lunchAt = useLunches();
   /** Only once he has said his hours. */
-  const lunch = settings.myDay && !passed.has(LUNCH) && !lunchToday(tasks, [...plans, ...calendar], day) ? settings.lunch : null;
+  const lunch = settings.myDay && !passed.has(LUNCH) && !lunchToday(tasks, [...plans, ...calendar], day) ? lunchAt(day) : null;
   const cardId = card?.plan.id ?? null;
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const route = useMemo(() => {
     const { dateDay, movie } = special;
-    const events = [...eventsOn({ day, dateDay, movie, plans, calendar, partner, rule, cardId, late, hidden }), ...(lunch && !dateDay && !away ? [{ id: LUNCH, kind: 'lunch' as const, title: 'Lunch', time: lunch }] : [])];
+    const events = [...eventsOn({ day, dateDay, movie, plans, calendar, partner, rule, cardId, late, hidden, said }), ...(lunch && !dateDay && !away ? [{ id: LUNCH, kind: 'lunch' as const, title: 'Lunch', time: lunch.at }] : [])];
     const doneToday = tasks.filter((t) => t.status === 'done' && t.completed_at && dayKey(t.completed_at, rule) === day).sort((a, b) => a.completed_at!.localeCompare(b.completed_at!));
     // On a date day work is out of sight: the route is the date (docs/SPEC.md "Special days"). In the
     // night before it, what he planned for tonight is still there.
     const tonight = night ? tasks.filter((t) => t.plan_day === day && t.plan_time && hmToMin(t.plan_time) < late) : [];
     return dayRoute({ tasks: dateDay ? tonight : away ? tasks.filter((t) => t.id === focus?.task_id) : tasks, steps, events, today: day, nowId: dateDay && !night ? null : (focus?.task_id ?? (away ? null : settings.nowPin?.taskId) ?? null), doneToday, nowMin: Math.floor(clockMin / 5) * 5, from });
-  }, [Math.floor(clockMin / 5), tasks, steps, plans, calendar, special, day, partner, focus?.task_id, settings.nowPin?.taskId, rule, cardId, away, night, late, lunch]);
+  }, [Math.floor(clockMin / 5), tasks, steps, plans, calendar, special, day, partner, focus?.task_id, settings.nowPin?.taskId, rule, cardId, away, night, late, lunch, said]);
   // Tonight still, by his hours: what has a time after midnight, on the next date. It is not part of
   // today's numbers, and once it is midnight it is simply on the list.
   const afterMidnight = useMemo((): RouteStop<Task>[] => {
@@ -89,13 +94,13 @@ export function useDay() {
     const next = addDays(day, 1);
     const on = onDate(specialDays, next);
     const dateDay = on.find((d) => d.kind === 'date_day') ?? null;
-    const events = eventsOn({ day: next, dateDay, movie: on.find((d) => d.kind === 'movie_night') ?? null, plans, calendar, partner, rule, cardId, late: 0, hidden });
+    const events = eventsOn({ day: next, dateDay, movie: on.find((d) => d.kind === 'movie_night') ?? null, plans, calendar, partner, rule, cardId, late: 0, hidden, said });
     const mine = tasks.filter((t) => t.status === 'open' && t.plan_day === next && t.plan_time);
     return [...events.map((e) => ({ ...e, task: null })), ...mine.map((t) => ({ id: t.id, kind: 'task' as const, title: t.title, time: t.plan_time!, task: t }))]
       .filter((s) => s.time && hmToMin(s.time) < late)
       .map((s) => ({ ...s, late: true }))
       .sort((a, b) => a.time!.localeCompare(b.time!));
-  }, [late, night, day, specialDays, plans, calendar, tasks, partner, rule, cardId]);
+  }, [late, night, day, specialDays, plans, calendar, tasks, partner, rule, cardId, said]);
   // On a trip, at a wedding or comic con the tasks stay in sight, below.
   const waits = away ? todayTasks(tasks, day).filter((t) => t.id !== focus?.task_id) : [];
 
@@ -107,10 +112,10 @@ export function useDay() {
   const doing = useMemo(
     () =>
       doingNow({
-        now: now.getTime(), day, from, dayMin: minuteOfDay(clockMin, from), lunch: special.dateDay || away ? null : lunch, plans, calendar, rule,
+        now: now.getTime(), day, from, dayMin: minuteOfDay(clockMin, from), lunch: special.dateDay || away ? null : lunch, plans, calendar: calendar.filter((p) => !over.has(p.id)), rule,
         live: live ? { id: live.id, kind: live.kind === 'date_day' ? 'date' : 'movie', title: titleOn(live, day, partner), from: Date.parse(live.started_at!), to: null } : null,
       }),
-    [clockMin, day, from, special.dateDay, away, lunch, plans, calendar, rule, live, partner],
+    [clockMin, day, from, special.dateDay, away, lunch, plans, calendar, over, rule, live, partner],
   );
   /** A work day in its hours, and nothing was chosen, started or finished yet. */
   const planned = usePlanned((s) => s.day);
@@ -145,10 +150,11 @@ export function useDay() {
     from,
     hours,
     lunch,
+    lunchAt,
     /** His plans and calendar events, without what he is done with today. */
     plans,
     calendar,
-    passed,
+    passed: over,
     /** No work today (weekends). */
     off: !!settings.myDay && !isWorkDay(day, hours),
     wrapUp: settings.myDay ? wrapUpNow(now, hours, settings.closeAt) : wrapUpTime(clockMin, from),
@@ -177,12 +183,12 @@ export function useDay() {
     step,
     running,
     until,
-    left: route.left,
-    summary: special.dateDay ? 'Work can wait today' : (moment && dayLineOf(moment, day, rule)) ? dayLineOf(moment, day, rule)! : away ? 'The rest can wait' : route.left ? thingsLeft(route.left) : route.now ? 'One thing from before' : route.done.length ? 'Nothing left to do' : 'Nothing planned yet',
+    /** "11 to do, 6 meetings". */
+    count: { todo: route.left, meetings: route.meetings },
+    summary: special.dateDay ? 'Work can wait today' : (moment && dayLineOf(moment, day, rule)) ? dayLineOf(moment, day, rule)! : away ? 'The rest can wait' : route.now && !route.left && !route.meetings ? 'One thing from before' : (countWords({ todo: route.left, meetings: route.meetings }, route.done.length + route.met.length > 0) ?? 'Nothing planned yet'),
   };
 }
 export type Day = ReturnType<typeof useDay>;
-export const thingsLeft = (n: number): string => `${n} ${n === 1 ? 'thing' : 'things'} left`;
 
 /** "30 more min" on a note, the watch or the laptop: what is on goes on until then. */
 function useLongerToday(day: string) {
@@ -198,7 +204,7 @@ function usePassed(passed: { day: string; ids: string[] } | null, day: string): 
 }
 
 /** Everything of a date that is not a task. */
-function eventsOn(i: { day: string; dateDay: SpecialDay | null; movie: SpecialDay | null; plans: readonly Plan[]; calendar: ReturnType<typeof useEventPlans>; partner: string; rule: DayRule; cardId: string | null; late: number; hidden: boolean }): RouteEvent[] {
+function eventsOn(i: { day: string; dateDay: SpecialDay | null; movie: SpecialDay | null; plans: readonly Plan[]; calendar: ReturnType<typeof useEventPlans>; partner: string; rule: DayRule; cardId: string | null; late: number; hidden: boolean; said: ReadonlySet<string> }): RouteEvent[] {
   const { day, dateDay, movie, rule } = i;
   return [
     // A date day is its plan; without one, the day itself.
@@ -211,7 +217,7 @@ function eventsOn(i: { day: string; dateDay: SpecialDay | null; movie: SpecialDa
       return p.id === i.cardId ? [] : [{ id: p.id, kind: 'plan' as const, title: p.place ? `${p.title}, ${p.place}` : p.title, time: s.first === day ? p.time : null }];
     }),
     // From the phone's calendar: they have no box and earn nothing.
-    ...plansOfDay(i.calendar, day, rule).map((p) => ({ id: p.id, kind: 'event' as const, title: p.title, time: planSpan(p, rule).first === day ? p.time : null, note: calendarNote(p.cal), cal: true })),
+    ...plansOfDay(i.calendar, day, rule).map((p) => ({ id: p.id, kind: 'event' as const, title: p.title, time: planSpan(p, rule).first === day ? p.time : null, note: calendarNote(p.cal), cal: true, ...(isMeeting(p.cal) && planSpan(p, rule).first === day ? { meeting: true, met: wasThere(p.cal, i.said) } : {}) })),
   ];
 }
 

@@ -2,13 +2,13 @@
 export const RULES = {
   istOffsetMin: 330,
   defaultRolloverMin: 0,
-  xpPerLevel: 1000,
+  pointsPerLevel: 1000,
 
   habits: {
-    walk: { xp: 50, pts: 50 },
-    pushups: { xp: 30, pts: 30 },
-    plank: { xp: 30, pts: 30 },
-    read: { xp: 30, pts: 30 },
+    walk: { pts: 50 },
+    pushups: { pts: 30 },
+    plank: { pts: 30 },
+    read: { pts: 30 },
   },
   defaultTargets: { steps: 10_000, pages: 10 },
   /** The short clock, and when it suggests a pause. */
@@ -16,28 +16,35 @@ export const RULES = {
   breakAfterMin: 60,
   /** Missed days count for "Start small again" from here on, until he switches it himself (rules/again.ts). */
   smallAgainFrom: '2026-12-25' as string,
-  extraPage: { xp: 3, pts: 2, maxPerDay: 50 },
-  fullDay: { xp: 50, pts: 50 },
+  extraPage: { pts: 2, maxPerDay: 50 },
+  fullDay: { pts: 50 },
 
-  streak: { doneThreshold: 3, fullThreshold: 4, freezeSlots: 2, freezeSlotsAfter50: 3 },
+  streak: { doneThreshold: 3, fullThreshold: 4, freezeSlots: 2, freezeSlotsAfter50: 3, /** A freeze is earned with so many good days from Monday to Sunday. */ weekGood: 5, /** A streak comes back after a missed day once in so many days. */ backAgainDays: 14 },
 
   tasks: {
     byQuadrant: {
-      1: { xp: 40, pts: 40 },
-      2: { xp: 30, pts: 30 },
-      3: { xp: 15, pts: 15 },
-      4: { xp: 5, pts: 5 },
-    } as Record<1 | 2 | 3 | 4, { xp: number; pts: number }>,
-    capPerBox: 7,
-    stepXp: 5,
-    cleanDesk: { xp: 50, pts: 100 },
-    clearHome: { xp: 25, pts: 50 },
+      1: 40,
+      2: 30,
+      /** Also today: up to `shortMin`. */
+      3: 15,
+      4: 5,
+    } as Record<1 | 2 | 3 | 4, number>,
+    /** Also today, longer than that. */
+    also: { shortMin: 15, longer: 25 },
+    step: 5,
+    cleanDesk: { pts: 100 },
+    clearHome: { pts: 50 },
+    /** From before without a touch for so many days: it goes to Someday by itself. */
+    tuckAfterDays: 5,
     estimates: [5, 15, 30, 45, 60] as const,
     /** Optional time chips on a step (Break it up). */
     stepTimes: [2, 5, 10, 15, 25] as const,
   },
 
-  book: { xp: 500, pts: 500 },
+  /** "I was there", once for each event and day. */
+  meeting: { pts: 15 },
+
+  book: { pts: 500 },
   /** Pace used for a book's projected finish date (the reading habit target). */
   booksPagesPerDay: 10,
   game: {
@@ -68,7 +75,8 @@ export const RULES = {
     askMax: 20,
   },
 
-  shop: { freeze: 300, repair: 800, doubleXp: 250, doubleXpMinutes: 60 },
+  /** What an hour of double XP cost: one that still ran is paid back (docs/FEATURE-ROUND-4.md § 15). */
+  doubleXpPaid: 250,
   defaultRewards: [
     { name: 'Good food order', cost: 600 },
     { name: 'New game', cost: 4000 },
@@ -140,11 +148,6 @@ export const RULES = {
     awayDays: 3,
     /** The name of the year: the first that is reached. */
     names: { back: 12, steps: 3_000_000, books: 12, out: 40, tasks: 400, doneDays: 200, sleepShare: 2 / 3, playMin: 200 * 60, ideas: 6 },
-  },
-
-  /** Adding from the brain dump / Quick note without picking a box. */
-  capture: {
-    defaultQuadrant: 4,
   },
 } as const;
 

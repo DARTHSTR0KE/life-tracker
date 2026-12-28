@@ -1,3 +1,4 @@
+import { lunches } from './lunch';
 import { describe, expect, it } from 'vitest';
 import type { EventPlan } from './calendar';
 import { MY_DAY } from './myDay';
@@ -57,7 +58,7 @@ describe('the next plan on its widget', () => {
 
 describe('what Ro does on the Now widget', () => {
   const now = ist('2026-12-18T11:00');
-  const input: SceneAhead = { now, rolloverMin: 0, specialDays: [], plans: [], partner: 'Coony', goodnightDay: null, quiet: { start: '02:00', end: '09:00' }, myDay: MY_DAY, focus: null, gameRunning: false, lastPagesAt: null, lunch: '13:00', stepsMissing: false, lastFun: 'read' };
+  const input: SceneAhead = { now, rolloverMin: 0, specialDays: [], plans: [], partner: 'Coony', goodnightDay: null, quiet: { start: '02:00', end: '09:00' }, myDay: MY_DAY, focus: null, gameRunning: false, lastPagesAt: null, lunch: lunches('13:00'), stepsMissing: false, lastFun: 'read' };
   const run = (o: Partial<SceneAhead> = {}) => sceneMoments({ ...input, ...o });
 
   it('a whole day by itself, for weeks ahead', () => {

@@ -157,7 +157,7 @@ export function seriesFinishPoints(chapters: number): number {
 /** Once for a series; it isn't a book, so it counts for no badge and no year goal. */
 export function seriesFinishAward(id: string, chapters: number, day: string): AwardSlot {
   const n = seriesFinishPoints(chapters);
-  return { kind: 'series_finished', refType: 'series', refId: id, day, xp: n, pts: n };
+  return { kind: 'series_finished', refType: 'series', refId: id, day, pts: n };
 }
 
 /** The reading log holds every page of a day; without the ones from chapters it is what he read in books. */

@@ -10,7 +10,7 @@ One user with ADHD who wants daily habits, work tasks, books and games in one pl
 2. **Make time visible.** How long, how much is left, when to leave; the day as a line on the laptop.
 3. **Shrink the first step.** Steps are typed by hand, and only the next one shows.
 4. **Someone asks.** A mentor plans the morning with him, asks how it goes and holds what was interrupted. Fixed rules and sentences, no AI.
-5. **Reward at once.** Points and XP land the moment something is ticked, with a short animation and sound (both optional).
+5. **Reward at once.** Points land the moment something is ticked, with a short animation and sound (both optional).
 6. **No shame.** Missed days are plain, never red. Nothing is called failed, overdue or late. Coming back is rewarded.
 7. **Capture instantly.** A quick note on every device, sorting later.
 8. **Calm.** At most six questions and notes a day, none in a meeting, while he sleeps, or while something for two is on. What he gave a time himself rings on top of that.
@@ -70,11 +70,11 @@ Old addresses (`/books`, `/games`, `/shop`, `/achievements`, `/settings`, `/time
 **When it asks:** at the end of a clock, when something held is due, or after a quiet hour, at most six times a day (`src/rules/mentor.ts`, `nextAsk`). On the pop-up and with a buzz on the watch; on the phone only when both are away. An answer on one device closes the question on all of them.
 
 ### Tasks
-Three lists: **Today**, **This week**, **Someday**. The four boxes stay in the data and the rules: Today is box 1 ("Matters") and box 3 ("Quick"), This week box 2, Someday box 4, then parked. Seven per box, with a friendly prompt when one is full. Where all four are shown they are a graph [r3-03]: what matters is further up, what is soon further right, so This week and Matters today above, Someday and Quick ones below (`BOXES_AS_GRAPH` in `src/components/BoxPicker.tsx`). All, Work or Personal; search finds tasks and notes.
+Three lists: **Today**, **This week**, **Someday**. The four boxes stay in the data and the rules: Today is box 1 (starred) and box 3 ("Also today"), This week box 2, Someday box 4, then parked. There is no limit. Where all four are shown they are a graph [r3-03]: what matters is further up, what is soon further right, so This week and Matters today above, Someday and Also today below (`BOXES_AS_GRAPH` in `src/components/BoxPicker.tsx`). All, Work or Personal; search finds tasks and notes.
 - **Add a task:** type it, say roughly how long, today or not today. Then it shows the first gap that is long enough, marked in the day; hold and drag to move it, −5 and +5, or type the time [r3-04]: `9`, `930`, `9:30`, `21.15`. A time that has passed means tomorrow, and it says so. Plain text works: "gym at 7 tomorrow", "call mum friday 18:00", "~15 min". List, box, steps, repeat, "Has to be done by" and an exact day are under More. It writes `plan_day` and `plan_time`; "done by" is `due_date`.
 - **Sorting notes:** one at a time, Today, This week, Someday, Something about Ar, or thrown away.
 - **From before:** open tasks of earlier days, in their own group and in none of today's numbers. See `RULES.md`.
-- **One task:** its steps (add, edit, a rough time, move, tick for +5 XP), Start, Move it, It's done; under More: do it now, edit, box, done by, park, delete, time spent. A tap on the tick of something done today opens it again.
+- **One task:** its steps (add, edit, a rough time, move, tick for 5 points), Start, Move it, It's done; under More: do it now, edit, box, done by, park, delete, time spent. A tap on the tick of something done today opens it again.
 
 ### Shelf
 On the go with how far he is and a quick button, up next, "Find me one for tonight" (two questions, one suggestion from his own shelf), Add, and everything on the shelf with search, finished ones and year goals. **A book:** the page he is on, when he finishes at ten a day, "Read for 20 min", finished. **A game:** hours against how long it takes most people, "Stop me at" a limit for tonight (then it asks), Play, and under More add time, play log, finished.
@@ -96,7 +96,7 @@ How many plans are ahead; **What's next**, the next plan with Ar, or the next at
 
 ### You
 Points to spend, good days this month, and the way to:
-- **Treats:** his own rewards with a price, and power-ups: streak freeze, streak repair, double-XP hour.
+- **Treats:** his own rewards with a price, nothing else.
 - **Badges:** streak milestones and badges with progress; hidden ones show as a mystery.
 - **Your week:** where the hours went, the habits, time per task, his guesses against the clock, and what got in the way.
 - **Your year, Why things slip, Little secrets, Settings.**

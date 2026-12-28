@@ -10,6 +10,7 @@ import type { Note, WatchAsk, WatchClock } from './notes';
 import { partOfDay, spell } from './deck';
 import { dayRoute, minutesLeft, type RouteTask } from './route';
 import { officialDay } from './specialDays';
+import type { Lunches } from './lunch';
 import { isLunch } from './scene';
 import type { RemotePart } from './remote';
 import { orderedSteps, type StepLike } from './steps';
@@ -120,7 +121,7 @@ export interface WidgetInput {
   gone?: ReadonlySet<string>;
   light?: LightMode;
   /** What else decides the picture: his lunch, nothing chosen yet, all of it done, a game or a book last. */
-  lunch?: string | null;
+  lunch?: Lunches;
   unplanned?: boolean;
   allDone?: boolean;
   lastFun?: 'game' | 'read' | null;

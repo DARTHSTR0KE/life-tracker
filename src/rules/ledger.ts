@@ -56,9 +56,8 @@ export function reconcileAwards(args: {
   managedKinds: readonly string[];
   day: string;
   ts: string;
-  xpMultiplier?: number;
 }): LedgerDraft[] {
-  const { desired, existing, managedKinds, day, ts, xpMultiplier = 1 } = args;
+  const { desired, existing, managedKinds, day, ts } = args;
   const relevant = existing.filter((e) => e.day === day && managedKinds.includes(baseKind(e.kind)));
   const states = slotStates(relevant);
   const out: LedgerDraft[] = [];
@@ -73,7 +72,8 @@ export function reconcileAwards(args: {
     out.push({
       ts,
       kind: slot.kind,
-      xp_delta: slot.xp * xpMultiplier,
+      // One number since round 4: an older app that still adds up XP sees the same.
+      xp_delta: slot.pts,
       pts_delta: slot.pts,
       ref_type: slot.refType,
       ref_id: n === 0 ? slot.refId : `${slot.refId}#${n + 1}`,
@@ -100,17 +100,27 @@ export function reconcileAwards(args: {
 }
 
 /** For awards that are given once and never taken back (tasks, clean desk, achievements). */
-export function grantOnce(slot: AwardSlot, existing: readonly LedgerDraft[], ts: string, xpMultiplier = 1): LedgerDraft | null {
+export function grantOnce(slot: AwardSlot, existing: readonly LedgerDraft[], ts: string): LedgerDraft | null {
   if (isSlotActive(existing, slot)) return null;
-  return reconcileAwards({ desired: [slot], existing, managedKinds: [slot.kind], day: slot.day, ts, xpMultiplier })[0] ?? null;
+  return reconcileAwards({ desired: [slot], existing, managedKinds: [slot.kind], day: slot.day, ts })[0] ?? null;
 }
 
-export function balances(entries: readonly Pick<LedgerEntry, 'xp_delta' | 'pts_delta'>[]): { xp: number; pts: number } {
-  let xp = 0;
+/** What takes points out of his hand, and what gives them back: neither is earned. */
+const SPENT: readonly string[] = ['purchase', 'redeem', 'refund'];
+
+/**
+ * What he has, and what he ever earned: the level. Spending never lowers that; Undo does. Up to round 4
+ * XP was counted apart, and doubled at times: whichever of the two is more counts, so nobody's level
+ * went down with the update.
+ */
+export function balances(entries: readonly Pick<LedgerEntry, 'kind' | 'xp_delta' | 'pts_delta'>[]): { pts: number; earned: number } {
   let pts = 0;
+  let earned = 0;
+  let xp = 0;
   for (const e of entries) {
-    xp += e.xp_delta;
     pts += e.pts_delta;
+    xp += e.xp_delta;
+    if (!SPENT.includes(baseKind(e.kind))) earned += e.pts_delta;
   }
-  return { xp, pts };
+  return { pts, earned: Math.max(earned, xp) };
 }

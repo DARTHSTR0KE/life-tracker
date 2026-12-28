@@ -101,7 +101,7 @@ function Second({ onBack }: { onBack: () => void }) {
   return (
     <CardPage picture="chai" back={onBack} say="One more look" sub={`${email ? 'It clears everything you did, on all your devices and online.' : 'It clears everything you did on this device. You are not signed in, so nothing online changes.'} You begin again from today.`}>
       <p className={css.smallHead}>This goes</p>
-      <p className={css.freshText}>Tasks, steps, notes and plans. What got in the way, and what each day was like. Points, XP, streaks, badges and secrets. Treats you bought, focus and game time, habits and reading. Your step count starts again from today’s number.</p>
+      <p className={css.freshText}>Tasks, steps, notes and plans. What got in the way, and what each day was like. Points, streaks, badges and secrets. Treats you bought, focus and game time, habits and reading. Your step count starts again from today’s number.</p>
       <p className={css.smallHead}>Clear these too?</p>
       <div>
         <SwitchRow label="Settings and my hours" {...clear('settings')} />

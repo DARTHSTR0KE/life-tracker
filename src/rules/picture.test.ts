@@ -8,7 +8,7 @@ import type { Who } from './who';
 
 const at = (hm: string, day = '2026-12-24') => Date.parse(`${day}T${hm}:00+05:30`);
 const iso = (hm: string, day?: string) => new Date(at(hm, day)).toISOString();
-const base: PictureInput = { now: at('16:00'), specialDays: [], goodnightDay: null, quiet: { start: '22:30', end: '07:30' }, myDay: MY_DAY, focusOn: null, gameRunning: false, lastPagesAt: null, partner: 'Coony', lunch: '13:30' };
+const base: PictureInput = { now: at('16:00'), specialDays: [], goodnightDay: null, quiet: { start: '22:30', end: '07:30' }, myDay: MY_DAY, focusOn: null, gameRunning: false, lastPagesAt: null, partner: 'Coony', lunch: { at: '13:30', min: 45 } };
 const pic = (o: Partial<PictureInput> = {}, hm?: string, day?: string) => pictureNow({ ...base, ...o, ...(hm ? { now: at(hm, day) } : {}) });
 const plan = (kind: PlanKind, who: Who, o: object = {}) => ({ id: 'p', title: 'X', start_date: '2026-12-24', end_date: null, time: '15:30', place: '', kind, who, deleted_at: null, ...o }) as unknown as TimedPlan & { who: Who };
 const live = (kind: 'date_day' | 'movie_night', o: object = {}) => ({ id: 'd', kind, date: '2026-12-24', started_at: iso('15:00'), ...o });

@@ -51,7 +51,7 @@ it('Add a task: today gets the first free time, and the arrows move it', async (
   expect(mine.getAttribute('aria-valuetext')).toBe('14:35');
   expect(screen.getByRole('dialog').textContent).toContain('At the same time as Something at two');
   await click(await button('Add at 14:35'));
-  await waitFor(async () => expect(await saved('Edit the film')).toMatchObject({ plan_day: '2026-12-22', plan_time: '14:35', due_date: null, estimate_min: 30, quadrant: 1 }));
+  await waitFor(async () => expect(await saved('Edit the film')).toMatchObject({ plan_day: '2026-12-22', plan_time: '14:35', due_date: null, estimate_min: 30, quadrant: 3 }));
 });
 
 it('a time he types: read when he leaves the field; the row and the button follow; what has passed is tomorrow', async () => {

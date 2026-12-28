@@ -14,7 +14,7 @@ export function useBusy(d: Day, ignoreId?: string): BusyInput {
   const calendar = useEventPlans();
   const specialDays = useSpecialDays();
   return useMemo(
-    () => ({ rule: ruleOf(d.settings), hours: d.hours, hasHours: !!d.settings.myDay, hour: d.helps.hour, tasks: d.tasks.filter((t) => t.id !== ignoreId), steps: d.steps, plans, calendar, specialDays }),
+    () => ({ rule: ruleOf(d.settings), hours: d.hours, hasHours: !!d.settings.myDay, lunch: d.lunchAt, hour: d.helps.hour, tasks: d.tasks.filter((t) => t.id !== ignoreId), steps: d.steps, plans, calendar, specialDays }),
     [d, plans, calendar, specialDays, ignoreId],
   );
 }

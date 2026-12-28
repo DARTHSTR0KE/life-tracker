@@ -2,15 +2,11 @@ import { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { Task } from '../data/db';
 import { NOTHING } from '../data/outcome';
-import { allToSomeday, allToToday, BoxFullError, pauseFocus, placeTask, placeHasRoom, planTask, sortNote, toggleStep, type BoxPlace, type PickUp, type Place } from '../data/tasksRepo';
+import { allToSomeday, allToToday, pauseFocus, placeTask, planTask, sortNote, toggleStep, type BoxPlace, type PickUp, type Place } from '../data/tasksRepo';
 import { useSettings } from '../data/hooks';
 import { startOn } from '../data/mentorRepo';
 import { clockOf } from '../data/settings';
-import type { Quadrant } from '../rules/config';
 import type { TaskList } from '../rules/tasks';
-import { useVocab } from '../theme/themeStore';
-import { fill } from '../theme/vocabulary';
-import { useBoxFull } from './BoxFull';
 import { useFeedback } from './feedback';
 import { finishTask, openAgain } from './moments';
 import { useWhenAsk } from './WhenSheet';
@@ -19,37 +15,23 @@ import { now } from '../data/base';
 
 /** What you can do to a task from anywhere, with its reward, Undo and friendly messages. */
 export function useTaskActions() {
-  const v = useVocab();
   const navigate = useNavigate();
   const report = useFeedback((s) => s.report);
-  const say = useFeedback((s) => s.say);
   const clock = clockOf(useSettings());
   return useMemo(() => {
     const open = (id: string) => navigate(`/focus/${id}`);
-    const full = (box: string) => say(`${fill(v.boxFull, { box })}. Finish or move one first.`);
-    /** Runs a move with Undo; a full box answers kindly and nothing moves. */
+    /** Runs a move with Undo. */
     const kindly = async (move: () => Promise<(() => Promise<void>) | void>): Promise<boolean> => {
-      try {
-        const undo = await move();
-        if (undo) report(NOTHING, { undo });
-        return true;
-      } catch (e) {
-        if (!(e instanceof BoxFullError)) throw e;
-        full(v.boxes[e.quadrant - 1]);
-        return false;
-      }
+      const undo = await move();
+      if (undo) report(NOTHING, { undo });
+      return true;
     };
-    /** Give it a day (and a time). One from before whose box is full: the usual question. */
-    const plan = async (t: Pick<Task, 'id' | 'list'>, day: string | null, time: string | null, box?: Quadrant): Promise<void> => {
-      try {
-        const since = now().toISOString();
-        const undo = await planTask(t.id, day, time, box);
-        report(NOTHING, { undo: () => (forgetWhy(t.id), undo()) });
-        void askWhy(t.id, since);
-      } catch (e) {
-        if (!(e instanceof BoxFullError)) throw e;
-        useBoxFull.getState().show({ list: t.list, quadrant: e.quadrant, go: (q) => void plan(t, day, time, q) });
-      }
+    /** Give it a day (and a time). */
+    const plan = async (t: Pick<Task, 'id'>, day: string | null, time: string | null): Promise<void> => {
+      const since = now().toISOString();
+      const undo = await planTask(t.id, day, time);
+      report(NOTHING, { undo: () => (forgetWhy(t.id), undo()) });
+      void askWhy(t.id, since);
     };
     return {
       plan,
@@ -57,9 +39,7 @@ export function useTaskActions() {
       /** All of "From before" at once, with one Undo. */
       allFromBefore: async (to: 'today' | 'someday') => {
         const r = to === 'today' ? await allToToday() : await allToSomeday();
-        const stay = r.stayed ? `${r.stayed} ${r.stayed === 1 ? 'stays' : 'stay'} here: that box is full.` : '';
-        if (r.moved) report(NOTHING, { undo: r.undo, text: [`${r.moved} moved to ${to === 'today' ? 'today' : 'Someday'}.`, stay].filter(Boolean).join(' ') });
-        else if (stay) say(stay);
+        if (r.moved) report(NOTHING, { undo: r.undo, text: `${r.moved} moved to ${to === 'today' ? 'today' : 'Someday'}.` });
       },
       done: finishTask,
       reopen: openAgain,
@@ -82,9 +62,8 @@ export function useTaskActions() {
       sort: async (note: { id: string; text: string }, place: BoxPlace, list: TaskList, asked = false): Promise<void> => {
         const go = (plan?: PickUp) => void kindly(() => sortNote(note.id, place, list, plan));
         if (place === 'someday' || asked) return go();
-        if (!(await placeHasRoom(list, place))) return full(v.boxes[{ matters: 1, quick: 3, week: 2 }[place] - 1]);
         useWhenAsk.getState().show({ title: note.text, start: place === 'week' ? 'open' : 'today', go });
       },
     };
-  }, [navigate, report, say, clock, v]);
+  }, [navigate, report, clock]);
 }

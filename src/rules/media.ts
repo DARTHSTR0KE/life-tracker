@@ -7,7 +7,7 @@ export function bookFinishAward(bookId: string, day: string): AwardSlot {
   return { kind: 'book_finished', refType: 'book', refId: bookId, day, ...RULES.book };
 }
 
-/** hours × 40, rounded to the nearest 50, clamped to 300–2,500. XP is the same number. */
+/** hours × 40, rounded to the nearest 50, clamped to 300–2,500. */
 export function gameFinishPoints(hoursToBeat: number): number {
   const { ptsPerHour, roundTo, min, max } = RULES.game;
   const raw = Math.round((Math.max(0, hoursToBeat) * ptsPerHour) / roundTo) * roundTo;
@@ -21,7 +21,7 @@ export function hoursToBeat(hltbMain: number | null | undefined, estimate: numbe
 
 export function gameFinishAward(gameId: string, hours: number, day: string): AwardSlot {
   const n = gameFinishPoints(hours);
-  return { kind: 'game_finished', refType: 'game', refId: gameId, day, xp: n, pts: n };
+  return { kind: 'game_finished', refType: 'game', refId: gameId, day, pts: n };
 }
 
 /**
@@ -99,4 +99,15 @@ export function playProgress(hoursLogged: number, toBeat: number): { pct: number
   if (!toBeat) return { pct: 0, over: false, line: `${Math.round(h)} h` };
   if (h >= toBeat) return { pct: 0.92, over: true, line: `${hText} h played` };
   return { pct: Math.min(0.92, h / toBeat), over: false, line: `${Math.round((h / toBeat) * 100)}%` };
+}
+
+/** What he plays a game for. */
+export const AIMS = ['story', 'plus', 'all'] as const;
+export type Aim = (typeof AIMS)[number];
+export const AIM_WORDS: Record<Aim, string> = { story: 'The story', plus: 'And extras', all: 'Everything' };
+/** The hours of what he plays for; one the look-up doesn't know falls back to the next shorter. */
+export function aimHours(g: { hltb_main_hours: number | null; plus_hours: number | null; all_hours: number | null; aim: Aim | null }): number | null {
+  const by = [g.hltb_main_hours, g.plus_hours, g.all_hours];
+  for (let i = AIMS.indexOf(g.aim ?? 'story'); i >= 0; i--) if (by[i]) return by[i];
+  return null;
 }

@@ -26,7 +26,7 @@ export function taskView(t: Pick<RouteTask, 'quadrant' | 'status' | 'due_date' |
   if (t.due_date && t.due_date <= today) return 'today';
   return t.quadrant === 2 ? 'week' : 'someday';
 }
-/** "Quick ones" or "Matters today". */
+/** "Also today" or "Matters today". */
 export const isQuick = (t: { quadrant: Quadrant }): boolean => t.quadrant === 3;
 
 /** Open tasks for today, in the order to do them: what matters, then quick ones. Leftovers are apart. */
@@ -53,10 +53,13 @@ export interface RouteEvent {
   note?: string;
   /** From the phone's calendar. */
   cal?: boolean;
+  /** One that counts, and whether he was there. */
+  meeting?: boolean;
+  met?: boolean;
   /** After midnight, while he is still up: it is on the next date. */
   late?: boolean;
 }
-export interface RouteStop<T> extends Pick<RouteEvent, 'note' | 'cal' | 'late'> {
+export interface RouteStop<T> extends Pick<RouteEvent, 'note' | 'cal' | 'late' | 'meeting' | 'met'> {
   id: string;
   kind: StopKind;
   title: string;
@@ -66,6 +69,10 @@ export interface RouteStop<T> extends Pick<RouteEvent, 'note' | 'cal' | 'late'> 
 export interface DayRoute<T> {
   done: T[];
   now: T | null;
+  /** Meetings he was at. */
+  met: RouteStop<T>[];
+  /** The ones still to come, or not ticked. */
+  meetings: number;
   /** With a time, earliest first. */
   later: RouteStop<T>[];
   /** Without one. */
@@ -110,7 +117,9 @@ export function dayRoute<T extends RouteTask>(i: {
   return {
     done: [...i.doneToday],
     now,
-    later: stops.filter((s) => s.time).sort((a, b) => when(a) - when(b)),
+    met: stops.filter((s) => s.met).sort((a, b) => when(a) - when(b)),
+    meetings: stops.filter((s) => s.meeting && !s.met).length,
+    later: stops.filter((s) => s.time && !s.met).sort((a, b) => when(a) - when(b)),
     whenever: stops.filter((s) => !s.time),
     left: all.length,
     leftMin: mins.length ? mins.reduce((a, b) => a + b, 0) : null,

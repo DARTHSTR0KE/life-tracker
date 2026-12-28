@@ -14,15 +14,11 @@ import type { BrainDumpNote } from '../../data/db';
 import { useNotes, useTasksRead } from '../../data/hooks';
 import { setWait } from '../../data/mentorRepo';
 import { ruleOf } from '../../data/settings';
-import { addTask, BoxFullError, sortNote, updateTask } from '../../data/tasksRepo';
+import { addTask, sortNote, updateTask } from '../../data/tasksRepo';
 import { because, dur, MENTOR, quicks, real, toAsk, type MTask, type Wait } from '../../rules/mentor';
-import type { Quadrant } from '../../rules/config';
 import { parseQuickAdd, quickAddBox } from '../../rules/quickAdd';
 import { isCallTask } from '../../rules/scene';
 import { orderedSteps } from '../../rules/steps';
-import { useVocab } from '../../theme/themeStore';
-import { fill } from '../../theme/vocabulary';
-import { useFeedback } from '../feedback';
 import { lastList } from '../tasks/lastList';
 import { noted } from '../tasks/SortScreen';
 import { CameUp, FinishLine, Held } from './cards';
@@ -158,8 +154,6 @@ function PutItDown({ m }: { m: Mentor }) {
   const navigate = useNavigate();
   const { guess, out, set } = useMorning();
   const notes = [...useNotes()].sort((a, b) => a.created_at.localeCompare(b.created_at)).filter((n) => !out.includes(n.id));
-  const v = useVocab();
-  const say = useFeedback((s) => s.say);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const rule = ruleOf(m.d.settings);
@@ -169,26 +163,16 @@ function PutItDown({ m }: { m: Mentor }) {
     const open = orderedSteps(m.d.steps, t.id).filter((s) => !s.done);
     return open.length > 0 && open.every((s) => s.est_min);
   };
-  /** Into the box it would get from the +; when that one is full, with the things that matter. */
-  const put = async (title: string, day: string | null, minutes: number, run: (box: Quadrant) => Promise<unknown>): Promise<boolean> => {
-    const first = quickAddBox({ title, day, time: null, minutes }, m.d.day);
-    for (const box of [...new Set<Quadrant>([first, 2])])
-      try {
-        await run(box);
-        return true;
-      } catch (e) {
-        if (!(e instanceof BoxFullError)) throw e;
-      }
-    say(`${fill(v.boxFull, { box: v.boxes[first - 1] })}. “${title}” can wait in a quick note.`);
-    return false;
-  };
+  /** The box it would get from the +. */
+  const boxOf = (title: string, day: string | null, minutes: number) => quickAddBox({ title, day, time: null, minutes }, m.d.day);
   const add = async () => {
     const q = parseQuickAdd(text, m.d.now, rule);
     const title = (q.title || text).trim();
     if (!title) return;
     const minutes = q.minutes ?? MENTOR.unknown;
     const day = q.day && !q.by ? q.day : m.d.day;
-    if (await put(title, day, minutes, (quadrant) => addTask({ title: cap1(title), list: lastList(), quadrant, estimate_min: minutes, due_date: q.by ? q.day : null, steps: [], plan_day: day, plan_time: q.by ? null : q.time }))) setText('');
+    await addTask({ title: cap1(title), list: lastList(), quadrant: boxOf(title, day, minutes), estimate_min: minutes, due_date: q.by ? q.day : null, steps: [], plan_day: day, plan_time: q.by ? null : q.time });
+    setText('');
   };
   const everything = async () => {
     setBusy(true);
@@ -197,9 +181,8 @@ function PutItDown({ m }: { m: Mentor }) {
     // What he jotted down becomes a task now, with his guess; the mentor finds a day for it.
     for (const n of notes) {
       const min = guessOf(n, guess);
-      const done = await put(n.text, m.d.day, min, (box) => sortNote(n.id, box === 3 ? 'quick' : box === 1 ? 'matters' : 'week', lastList(), { day: m.d.day, time: null }, min));
-      if (done) added.push(n.text);
-      else set({ out: [...useMorning.getState().out, n.id] });
+      await sortNote(n.id, 'quick', lastList(), { day: m.d.day, time: null }, min);
+      added.push(n.text);
     }
     setSorted(added);
   };

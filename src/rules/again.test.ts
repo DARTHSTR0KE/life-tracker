@@ -25,7 +25,7 @@ describe('rest day', () => {
   });
   it('can’t be repaired, because nothing broke, and the day after is no comeback', () => {
     const v = streakView([rec('2026-12-26', 'done'), rec('2026-12-27', 'rest')], '2026-12-28', 3, null);
-    expect(v).toMatchObject({ streak: 2, repairable: null, comeback: false });
+    expect(v).toMatchObject({ streak: 2, comeback: false });
   });
   it('ticks that arrive later still count, and give no freeze back', () => {
     expect(resettle('rest', 3, 1)).toEqual({ status: 'done', freeze: 0 });

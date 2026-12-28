@@ -1,3 +1,4 @@
+import { lunches } from './lunch';
 import { describe, expect, it } from 'vitest';
 import { MY_DAY } from './myDay';
 import { PICTURES } from './scene';
@@ -21,7 +22,7 @@ describe('what the watch shows from now on', () => {
   const tuesday = '2026-12-22T10:24';
   it('is the phone’s picture and light, at any minute until 36 hours on', () => {
     const dinner = { id: 'p', title: 'Dinner', start_date: '2026-12-22', end_date: null, time: '20:30', kind: 'dinner', deleted_at: null } as never;
-    const i = base(tuesday, { plans: [dinner], lunch: '13:00', focus: { title: 'Call the bank', ends: at('2026-12-22T10:50') } });
+    const i = base(tuesday, { plans: [dinner], lunch: lunches('13:00'), focus: { title: 'Call the bank', ends: at('2026-12-22T10:50') } });
     const { list, to } = watchNow(i);
     expect(to).toBeGreaterThanOrEqual(i.now + 36 * 3_600_000);
     for (let t = i.now; t < to; t += 7 * 60_000) {

@@ -1,6 +1,7 @@
 // What the widgets show from now on, worked out ahead: the app can stay closed for weeks, so the
 // snapshot carries every change (midnight, sunset, lunch, the end of a film) with its time, and
 // Android only picks the last one that has started.
+import type { Lunch, Lunches } from './lunch';
 import type { EventPlan } from './calendar';
 import { addDays, dayFrom, dayKey, daysBetween, dayStart, istClock, minuteOfDay, type DayRule } from './day';
 import { doingNow } from './doing';
@@ -8,7 +9,7 @@ import { changesAt, dayPart, mins, MY_DAY, settlesAt, type MyDay } from './myDay
 import { occurrences } from './notify';
 import { kindOf } from './planKinds';
 import { dayOff, planMoment, planSpan, shortName, spellOut, type PlanMoment, type TimedPlan } from './planTime';
-import { isLunch, lightOf, liveDay, LUNCH_MIN, MOVIE_MAX_MIN, pictureNow, planPicture, READING_MIN, type LiveDay, type Picture, type PictureInput } from './scene';
+import { isLunch, lightOf, liveDay, MOVIE_MAX_MIN, pictureNow, planPicture, READING_MIN, type LiveDay, type Picture, type PictureInput } from './scene';
 import { titleOn, type SpecialDayData } from './specialDays';
 import { lightAt, sunTimes, type Light, type LightMode } from './sun';
 import { soloOf } from './onlyMine';
@@ -79,7 +80,7 @@ function joined<T extends { from: number }>(list: T[]): T[] {
 }
 const daysFrom = (now: number, rule?: DayRule) => Array.from({ length: AHEAD_DAYS }, (_, k) => addDays(dayKey(now, rule), k));
 
-export type SceneAhead = Omit<PictureInput, 'now' | 'focusOn' | 'onClock' | 'specialDays' | 'plans' | 'mentor' | 'exercising'> & {
+export type SceneAhead = Omit<PictureInput, 'lunch' | 'now' | 'focusOn' | 'onClock' | 'specialDays' | 'plans' | 'mentor' | 'exercising'> & {
   now: number;
   /** The clock that runs: its task, and when it ends. */
   focus: { title: string; ends: number } | null;
@@ -88,6 +89,7 @@ export type SceneAhead = Omit<PictureInput, 'now' | 'focusOn' | 'onClock' | 'spe
   specialDays: readonly WidgetDay[];
   /** Plans, and events from the calendar (they carry `cal`). */
   plans: readonly (TimedPlan & { who?: Who | null; bag?: readonly { done: boolean }[] | null })[];
+  lunch?: Lunches;
   /** The days he has lunch on his list already. */
   lunchDays?: ReadonlySet<string>;
   light?: LightMode;
@@ -99,6 +101,8 @@ export type SceneAhead = Omit<PictureInput, 'now' | 'focusOn' | 'onClock' | 'spe
 /** A game that nobody ended is over after this. */
 export const GAME_MAX_MIN = 180;
 
+const lunchTimes = (l: Lunch | null | undefined, d: string): number[] => (l ? [atTime(d, l.at), atTime(d, l.at) + l.min * MIN] : []);
+
 /** When the picture can change by itself. */
 export function sceneTimes(i: SceneAhead): number[] {
   const { rolloverMin: rule = 0 } = i;
@@ -109,7 +113,7 @@ export function sceneTimes(i: SceneAhead): number[] {
       startOf(d, rule),
       ...(my ? changesAt(my) : [i.quiet.start, i.quiet.end]).map((t) => atTime(d, t)),
       ...(my ? [atMin(d, (mins(my.sleep) - 120 + 1440) % 1440)] : []),
-      ...(i.lunch ? [atTime(d, i.lunch), atTime(d, i.lunch) + LUNCH_MIN * MIN] : []),
+      ...lunchTimes(i.lunch?.(d), d),
       ...((i.light ?? 'sun') === 'sun' ? [atMin(d, sun.rise), atMin(d, sun.set)] : []),
       atMin(d, 720),
       atMin(d, 1080),
@@ -127,7 +131,7 @@ export function sceneTimes(i: SceneAhead): number[] {
 }
 
 /** The picture at one moment from now on: what runs now ends when it would, and tomorrow is a new day. */
-export function sceneAt(i: SceneAhead, t: number): { picture: Picture; light: Light; day: string; focusOn: string | null; lunch: string | null } {
+export function sceneAt(i: SceneAhead, t: number): { picture: Picture; light: Light; day: string; focusOn: string | null; lunch: Lunch | null } {
   const { rolloverMin: rule = 0 } = i;
   const my = i.myDay ?? null;
   const day = dayKey(t, rule);
@@ -135,7 +139,7 @@ export function sceneAt(i: SceneAhead, t: number): { picture: Picture; light: Li
   const plans = i.plans.filter((p) => !p.event);
   const focusOn = i.focus && t < i.focus.ends ? i.focus.title : null;
   const off = i.specialDays.some((d) => !d.deleted_at && d.kind === 'date_day' && d.date === day) || !!dayOff(plans, t, rule);
-  const lunch = off || i.lunchDays?.has(day) || i.plans.some((p) => p.start_date === day && isLunch(p.title)) ? null : (i.lunch ?? null);
+  const lunch = off || i.lunchDays?.has(day) || i.plans.some((p) => p.start_date === day && isLunch(p.title)) ? null : (i.lunch?.(day) ?? null);
   const p = pictureNow({
     ...i, now: t, focusOn, lunch,
     onClock: i.clock && t < i.clock.ends ? i.clock.picture : null,
@@ -176,7 +180,7 @@ interface WordsInput {
   my: MyDay | null;
   plans: readonly TimedPlan[];
   calendar: readonly TimedPlan[];
-  lunch: string | null;
+  lunch: Lunch | null;
   specialDays: readonly WidgetDay[];
   partner: string;
 }

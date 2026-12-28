@@ -13,6 +13,8 @@ import { plainDays, plainPlan, plainTitle } from '../rules/onlyMine';
 import { partnerName } from '../rules/partner';
 import { useHidden } from './onlyMine';
 import { kept, type Read, type Reads } from './reads';
+import { forMe } from '../rules/meetings';
+import { lunches, type Lunches } from '../rules/lunch';
 import { DEFAULT_SETTINGS, ruleOf, type Settings } from './settings';
 import { firstDay, knownFresh } from './sync/fresh';
 
@@ -71,8 +73,8 @@ export function useHabitDay(day: string): HabitDay | undefined {
   return useKept('habitDay', [day], undefined);
 }
 
-export function useBalances(): { xp: number; pts: number; weekPts: number } {
-  return useKept('balances', [], { xp: 0, pts: 0, weekPts: 0 });
+export function useBalances(): { pts: number; earned: number; weekPts: number } {
+  return useKept('balances', [], { pts: 0, earned: 0, weekPts: 0 });
 }
 
 export function useInventory(): Inventory | undefined {
@@ -85,10 +87,10 @@ export function useTargets(day: string): HabitTargets {
   return useKept('targets', [day, ...targetArgs(settings)], settings.targets);
 }
 
-export function useStreakInfo(day: string): { streak: number; best: number; doneCount: number; repairable: string | null } {
+export function useStreakInfo(day: string): { streak: number; best: number; doneCount: number; back: { day: string; days: number } | null } {
   const settings = useSettings();
   const night = useLastNight();
-  return useKept('streak', [day, ...targetArgs(settings), night && night < day ? night : ''], { streak: 0, best: 0, doneCount: 0, repairable: null });
+  return useKept('streak', [day, ...targetArgs(settings), night && night < day ? night : ''], { streak: 0, best: 0, doneCount: 0, back: null });
 }
 
 export function useTasks(): Task[] {
@@ -256,14 +258,22 @@ export function useRunningSession() {
 }
 
 const NO_EVENTS: CalEvent[] = [];
+const NO_KINDS: ReadonlySet<string> = new Set();
+/** "I was there" and "Not for me": the kinds of the day's facts (rules/meetings.ts). */
+export function useEventFacts(): ReadonlySet<string> {
+  const kinds = useLiveQuery(async () => (await db.day_facts.where('kind').startsWithAnyOf('met:', 'notme:').toArray()).filter((f) => !f.deleted_at).map((f) => f.kind as string).sort().join(' '), [], '');
+  return useMemo(() => (kinds ? new Set(kinds.split(' ')) : NO_KINDS), [kinds]);
+}
 /** Events from the calendars he picked, by time, without the ones that are his plans or tasks already. */
 export function useCalendarEvents(): CalEvent[] {
   const events = useKept('events', [], undefined) ?? NO_EVENTS;
   // Found again by their words, so with all of them.
   const plans = useAllPlans();
   const tasks = useAllTasks();
-  const { show } = useSettings().calendar;
-  const rest = useMemo(() => (events.length ? withoutTasks(withoutPlans(events.filter((e) => show[e.calendar] !== false), plans), tasks) : NO_EVENTS), [events, plans, tasks, show]);
+  const { calendar, notMine } = useSettings();
+  const { show } = calendar;
+  const said = useEventFacts();
+  const rest = useMemo(() => (events.length ? forMe(withoutTasks(withoutPlans(events.filter((e) => show[e.calendar] !== false), plans), tasks), said, notMine) : NO_EVENTS), [events, plans, tasks, show, said, notMine]);
   return useView(rest, (rows, name) => rows.map((e) => ({ ...e, title: plainTitle(e.title, name), place: e.place && plainTitle(e.place, name, { none: '' }) })));
 }
 /** The ones that are his plans or tasks ("event@begin"), for the phone's 15-minute job. */
@@ -289,3 +299,11 @@ export function usePlans(): Plan[] {
   return useView(useAllPlans(), (rows, name) => rows.map((p) => plainPlan(p, name)));
 }
 const useAllPlans = (): Plan[] => useKept('plans', [], undefined) ?? NO_PLANS;
+
+/** Lunch of every day: the usual one, else what he said for that day. Null everywhere until he has said his hours. */
+export function useLunches(): Lunches {
+  const { lunch, myDay } = useSettings();
+  const facts = useLiveQuery(async () => Object.fromEntries((await db.day_facts.where('kind').equals('lunch').toArray()).filter((f) => !f.deleted_at).map((f) => [f.day, f.value])) as Record<string, string>, [], NO_LUNCH);
+  return useMemo(() => lunches(myDay ? lunch : null, facts), [lunch, myDay, facts]);
+}
+const NO_LUNCH: Record<string, string> = {};

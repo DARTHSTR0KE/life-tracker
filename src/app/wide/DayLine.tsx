@@ -62,7 +62,7 @@ function blocksOf(d: Day, openTask: (id: string) => void, openStop: (s: RouteSto
   const at = (hm: string) => minuteOfDay(hm, d.from);
   const running = d.running && d.route.now;
   const lengthOf = (s: RouteStop<Task>): number => {
-    if (s.kind === 'lunch') return LUNCH_MIN;
+    if (s.kind === 'lunch') return d.lunch?.min ?? LUNCH_MIN;
     if (s.task) return s.task.estimate_min ?? SOME_MIN;
     const p = [...d.plans, ...d.calendar].find((x) => x.id === s.id);
     if (!p) return s.kind === 'movie' ? 180 : 60;

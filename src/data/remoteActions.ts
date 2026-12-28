@@ -2,7 +2,7 @@
 // (docs/FEATURE-WATCH-INPUT.md § 11). Every answer has its own name and the time it happened, so one that
 // arrives late lands where it belongs, and one that arrives twice counts once.
 import { eventAt, eventLink, looksWork } from '../rules/calendar';
-import { captureDefaults } from '../rules/capture';
+import { listNow } from '../rules/capture';
 import { dayKey } from '../rules/day';
 import { eveningOf } from '../rules/myDay';
 import type { RemoteClock } from '../rules/remote';
@@ -21,7 +21,7 @@ import { answerDone } from './noteActions';
 import { NOTHING, type Outcome } from './outcome';
 import { ruleOf, workOf } from './settings';
 import { endLive, startLive } from './specialDaysRepo';
-import { addNote, addTask, BoxFullError, pauseFocus, startFocus } from './tasksRepo';
+import { addNote, addTask, pauseFocus, startFocus } from './tasksRepo';
 
 /** In the queue of answers: "r:" and the rest as JSON. */
 export const REMOTE_TARGET = 'r:';
@@ -100,7 +100,7 @@ async function forgot(a: Of<'stop'>, to: Date, day: string, reading: { book: str
   await setFact(day, 'forgot', JSON.stringify({ id: a.run, k: a.k, of, t, min: Math.round((to.getTime() - Date.parse(s?.started_at ?? reading!.started_at)) / MIN) } satisfies Forgot));
 }
 
-/** From the calendar, or what he said. A full box keeps nothing out: then it is a note to sort. */
+/** From the calendar, or what he said. */
 async function task(a: Of<'task'>, at: Date): Promise<void> {
   if (await db.tasks.get(a.id)) return;
   const settings = await getSettings();
@@ -108,14 +108,9 @@ async function task(a: Of<'task'>, at: Date): Promise<void> {
   if (!t) return addNote(a.t);
   const e = a.ev ? await db.calendar_events.get(a.ev) : undefined;
   const calendar = e && (((await db.meta.get(CALENDARS))?.value ?? null) as CalendarState | null)?.calendars.find((c) => c.key === e.calendar);
-  const work = e ? (calendar?.work ?? looksWork(e)) : captureDefaults(at, workOf(settings)).list === 'work';
-  try {
-    // The task is the entry itself only when it is called like it: "Get ready for the call" leaves the call on his day.
-    await addTask({ id: a.id, title: t.title, list: work ? 'work' : 'personal', quadrant: t.box, estimate_min: t.min, due_date: null, plan_day: t.day, plan_time: t.time, steps: [], event: e && e.title.trim() === t.title ? { link: eventLink(e), at: eventAt(e) } : null });
-  } catch (x) {
-    if (!(x instanceof BoxFullError)) throw x;
-    await addNote(a.t);
-  }
+  const work = e ? (calendar?.work ?? looksWork(e)) : listNow(at, workOf(settings)) === 'work';
+  // The task is the entry itself only when it is called like it: "Get ready for the call" leaves the call on his day.
+  await addTask({ id: a.id, title: t.title, list: work ? 'work' : 'personal', quadrant: t.box, estimate_min: t.min, due_date: null, plan_day: t.day, plan_time: t.time, steps: [], event: e && e.title.trim() === t.title ? { link: eventLink(e), at: eventAt(e) } : null });
 }
 
 /** Push-ups add up over the day; his number ticks them, as in the app. */

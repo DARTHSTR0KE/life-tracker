@@ -63,7 +63,7 @@ export const TIMESTAMP_COLUMNS: Record<SyncedTable, readonly string[]> = {
 
 /** numeric columns PostgREST may send as strings. */
 export const NUMERIC_COLUMNS: Partial<Record<SyncedTable, readonly string[]>> = {
-  games: ['hltb_main_hours', 'est_hours', 'hours_logged'],
+  games: ['hltb_main_hours', 'plus_hours', 'all_hours', 'est_hours', 'hours_logged'],
   series: ['chapter', 'chapters_out', 'source_out'],
   series_logs: ['chapters'],
 };

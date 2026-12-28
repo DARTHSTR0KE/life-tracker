@@ -11,7 +11,7 @@ import ui from '../../components/ui.module.css';
 import type { Task, TaskStep } from '../../data/db';
 import { useFocusSessions, useNow, useSettings, useSteps, useTask, useTodayKey } from '../../data/hooks';
 import { NOTHING } from '../../data/outcome';
-import { addStep, BoxFullError, deleteStep, deleteTask, moveTask, parkTask, pinNow, reorderSteps, restoreTask, toggleStep, unparkTask, updateStep, updateTask } from '../../data/tasksRepo';
+import { addStep, deleteStep, deleteTask, moveTask, parkTask, pinNow, reorderSteps, restoreTask, toggleStep, unparkTask, updateStep, updateTask } from '../../data/tasksRepo';
 import { formatDuration } from '../../rules/panel';
 import { lengthLabel, minutesLeft } from '../../rules/route';
 import { isLeftover, leftoverSince } from '../../rules/tasks';
@@ -161,20 +161,10 @@ function TaskMore({ task, onClose }: { task: Task; onClose: () => void }) {
   const v = useVocab();
   const settings = useSettings();
   const report = useFeedback((s) => s.report);
-  const [full, setFull] = useState<string | null>(null);
   const [name, setName] = useState(task.title);
   const focused = taskMinutes(useFocusSessions(), task.id, useNow(30_000));
   const pinned = settings.nowPin?.taskId === task.id;
   const open = task.status === 'open';
-  const move = async (q: Task['quadrant']) => {
-    setFull(null);
-    try {
-      await moveTask(task.id, q);
-    } catch (e) {
-      if (!(e instanceof BoxFullError)) throw e;
-      setFull(`${fill(v.boxFull, { box: v.boxes[e.quadrant - 1] })}. Finish, move or put one away there first.`);
-    }
-  };
   return (
     <div className={css.more}>
       <Ask htmlFor="task-name">Its name</Ask>
@@ -192,12 +182,7 @@ function TaskMore({ task, onClose }: { task: Task; onClose: () => void }) {
       {open && (
         <>
           <Ask>Where does it go?</Ask>
-          <BoxPicker label="Where does it go?" value={task.quadrant} onChange={(q) => q !== task.quadrant && void move(q)} />
-          {full && (
-            <p className={ui.error} role="status">
-              {full}
-            </p>
-          )}
+          <BoxPicker label="Where does it go?" value={task.quadrant} onChange={(q) => q !== task.quadrant && void moveTask(task.id, q)} />
           <Ask>Work or personal?</Ask>
           <ListPicker value={task.list} onChange={(list) => void updateTask(task.id, { list })} />
           <DueField value={task.due_date} onChange={(due_date) => void updateTask(task.id, { due_date })} />

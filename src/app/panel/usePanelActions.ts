@@ -2,7 +2,7 @@
 import { closeAsk, notToday, partDone, startOn, takeBreak } from '../../data/mentorRepo';
 import type { Task } from '../../data/db';
 import { NOTHING } from '../../data/outcome';
-import { passOn } from '../../data/base';
+import { overWith } from '../../data/meetingsRepo';
 import { onMyWay } from '../../data/plansRepo';
 import { saveMyDay } from '../../data/myDayRepo';
 import { stopClock } from '../../data/remoteActions';
@@ -47,13 +47,15 @@ export function usePanelActions(m: Mentor, jot: () => void) {
   const run = async (c: DeckCard): Promise<void> => {
     const task = c.kind === 'task' ? m.d.tasks.find((t) => t.id === c.id) : null;
     switch (c.act) {
-      case 'done':
+      case 'done': {
         if (task) {
           const step = m.d.route.now?.id === task.id ? m.d.step : null;
           return step ? act.tickStep(step.id) : finish(task);
         }
         if (c.kind === 'date' || c.kind === 'movie') return openInMain(`/us/live/${c.id}`);
-        return report(NOTHING, { undo: await passOn(c.id) });
+        const { undo, ...got } = await overWith(c.id);
+        return report(got, { undo });
+      }
       case 'start':
         return task ? start(task) : undefined;
       case 'leave':

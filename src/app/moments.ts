@@ -23,7 +23,7 @@ export async function celebrateHabits(before: HabitState, after: HabitState, out
   if (!fresh.length) return false;
   useFeedback.getState().showScene(
     'habit_done',
-    { habit: fresh[fresh.length - 1], count: habitsDoneCount(after, targets), xp: out.xp, pts: out.pts },
+    { habit: fresh[fresh.length - 1], count: habitsDoneCount(after, targets), pts: out.pts },
     undo,
   );
   return true;
@@ -35,7 +35,7 @@ export async function finishTask(t: Pick<Task, 'id' | 'title'>): Promise<void> {
   const { report, showScene } = useFeedback.getState();
   const undo = () => openAgain(t);
   report(out, { undo });
-  if (out !== NOTHING) showScene('task_cleared', { task: t.title, pts: out.pts, xp: out.xp }, undo);
+  if (out !== NOTHING) showScene('task_cleared', { task: t.title, pts: out.pts }, undo);
   void offerTreat(t.id);
 }
 /** Undo, or a tap on the tick of something done today. It has an Undo of its own. */
@@ -47,5 +47,5 @@ export async function openAgain(t: Pick<Task, 'id' | 'title'>): Promise<void> {
 export async function celebratePages(n: number, before: HabitState | undefined, after: HabitState | undefined, out: Outcome, undo?: () => Promise<unknown>): Promise<void> {
   if (before && after && (await celebrateHabits(before, after, out, undo))) return;
   const readDone = after ? habitCompletion(after, await targetsOn(await today(), await getSettings())).read : false;
-  useFeedback.getState().showScene('pages', { n, xp: out.xp, pts: out.pts, readDone: readDone ? 1 : 0 }, undo);
+  useFeedback.getState().showScene('pages', { n, pts: out.pts, readDone: readDone ? 1 : 0 }, undo);
 }

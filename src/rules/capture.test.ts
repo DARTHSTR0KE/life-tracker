@@ -1,47 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { captureDefaults, captureTarget, cleanCapture } from './capture';
+import { cleanCapture, listNow } from './capture';
 
 const work = { start: '10:00', end: '19:00' };
 
-describe('captureDefaults', () => {
-  it('is Park it, in Work during work hours', () => {
-    expect(captureDefaults(new Date('2026-12-21T06:00:00Z'), work)).toEqual({ quadrant: 4, list: 'work' }); // 11:30 IST
+describe('a line typed anywhere', () => {
+  it('is work in his work hours, else personal', () => {
+    expect(listNow(new Date('2026-12-21T06:00:00Z'), work)).toBe('work'); // 11:30 in India
+    expect(listNow(new Date('2026-12-21T15:00:00Z'), work)).toBe('personal'); // 20:30
   });
-  it('is Park it, in Personal outside them', () => {
-    expect(captureDefaults(new Date('2026-12-21T15:00:00Z'), work)).toEqual({ quadrant: 4, list: 'personal' }); // 20:30 IST
-  });
-});
-
-describe('captureTarget', () => {
-  const defaults = { quadrant: 4 as const, list: 'personal' as const };
-  const room = () => true;
-  const noRoom = () => false;
-
-  it('uses the box and list you picked', () => {
-    expect(captureTarget({ quadrant: 1, list: 'work' }, defaults, room)).toEqual({ kind: 'task', quadrant: 1, list: 'work' });
-  });
-  it('skipped: Park it in the default list', () => {
-    expect(captureTarget({ quadrant: null, list: null }, defaults, room)).toEqual({ kind: 'task', quadrant: 4, list: 'personal' });
-  });
-  it('a list but no box: Park it in that list', () => {
-    expect(captureTarget({ quadrant: null, list: 'work' }, defaults, room)).toEqual({ kind: 'task', quadrant: 4, list: 'work' });
-  });
-  it('the box you picked is full: say so, nothing saved yet', () => {
-    expect(captureTarget({ quadrant: 2, list: 'work' }, defaults, noRoom)).toEqual({ kind: 'full', quadrant: 2, list: 'work' });
-  });
-  it('skipped and Park it is full: keep it as a brain-dump note', () => {
-    expect(captureTarget({ quadrant: null, list: null }, defaults, (_l, q) => q !== 4)).toEqual({ kind: 'note' });
-  });
-});
-
-describe('cleanCapture', () => {
-  it('trims and collapses spaces', () => {
-    expect(cleanCapture('  buy   flowers\n for Coony ')).toBe('buy flowers for Coony');
-  });
-  it('empty → null', () => {
+  it('is trimmed and kept to 200 characters', () => {
+    expect(cleanCapture('  Book   the venue ')).toBe('Book the venue');
     expect(cleanCapture('   ')).toBeNull();
-  });
-  it('caps the length', () => {
-    expect(cleanCapture('x'.repeat(300))?.length).toBe(200);
+    expect(cleanCapture('x'.repeat(300))).toHaveLength(200);
   });
 });

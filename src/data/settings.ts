@@ -3,7 +3,7 @@ import type { Who } from '../rules/who';
 import { DEFAULT_APP_ICON, withIconDefaults, type AppIconSettings } from '../rules/appIcon';
 import { RULES } from '../rules/config';
 import type { RestDay } from '../rules/again';
-import type { DayRule, RolloverPast } from '../rules/day';
+import { dayKey, type DayRule, type RolloverPast } from '../rules/day';
 import { bedtimeOf, type MyDay } from '../rules/myDay';
 import type { NowPin, WorkHours } from '../rules/panel';
 import { DEFAULT_PARTNER_NAME } from '../rules/partner';
@@ -89,6 +89,16 @@ export interface Settings {
   lunch: string | null;
   /** How much of the free time a day's plan may take, in per cent. */
   planPart: number;
+  /** "Done with the day by", 'HH:MM'; null: when work ends. Read it with `stopOf`. */
+  stop: string | null;
+  /** "Not for me, every time": the series of the event and what it is called (rules/meetings.ts). */
+  notMine: Record<string, string>;
+  /** "Time to get there", in minutes, by the event's series. */
+  travel: Record<string, number>;
+  /** "5 minutes before a meeting", on the watch, else on the phone. */
+  meetingBuzz: boolean;
+  /** The phone rings when the watch can't. */
+  watchFallback: boolean;
   /** "Ask me to close the day", 'HH:MM'. */
   closeAt: string;
   /** "Quiet while I sleep". */
@@ -107,8 +117,8 @@ export interface Settings {
   liveEnded: { id: string; day: string } | null;
   /** Lunch, a plan or an event he pressed Done on: the day goes on without it. */
   passed: { day: string; ids: string[] } | null;
-  /** A focus timer you paused: which task, and the minutes that were left. */
-  focusPaused: { taskId: string; leftMin: number } | null;
+  /** The task that waits for him: the minutes left on its clock, where he was (null: the start), and since when. Read it with `waitingOf`. */
+  focusPaused: { taskId: string; leftMin: number; line?: string | null; at?: string } | null;
   /** [42] How long he plays at most, in minutes; 0: no end. The last one he chose. */
   playMin: number;
   /** When the running game timer has its question. */
@@ -165,6 +175,11 @@ export const DEFAULT_SETTINGS: Settings = {
   myDay: null,
   lunch: '13:30',
   planPart: 70,
+  stop: null,
+  notMine: {},
+  travel: {},
+  meetingBuzz: true,
+  watchFallback: true,
   closeAt: '23:15',
   talkDay: 0,
   quietAsleep: true,
@@ -234,3 +249,8 @@ export function workOf(s: Settings): WorkHours {
 export const clockOf = (s: Pick<Settings, 'clockMin' | 'focusMin'>): number => s.clockMin ?? (s.focusMin === DEFAULT_SETTINGS.focusMin ? RULES.clockMin : s.focusMin);
 /** When a pause is suggested: after an hour, or his own number. */
 export const breakOf = (s: Pick<Settings, 'breakMin'>): number => (s.breakMin === DEFAULT_SETTINGS.breakMin ? RULES.breakAfterMin : s.breakMin);
+/** The task that waits, on the day he left it: the next day it is an open task like any other. `days`: today, and last night while he is up. */
+export const waitingOf = (s: Pick<Settings, 'focusPaused' | 'rolloverMin' | 'rolloverPast'>, days: readonly string[]): Settings['focusPaused'] =>
+  s.focusPaused && (!s.focusPaused.at || days.includes(dayKey(s.focusPaused.at, ruleOf(s)))) ? s.focusPaused : null;
+/** When he wants to be done with the day. */
+export const stopOf = (s: Pick<Settings, 'stop' | 'myDay' | 'quietHours' | 'workHours'>): string => s.stop ?? hoursOf(s).work.end;

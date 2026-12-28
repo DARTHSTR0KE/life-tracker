@@ -47,7 +47,7 @@ export interface YearInput {
   tasks: readonly (Gone & { status: string; completed_at: string | null })[];
   habitDays: readonly (Gone & HabitState & { day: string; status: string })[];
   /** What a habit gave says that it was done: his target may have been another one then. */
-  ledger: readonly { kind: string; day: string; xp_delta: number }[];
+  ledger: readonly { kind: string; day: string; pts_delta: number }[];
   books: readonly (Gone & { id: string; title: string; status: string; finished_at: string | null })[];
   logs: readonly (Gone & { book_id: string | null; day: string; pages: number; created_at: string })[];
   /** Chapters of manga and comics: not pages of books. */
@@ -131,10 +131,10 @@ export function yearOf(i: YearInput): Year {
 
   // Every day with something finished.
   const habits = new Map<string, number>();
-  for (const l of i.ledger) if (l.kind === 'habit' && inYear(l.day)) habits.set(l.day, (habits.get(l.day) ?? 0) + l.xp_delta);
+  for (const l of i.ledger) if (l.kind === 'habit' && inYear(l.day)) habits.set(l.day, (habits.get(l.day) ?? 0) + l.pts_delta);
   const days = new Set<string>([
     ...tasks.map((t) => at(t.completed_at)),
-    ...[...habits].filter(([, xp]) => xp > 0).map(([day]) => day),
+    ...[...habits].filter(([, pts]) => pts > 0).map(([day]) => day),
     ...habitDays.filter((h) => h.pushups_done || h.plank_done || h.pages_read > 0).map((h) => h.day),
     ...logs.map((l) => l.day),
     ...books.map((b) => at(b.finished_at)),

@@ -10,7 +10,7 @@ import { factOf, setFact } from './factsRepo';
 import { stillNext, type NextTime } from '../rules/slips';
 import { ruleOf } from './settings';
 import { answerSlip, slipSince } from './slipsRepo';
-import { BoxFullError, finishFocus, keepForLater, planTask, startFocus } from './tasksRepo';
+import { finishFocus, keepForLater, planTask, startFocus } from './tasksRepo';
 
 export const setWait = async (id: string, wait: Wait | null, who: string | null = null): Promise<void> => void (await db.tasks.update(id, touched({ wait, wait_who: who?.trim() || null })));
 export const setEnough = async (id: string, enough: Enough | null): Promise<void> => void (await db.tasks.update(id, touched({ enough })));
@@ -20,20 +20,14 @@ export async function holdTask(id: string, at: Date, line: string, stopped: Date
   const since = now().toISOString();
   const was = await db.tasks.get(id);
   await keepForLater(id, stopped);
-  const undos: (() => Promise<void>)[] = [];
-  try {
-    const c = istClock(at);
-    undos.push(await planTask(id, dayKey(at, ruleOf(await getSettings())), `${String(c.hour).padStart(2, '0')}:${String(c.minute).padStart(2, '0')}`));
-    // Held until another day: he has just said why, so nobody asks again.
-    const slip = await slipSince(id, since);
-    if (slip) await answerSlip(slip.id, { reason: 'came_up' });
-  } catch (e) {
-    // Its box is full that day: it keeps the day it had, and still comes back at its time.
-    if (!(e instanceof BoxFullError)) throw e;
-  }
+  const c = istClock(at);
+  const unplan = await planTask(id, dayKey(at, ruleOf(await getSettings())), `${String(c.hour).padStart(2, '0')}:${String(c.minute).padStart(2, '0')}`);
+  // Held until another day: he has just said why, so nobody asks again.
+  const slip = await slipSince(id, since);
+  if (slip) await answerSlip(slip.id, { reason: 'came_up' });
   await db.tasks.update(id, touched({ hold_at: at.toISOString(), hold_line: line.trim() || null }));
   return async () => {
-    for (const u of undos) await u();
+    await unplan();
     await db.tasks.update(id, touched({ hold_at: was?.hold_at ?? null, hold_line: was?.hold_line ?? null }));
   };
 }

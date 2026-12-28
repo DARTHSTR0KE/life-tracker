@@ -47,7 +47,7 @@ describe('the route', () => {
     expect(r.now?.id).toBe('week');
     expect(r.whenever.map((s) => s.id)).toEqual(['a', 'quick', 'q']);
   });
-  it('is empty on an empty day', () => expect(dayRoute({ ...input, tasks: [], events: [], doneToday: [] })).toEqual({ done: [], now: null, later: [], whenever: [], left: 0, leftMin: null }));
+  it('is empty on an empty day', () => expect(dayRoute({ ...input, tasks: [], events: [], doneToday: [] })).toMatchObject({ done: [], now: null, met: [], later: [], whenever: [], left: 0, leftMin: null }));
   it('orders today by what matters, then quick ones', () => expect(todayTasks(tasks, today).map((t) => t.id)).toEqual(['a', 'late', 'early', 'quick']));
   it('uses the open steps for the time left when they all have one', () => {
     expect(minutesLeft(task('a', { estimate_min: 60 }), steps)).toBe(20);

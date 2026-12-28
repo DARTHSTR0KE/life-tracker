@@ -81,7 +81,7 @@ describe('adding things', () => {
     renderAt('/tasks/new');
     fireEvent.click(await screen.findByRole('button', { name: 'More' }));
     const group = await screen.findByRole('radiogroup', { name: 'Where does it go?' });
-    expect([...group.querySelectorAll('[role="radio"]')].map((r) => r.getAttribute('aria-label'))).toEqual(['This week', 'Matters today', 'Someday', 'Quick ones']);
+    expect([...group.querySelectorAll('[role="radio"]')].map((r) => r.getAttribute('aria-label'))).toEqual(['This week', 'Matters today', 'Someday', 'Also today']);
   });
 
   it('adds a book by hand and shows it on the shelf', async () => {

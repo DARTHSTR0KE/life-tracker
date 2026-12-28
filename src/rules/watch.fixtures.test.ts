@@ -1,3 +1,4 @@
+import { lunches } from './lunch';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { MY_DAY } from './myDay';
@@ -21,7 +22,7 @@ function remote() {
   const event = (id: string, title: string, from: string, to: string) => ({ id, event_id: id, calendar: 'w', calendar_name: 'Work', colour: null, title, starts_at: at(from).toISOString(), ends_at: at(to).toISOString(), all_day: false, place: null });
   const task = (id: string, title: string, min: number, more: object = {}) => ({ ...T, id, title, estimate_min: min, plan_time: null, ...more });
   return buildRemote({
-    now: at('14:05').getTime(), day: '2026-12-22', evening: '2026-12-22', rule: 0, my: MY_DAY, hasHours: true, work: { ...MY_DAY.work, wake: MY_DAY.wake, sleep: MY_DAY.sleep, days: MY_DAY.workDays }, goodnightDay: null, lunch: '13:00', partner: 'Coony', plain: false,
+    now: at('14:05').getTime(), day: '2026-12-22', evening: '2026-12-22', rule: 0, my: MY_DAY, hasHours: true, work: { ...MY_DAY.work, wake: MY_DAY.wake, sleep: MY_DAY.sleep, days: MY_DAY.workDays }, goodnightDay: null, lunch: lunches('13:00'), partner: 'Coony', plain: false,
     tasks: [task('printer', 'Reply to the printer', 10), task('cut', 'Send the cut list', 15, { plan_time: '17:00' }), task('present', 'Order the present', 5, { plan_day: null, due_date: '2026-12-24', hold_line: 'the red one' })] as unknown as RouteTask[],
     steps: [], first: 'printer',
     plans: [{ id: 'film', title: 'The night film', kind: 'movie', start_date: '2026-12-22', end_date: null, time: '21:30', end_time: '23:44', deleted_at: null, who: 'both' } as never],

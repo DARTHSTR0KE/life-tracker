@@ -25,7 +25,6 @@ export interface Vocabulary {
   pointsAmount: string;
   streak: string;
   freeze: string;
-  repair: string;
   done: string;
   boxes: readonly [string, string, string, string];
   /** What each of them is for. */
@@ -38,7 +37,6 @@ export interface Vocabulary {
   characterName: string;
   ringRule: string;
   habitShort: Record<Habit, string>;
-  boxFull: string;
   park: string;
   parked: string;
   hiddenBadgeHint: string;
@@ -57,11 +55,8 @@ export interface Vocabulary {
   };
   /** Box picker after typing into the brain dump / Quick note (Phase 4b). */
   capture: {
-    pickTitle: string;
     save: string;
     saved: string;
-    savedNote: string;
-    full: string;
   };
   /** Time tracked per task (Phase 4b). */
   time: { title: string; total: string; none: string };
@@ -91,10 +86,9 @@ const plain = {
   newTask: 'New task',
   streak: 'streak',
   freeze: 'Streak freeze',
-  repair: 'Streak repair',
   done: 'Done',
-  boxes: ['Matters today', 'This week', 'Quick ones', 'Someday'],
-  boxWhy: ['Do these first', 'Plan a time', 'Small and soon', 'No rush'],
+  boxes: ['Matters today', 'This week', 'Also today', 'Someday'],
+  boxWhy: ['Do these first', 'Plan a time', 'When there is room', 'No rush'],
   breakItUp: 'Break it up',
   stepsLabel: 'Steps',
   stepWord: 'step',
@@ -103,7 +97,6 @@ const plain = {
   characterName: 'Ro',
   ringRule: 'Three keep the streak going. All four add {n}.',
   habitShort: { walk: 'Steps', pushups: 'Push-ups', plank: 'Plank', read: 'Read' },
-  boxFull: '{box} is full',
   park: 'Park for later',
   parked: 'Parked',
   panel: {
@@ -117,11 +110,8 @@ const plain = {
     doThisNow: 'Do this now',
   },
   capture: {
-    pickTitle: 'When?',
     save: 'Save',
     saved: 'Saved to {box}',
-    savedNote: '{box} is full. Kept in To sort',
-    full: '{box} is full. Pick another.',
   },
   time: { title: 'Time', total: '{t} tracked', none: 'Nothing here yet. Press Start on a task and it counts.' },
   moments: {

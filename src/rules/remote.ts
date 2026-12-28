@@ -9,7 +9,8 @@ import { kindOf } from './planKinds';
 import { manyDays, planSpan, spellOut, type TimedPlan } from './planTime';
 import type { WorkHours } from './panel';
 import { freeGaps, minutesLeft, taskView, todayTasks, type RouteTask } from './route';
-import { isCall, LUNCH_MIN, planPicture, type Picture } from './scene';
+import type { Lunches } from './lunch';
+import { isCall, planPicture, type Picture } from './scene';
 import { fillPartner, type SpecialDayData } from './specialDays';
 import type { StepLike } from './steps';
 import { pictureNumber } from './watchPictures';
@@ -228,7 +229,7 @@ export interface RemoteInput {
   goodnightDay: string | null;
   /** The day what he did tonight belongs to. */
   evening: string;
-  lunch: string | null;
+  lunch: Lunches;
   partner: string;
   plain: boolean;
   tasks: readonly (RouteTask & { hold_line?: string | null; hold_at?: string | null })[];
@@ -339,7 +340,7 @@ export function buildRemote(i: RemoteInput): RemotePart {
     came: [today, tomorrow, addDays(today, 2)]
       .flatMap((d): RemotePart['came'] => [
         { k: 'morning', at: atTime(d, off(d) ? i.my.wake : i.work.start) + (off(d) ? HOUR : 0) },
-        ...(i.lunch ? [{ k: 'lunch' as const, at: atTime(d, i.lunch) + LUNCH_MIN * MIN }] : []),
+        ...[i.lunch(d)].flatMap((l) => (l ? [{ k: 'lunch' as const, at: atTime(d, l.at) + l.min * MIN }] : [])),
         ...(off(d) ? [] : [{ k: 'stop' as const, at: zero(d) + end * MIN - 30 * MIN }]),
       ])
       .filter((c) => c.at > i.now),

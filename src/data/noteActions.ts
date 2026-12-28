@@ -6,6 +6,7 @@ import { MENTOR } from '../rules/mentor';
 import type { GoesOn } from '../rules/planTime';
 import { hmToMin, minToHm } from '../rules/route';
 import { getSettings, now, passOn } from './base';
+import { overWith } from './meetingsRepo';
 import { db } from './db';
 import { setFact } from './factsRepo';
 import { closeAsk, holdTask, noteAsk, partDone } from './mentorRepo';
@@ -14,7 +15,7 @@ import { onMyWay } from './plansRepo';
 import { applyRemote, REMOTE_TARGET, taskOfRemote } from './remoteActions';
 import { noteTalk } from './triesRepo';
 import { clockOf, ruleOf } from './settings';
-import { BoxFullError, completeTask, planTask, startFocus } from './tasksRepo';
+import { completeTask, planTask, startFocus } from './tasksRepo';
 
 const MIN = 60_000;
 /**
@@ -38,14 +39,6 @@ export function taskOfNote(target: string): string | null {
   const a = noteTarget(target);
   return a && ['done', 'later', 'hour', 'tomorrow', 'start', 'good', 'two'].includes(a.act) ? a.id || null : null;
 }
-/** A full box is no reason to lose the answer: the task stays where it was. */
-const plan = async (id: string, day: string, time: string | null) => {
-  try {
-    await planTask(id, day, time);
-  } catch (e) {
-    if (!(e instanceof BoxFullError)) throw e;
-  }
-};
 /** "Done": all of it, or the part he said is enough; then the rest is tomorrow's. */
 export async function answerDone(id: string, at: Date): Promise<Outcome> {
   const t = await db.tasks.get(id);
@@ -104,11 +97,11 @@ export async function applyNote(target: string, ts: number): Promise<Outcome> {
       const t = await task();
       if (!t?.plan_day || !t.plan_time || t.plan_day < day) return NOTHING;
       const m = hmToMin(t.plan_time) + 60;
-      await plan(id, m >= 1440 ? addDays(t.plan_day, 1) : t.plan_day, minToHm(m % 1440));
+      await planTask(id, m >= 1440 ? addDays(t.plan_day, 1) : t.plan_day, minToHm(m % 1440));
       return NOTHING;
     }
     case 'tomorrow':
-      if (await task()) await plan(id, addDays(day, 1), null);
+      if (await task()) await planTask(id, addDays(day, 1), null);
       return NOTHING;
     case 'longer': {
       await setFact(day, 'longer', `${ts + 30 * MIN} ${id}`);
@@ -117,7 +110,9 @@ export async function applyNote(target: string, ts: number): Promise<Outcome> {
     case 'over':
     case 'walk':
       // Said yesterday: it is over anyway.
-      if (day === dayKey(now(), rule)) await passOn(act === 'walk' ? WALK : id);
+      if (day !== dayKey(now(), rule)) return NOTHING;
+      if (act === 'over') return overWith(id);
+      await passOn(WALK);
       return NOTHING;
     case 'left':
       if (await db.plans.get(id)) await onMyWay(id);

@@ -1,3 +1,4 @@
+import { lunches } from './lunch';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { THEMES, vocabulary, type ThemeId } from '../theme/vocabulary';
@@ -41,7 +42,7 @@ function fixture(theme: ThemeId): string {
       { ...TASK, id: 't3', title: 'Buy the cake', list: 'personal', quadrant: 2, due_date: '2026-12-19' },
     ],
     steps: [{ id: 's1', task_id: 't1', title: 'open last month’s proposal', done: false, sort_order: 0, est_min: 2 }],
-    lunch: '13:00',
+    lunch: lunches('13:00'),
     myDay: MY_DAY,
     rolloverMin: 0,
     focus: { id: 'f1', task_id: 't1', started_at: '2026-12-18T05:20:00Z', planned_min: 25 },

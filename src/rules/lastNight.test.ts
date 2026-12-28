@@ -46,7 +46,7 @@ describe('the streak while last night is still open', () => {
   ];
   const now = (night: number, today: number, extra: typeof closed | { day: string; status: 'missed' | 'frozen' }[] = []) => streakView([...closed, ...extra], '2026-12-24', today, { day: '2026-12-23', count: night });
   it('nothing is lost yet, whatever got done', () => {
-    expect(now(2, 0)).toMatchObject({ streak: 2, best: 2, repairable: null, comeback: false });
+    expect(now(2, 0)).toMatchObject({ streak: 2, best: 2, back: null, comeback: false });
     expect(now(3, 0)).toMatchObject({ streak: 3, best: 3 });
     expect(now(4, 3)).toMatchObject({ streak: 4, best: 4 });
   });
@@ -56,11 +56,11 @@ describe('the streak while last night is still open', () => {
     expect(now(4, 4).fullRun).toBe(3);
   });
   it('an older app that closed the day at midnight changes nothing before he sleeps', () => {
-    expect(now(2, 0, [{ day: '2026-12-23', status: 'missed' }])).toMatchObject({ streak: 2, repairable: null, comeback: false });
-    expect(now(3, 0, [{ day: '2026-12-23', status: 'missed' }])).toMatchObject({ streak: 3, repairable: null });
+    expect(now(2, 0, [{ day: '2026-12-23', status: 'missed' }])).toMatchObject({ streak: 2, comeback: false });
+    expect(now(3, 0, [{ day: '2026-12-23', status: 'missed' }])).toMatchObject({ streak: 3 });
   });
   it('and once he sleeps it is as always', () => {
     const missed = streakView([...closed, { day: '2026-12-23', status: 'missed' as const }], '2026-12-24', 3, null);
-    expect(missed).toMatchObject({ streak: 1, best: 2, repairable: '2026-12-23', comeback: true, sure: 1 });
+    expect(missed).toMatchObject({ streak: 3, best: 3, back: null, comeback: true, sure: 3 });
   });
 });

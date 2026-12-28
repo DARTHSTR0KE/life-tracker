@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canAddToBox, deskClearAward, sortBoxTasks, stepAward, taskAward, type TaskLike } from './tasks';
+import { deskClearAward, sortBoxTasks, stepAward, taskAward, taskPoints, type TaskLike } from './tasks';
 
 const day = '2026-12-17';
 let n = 0;
@@ -21,33 +21,15 @@ describe('task points by box', () => {
     [2, 30],
     [3, 15],
     [4, 5],
-  ] as const)('box %i gives %i XP and points', (q, v) => {
+  ] as const)('box %i gives %i points', (q, v) => {
     const a = taskAward({ id: 'x', quadrant: q }, day);
-    expect([a.xp, a.pts]).toEqual([v, v]);
+    expect(a.pts).toBe(v);
   });
-  it('a ticked step gives +5 XP and no points', () => {
-    const a = stepAward('s1', day);
-    expect([a.xp, a.pts]).toEqual([5, 0]);
+  it('Also today gives 15 up to 15 minutes, 25 above', () => {
+    expect([null, 5, 15, 16, 120].map((estimate_min) => taskPoints({ quadrant: 3, estimate_min }))).toEqual([15, 15, 15, 25, 25]);
+    expect(taskPoints({ quadrant: 1, estimate_min: 5 })).toBe(40);
   });
-});
-
-describe('7 per box cap', () => {
-  const seven = Array.from({ length: 7 }, () => task({}));
-  it('blocks an 8th open task in the same box and list', () => {
-    expect(canAddToBox(seven.slice(0, 6), 'work', 1)).toBe(true);
-    expect(canAddToBox(seven, 'work', 1)).toBe(false);
-  });
-  it('counts per list and per box', () => {
-    expect(canAddToBox(seven, 'personal', 1)).toBe(true);
-    expect(canAddToBox(seven, 'work', 2)).toBe(true);
-  });
-  it('done, parked and deleted tasks do not count', () => {
-    const mixed = [...seven.slice(0, 6), task({ status: 'done' }), task({ status: 'parked' }), task({ deleted_at: 'x' })];
-    expect(canAddToBox(mixed, 'work', 1)).toBe(true);
-  });
-  it('moving a task within its own box is allowed', () => {
-    expect(canAddToBox(seven, 'work', 1, seven[0].id)).toBe(true);
-  });
+  it('a ticked step gives 5 points', () => expect(stepAward('s1', day).pts).toBe(5));
 });
 
 describe('ordering', () => {
@@ -60,10 +42,10 @@ describe('ordering', () => {
 });
 
 describe('clean desk / clear home', () => {
-  it('+100 points and +50 XP when every work task due by today is done', () => {
+  it('+100 points when every work task due by today is done', () => {
     const tasks = [task({ due_date: day, status: 'done', completed_day: day }), task({ due_date: '2026-12-10', status: 'done', completed_day: day })];
     const a = deskClearAward(tasks, 'work', day)!;
-    expect([a.kind, a.pts, a.xp]).toEqual(['clean_desk', 100, 50]);
+    expect([a.kind, a.pts]).toEqual(['clean_desk', 100]);
   });
   it('not while one is still open', () => {
     expect(deskClearAward([task({ due_date: day, status: 'done', completed_day: day }), task({ due_date: day })], 'work', day)).toBeNull();
@@ -88,8 +70,8 @@ describe('clean desk / clear home', () => {
     expect(deskClearAward([], 'work', day)).toBeNull();
     expect(deskClearAward([task({ due_date: '2026-12-10', status: 'done', completed_day: '2026-12-10' })], 'work', day)).toBeNull();
   });
-  it('personal list gives +50 points and +25 XP', () => {
+  it('personal list gives +50 points', () => {
     const a = deskClearAward([task({ list: 'personal', due_date: day, status: 'done', completed_day: day })], 'personal', day)!;
-    expect([a.kind, a.pts, a.xp]).toEqual(['clear_home', 50, 25]);
+    expect([a.kind, a.pts]).toEqual(['clear_home', 50]);
   });
 });

@@ -1,7 +1,6 @@
 import 'fake-indexeddb/auto';
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { RULES } from '../rules/config';
 import type { RemoteAnswer } from '../rules/remoteAnswer';
 import { listOf } from '../rules/remoteAnswer';
 import { getSettings, now, pointsBalance, setClock, updateSettings } from './base';
@@ -15,6 +14,7 @@ import { updateHabits } from './habitsRepo';
 import { holdTask, takeBack } from './mentorRepo';
 import { giveTimes, sayGoodnight, slipOfNight, slipToAsk } from './nightRepo';
 import { forgotOn, REMOTE_TARGET } from './remoteActions';
+import { slippedOnce } from './slipped.fixture';
 import { addSpecialDay, startLive } from './specialDaysRepo';
 import { addTask, completeTask, finishFocus, startFocus } from './tasksRepo';
 import { todayTasks } from '../rules/route';
@@ -69,7 +69,9 @@ async function begin() {
   await ensureSeeded();
   await updateSettings({ myDay: { wake: '09:00', sleep: '02:00', work: { start: '11:00', end: '20:00' }, workDays: [1, 2, 3, 4, 5], weekend: 'game' } });
   const task = (title: string, min: number) => addTask({ title, list: 'work', quadrant: min > 15 ? 1 : 3, steps: [], estimate_min: min, due_date: null, plan_day: D });
-  ids = { report: (await task('Annual report', 60)).id, printer: (await task('Reply to the printer', 10)).id, game: '', book: '' };
+  const report = await task('Annual report', 60);
+  await slippedOnce(report, '2026-12-19');
+  ids = { report: report.id, printer: (await task('Reply to the printer', 10)).id, game: '', book: '' };
   ids.game = (await addGame({ title: 'Harbour Lights', status: 'playing' } as never)).id;
   ids.book = (await addBook({ title: 'The Blue Door', pages_total: 320, status: 'reading' } as never)).id;
   await db.books.update(ids.book, { current_page: 84 });
@@ -170,11 +172,10 @@ describe('the ten moments, each as in the app', () => {
     expect(await db.tasks.get('t3')).toBeUndefined();
     expect((await db.brain_dump.toArray()).map((x) => x.text)).toEqual(['Buy a new lamp']);
   });
-  it('5b. a full box keeps nothing out', async () => {
-    for (let k = 0; k < RULES.tasks.capPerBox; k++) await addTask({ title: `Small ${k}`, list: 'personal', quadrant: 3, steps: [], estimate_min: 5, due_date: null, plan_day: D });
+  it('5b. thirty others keep nothing out', async () => {
+    for (let k = 0; k < 30; k++) await addTask({ title: `Small ${k}`, list: 'personal', quadrant: 3, steps: [], estimate_min: 5, due_date: null, plan_day: D });
     await fromWatch([[{ a: 'task', id: 'x', t: 'One more ~5 min', day: D, said: true }, at('20:45')]]);
-    expect(await db.tasks.get('x')).toBeUndefined();
-    expect((await db.brain_dump.toArray()).map((x) => x.text)).toEqual(['One more ~5 min']);
+    expect(await db.tasks.get('x')).toMatchObject({ title: 'One more', plan_day: D, quadrant: 3 });
   });
   it('6. my day: start a task, done, with its points', async () => {
     await same(
@@ -197,7 +198,7 @@ describe('the ten moments, each as in the app', () => {
       [{ a: 'start', k: 'work', run: 'w2', id: 'a', from: ms('14:05'), min: 20 }, at('14:05')],
       [{ a: 'task', id: 'b', t: 'Send the cut list', day: D, time: '15:15', min: 15, ev: 'e2' }, at('14:06')],
     ]);
-    expect(await db.tasks.bulkGet(['a', 'b'])).toMatchObject([{ list: 'work', plan_time: '14:05', calendar_event: null, quadrant: 1 }, { calendar_event: 'e2', plan_time: '15:15', quadrant: 3 }]);
+    expect(await db.tasks.bulkGet(['a', 'b'])).toMatchObject([{ list: 'work', plan_time: '14:05', calendar_event: null, quadrant: 3 }, { calendar_event: 'e2', plan_time: '15:15', quadrant: 3 }]);
     expect((await db.focus_sessions.filter((f) => f.actual_min === null).toArray()).map((f) => f.task_id)).toEqual(['a']);
     expect(await db.calendar_events.count()).toBe(2);
   });

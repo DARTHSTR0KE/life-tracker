@@ -46,7 +46,7 @@ describe('a task as the rules read it', () => {
   });
 });
 describe('his day', () => {
-  const at = (clockMin: number, o: object = {}) => mentorDay({ day: D, from: 0, clockMin, hours: MY_DAY, hasHours: true, share: 0.7, lunch: '13:30', events: [], rule: 0 as never, ...o });
+  const at = (clockMin: number, o: object = {}) => mentorDay({ day: D, from: 0, clockMin, hours: MY_DAY, hasHours: true, share: 0.7, lunch: { at: '13:30', min: 45 }, events: [], rule: 0 as never, ...o });
   it('a work day: his work hours, lunch and what is on', () => {
     const call = { id: 'e', title: 'Client review', kind: 'other', start_date: D, end_date: null, time: '16:00', end_time: '17:00', leave_at: '15:30', left_at: null };
     const all = { ...call, title: 'Holiday', time: null, end_time: null };

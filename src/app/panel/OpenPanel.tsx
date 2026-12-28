@@ -26,12 +26,12 @@ import { useForYesterday, ForYesterday } from '../ForYesterday';
 import { HabitRow } from '../Habits';
 import { TickRow } from '../mentor/parts';
 import type { Mentor } from '../mentor/useMentor';
-import { CapturePicker } from './CapturePicker';
+import { useAddLine } from '../useAddLine';
+import type { AddTo } from '../../rules/addLine';
 import type { PanelActions } from './usePanelActions';
 import s from './panel.module.css';
 
 export type PanelView = 'now' | 'task' | 'then' | 'jot';
-const SAVED_MS = 2500;
 
 export interface OpenProps {
   m: Mentor;
@@ -235,47 +235,45 @@ function ThenView({ m, go, run }: Pick<OpenProps, 'm' | 'go' | 'run'>) {
   );
 }
 
+const JOT_WHEN = [
+  ['today', 'Later today'],
+  ['week', 'This week'],
+  ['someday', 'Someday'],
+] as const;
+/** The same line as everywhere: Enter is later today, Ctrl Enter is now. */
 function JotView({ go }: Pick<OpenProps, 'go'>) {
-  const v = useVocab();
+  const add = useAddLine('hours');
   const [text, setText] = useState('');
-  const [picking, setPicking] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
-  useEffect(() => input.current?.focus(), [picking]);
-  useEffect(() => {
-    if (!saved) return;
-    const id = setTimeout(() => setSaved(null), SAVED_MS);
-    return () => clearTimeout(id);
-  }, [saved]);
-  if (picking)
-    return (
-      <section className={cx(ui.glass, s.sheet, s.short)} aria-label={v.capture.pickTitle}>
-        <div className={s.scroll}>
-          <CapturePicker key={picking} text={picking} onSaved={(message) => (setPicking(null), setText(''), setSaved(message))} onBack={() => setPicking(null)} />
-        </div>
-      </section>
-    );
-  const next = () => {
-    const t = cleanCapture(text);
-    if (t) setPicking(t);
+  useEffect(() => input.current?.focus(), []);
+  const t = cleanCapture(text);
+  const read = add.read(text);
+  const run = async (to: AddTo) => {
+    if (!t) return;
+    setText('');
+    setSaved(await add.add(t, to));
+    if (to === 'now') go('now');
   };
   return (
-    <section className={cx(ui.glass, s.sheet, s.short)} aria-label="Jot something down">
-      <h2 className={s.sheetTitle}>Jot something down</h2>
-      <form
-        className={s.form}
-        onSubmit={(e) => {
-          e.preventDefault();
-          next();
-        }}
-      >
-        <input ref={input} className={ui.input} value={text} onChange={(e) => setText(e.target.value)} placeholder="Anything on your mind" aria-label="What is it?" enterKeyHint="next" onKeyDown={(e) => e.key === 'Escape' && go('now')} />
-        <Btn block type="submit" disabled={!cleanCapture(text)}>
-          When?
+    <section className={cx(ui.glass, s.sheet, s.short)} aria-label="Add a task">
+      <h2 className={s.sheetTitle}>What needs doing?</h2>
+      <form className={s.form} onSubmit={(e) => (e.preventDefault(), void run('line'))}>
+        <input ref={input} className={ui.input} value={text} onChange={(e) => (setText(e.target.value), setSaved(null))} placeholder="Call the bank, 15 min" aria-label="What needs doing?" enterKeyHint="done" autoComplete="off" maxLength={200} onKeyDown={(e) => (e.key === 'Escape' ? go('now') : e.key === 'Enter' && (e.ctrlKey || e.metaKey) ? (e.preventDefault(), void run('now')) : undefined)} />
+        <Btn block icon="play" disabled={!t} onClick={() => void run('now')}>
+          Take it up now
         </Btn>
+        <p className={cx(s.ask, s.keepSay)}>{t ? add.says(read) : 'Or keep it for'}</p>
+        <div className={s.keeps}>
+          {JOT_WHEN.map(([to, label]) => (
+            <Btn key={to} line size="mid" className={s.keep} disabled={!t} onClick={() => void run(to)}>
+              {label}
+            </Btn>
+          ))}
+        </div>
       </form>
       <p className={s.quiet} role="status">
-        {saved ?? 'Ctrl+Shift+Space opens this from anywhere'}
+        {saved ?? 'Enter is later today, Ctrl Enter is now'}
       </p>
     </section>
   );

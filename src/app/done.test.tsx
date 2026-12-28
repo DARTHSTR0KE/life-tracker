@@ -42,12 +42,12 @@ it('the card says plainly what is done, then one line of the mentor and the poin
   await act(() => finishTask(t));
   expect(card().textContent).toContain('Edit the event reel, done');
   expect(linesFor('firstlight', 'task_cleared').some((l) => card().textContent!.includes(l))).toBe(true);
-  expect(card().textContent).toMatch(/\+\d+ CR, \+\d+ XP/);
+  expect(card().textContent).toMatch(/\+\d+ CR/);
   expect(card().textContent).not.toMatch(/Next up|on this|\?\.|\.\./);
   await click(screen.getByRole('button', { name: 'Undo' }));
   await waitFor(async () => expect(await status(t.id)).toBe('open'));
   await waitFor(() => expect(card().textContent).toContain('Open again.'));
-  expect((await sum()).xp).toBe(before.xp);
+  expect((await sum()).earned).toBe(before.earned);
   // The clock that ended with it stays ended.
   expect((await db.focus_sessions.toArray()).every((f) => f.actual_min !== null)).toBe(true);
   await click(screen.getByRole('button', { name: 'Undo' }));

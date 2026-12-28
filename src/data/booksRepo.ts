@@ -1,8 +1,7 @@
 import { grantOnce } from '../rules/ledger';
-import { xpMultiplier } from '../rules/levels';
 import { bookFinishAward, pagesGained } from '../rules/media';
 import { checkAchievements } from './achievementsRepo';
-import { appendLedger, getInventory, newRow, now, today, touched } from './base';
+import { appendLedger, newRow, now, today, touched } from './base';
 import { db, type Book } from './db';
 import { getOrCreateDay, updateHabits } from './habitsRepo';
 import { NOTHING, type Outcome } from './outcome';
@@ -39,6 +38,8 @@ export async function addBook(input: NewBook): Promise<Book> {
       current_page: 0,
       started_at: reading ? null : now().toISOString(),
       finished_at: null,
+    mood: null,
+    pace: null,
     };
     await db.books.add(book);
     return book;
@@ -75,7 +76,7 @@ async function pagesOn(day: string): Promise<number> {
 
 /**
  * Move the bookmark to `page`. Pages gained also count for the reading habit of today, or of
- * yesterday until he sleeps (through the rules engine, so XP and points land in the ledger).
+ * yesterday until he sleeps (through the rules engine, so points land in the ledger).
  * Moving back never removes pages. `madeAt`: when he said so, for one from the watch.
  */
 export async function setPage(bookId: string, page: number, day?: string, madeAt?: number): Promise<Outcome> {
@@ -102,7 +103,7 @@ export async function restorePages(bookId: string, page: number, dayPages: numbe
   await updateHabits({ pages_read: dayPages }, { day });
 }
 
-/** Finished: +500 points and XP once per book, then badge checks (First chapter, Bookworm). */
+/** Finished: +500 points once per book, then badge checks (First chapter, Bookworm). */
 export async function finishBook(bookId: string): Promise<Outcome> {
   return db.transaction('rw', [db.books, db.ledger, db.inventory, db.achievements, db.habit_days, db.profiles, db.tasks, db.games, db.game_sessions], async () => {
     const b = await db.books.get(bookId);
@@ -111,9 +112,8 @@ export async function finishBook(bookId: string): Promise<Outcome> {
     await db.books.update(bookId, touched({ status: 'finished' as const, finished_at: ts, current_page: b.pages_total ?? b.current_page }));
     const day = await today();
     const existing = await db.ledger.where('kind').equals('book_finished').toArray();
-    const inv = await getInventory();
-    const delta = await appendLedger([grantOnce(bookFinishAward(bookId, day), existing, ts, xpMultiplier(now(), inv.double_xp_until))]);
+    const delta = await appendLedger([grantOnce(bookFinishAward(bookId, day), existing, ts)]);
     const ach = await checkAchievements();
-    return { xp: delta.xp, pts: delta.pts + ach.pts, unlocked: ach.unlocked };
+    return { pts: delta.pts + ach.pts, unlocked: ach.unlocked };
   });
 }

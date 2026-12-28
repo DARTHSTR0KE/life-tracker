@@ -19,7 +19,7 @@ describe('widget taps go through the rules engine', () => {
   it('a habit tick earns the same points as in the app, through the ledger', async () => {
     const { handled, outcome } = await applyWidgetActions([tap({ id: 'a' })]);
     expect(handled).toEqual(['a']);
-    expect(outcome).toMatchObject({ xp: 30, pts: 30 });
+    expect(outcome).toMatchObject({ pts: 30 });
     expect(await pointsBalance()).toBe(30);
     expect((await db.ledger.toArray()).filter((r) => r.pts_delta > 0)).toHaveLength(1);
   });

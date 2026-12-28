@@ -2,14 +2,12 @@ import { addDays, dayStart } from '../rules/day';
 import { stepsAfterReading } from '../rules/health';
 import { desiredHabitAwards, HABIT_KINDS, HABITS, habitsDoneCount } from '../rules/habits';
 import { isSlotActive, reconcileAwards } from '../rules/ledger';
-import { xpMultiplier } from '../rules/levels';
-import { doubleXpUntil } from '../rules/shop';
 import { lastNight, settlesAt } from '../rules/myDay';
-import { resettle, settleStatus } from '../rules/streak';
+import { comesBack, earnsFreeze, resettle, settleStatus, sundayOf, type DayRecord } from '../rules/streak';
 import { checkAchievements } from './achievementsRepo';
 import { appendLedger, getInventory, getSettings, newRow, now, today, touched } from './base';
 import { db, ME, type HabitDay } from './db';
-import { noteHabits } from './factsRepo';
+import { factOf, noteHabits, setFact } from './factsRepo';
 import { ruleOf } from './settings';
 import { targetsOn } from './targets';
 import { isRestDay } from '../rules/again';
@@ -53,6 +51,29 @@ async function resettleDay(row: HabitDay, count: number): Promise<void> {
   if (status === row.status) return;
   await db.habit_days.update(row.id, touched({ status }));
   if (freeze) await db.inventory.update(ME, touched({ freezes_held: Math.max(0, Math.min(inv.freeze_slots, inv.freezes_held + freeze)) }));
+  await afterClosing(row.day);
+}
+
+/**
+ * A day was settled: a good one brings back the streak that ended the day before, and with five of
+ * them the week earns a freeze, once it is over (docs/FEATURE-ROUND-4.md § 15).
+ */
+async function afterClosing(day: string): Promise<void> {
+  const sunday = sundayOf(day);
+  const rows = await db.habit_days.where('day').between(addDays(day, -400), sunday, true, true).toArray();
+  const records = rows.filter((r) => r.status !== 'open');
+  const own = records.find((r) => r.day === day);
+  const good = own?.status === 'done' || own?.status === 'full';
+  const back = good ? comesBack(records.filter((r) => r.day < day), day) : null;
+  if (back) await db.habit_days.update(records.find((r) => r.day === back.day)!.id, touched({ status: 'repaired' as const }));
+  await earnFreeze(sunday, records);
+}
+/** The marker keeps two devices, and ticks that come late, from earning it twice. */
+async function earnFreeze(sunday: string, records: readonly DayRecord[]): Promise<void> {
+  if (!records.some((r) => r.day === sunday) || !earnsFreeze(records, sunday) || (await factOf(sunday, 'freeze')) !== null) return;
+  const inv = await getInventory();
+  await setFact(sunday, 'freeze', inv.freezes_held < inv.freeze_slots ? 'earned' : 'full');
+  if (inv.freezes_held < inv.freeze_slots) await db.inventory.update(ME, touched({ freezes_held: inv.freezes_held + 1 }));
 }
 
 /** Where a steps value came from: typed by hand, or read from Health Connect at `at` (ISO). */
@@ -116,28 +137,20 @@ export async function updateHabits(patch: HabitPatch, { day: wanted, from = { so
     if (clean.pages_read !== undefined) await logPages(day, clean.pages_read);
 
     const existing = await db.ledger.where('day').equals(day).toArray();
-    const inv = await getInventory();
     const drafts = reconcileAwards({
       desired: desiredHabitAwards(next, targets, day),
       existing,
       managedKinds: HABIT_KINDS,
       day,
       ts: now().toISOString(),
-      xpMultiplier: day === current ? xpMultiplier(now(), inv.double_xp_until) : await multiplierAt(dayStart(addDays(day, 1), ruleOf(settings)).getTime() - 1),
     });
     const delta = await appendLedger(drafts);
     const after = habitsDoneCount(next, targets);
     await resettleDay(row, after);
     const ach = await checkAchievements();
 
-    return { xp: delta.xp, pts: delta.pts + ach.pts, unlocked: ach.unlocked };
+    return { pts: delta.pts + ach.pts, unlocked: ach.unlocked };
   });
-}
-
-/** Was a double-XP hour running then? From what was bought by then: one from after midnight is not yesterday's. */
-async function multiplierAt(ms: number): Promise<1 | 2> {
-  const bought = (await db.ledger.where('kind').equals('purchase').toArray()).filter((r) => r.ref_id.startsWith('double_xp:') && Date.parse(r.ts) <= ms).sort((a, b) => a.ts.localeCompare(b.ts));
-  return xpMultiplier(new Date(ms), bought.reduce<string | null>((until, r) => doubleXpUntil(new Date(r.ts), until), null));
 }
 
 async function logPages(day: string, pages: number): Promise<void> {
@@ -189,20 +202,19 @@ export async function settleDays(): Promise<Outcome> {
       return NOTHING;
     }
 
-    const inv = await getInventory();
-    let freezes = inv.freezes_held;
     for (const d of [...toClose.keys()].sort()) {
       const row = toClose.get(d)!;
-      const { status, freezeUsed } = settleStatus(habitsDoneCount(row, await targetsOn(d, settings)), freezes, isRestDay(d, settings.restDay));
-      if (freezeUsed) freezes -= 1;
+      const inv = await getInventory();
+      const { status, freezeUsed } = settleStatus(habitsDoneCount(row, await targetsOn(d, settings)), inv.freezes_held, isRestDay(d, settings.restDay));
+      if (freezeUsed) await db.inventory.update(ME, touched({ freezes_held: inv.freezes_held - 1 }));
       const exists = await db.habit_days.get(row.id);
       if (exists) await db.habit_days.update(row.id, touched({ status }));
       else await db.habit_days.add({ ...row, status });
+      await afterClosing(d);
     }
-    if (freezes !== inv.freezes_held) await db.inventory.update(ME, touched({ freezes_held: freezes }));
     await getOrCreateDay(day);
     const ach = await checkAchievements();
-    return { xp: 0, pts: ach.pts, unlocked: ach.unlocked };
+    return { pts: ach.pts, unlocked: ach.unlocked };
   });
 }
 

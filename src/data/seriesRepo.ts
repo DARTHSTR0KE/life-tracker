@@ -3,8 +3,7 @@
 import { chapterNo, chapterPages, guessOut, heard, nextChapter, safeLink, seriesFinishAward, type SeriesKind } from '../rules/comics';
 import { dayKey } from '../rules/day';
 import { grantOnce } from '../rules/ledger';
-import { xpMultiplier } from '../rules/levels';
-import { appendLedger, getInventory, newRow, now, today, touched } from './base';
+import { appendLedger, newRow, now, today, touched } from './base';
 import { db, type Series } from './db';
 import { getOrCreateDay, HABIT_TABLES, updateHabits } from './habitsRepo';
 import { NOTHING, type Outcome } from './outcome';
@@ -118,9 +117,8 @@ export function finishSeries(id: string): Promise<Outcome> {
     const ts = now().toISOString();
     await db.series.update(id, touched({ status: 'finished' as const, finished_at: ts }));
     const existing = await db.ledger.where('kind').equals('series_finished').toArray();
-    const inv = await getInventory();
-    const { xp, pts } = await appendLedger([grantOnce(seriesFinishAward(id, await chaptersRead(id), await today()), existing, ts, xpMultiplier(now(), inv.double_xp_until))]);
-    return { xp, pts, unlocked: [] };
+    const { pts } = await appendLedger([grantOnce(seriesFinishAward(id, await chaptersRead(id), await today()), existing, ts)]);
+    return { pts, unlocked: [] };
   });
 }
 

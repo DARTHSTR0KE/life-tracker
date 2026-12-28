@@ -9,13 +9,13 @@ import { secretsFound, secretsShown } from '../../rules/secrets';
 import { lastSevenDays } from '../../rules/week';
 
 export type DayMark = 'done' | 'freeze' | 'none' | 'today';
-const GOOD = ['done', 'full', 'repaired'];
+const GOOD = ['done', 'full'];
 
 export function useMe() {
   const day = useTodayKey();
-  const { pts, xp, weekPts } = useBalances();
-  const { streak, best, doneCount, repairable } = useStreakInfo(day);
-  const lp = levelProgress(xp);
+  const { pts, earned, weekPts } = useBalances();
+  const { streak, best, doneCount, back } = useStreakInfo(day);
+  const lp = levelProgress(earned);
   const inv = useInventory();
   const rewards = useRewards();
   const unlocked = useUnlocked();
@@ -32,15 +32,17 @@ export function useMe() {
     weekPts,
     streak,
     best,
-    repairable,
+    /** A streak that ended yesterday and comes back with a good day today. */
+    back,
     freezes: inv?.freezes_held ?? 0,
+    freezeSlots: inv?.freeze_slots ?? 2,
     level: lp.level,
     toNext: lp.needed - lp.into,
     levelPart: lp.into / lp.needed,
     goodDays: [...statuses].filter(([d, s]) => d >= from && GOOD.includes(s)).length + good,
     week: days.map((d): { day: string; mark: DayMark } => {
       const s = statuses.get(d);
-      return { day: d, mark: d === day ? (good ? 'done' : 'today') : s && GOOD.includes(s) ? 'done' : s === 'frozen' || s === 'rest' ? 'freeze' : 'none' };
+      return { day: d, mark: d === day ? (good ? 'done' : 'today') : s && GOOD.includes(s) ? 'done' : s === 'frozen' || s === 'rest' || s === 'repaired' ? 'freeze' : 'none' };
     }),
     // What he can have now first, then the next ones.
     treats: [...rewards].sort((a, b) => Number(b.cost <= pts) - Number(a.cost <= pts) || a.cost - b.cost),

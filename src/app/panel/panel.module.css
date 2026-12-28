@@ -112,3 +112,8 @@ button.mentorRow { cursor: pointer; }
 .answerOn { background: var(--ink); color: var(--pg); }
 /* Five answers: the first one, a break, goes across. */
 .answer:first-child:nth-last-child(odd) { grid-column: 1 / -1; }
+
+/* The add line [05]. */
+.keepSay { margin: 2px 0 -4px; }
+.keeps { display: flex; gap: 8px; }
+.keep { flex: 1 1 auto; padding: 0 6px; font-size: 16px; white-space: nowrap; }

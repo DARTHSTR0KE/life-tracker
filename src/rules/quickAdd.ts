@@ -29,6 +29,9 @@ function dayMonth(d: number, m: number, today: string): string | null {
   return key && key < today ? realDate(y + 1, m, d) : key;
 }
 
+/** "Chapter 10", "room 20": the number belongs to the word. */
+const NUMBERED = /^(chapters?|ch|part|page|pages|pp?|no|nr|number|#|vol|volume|issue|level|section|room|step|day|week|round|gate|platform|bus|flight|episode|ep|season|version|v|route|at|by|to|and|of|than|or|x|₹|rs)$/i;
+
 export function parseQuickAdd(text: string, now: Date | number, rolloverMin?: DayRule): QuickAdd {
   const today = dayKey(now, rolloverMin);
   const { hour, minute } = istClock(now);
@@ -57,6 +60,9 @@ export function parseQuickAdd(text: string, now: Date | number, rolloverMin?: Da
       minutes = Number(m[1]) || null;
       return minutes !== null;
     });
+
+  // "Call Asha for 30".
+  if (minutes === null) take(/ (?:~ ?|for )(\d{1,3}) $/i, (m) => !!(minutes = Number(m[1]) || null));
 
   // Which day.
   take(/ (?:on |by )?(day after tomorrow|tomorrow|tmrw|tmr|today|tonight)(?= |,|\.)/i, (m) => {
@@ -106,6 +112,17 @@ export function parseQuickAdd(text: string, now: Date | number, rolloverMin?: Da
     });
   if (!time) take(/ (?:at |by )?(noon)(?= |,|\.)/i, () => !!(time = '12:00'));
 
+  // "Call Asha 15": a bare number at the end is how long, when nothing else says it.
+  if (minutes === null && !time)
+    take(/ (\S+) +(\d{1,3}) +$/, (m) => {
+      const n = Number(m[2]);
+      if (NUMBERED.test(m[1]) || !(n === 2 || (n >= 5 && n <= 480 && n % 5 === 0))) return false;
+      minutes = n;
+      // Only the number goes.
+      rest = `${rest.slice(0, m.index)} ${m[1]} `;
+      return false;
+    });
+
   // A time with no day: today, or tomorrow when it has gone.
   const from = dayFrom(today, rolloverMin);
   if (time && !day) day = minuteOfDay(time, from) <= minuteOfDay(hour * 60 + minute, from) ? addDays(today, 1) : today;
@@ -122,13 +139,10 @@ function clock(h: number, m: number, half?: string): string | null {
   return `${pad(hh)}:${pad(m)}`;
 }
 
-/** Up to this long counts as a quick one. */
-export const QUICK_MIN = 15;
-
-/** The box to offer first, from what was understood and the tab you are on. Always changeable. */
+/** The box to offer first, from what was understood and the tab you are on. Always changeable. The star is his alone. */
 export function quickAddBox(q: QuickAdd, today: string, tab: 'today' | 'week' | 'someday' = 'today'): Quadrant {
   if (q.day && q.day > today) return 2;
   if (!q.day && tab === 'week') return 2;
   if (!q.day && tab === 'someday') return 4;
-  return q.minutes !== null && q.minutes <= QUICK_MIN ? 3 : 1;
+  return 3;
 }

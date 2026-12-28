@@ -1,3 +1,4 @@
+import { lunches } from './lunch';
 import { describe, expect, it } from 'vitest';
 import type { MyDay } from './myDay';
 import { buildRemote, clockScene, filmsAndAr, guessAt, guesses, REMOTE, runningClock, short, taskFor, usualOf, type GuessInput, type RemoteInput } from './remote';
@@ -112,7 +113,7 @@ describe('what runs', () => {
 const task = (id: string, over: object = {}) => ({ id, title: id, list: 'work' as const, quadrant: 1 as const, status: 'open' as const, due_date: null, plan_day: D, plan_time: null, estimate_min: 10, sort_order: 0, created_at: `${D}T04:00:00Z`, completed_day: null, ...over });
 const event = (id: string, title: string, from: string, to: string, day = D) => ({ id, event_id: id, calendar: 'c', calendar_name: 'Work', colour: null, title, starts_at: new Date(at(from, day)).toISOString(), ends_at: new Date(at(to, day)).toISOString(), all_day: false, place: null });
 const I = (over: Partial<RemoteInput> = {}): RemoteInput => ({
-  now: at('14:05'), day: D, evening: D, rule: 0, my: MY, hasHours: true, work: { ...MY.work, wake: MY.wake, sleep: MY.sleep, days: MY.workDays }, goodnightDay: null, lunch: '13:30', partner: 'Mia', plain: false,
+  now: at('14:05'), day: D, evening: D, rule: 0, my: MY, hasHours: true, work: { ...MY.work, wake: MY.wake, sleep: MY.sleep, days: MY.workDays }, goodnightDay: null, lunch: lunches('13:30'), partner: 'Mia', plain: false,
   tasks: [], steps: [], first: null, plans: [], specialDays: [], events: [], busy: () => [], away: new Set(), games: [], book: null, goal: { ups: 20, plank: 60, pages: 10 }, have: { ups: 0, pages: 0 }, usual: { game: 60, read: 30, walk: 30 }, clock: null, putOff: false, open: true, walking: null, lastFun: null, ...over,
 });
 const hm = (ms: number) => new Date(ms + 5.5 * 3_600_000).toISOString().slice(11, 16);

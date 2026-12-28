@@ -1,4 +1,5 @@
 // From his tasks, hours and appointments to what the mentor's rules read (rules/mentor.ts). Pure.
+import type { Lunch } from './lunch';
 import { dayStart, daysBetween, minuteOfDay, type DayRule } from './day';
 import { MENTOR, pastOf, type MDay, type MEvent, type MTask, type Past } from './mentor';
 import { isWorkDay, type MyDay } from './myDay';
@@ -56,7 +57,7 @@ export const pastOfTasks = (tasks: readonly MentorTask[], sessions: readonly Ses
   pastOf(tasks.filter((t) => t.status === 'done' && !t.deleted_at && t.estimate_min).map((t) => ({ kind: t.list, est: t.estimate_min, took: taskMinutes(sessions as never, t.id, now) || null })));
 
 /** The day the mentor plans: his work hours, on a day off or after work the time that is left. */
-export function mentorDay(i: { day: string; from: number; clockMin: number; hours: MyDay; hasHours: boolean; share: number; lunch: string | null; events: readonly (TimedPlan & { title: string })[]; rule: DayRule; /** Minutes after an event that are not planned. */ after?: number | null }): MDay & { off: boolean } {
+export function mentorDay(i: { day: string; from: number; clockMin: number; hours: MyDay; hasHours: boolean; share: number; lunch: Lunch | null; events: readonly (TimedPlan & { title: string })[]; rule: DayRule; /** Minutes after an event that are not planned. */ after?: number | null }): MDay & { off: boolean } {
   const at = (t: string | number) => minuteOfDay(t, i.from);
   const now = at(i.clockMin);
   const { work, wake, sleep } = i.hours;
@@ -72,7 +73,7 @@ export function mentorDay(i: { day: string; from: number; clockMin: number; hour
     .map(({ p, s }) => ({ title: p.title, from: (s.from - zero) / MIN, to: (s.to - zero) / MIN, ...(s.leave < s.from ? { leave: (s.leave - zero) / MIN } : {}), ...(i.after ? { after: i.after } : {}) }))
     .filter((e) => e.to > 0 && e.from < bed)
     .sort((a, b) => a.from - b.from);
-  const day = { share: i.share, lunch: i.lunch ? at(i.lunch) : null, events, off };
+  const day = { share: i.share, lunch: i.lunch ? at(i.lunch.at) : null, lunchMin: i.lunch?.min, events, off };
   if (off) return { ...day, start: at(wake) + 60, end: Math.max(bed - 120, at(wake) + 120) };
   // Work is over, and he still wants to do something: until an hour before he sleeps.
   if (now >= workEnd - 15 && bed - 60 > workEnd) return { ...day, start: workEnd, end: bed - 60 };

@@ -4,6 +4,8 @@ import { seedSpecialDays } from '../data/specialDaysRepo';
 import { ensureSeeded } from '../data/base';
 import { guessChapters } from '../data/seriesRepo';
 import { settleDays } from '../data/habitsRepo';
+import { payBackDoubleXp } from '../data/shopRepo';
+import { tuckOld } from '../data/tuckRepo';
 import { noteWorld } from '../data/factsRepo';
 import { watchOnlyMine } from '../data/onlyMine';
 import { checkChapters } from '../platform/comicSearch';
@@ -43,6 +45,8 @@ export function useBoot(): void {
       await seedSpecialDays();
       await startAtMidnight();
       const out = await settleDays();
+      await payBackDoubleXp();
+      await tuckOld();
       if (cancelled) return;
       report(out);
       // New chapters: asked for only when he looks, and the pop-up leaves it to the app.

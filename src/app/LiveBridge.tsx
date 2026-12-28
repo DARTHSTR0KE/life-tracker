@@ -48,7 +48,7 @@ function usePhoneAnswers() {
       const got = await takeAnswers();
       if (typeof got === 'string' || !got.length) return;
       const { outcome } = await applyWidgetActions(got);
-      if (outcome.xp || outcome.pts || outcome.unlocked.length) report(outcome);
+      if (outcome.pts || outcome.unlocked.length) report(outcome);
     };
     const go = () => void take().catch(() => undefined);
     go();

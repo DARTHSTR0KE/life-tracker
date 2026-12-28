@@ -10,7 +10,6 @@ import { useActiveFocus, useNotes } from '../../data/hooks';
 import { NOTHING } from '../../data/outcome';
 import { deleteNote, restoreNote, type BoxPlace } from '../../data/tasksRepo';
 import { byAdded } from '../../rules/order';
-import { QUICK_MIN } from '../../rules/quickAdd';
 import { lengthLabel } from '../../rules/route';
 import { useCommand } from '../CommandBox';
 import { useFeedback } from '../feedback';
@@ -92,8 +91,7 @@ export function WideTasks({ lists: l, filter, setFilter }: TasksProps) {
 
   const move = async (card: Card, to: Col) => {
     if ((to === colOf(card.id) && !card.jotted) || card.task?.status === 'done') return;
-    const quick = (card.task?.estimate_min ?? Infinity) <= QUICK_MIN || card.task?.quadrant === 3;
-    const place: BoxPlace = to === 'today' ? (quick ? 'quick' : 'matters') : to;
+    const place: BoxPlace = to === 'today' ? (card.task?.quadrant === 1 ? 'matters' : 'quick') : to;
     if (card.jotted) await act.sort(card.jotted, place, lastList());
     else await act.place(card.id, place);
   };

@@ -4,7 +4,7 @@ import { useMemo } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { closeAsk, nextStart, setAside } from '../../data/mentorRepo';
 import { NOTHING } from '../../data/outcome';
-import { planTask, startFocus, BoxFullError } from '../../data/tasksRepo';
+import { planTask, startFocus } from '../../data/tasksRepo';
 import { MENTOR, real, settle, type Enough, type Lead, type MTask } from '../../rules/mentor';
 import { TRY } from '../../rules/tries';
 import { count } from '../../rules/words';
@@ -68,13 +68,7 @@ export function useRun(m: Mentor) {
       const s = settle(l, (id) => ({ today: isForToday({ ...of(id), due_date: null, wait: null }, m.d.day), time: of(id).plan_day === m.d.day && !!of(id).plan_time }));
       const free = s.today.filter((t) => !(of(t.id).plan_day === m.d.day && of(t.id).plan_time));
       const times = when.gaps(m.d.day, free.map((t) => real(t, m.past)));
-      for (const [i, t] of free.entries())
-        try {
-          await planTask(t.id, m.d.day, times[i]);
-        } catch (e) {
-          // Its box is full today: it stays where it was.
-          if (!(e instanceof BoxFullError)) throw e;
-        }
+      for (const [i, t] of free.entries()) await planTask(t.id, m.d.day, times[i]);
       if (!s.later.length) return;
       const undos = [await setAside(s.later.filter((t) => t.kind === 'work').map((t) => t.id), m.nextDay('work')), await setAside(s.later.filter((t) => t.kind !== 'work').map((t) => t.id), m.nextDay('personal'))];
       report(NOTHING, { text: `${count(s.later.length, 'thing is', 'things are')} on tomorrow now`, undo: async () => void (await Promise.all(undos.map((u) => u()))) });

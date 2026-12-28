@@ -83,15 +83,6 @@ describe('Count for yesterday', () => {
     expect((await row(Y)).status).toBe('done');
     expect((await computeStats()).streak).toBe(3);
   });
-  it('a double XP hour bought after midnight is not for yesterday', async () => {
-    at(`${T}T00:30`);
-    const xp = await xpOf(Y);
-    await db.inventory.update(ME, { double_xp_until: new Date(current.getTime() + 3_600_000).toISOString() });
-    await updateHabits({ pushups_done: true }, { day: Y });
-    const single = (await xpOf(Y)) - xp;
-    await updateHabits({ pushups_done: true }, { day: T });
-    expect(await xpOf(T)).toBe(single * 2);
-  });
   it('pages move the bookmark and count for the day he says', async () => {
     const book = await addBook({ title: 'A book', pages_total: 300 });
     at(`${T}T00:30`);
@@ -140,7 +131,7 @@ describe('settling', () => {
       expect((await getInventory()).freezes_held).toBe(m < 120 ? 1 : 0);
       // Nothing says that the streak is gone.
       expect((await streak(await today())).streak).toBe(2);
-      expect((await streak(await today())).repairable).toBeNull();
+      expect((await streak(await today())).back).toBeNull();
     }
     expect(changes).toBe(1);
     expect(await db.habit_days.where('day').equals(Y).count()).toBe(1);

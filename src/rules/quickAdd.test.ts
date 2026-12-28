@@ -30,6 +30,14 @@ describe('quick add', () => {
     ['read chapter 7', 'Read chapter 7', null, null, null],
     ['sat with the team', 'Sat with the team', null, null, null],
     ['clean the car sat', 'Clean the car', '2026-12-26', null, null],
+    ['call Asha 15', 'Call Asha', null, null, 15],
+    ['call Asha for 30', 'Call Asha', null, null, 30],
+    ['call Asha for 30 min', 'Call Asha', null, null, 30],
+    ['call Asha tomorrow 45', 'Call Asha', '2026-12-23', null, 45],
+    ['gym at 7 pm 45', 'Gym 45', '2026-12-22', '19:00', null],
+    ['write it 2 hours 15', 'Write it 15', null, null, 120],
+    ['read chapter 10', 'Read chapter 10', null, null, null],
+    ['play part 6', 'Play part 6', null, null, null],
     ['watch 24 and 5 others', 'Watch 24 and 5 others', null, null, null],
     ['tomorrow', 'tomorrow', null, null, null],
     ['call at 25', 'Call at 25', null, null, null],
@@ -49,10 +57,10 @@ describe('quick add', () => {
   it('offers a box, from the text and the tab', () => {
     const box = (s: string, tab?: 'today' | 'week' | 'someday') => quickAddBox(parseQuickAdd(s, now), '2026-12-22', tab);
     expect(box('call the bank ~15 min')).toBe(3);
-    expect(box('write the script')).toBe(1);
+    expect(box('write the script')).toBe(3);
     expect(box('gym at 7 tomorrow')).toBe(2);
     expect(box('sort the photos', 'week')).toBe(2);
     expect(box('learn the drums', 'someday')).toBe(4);
-    expect(box('call mum today', 'someday')).toBe(1);
+    expect(box('call mum today', 'someday')).toBe(3);
   });
 });

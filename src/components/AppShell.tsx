@@ -1,6 +1,5 @@
 import { Suspense } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
-import { BoxFullAsk } from '../app/BoxFull';
 import { OneTaskSheet } from '../app/tasks/OneTask';
 import { PlayAsk } from '../app/shelf/GamePage';
 import { WhenAsk } from '../app/WhenSheet';
@@ -62,7 +61,6 @@ const Overlays = () => (
     <WhenAsk />
     <WhyAsk />
     <TreatAsk />
-    <BoxFullAsk />
     <Toast />
     <SecretCard />
     <UnlockMoment />

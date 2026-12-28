@@ -1,3 +1,5 @@
+import type { Aim } from '../rules/media';
+import type { Mood, Pace } from '../rules/liked';
 import Dexie, { type EntityTable } from 'dexie';
 import type { Quadrant } from '../rules/config';
 import type { DayStatus } from '../rules/streak';
@@ -73,6 +75,8 @@ export interface Task extends Row {
   /** "Something came up": when it comes back (ISO), and the line where he was. */
   hold_at: string | null;
   hold_line: string | null;
+  /** "Keep reminding me": three times, ten minutes apart, when nothing is answered. */
+  remind_again: boolean;
 }
 
 export interface TaskStep extends Row {
@@ -200,6 +204,9 @@ export interface Book extends Row {
   current_page: number;
   started_at: string | null;
   finished_at: string | null;
+  /** How it was, said when it is finished (rules/liked.ts); null: not said. */
+  mood: Mood | null;
+  pace: Pace | null;
 }
 
 export interface ReadingLog extends Row {
@@ -249,10 +256,17 @@ export interface Game extends Row {
   cover_url: string | null;
   platform: string;
   hltb_main_hours: number | null;
+  /** The story and extras, and everything there is. */
+  plus_hours: number | null;
+  all_hours: number | null;
+  /** What he plays for; null: the story. */
+  aim: Aim | null;
   est_hours: number | null;
   status: 'backlog' | 'playing' | 'finished';
   hours_logged: number;
   finished_at: string | null;
+  mood: Mood | null;
+  pace: Pace | null;
 }
 
 export interface GameSession extends Row {
@@ -342,7 +356,10 @@ export function fillNewFields(table: string, row: object): void {
   const r = row as Record<string, unknown>;
   if (table === 'tasks') {
     for (const f of ['plan_day', 'plan_time', 'calendar_event', 'calendar_event_at', 'wait', 'wait_who', 'enough', 'hold_at', 'hold_line']) r[f] ??= null;
+    r.remind_again ??= false;
   }
+  if (table === 'books') for (const f of ['mood', 'pace']) r[f] ??= null;
+  if (table === 'games') for (const f of ['plus_hours', 'all_hours', 'aim', 'mood', 'pace']) r[f] ??= null;
   if (table === 'special_days') {
     r.apart ??= false;
     r.who ??= null;
@@ -517,6 +534,13 @@ export class LifeDb extends Dexie {
       });
     // v13 (Round 3): manga, manhwa and comics.
     this.version(13).stores({ series: 'id, status, _dirty', series_logs: 'id, series_id, day, _dirty' });
+    // v14 (Round 4): keep reminding me, three lengths of a game, and how a book or game was.
+    this.version(14)
+      .stores({})
+      .upgrade(async (tx) => {
+        markRemote(tx);
+        for (const name of ['tasks', 'books', 'games'] as const) await tx.table(name).toCollection().modify((r: Row) => fillNewFields(name, r));
+      });
     installTracking(this);
   }
 }

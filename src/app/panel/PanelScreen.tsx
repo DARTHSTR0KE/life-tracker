@@ -192,8 +192,7 @@ function useJustNow(on: boolean, v: ReturnType<typeof useVocab>): { sub: string;
   }, [on, id, dismissScene, dismissToast]);
   if (!on || id === undefined) return null;
   const pts = Number(scene?.vars.pts ?? toast?.pts) || 0;
-  const xp = Number(scene?.vars.xp ?? toast?.xp) || 0;
   const task = scene?.kind === 'task_cleared' ? String(scene.vars.task) : undefined;
-  const sub = toast?.text && !scene ? toast.text : pts > 0 ? `Done, +${money(v, pts)}` : xp > 0 ? `Done, +${xp} XP` : 'Done';
+  const sub = toast?.text && !scene ? toast.text : pts > 0 ? `Done, +${money(v, pts)}` : 'Done';
   return { sub, title: task, undo: undo && (() => (dismissScene(), dismissToast(), void undo())) };
 }

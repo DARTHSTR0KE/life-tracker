@@ -62,19 +62,17 @@ export async function getInventory(): Promise<Inventory> {
   return fresh;
 }
 
-/** Append rows to the ledger. The only way points or XP ever change. */
-export async function appendLedger(drafts: readonly (LedgerDraft | null)[]): Promise<{ xp: number; pts: number }> {
-  let xp = 0;
+/** Append rows to the ledger. The only way points ever change. */
+export async function appendLedger(drafts: readonly (LedgerDraft | null)[]): Promise<{ pts: number }> {
   let pts = 0;
   const rows: LedgerRow[] = [];
   for (const d of drafts) {
     if (!d) continue;
     rows.push({ ...newRow(), ...d, id: ids.ledger(ledgerKey(d)) });
-    xp += d.xp_delta;
     pts += d.pts_delta;
   }
   if (rows.length) await db.ledger.bulkAdd(rows);
-  return { xp, pts };
+  return { pts };
 }
 
 export async function pointsBalance(): Promise<number> {

@@ -189,7 +189,7 @@ it('nothing from before 1 January 2027 is in it', () => {
   const y = look({
     facts: [fact(d, 'world', 'vice'), fact(d, 'pushups', '20'), fact(d, 'asleep', at('2027-01-01', '00:30')), fact(d, 'heart', '1')],
     tasks: [task(d, '23:59')], logs: [{ book_id: 'b', day: d, pages: 300, created_at: at('2027-01-01', '00:10') }],
-    ledger: [{ kind: 'habit', day: d, xp_delta: 50 }], habitDays: [{ day: d, steps: 20_000, pushups_done: true, plank_done: true, pages_read: 30, status: 'full' }],
+    ledger: [{ kind: 'habit', day: d, pts_delta: 50 }], habitDays: [{ day: d, steps: 20_000, pushups_done: true, plank_done: true, pages_read: 30, status: 'full' }],
     books: [{ id: 'b', title: 'Old', status: 'finished', finished_at: at(d, '23:50') }], slips: [slip(d, 'forgot')], sessions: [{ game_id: 'g', started_at: at(d, '22:00'), minutes: 300 }],
     plans: [plan({ start_date: d, kind: 'dinner' })], days: [special({ date: d })], tries: [tried('cut', '2026-12-20')],
   });
@@ -198,12 +198,12 @@ it('nothing from before 1 January 2027 is in it', () => {
 });
 
 it('a year with one day', () => {
-  const y = look({ facts: [fact('2027-06-06', 'world', 'firstlight')], tasks: [task('2027-06-06')], ledger: [{ kind: 'habit', day: '2027-06-06', xp_delta: 50 }] });
+  const y = look({ facts: [fact('2027-06-06', 'world', 'firstlight')], tasks: [task('2027-06-06')], ledger: [{ kind: 'habit', day: '2027-06-06', pts_delta: 50 }] });
   expect(litDays(y)).toBe(1);
   expect(y.world).toBe('firstlight');
   expect(cardsOf(y)).toEqual(['open', 'world', 'name', 'next', 'keep']);
   // What was taken back counts for nothing.
-  expect(litDays(look({ ledger: [{ kind: 'habit', day: '2027-06-06', xp_delta: 50 }, { kind: 'habit', day: '2027-06-06', xp_delta: -50 }] }))).toBe(0);
+  expect(litDays(look({ ledger: [{ kind: 'habit', day: '2027-06-06', pts_delta: 50 }, { kind: 'habit', day: '2027-06-06', pts_delta: -50 }] }))).toBe(0);
 });
 
 it('a year that starts in November: no month is called empty that was not there', () => {

@@ -68,14 +68,13 @@ The second line stays as it is today: it says what the app will do about it.
 | Where | Now | New |
 |---|---|---|
 | Card for something done, first line | Edit the event reel: operation closed. / off the board. / case closed. | **Edit the event reel, done** |
-| the same, second line | +140 CR, +90 XP. 28 m on this. Next up: … | {mentor's line} +140 CR, +90 XP |
+| the same, second line | +140 CR. 28 m on this. Next up: … | {mentor's line} +140 CR |
 | the same | "Next up: Pack for Alibaug" while the card above says "Next: Reply to Pritika" | leave it out: the card already says what is next, and the two disagreed |
 | A habit done | Push-ups done. 2 of 4 today | Push-ups, done. / 2 of 4 today. {mentor's line} |
 | Add a task, the fit | Put it there | **Add at 11:00** (follows the time) |
 | the same, text | Drag it if you like. | Drag it, or type a time. |
 | the same | Not today | Pick another day |
 | "Today is full" | There is no gap left for 30 minutes | No free 30 minutes left today. When then? |
-| A full box | {box} is full. Finish or move one first, so it stays doable. | {box} is full. Finish or move one first. |
 | Undo of done | (missing) | Open again. |
 | No time yet, empty | Everything has its time. | Nothing left without a time. |
 | Week, empty day | No clock ran | You didn't use the clock that day. |
