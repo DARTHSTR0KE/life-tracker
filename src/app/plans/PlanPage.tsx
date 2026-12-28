@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Btn, TextLink, Tick } from '../../components/kit';
 import { CardPage } from '../../components/Page';
-import { End, GoRow, Row, Stepper, Switch } from '../../components/rows';
+import { End, GoRow, Row, Switch } from '../../components/rows';
 import { Sheet } from '../../components/Sheet';
 import { useNow, useSettings, useTasks, useTodayKey } from '../../data/hooks';
 import { NOTHING } from '../../data/outcome';
@@ -13,7 +13,7 @@ import { ruleOf } from '../../data/settings';
 import { clearTheDay, setPlanFinal } from '../../data/specialDaysRepo';
 import { daysBetween, istClock } from '../../rules/day';
 import { shift } from '../../rules/myDay';
-import { TRAVEL_STEP } from '../../rules/outing';
+import { TravelChips } from './TravelChips';
 import { WAY_NAME } from '../../rules/planKinds';
 import { NOTES } from '../../rules/notes';
 import { planSpan, shortName } from '../../rules/planTime';
@@ -153,9 +153,7 @@ function Day({ o }: { o: Outing }) {
       </div>
       {way && (
         <Sheet open title="How long to get there?" onClose={() => setWay(false)}>
-          <Row title="On the way" small={o.leave ? `Leave the house at ${time12(o.leave)}` : 'From your door to the first stop'}>
-            <Stepper label="Minutes to get there" value={o.travel ? `${o.travel} min` : 'Not set'} less={o.travel ? () => void saveTravel(o, o.travel! - TRAVEL_STEP || null) : null} more={() => void saveTravel(o, Math.min(300, (o.travel ?? 10) + TRAVEL_STEP))} />
-          </Row>
+          <TravelChips value={o.travel} onChange={(min) => void saveTravel(o, min)} ask={o.leave ? `Leave the house at ${time12(o.leave)}` : 'From your door to the first stop'} />
           <Btn block size="lg" className={css.save} onClick={() => setWay(false)}>
             Done
           </Btn>

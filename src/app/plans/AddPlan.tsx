@@ -4,17 +4,18 @@ import { useId, useState } from 'react';
 import { Icon, type IconName } from '../../components/Icon';
 import { Btn, cx, TextLink } from '../../components/kit';
 import { CardPage } from '../../components/Page';
-import { Ask, Chips, Row, Stepper, Switch } from '../../components/rows';
+import { Ask, Chips, Row, Switch } from '../../components/rows';
 import ui from '../../components/ui.module.css';
 import type { Plan, PlanStop } from '../../data/db';
 import { NOTHING } from '../../data/outcome';
 import { deleteOuting, kindFor, planFields, saveOuting, type OutingDraft, type Saved } from '../../data/outingRepo';
-import { useHiddenName, useNow, useSettings, useTodayKey } from '../../data/hooks';
+import { useHiddenName, useNow, usePlans, useSettings, useTodayKey } from '../../data/hooks';
 import { ruleOf } from '../../data/settings';
 import { plainTitle } from '../../rules/onlyMine';
 import { addDays, istClock } from '../../rules/day';
+import { lastBagOf, sameBag } from '../../rules/bag';
 import { DEFAULT_REMINDERS } from '../../rules/notify';
-import { ABOUT, bareTitle, dayChoices, isSpecial, leaveFor, readOuting, timeFor, TRAVEL_STEP, WHATS, type What } from '../../rules/outing';
+import { ABOUT, bareTitle, dayChoices, isSpecial, leaveFor, readOuting, timeFor, WHATS, type What } from '../../rules/outing';
 import { partnerName } from '../../rules/partner';
 import { USUAL_LENGTH, WAY_NAME, WAYS, type GoingBy } from '../../rules/planKinds';
 import { canLast } from '../../rules/planTime';
@@ -28,6 +29,7 @@ import { pictureFor, type Outing } from './outings';
 import { weekday } from './planText';
 import { Reminders } from './Reminders';
 import { Stops } from './Stops';
+import { TravelChips } from './TravelChips';
 import { useCalendarChoice } from './useCalendarChoice';
 import css from './plan.module.css';
 import { time12 } from '../../rules/clock12';
@@ -147,7 +149,8 @@ function How({ f, set, old, start, today, clock, back, onSaved, onDeleted }: { f
   const whos = hidden ? [{ value: 'me' as Who, label: 'Just me' }, { value: others, label: 'With others' }] : WHO.map((w) => ({ value: w.id, label: w.label }));
   const needsName = f.what === 'other';
   const lasts = !special && !f.weekly && canLast(kindFor(f.what));
-  const packs = !special && ['trip', 'wedding', 'comic_con', 'other'].includes(f.what);
+  const packs = !special && ['trip', 'gym', 'wedding', 'comic_con', 'other'].includes(f.what);
+  const lastBag = lastBagOf(usePlans(), kindFor(f.what), old?.id);
   const ticketed = !special && ['cinema', 'show', 'trip', 'comic_con'].includes(f.what);
   const usual = f.time && USUAL_LENGTH[kindFor(f.what)] ? shift(f.time, USUAL_LENGTH[kindFor(f.what)]!) : null;
   const begins = f.time ?? f.stops.find((s) => s.time)?.time ?? null;
@@ -262,9 +265,10 @@ function How({ f, set, old, start, today, clock, back, onSaved, onDeleted }: { f
               </Row>
             ) : (
               !(f.what === 'movie_night') && (
-                <Row title="How long to get there?" small={f.travel && begins ? `Leave the house at ${time12(leaveFor(begins, f.travel))}` : f.leave ? `Leave the house at ${time12(f.leave)}` : undefined}>
-                  <Stepper label="Minutes to get there" value={f.travel ? `${f.travel} min` : 'Not set'} less={f.travel ? () => set({ travel: f.travel! - TRAVEL_STEP || null }) : null} more={() => set({ travel: Math.min(300, (f.travel ?? 10) + TRAVEL_STEP), leave: null })} />
-                </Row>
+                <div>
+                  <TravelChips value={f.travel} onChange={(travel) => set({ travel, leave: null })} />
+                  {(f.travel && begins) || f.leave ? <p className={css.leaveNote}>Leave the house at {time12(f.travel && begins ? leaveFor(begins, f.travel) : f.leave!)}</p> : null}
+                </div>
               )
             )}
             {f.time && (
@@ -282,6 +286,14 @@ function How({ f, set, old, start, today, clock, back, onSaved, onDeleted }: { f
                 <Switch on={!!f.bag} label="A list to pack" onChange={(on) => set({ bag: on ? (old?.bag ?? []) : null })} />
               </Row>
             )}
+            {packs && !old && lastBag && !f.bag?.length && (
+              <div className={css.sameBag}>
+                <TextLink icon="bag" onClick={() => set({ bag: sameBag(lastBag) })}>
+                  Same bag as last time
+                </TextLink>
+              </div>
+            )}
+            {packs && !!f.bag?.length && !old && <p className={css.leaveNote}>In the bag: {f.bag.map((b) => b.title).join(', ')}</p>}
             {f.what === 'gym' && (
               <Row title="Every week" small={f.weekly ? `Every ${weekday(f.day)}` : undefined}>
                 <Switch on={f.weekly} label="Every week" onChange={(weekly) => set({ weekly })} />

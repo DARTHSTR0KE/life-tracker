@@ -115,6 +115,8 @@ export interface NoteMeeting {
   title: string;
   from: number;
   to: number;
+  /** Minutes to get there. */
+  way?: number;
 }
 export interface NoteAsk {
   why: NextAsk['why'];
@@ -338,14 +340,16 @@ function taskNotes(t: NoteTask, i: NotesInput, over: (t: number) => number): Dra
   ];
 }
 
-/** "Design review in 5 minutes", unless he is in the one before it, which goes on longer. The calendar said when, so it is not one of his six. */
+/** With a way to get there, "Time to leave" when it begins, whatever is on. Else "Design review in 5 minutes", unless he is in the one before it, which goes on longer. The calendar said when, so it is not one of his six. */
 function meetingNote(e: NoteMeeting, i: NotesInput): Draft | null {
-  const at = e.from - NOTES.meeting * MIN;
-  if ((i.meetings ?? []).some((x) => x.id !== e.id && x.from < e.from && x.to > e.from) || i.quiet.some((q) => at >= q.from && at < q.to)) return null;
+  const at = e.from - (e.way || NOTES.meeting) * MIN;
+  if (!e.way && ((i.meetings ?? []).some((x) => x.id !== e.id && x.from < e.from && x.to > e.from) || i.quiet.some((q) => at >= q.from && at < q.to))) return null;
   const zero = dayStart(dayKey(e.from, 0), 0).getTime();
   return {
     key: `meet:${e.key}:${Math.round(e.from / MIN)}`, kind: 'meeting', at, until: e.from + NOTES.stands * MIN, clock: e.from, target: e.id, name: e.title.trim(), route: '/day', always: true, counts: false,
-    title: `${e.title.trim()} in {left}`, body: `${span12((e.from - zero) / MIN, (e.to - zero) / MIN)}.`, buttons: [{ act: 'there', label: 'I’m there' }],
+    ...(e.way
+      ? { title: 'Time to leave', body: `${e.title.trim()} at ${at12(e.from)}. ${cap1(minutes(e.way))} to get there.`, to: { name: e.title.trim(), at: e.from }, buttons: [{ act: 'ok', label: 'On my way' }] }
+      : { title: `${e.title.trim()} in {left}`, body: `${span12((e.from - zero) / MIN, (e.to - zero) / MIN)}.`, buttons: [{ act: 'there', label: 'I’m there' }] }),
   };
 }
 
@@ -525,8 +529,8 @@ export function watchAsks(i: WatchAsksInput): WatchAsk[] {
   const { ask, other } = i;
   if (i.on.ask && ask) out.push({ key: `${ask.why}:${ask.id ?? ''}:${Math.round(ask.at / MIN)}`, kind: ask.why === 'held' && ask.title ? 'held' : 'ask', at: ask.at, until: ask.at + (ask.why === 'held' ? 120 : 30) * MIN, line: ask.title ? said(ask.title) : '', target: ask.id ?? '' });
   if (i.on.leave)
-    for (const n of i.notes) if (n.kind === 'leave' && n.only && n.clock && n.to) out.push({ key: n.key, kind: 'leave', at: n.at, until: n.until, line: `${n.to.name} at ${at12(n.to.at)}`, target: n.target ?? '', to: before(n.to.name) === n.to.name && RIDES.includes(n.to.name.toLowerCase()) ? `the ${n.to.name.toLowerCase()}` : before(n.to.name), start: n.to.at });
-  for (const n of i.notes) if (n.clock && n.name && ((n.kind === 'task' && i.on.tasks) || (n.kind === 'meeting' && i.on.meetings))) out.push({ key: n.key, kind: n.kind, at: n.at, until: n.until, line: n.name, target: n.target ?? '', start: n.clock });
+    for (const n of i.notes) if ((n.kind === 'leave' ? n.only : n.kind === 'meeting') && n.clock && n.to) out.push({ key: n.key, kind: 'leave', at: n.at, until: n.until, line: `${n.to.name} at ${at12(n.to.at)}`, target: n.target ?? '', to: before(n.to.name) === n.to.name && RIDES.includes(n.to.name.toLowerCase()) ? `the ${n.to.name.toLowerCase()}` : before(n.to.name), start: n.to.at });
+  for (const n of i.notes) if (n.clock && n.name && ((n.kind === 'task' && i.on.tasks) || (n.kind === 'meeting' && !n.to && i.on.meetings))) out.push({ key: n.key, kind: n.kind, at: n.at, until: n.until, line: n.name, target: n.target ?? '', start: n.clock });
   if (i.on.clock && other) out.push({ key: `clock:${other.id}`, kind: 'clock', at: other.end, until: other.end + 10 * MIN, line: other.line, target: '' });
   if (i.on.ask) for (const f of i.films ?? []) out.push({ key: `film:${f.id}:${f.at}`, kind: 'film', at: f.at, until: f.at + 15 * MIN, line: `${f.t}, ${at12(f.at)}`, target: f.id, start: f.at });
   return out.filter((a) => a.until > i.now).sort((a, b) => a.at - b.at).slice(0, 40);

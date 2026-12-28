@@ -4,15 +4,17 @@ import { Icon } from '../../components/Icon';
 import { Btn, cx, TextLink } from '../../components/kit';
 import { Sheet } from '../../components/Sheet';
 import ui from '../../components/ui.module.css';
-import { useCalendars, useEventPlans, useTodayKey } from '../../data/hooks';
+import { useCalendars, useEventPlans, useSettings, useTodayKey } from '../../data/hooks';
 import { openEvent } from '../../platform/calendar';
 import { isAndroid } from '../../platform/native';
 import { calendarNote, eventAt, eventLink, fromEvent, looksWork, type EventPlan } from '../../rules/calendar';
 import { mins, until } from '../../rules/myDay';
 import { MeetingAnswers } from '../day/MeetingAsk';
-import { isMeeting } from '../../rules/meetings';
+import { isMeeting, repeats, seriesOf } from '../../rules/meetings';
+import { setTravel } from '../../data/meetingsRepo';
 import { AddTask } from '../tasks/AddTask';
 import { manyDays } from '../../rules/planTime';
+import { TravelChips } from './TravelChips';
 import { CalendarName } from './CalendarName';
 import { dateRange, shortDate } from './planText';
 import css from './plans.module.css';
@@ -27,7 +29,9 @@ export const eventWhen = (p: EventPlan): string => {
 /** An event from the calendar: when and where, a way to the calendar, and "Make it a task" or a plan. A meeting of today has its two answers. */
 /** task: straight to "Make it a task". */
 export function EventSheet({ id, task: atOnce, onClose }: { id: string; task?: boolean; onClose: () => void }) {
-  const p = useEventPlans().find((e) => e.id === id);
+  const all = useEventPlans();
+  const { travel } = useSettings();
+  const p = all.find((e) => e.id === id);
   const navigate = useNavigate();
   const [tasking, setTasking] = useState<EventPlan | null>(atOnce ? (p ?? null) : null);
   const [note, setNote] = useState<string | null>(null);
@@ -89,6 +93,7 @@ export function EventSheet({ id, task: atOnce, onClose }: { id: string; task?: b
           <MeetingAnswers p={p} onDone={onClose} />
         </div>
       )}
+      {p.time && <TravelChips value={travel[seriesOf(p.cal)] ?? null} onChange={(min) => void setTravel(p.cal, min)} ask={`Time to get there${repeats(p.cal, all.map((e) => e.cal)) ? ', each time' : ''}`} />}
       <div className={css.cardBtns}>
         {work ? [task, plan] : [plan, task]}
       </div>

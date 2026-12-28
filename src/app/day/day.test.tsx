@@ -49,7 +49,7 @@ it('another one is on: the one he left is one tap away, with the minutes it had;
   await press(/Back to “Annual report”/);
   await waitFor(async () => expect(await running()).toEqual({ title: 'Annual report', min: 25 }));
   // Back where he was: what he leaves for it is on the list again, and nothing waits.
-  expect((await getSettings()).focusPaused).toBeNull();
+  await waitFor(async () => expect((await getSettings()).focusPaused).toBeNull());
   expect(await db.tasks.get(reel.id)).toMatchObject({ plan_day: DAY, status: 'open' });
   cleanup();
 
@@ -62,7 +62,7 @@ it('another one is on: the one he left is one tap away, with the minutes it had;
   await waitFor(() => expect(useFeedback.getState().toast?.text).toBe('Call the bank is on. The other one waits'));
   await undo();
   await waitFor(async () => expect((await running())?.title).toBe('Annual report'));
-  expect((await getSettings()).focusPaused).toBeNull();
+  await waitFor(async () => expect((await getSettings()).focusPaused).toBeNull());
 });
 
 it('a full day: "Move … to tomorrow" shows which, lets him keep one, and Undo brings them back', async () => {

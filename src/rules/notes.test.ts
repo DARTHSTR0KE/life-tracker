@@ -99,6 +99,15 @@ describe('how it is going', () => {
 });
 
 describe('meetings', () => {
+  it('one with a way to get there: "Time to leave" when it begins, also out of another one, and nothing five minutes before', () => {
+    const gym = { ...meet({ title: 'Gym' }), way: 30 };
+    const long = meet({ id: 'cal:0', key: 'x', title: 'Long call', from: t('14:00'), to: t('15:15') });
+    const [n] = notes({ meetings: [long, gym] }).filter((x) => x.name === 'Gym');
+    expect(n).toMatchObject({ kind: 'meeting', at: t('14:30'), clock: t('15:00'), title: 'Time to leave', body: 'Gym at 3:00 pm. 30 minutes to get there.' });
+    expect(labels(n)).toEqual(['On my way']);
+    const asks = watchAsks({ ask: null, notes: notes({ meetings: [gym] }), other: null, on: { ask: true, leave: true, clock: true, tasks: true, meetings: true }, now: t('12:00') });
+    expect(asks).toMatchObject([{ key: n.key, kind: 'leave', at: t('14:30'), line: 'Gym at 3:00 pm', to: 'Gym', start: t('15:00') }]);
+  });
   const meet = (o: object = {}) => ({ id: 'cal:1', key: 'review@1', title: 'Design review', from: t('15:00'), to: t('15:30'), ...o });
   it('five minutes before, with its times, and never one of the six', () => {
     expect(notes({ meetings: [meet()] })).toMatchObject([{ kind: 'meeting', at: t('14:55'), until: t('15:10'), clock: t('15:00'), title: 'Design review in {left}', body: '3:00 to 3:30 pm.', target: 'cal:1', counts: false, name: 'Design review' }]);

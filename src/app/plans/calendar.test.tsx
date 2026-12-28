@@ -46,6 +46,19 @@ describe('events from the phone’s calendars', () => {
     vi.useRealTimers();
   });
 
+  it('"Time to get there" is kept for each time it comes, and stands before it in the day', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(`${dayKey(new Date())}T15:00:00+05:30`) });
+    open('/day');
+    const [event] = await screen.findAllByRole('button', { name: /^Game night with Kabir.*Open it/ });
+    await act(async () => void fireEvent.click(event));
+    fireEvent.click(await screen.findByRole('radio', { name: '30 min' }));
+    await waitFor(async () => expect(Object.values((await getSettings()).travel)).toEqual([30]));
+    expect(await screen.findByRole('button', { name: /^30 min to get there/ })).toBeTruthy();
+    fireEvent.click(await screen.findByRole('radio', { name: 'None' }));
+    await waitFor(async () => expect((await getSettings()).travel).toEqual({}));
+    vi.useRealTimers();
+  });
+
   it('"Make it a plan" makes one plan, and the event is not there twice', async () => {
     open('/us/plans');
     await openAll(/Flight to Delhi/);

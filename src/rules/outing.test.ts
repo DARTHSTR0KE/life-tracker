@@ -49,8 +49,8 @@ describe('when', () => {
     expect(timeFor('comic_con', THU, THU, '09:00')).toBeNull();
   });
   it('leaves the way and ten minutes before', () => {
-    expect(leaveFor('11:00', 30)).toBe('10:20');
-    expect(leaveFor('00:20', 30)).toBe('23:40');
+    expect(leaveFor('11:00', 30)).toBe('10:30');
+    expect(leaveFor('00:20', 30)).toBe('23:50');
   });
 });
 

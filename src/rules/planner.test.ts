@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { drop } from './dayPlan';
 import { toFit, blocksOf, changesOf, doneAround, endsOf, heights, lanes, pastWords, planDay, shareOut, youWanted, type PlannerInput, type PlannerTask } from './planner';
 
 const H = 60;
@@ -18,6 +19,19 @@ describe('what stands in the day and what waits', () => {
   it('without a length it is half an hour, and counts as his past says', () => {
     expect(day({ today: [t('x')] }).tasks[1]).toMatchObject({ len: 30, guess: true, count: 40 });
     expect(day({ today: [t('x')], lunch: null }).tasks.length).toBe(1);
+  });
+  it('the time to get somewhere: hatched before it, nothing lands there and nothing pushes it', () => {
+    const p = day({ events: [{ id: 'gym', title: 'Gym', from: 18 * H, len: 60, way: 30 }], today: [t('x', { len: 60 })] });
+    expect(p.fixed).toEqual([
+      { id: 'way:gym', title: '30 min to get there', from: 17 * H + 30, len: 30, look: 'way' },
+      { id: 'gym', title: 'Gym', from: 18 * H, len: 60, look: 'event' },
+    ]);
+    const put = drop(blocksOf(p), { id: 'x', len: 60 }, 17 * H, p.now, p.to)!;
+    expect(put.blocks.find((b) => b.id === 'way:gym')).toMatchObject({ from: 17 * H + 30, fixed: true });
+    const at = put.blocks.find((b) => b.id === 'x')!.from;
+    expect(at + 60 <= 17 * H + 30 || at >= 19 * H).toBe(true);
+    // Gone once it has begun.
+    expect(day({ now: 18 * H + 10, events: [{ id: 'gym', title: 'Gym', from: 18 * H, len: 60, way: 30 }] }).fixed.map((f) => f.id)).not.toContain('way:gym');
   });
   it('after midnight tonight counts on', () => {
     const p = day({ late: [t('call home', { plan_day: '2026-12-29', plan_time: '00:30', len: 20 })] });

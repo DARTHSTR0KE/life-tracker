@@ -9,7 +9,8 @@ import { WALK } from '../data/noteActions';
 import { bedtimeAt, outingOf, ruleOf } from '../data/settings';
 import { addDays, dayKey, dayStart } from '../rules/day';
 import { filmsAndAr } from '../rules/remote';
-import { eventKey, isMeeting, wasThere } from '../rules/meetings';
+import { eventKey, isMeeting, wasThere, seriesOf } from '../rules/meetings';
+import type { EventPlan } from '../rules/calendar';
 import { habitCompletion, HABITS, PAGE_MIN, type HabitId, type HabitState, type HabitTargets } from '../rules/habits';
 import { dur, gapTask } from '../rules/mentor';
 import { mentorTask } from '../rules/mentorDay';
@@ -113,9 +114,8 @@ export function useNotes(): () => { notes: NotePart; asks: WatchAsk[]; clock: Wa
     const ask = question && asks.phone ? { ...question, at: question.at + wait } : null;
     const askWatch = question && asks.watch && settings.watchFallback ? question : null;
     // Before each meeting, on every day the calendar was read for; what he ticked is done.
-    const meetings: NotesInput['meetings'] = settings.meetingBuzz
-      ? d.calendar.filter((p) => isMeeting(p.cal) && !wasThere(p.cal, facts)).map((p) => ({ id: p.id, key: eventKey(p.cal), title: settings.calendar.hideTitles ? BUSY : p.title, from: Date.parse(p.cal.starts_at), to: Date.parse(p.cal.ends_at) })).filter((x) => x.from > now - 60 * MIN && x.from < now + 3 * DAY)
-      : [];
+    const wayOf = (p: EventPlan) => settings.travel[seriesOf(p.cal)] ?? 0;
+    const meetings: NotesInput['meetings'] = d.calendar.filter((p) => (settings.meetingBuzz || wayOf(p) > 0) && isMeeting(p.cal) && !wasThere(p.cal, facts)).map((p) => ({ id: p.id, key: eventKey(p.cal), title: settings.calendar.hideTitles ? BUSY : p.title, from: Date.parse(p.cal.starts_at), to: Date.parse(p.cal.ends_at), way: wayOf(p) })).filter((x) => x.from > now - 60 * MIN && x.from < now + 3 * DAY);
 
     const waiting = d.tasks.filter((t) => t.status === 'open' && !t.deleted_at && !t.plan_time && now - Date.parse(t.created_at) >= NOTES.gap.waited * DAY && (taskDay(t) ?? d.day) <= d.day).map((t) => mentorTask(t, { today: d.day, steps: d.steps, slips: m.slips, order: 0 }));
     const small = gapTask(NOTES.gap.small, waiting, m.past);

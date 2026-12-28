@@ -190,7 +190,7 @@ function wordsAt(i: WordsInput): { words: LiveWords; event?: Partial<EventPlan> 
   const leave = m && (m.phase === 'today' || m.phase === 'now') ? planSpan(m.plan, rule) : null;
   if (leave && leave.leave < leave.from && t >= leave.leave - LEAVE_SOON && t < leave.from) {
     const off = t >= leave.leave || !!(m!.plan as { left_at?: string | null }).left_at;
-    return { words: { title: m!.plan.title, line: off ? `At ${at12(leave.from)}` : `Leave at ${at12(leave.leave)}`, route: `us/plan/${m!.plan.id}` } };
+    return { words: { title: m!.plan.title, line: off ? `At ${at12(leave.from)}` : `Leave at ${at12(leave.leave)}`, route: m!.plan.event ? 'day' : `us/plan/${m!.plan.id}` } };
   }
   const live = liveDay(i.specialDays, t, rule, i.my);
   const from = dayFrom(day, rule);

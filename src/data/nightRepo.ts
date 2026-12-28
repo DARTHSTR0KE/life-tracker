@@ -11,7 +11,7 @@ import { dayOff } from '../rules/planTime';
 import { minutesLeft, todayTasks } from '../rules/route';
 import { onDate } from '../rules/specialDays';
 import { lunches } from '../rules/lunch';
-import { forMe } from '../rules/meetings';
+import { forMe, seriesOf } from '../rules/meetings';
 import { helpsOf } from '../rules/tries';
 import { getSettings, now, updateSettings } from './base';
 import { db, type Slip, type Task } from './db';
@@ -38,7 +38,7 @@ export async function giveTimes(left: readonly Task[], eve: string, at: Date = n
   const { hour, minute } = istClock(at);
   const said = new Set((await db.day_facts.where('kind').startsWith('notme:').toArray()).filter(alive).map((f) => f.kind as string));
   const shown = forMe(withoutTasks(withoutPlans(events.filter((e) => settings.calendar.show[e.calendar] !== false), plans), tasks), said, settings.notMine);
-  const busy: BusyInput = { rule, hours, hasHours: !!settings.myDay, lunch: lunches(settings.myDay ? settings.lunch : null, Object.fromEntries((await db.day_facts.where('kind').equals('lunch').toArray()).filter(alive).map((f) => [f.day, f.value]))), hour: helps.hour, tasks, steps, plans: plans.map(namelessPlan), calendar: shown.map((e) => eventPlan(e, settings.calendar.scene)), specialDays };
+  const busy: BusyInput = { rule, hours, hasHours: !!settings.myDay, lunch: lunches(settings.myDay ? settings.lunch : null, Object.fromEntries((await db.day_facts.where('kind').equals('lunch').toArray()).filter(alive).map((f) => [f.day, f.value]))), hour: helps.hour, tasks, steps, plans: plans.map(namelessPlan), calendar: shown.map((e) => eventPlan(e, settings.calendar.scene, settings.travel[seriesOf(e)])), specialDays };
   const dayOf = (t: Task) => {
     let key = addDays(eve, 1);
     if (settings.myDay && t.list === 'work' && hours.workDays.length) while (!isWorkDay(key, hours)) key = addDays(key, 1);

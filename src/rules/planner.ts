@@ -29,7 +29,8 @@ export interface PlanTask {
   /** "Thursday, 3:00 pm", "Comes back at 4:00 pm" */
   small?: string;
 }
-export type FixedLook = 'event' | 'done' | 'now' | 'sleep';
+/** way: the time to get somewhere, hatched before it. */
+export type FixedLook = 'event' | 'done' | 'now' | 'sleep' | 'way';
 export interface PlanFixed {
   id: string;
   title: string;
@@ -79,7 +80,8 @@ export interface PlannerInput {
   late: readonly PlannerTask[];
   week: readonly PlannerTask[];
   someday: readonly PlannerTask[];
-  events: readonly Omit<PlanFixed, 'look'>[];
+  /** `way`: minutes to get there. */
+  events: readonly (Omit<PlanFixed, 'look'> & { way?: number })[];
   allDay: DayPlanned['allDay'];
   done: readonly { id: string; title: string; from: number; len: number }[];
   lunch: Lunch | null;
@@ -96,6 +98,7 @@ export interface PlannerInput {
 }
 export const LUNCH_ID = 'lunch';
 export const SLEEP_ID = 'sleep';
+export const WAY = 'way:';
 
 /** One that is due, starred, or that somebody waits for has to be today. */
 const keeps = (t: PlannerTask, day: string) => t.quadrant === 1 || (!!t.due_date && t.due_date <= day) || t.wait === 'stuck';
@@ -137,7 +140,9 @@ export function planDay(i: PlannerInput): DayPlanned {
     fixed: [
       ...i.done.map((x) => ({ ...x, look: 'done' as const, task: true })),
       ...(lunch && past ? [{ id: LUNCH_ID, title: 'Lunch', ...lunch, look: 'done' as const }] : []),
-      ...i.events.map((e) => ({ ...e, look: e.from + e.len <= now || e.tick === 'met' ? ('done' as const) : ('event' as const) })),
+      // Nothing is planned on the way there, and nothing pushes it.
+      ...i.events.flatMap(({ way, ...e }) => (way && e.from > now ? [{ id: `${WAY}${e.id}`, title: `${way} min to get there`, from: Math.max(0, e.from - way), len: Math.min(way, e.from), look: 'way' as const }] : [])),
+      ...i.events.map(({ way: _, ...e }) => ({ ...e, look: e.from + e.len <= now || e.tick === 'met' ? ('done' as const) : ('event' as const) })),
       ...(i.runs ? [{ id: i.runs.id, title: i.runs.title, from: i.runs.from, len: Math.max(i.runs.to, now) - i.runs.from, look: 'now' as const, task: true }] : []),
       ...nap,
     ],

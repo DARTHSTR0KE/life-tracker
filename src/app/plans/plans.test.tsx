@@ -116,7 +116,7 @@ describe('a plan’s page', () => {
     await click('Add it');
     await waitFor(async () => expect((await db.special_days.get(d.id))!.plan.map((x) => x.title)).toEqual(['Ice cream']));
     await click(/^How long to get there/);
-    await click('Minutes to get there: more');
+    fireEvent.click(await screen.findByRole('radio', { name: '15 min' }));
     await waitFor(async () => expect((await db.special_days.get(d.id))!.travel_min).toBe(15));
     await click('Done');
     await click('That’s the day');

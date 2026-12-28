@@ -9,7 +9,7 @@ import { drop, fitAll, PLAN, snapTo } from '../../rules/dayPlan';
 import { stacks } from '../../rules/finish';
 import { hour12, say12, span12 } from '../../rules/clock12';
 import { spell } from '../../rules/deck';
-import { blocksOf, doneAround, endsOf, heights, lanes, pastWords, placed, soonestOf, toFit, at as putAt, youWanted, type DayPlanned, type PlanFixed, type PlanTask } from '../../rules/planner';
+import { blocksOf, doneAround, endsOf, heights, lanes, pastWords, placed, soonestOf, toFit, at as putAt, youWanted, type DayPlanned, type PlanFixed, type PlanTask, WAY } from '../../rules/planner';
 import { ListRow } from './ListRow';
 import css from './dayPlan.module.css';
 
@@ -364,7 +364,7 @@ export function DayPlan({ plan, wide, still, calm, children, end, ...on }: Props
               return (
                 <div key={b.id} className={cx(css.block, f.look === 'now' ? css.running : css[f.look], low(b.id) && css.small, f.tick && css.ticked)} style={where(b.id)}>
                   {f.look === 'sleep' ? <span className={css.words}><b>{f.title}</b></span> : (
-                    <button type="button" className={css.words} aria-label={`${say}. Open it`} onClick={() => (f.task ? on.onOpen(f.id) : on.onEvent(f.id))}>
+                    <button type="button" className={css.words} aria-label={`${say}. Open it`} onClick={() => (f.task ? on.onOpen(f.id) : on.onEvent(f.id.replace(WAY, '')))}>
                       <b>{f.title}</b>
                       <Times from={f.from} to={f.from + f.len} />
                     </button>

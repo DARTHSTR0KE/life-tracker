@@ -80,5 +80,7 @@ export const addToBag = (id: string, title: string) => {
   const t = title.replace(/\s+/g, ' ').trim().slice(0, 80);
   return t ? changeBag(id, (b) => [...b, { id: crypto.randomUUID(), title: t, done: false }]) : Promise.resolve();
 };
+/** "Same bag as last time", nothing in it yet. */
+export const fillBag = (id: string, bag: BagItem[]) => changeBag(id, (b) => (b.length ? b : bag));
 export const tickBag = (id: string, item: string) => changeBag(id, (b) => b.map((x) => (x.id === item ? { ...x, done: !x.done } : x)));
 export const dropFromBag = (id: string, item: string) => changeBag(id, (b) => b.filter((x) => x.id !== item));

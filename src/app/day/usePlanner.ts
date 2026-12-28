@@ -51,11 +51,12 @@ export function usePlanned(d: Day): DayPlanned {
     const late = d.afterMidnight.flatMap((s) => (s.task ? [s.task] : []));
     const lateIds = new Set(late.map((t) => t.id));
     const row = (t: PlannerTask) => t as Task;
-    const span = (p: TimedPlan & { id: string }): { from: number; len: number } => {
+    const span = (p: TimedPlan & { id: string }): { from: number; len: number; way?: number } => {
       const s = planSpan(p, rule);
       const whole = manyDays(p) || (!p.end_time && USUAL_LENGTH[kindOf(p)] === null);
       const from = Math.max(0, minOf(s.from));
-      return { from, len: Math.max(5, whole ? LONG : minOf(s.to) - from) };
+      const way = Math.round((s.from - s.leave) / MIN);
+      return { from, len: Math.max(5, whole ? LONG : minOf(s.to) - from), ...(way > 0 && !p.left_at ? { way } : {}) };
     };
     // Today's, and those tonight that already have the next date.
     const near = <T extends TimedPlan & { id: string }>(ps: readonly T[]) => {
@@ -64,11 +65,12 @@ export function usePlanned(d: Day): DayPlanned {
     };
     const startsHere = (p: TimedPlan) => !!p.time && planSpan(p, rule).to > dayStart(day, 0).getTime() && planSpan(p, rule).first >= day;
     const [plans, calendar] = [near(d.plans), near(d.calendar)];
-    const events: Omit<PlanFixed, 'look'>[] = [
+    const dayBegins = d.dateDay?.time ?? d.dateDay?.plan.map((x) => x.time).filter(Boolean).sort()[0];
+    const events: (Omit<PlanFixed, 'look'> & { way?: number })[] = [
       ...plans.filter(startsHere).map((p) => ({ id: p.id, title: p.title, ...span(p) })),
       ...calendar.filter(startsHere).map((p) => ({ id: p.id, title: p.title, ...span(p), ...(isMeeting(p.cal) ? { tick: wasThere(p.cal, said) ? ('met' as const) : ('open' as const) } : {}) })),
-      ...(d.dateDay?.plan ?? []).filter((x) => x.time).map((x) => ({ id: `${d.dateDay!.id}:${x.id}`, title: x.title, from: hmToMin(x.time!), len: STOP })),
-      ...(d.dateDay && !d.dateDay.plan.length && d.dateDay.time ? [{ id: d.dateDay.id, title: titleOn(d.dateDay, day, d.partner), from: hmToMin(d.dateDay.time), len: STOP }] : []),
+      ...(d.dateDay?.plan ?? []).filter((x) => x.time).map((x) => ({ id: `${d.dateDay!.id}:${x.id}`, title: x.title, from: hmToMin(x.time!), len: STOP, ...(x.time === dayBegins && d.dateDay!.travel_min ? { way: d.dateDay!.travel_min } : {}) })),
+      ...(d.dateDay && !d.dateDay.plan.length && d.dateDay.time ? [{ id: d.dateDay.id, title: titleOn(d.dateDay, day, d.partner), from: hmToMin(d.dateDay.time), len: STOP, ...(d.dateDay.travel_min ? { way: d.dateDay.travel_min } : {}) }] : []),
       ...(d.movie?.time ? [{ id: d.movie.id, title: filmTitle(d.movie, hidden), from: hmToMin(d.movie.time), len: FILM }] : []),
     ];
     const done = d.route.done.map((t) => {

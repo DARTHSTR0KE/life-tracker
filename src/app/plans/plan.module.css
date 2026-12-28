@@ -122,3 +122,6 @@ button.stop:active { opacity: 0.6; }
 .onOne { margin-top: 10px; font-size: 17.5px; line-height: 1.42; text-align: center; }
 .count { margin: 0; font-family: var(--font-head); font-weight: var(--head-weight); font-size: calc(96px * var(--fs)); line-height: 1; text-align: center; color: var(--acc); font-variant-numeric: tabular-nums; }
 .meter { margin-top: 16px; }
+
+.leaveNote { margin-top: 10px; font-size: 15.5px; font-weight: 500; color: var(--soft); }
+.sameBag { margin: 0 0 6px -8px; }

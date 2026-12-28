@@ -17,7 +17,7 @@ describe('saving a plan', () => {
   it('goes to plans, with who goes, and remembers that for the next one', async () => {
     const s = await saveOuting(draft({ who: 'friends', name: 'Kabir', travel: 40 }));
     expect(s.table).toBe('plan');
-    expect(await db.plans.get(s.id)).toMatchObject({ title: 'Dinner', who: 'friends', with_name: 'Kabir', travel_min: 40, leave_at: '19:10' });
+    expect(await db.plans.get(s.id)).toMatchObject({ title: 'Dinner', who: 'friends', with_name: 'Kabir', travel_min: 40, leave_at: '19:20' });
     expect((await getSettings()).whoFor.dinner).toBe('friends');
   });
   it('a day out and a movie night for both are special days', async () => {
@@ -48,7 +48,7 @@ describe('stops and the way there', () => {
     await saveTravel(s, 30);
     const p = (await db.plans.get(s.id))!;
     expect(p.stops!.map((x) => x.id)).toEqual(['early', 'late']);
-    expect(p.leave_at).toBe('15:20');
+    expect(p.leave_at).toBe('15:30');
     await tickStop({ ...s, stops: p.stops! }, 'early');
     expect((await db.plans.get(s.id))!.stops!.map((x) => !!x.done)).toEqual([true, false]);
   });

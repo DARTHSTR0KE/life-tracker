@@ -1,3 +1,4 @@
+import { seriesOf } from '../rules/meetings';
 import { targetArgs } from './targets';
 import type { HabitTargets } from '../rules/habits';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -287,8 +288,8 @@ export function useCalendarSkips(): string[] {
 /** The same events as the day sees them, with the scene their title asks for. */
 export function useEventPlans(): EventPlan[] {
   const events = useCalendarEvents();
-  const { scene } = useSettings().calendar;
-  return useMemo(() => events.map((e) => eventPlan(e, scene)), [events, scene]);
+  const { calendar: { scene }, travel } = useSettings();
+  return useMemo(() => events.map((e) => eventPlan(e, scene, travel[seriesOf(e)])), [events, scene, travel]);
 }
 /** Which calendars the phone has, and when it last read them (the laptop: sent them). Null: none yet. */
 export function useCalendars(): CalendarState | null {
