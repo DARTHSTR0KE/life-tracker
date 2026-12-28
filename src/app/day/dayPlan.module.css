@@ -20,7 +20,7 @@
 .none { margin: 0; padding: 4px 8px 12px; color: var(--soft); font-size: 15.5px; }
 .row { position: relative; display: grid; grid-template-columns: 30px minmax(0, 1fr) 92px; column-gap: 8px; row-gap: 2px; align-items: center; padding: 9px 8px 7px; border-radius: var(--rs); cursor: grab; touch-action: pan-y; -webkit-touch-callout: none; user-select: none; transition: background 0.15s, opacity 0.15s; }
 .row + .row { box-shadow: 0 -1px 0 var(--ln); }
-.row:hover { background: var(--rest); }
+.row:hover { background: var(--fill); }
 .gone { opacity: 0.35; }
 .tick { display: grid; margin: -8px 0; }
 .title { min-height: 32px; padding: 0; border: none; background: none; color: inherit; font: 600 17px/1.2 var(--font-body); text-align: left; cursor: inherit; overflow-wrap: anywhere; justify-self: start; }

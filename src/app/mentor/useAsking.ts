@@ -4,6 +4,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useMemo } from 'react';
 import { db } from '../../data/db';
 import { factOf } from '../../data/factsRepo';
+import { snoozeOf } from '../../data/mentorRepo';
 import { ruleOf } from '../../data/settings';
 import { askNote, NO_ASKS, STANDS_MIN, type AskNote } from '../../rules/asks';
 import { addDays, dayStart, minuteOfDay } from '../../rules/day';
@@ -43,8 +44,8 @@ export function useAsking(m: Mentor, pausedUntil: number | null = null): Asking 
   const zero = dayStart(d.day, 0).getTime();
   const facts = useLiveQuery(
     async () => {
-      const [asks, rest, alone, active] = await Promise.all([factOf(d.day, 'asks'), factOf(d.day, 'rest'), factOf(d.day, 'alone'), lastDone(new Date(zero).toISOString())]);
-      return { day: d.day, asks, rest, alone: !!alone, active };
+      const [asks, rest, alone, snooze, active] = await Promise.all([factOf(d.day, 'asks'), factOf(d.day, 'rest'), factOf(d.day, 'alone'), factOf(d.day, 'snooze'), lastDone(new Date(zero).toISOString())]);
+      return { day: d.day, asks, rest, alone: !!alone, snooze, active };
     },
     [d.day, zero],
   );
@@ -56,7 +57,8 @@ export function useAsking(m: Mentor, pausedUntil: number | null = null): Asking 
     const t = d.now.getTime();
     const minute = (iso: string | null) => (iso ? (Date.parse(iso) - zero) / MIN : null);
     const { asks } = d.settings;
-    const roundEnd = d.focus?.task_id ? minute(d.focus.started_at)! + d.focus.planned_min : null;
+    const wait = d.focus?.task_id ? snoozeOf(facts.snooze, d.focus.id) : null;
+    const roundEnd = d.focus?.task_id ? Math.max(minute(d.focus.started_at)! + d.focus.planned_min, wait === null ? 0 : (wait - zero) / MIN) : null;
     const forBoth = !!d.dateDay || !!d.movie?.started_at || noNudgeSpans(d.plans, t, ruleOf(d.settings)).some((s) => s.from <= t);
     const quiet = forBoth || (pausedUntil ?? 0) > t || d.settings.goodnightDay === d.evening || (!!d.settings.myDay && asleepAt(d.now, d.hours));
     const alone = d.off || facts.alone || !m.tasks.length;
@@ -77,7 +79,7 @@ export function useAsking(m: Mentor, pausedUntil: number | null = null): Asking 
       also: d.off || facts.alone ? [] : [...(facts.rest ? [minute(facts.rest)!] : []), ...more],
     });
     // The day is looked at every half minute; a clock ends to the second.
-    const due = !!next && (next.at <= m.now || (next.why === 'round' && ended));
+    const due = !!next && (next.at <= m.now || (next.why === 'round' && ended && Date.now() >= (wait ?? 0)));
     const open = note.open && note.why === 'quiet' && roundEnd === null && asks.on && !quiet && t - Date.parse(note.at) < STANDS_MIN * MIN;
     return { next, due, stands: due ? { why: next.why, id: next.id ?? (next.why === 'round' ? (d.focus?.task_id ?? null) : null) } : open ? { why: 'quiet', id: null } : null, note, active: facts.active ? Date.parse(facts.active) : null };
   }, [facts, m, d, zero, pausedUntil, ended]);

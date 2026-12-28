@@ -128,3 +128,14 @@ export async function notToday(): Promise<void> {
   await closeAsk();
 }
 
+
+/** "Ask in 5 min": this clock doesn't ask again before then, on any device. */
+export async function askLater(session: string, min: number): Promise<void> {
+  await setFact(await today(), 'snooze', `${new Date(now().getTime() + min * 60_000).toISOString()} ${session}`);
+  await closeAsk();
+}
+/** Until when (ms) this clock waits with its question; null: it doesn't. */
+export function snoozeOf(fact: string | null | undefined, session: string | undefined): number | null {
+  const [at, id] = (fact ?? '').split(' ');
+  return at && id === session ? Date.parse(at) : null;
+}
