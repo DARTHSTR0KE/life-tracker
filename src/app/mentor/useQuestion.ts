@@ -32,7 +32,7 @@ export function useQuestion(m: Mentor, here: Where, may: { ask: boolean; /** Als
   const front = useFront();
   const sessions = useFocusSessions();
   const special = useSpecialDays();
-  const { due, stands, note } = useAsking(m, Math.max(pausedUntil() ?? 0, movieNightPause(special, t) ?? 0) || null);
+  const { due, stands, note, wait } = useAsking(m, Math.max(pausedUntil() ?? 0, movieNightPause(special, t) ?? 0) || null);
 
   // He goes to the other window: what is open comes along.
   const was = useRef(front);
@@ -49,9 +49,9 @@ export function useQuestion(m: Mentor, here: Where, may: { ask: boolean; /** Als
   const start = focus ? focusRunStart(sessions) : null;
 
   let q: Question | null = null;
-  if (talk.view) q = { kind: talk.view, id: talk.id, key: `talk ${talk.view} ${talk.since}`, long: null };
+  if (talk.view) q = { kind: talk.view, id: talk.id ?? (talk.view === 'call' ? (d.focus?.task_id ?? null) : null), key: `talk ${talk.view} ${talk.since}`, long: null };
   else if (stands) {
-    const of = stands.why === 'round' ? `${focus?.id} ${focus?.planned_min}` : stands.why === 'held' ? m.held.find((x) => x.id === stands.id)?.hold_at : due ? 'new' : note.at;
+    const of = stands.why === 'round' ? `${focus?.id} ${focus?.planned_min} ${wait ?? ''}` : stands.why === 'held' ? m.held.find((x) => x.id === stands.id)?.hold_at : due ? 'new' : note.at;
     q = { kind: stands.why, id: stands.id, key: `${stands.why} ${stands.id ?? ''} ${of}`, long };
   } else if (focus && long !== null && start !== null && talk.kept !== start && d.settings.asks.on) q = { kind: 'hour', id: focus.task_id, key: `hour ${start}`, long };
 

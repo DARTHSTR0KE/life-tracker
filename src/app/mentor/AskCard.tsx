@@ -89,7 +89,7 @@ const Never = ({ children = 'Never mind' }: { children?: string }) => <TextLink 
 const onNow = (c: Ctx): string => (c.task ? `${c.m.d.focus?.task_id === c.task.id ? 'On now: ' : ''}${c.task.title}` : 'Nothing is on right now');
 
 /* ---- The end of a clock ---- */
-const MORE = [5, 15, 30] as const;
+export const MORE = [5, 15, 30] as const;
 function Round({ c }: { c: Ctx }) {
   const { m, q, a, where } = c;
   const task = c.task!;

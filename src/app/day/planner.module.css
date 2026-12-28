@@ -11,7 +11,8 @@
 .wide { height: 100dvh; padding: 0 var(--wide-side) 28px; display: flex; flex-direction: column; gap: 22px; }
 .wide > header { flex: none; }
 .habits { padding: 14px 16px 12px; }
-@media (min-width: 1000px) and (max-width: 1199px) { .habits { display: grid; align-content: center; } }
+/* Narrow: no room for him between the list and the day. The button is still there for the keyboard. */
+@media (min-width: 1000px) and (max-width: 1199px) { .habits { display: grid; align-content: center; } .ro:not(:focus-visible) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
 
 /* ---- "Your day" on the phone: it fills the window, and only its two parts scroll ---- */
 .phone { height: 100dvh; padding: 0 var(--side) calc(env(safe-area-inset-bottom, 0px) + 14px); display: flex; flex-direction: column; gap: 10px; }

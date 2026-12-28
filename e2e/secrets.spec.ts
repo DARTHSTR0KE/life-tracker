@@ -64,7 +64,7 @@ async function tap(page: Page, code: string) {
   const spot = () =>
     page.evaluate((c) => {
       const r = document.querySelector(`[data-secret=${c}]`)!.getBoundingClientRect();
-      const open = (x: number, y: number) => x > 0 && y > 0 && x < innerWidth && y < innerHeight && !document.elementFromPoint(x, y)?.closest('a, button, section, header, [class*=wait]');
+      const open = (x: number, y: number) => x > 0 && y > 0 && x < innerWidth && y < innerHeight && !document.elementFromPoint(x, y)?.closest('a, button:not([data-ro]), section, header, [class*=wait]');
       for (const [fx, fy] of [[0.5, 0.5], [0.5, 0.2], [0.2, 0.5], [0.8, 0.5], [0.5, 0.8]]) {
         const [x, y] = [r.left + r.width * fx, r.top + r.height * fy];
         if (open(x, y)) return `${Math.round(x)},${Math.round(y)}`;
@@ -78,7 +78,7 @@ async function tap(page: Page, code: string) {
 
 for (const [wide, c] of [false, true].flatMap((w) => CASES.map((x) => [w, x] as const)))
   test(`${c.theme}: ${c.code}${wide ? ' on the laptop' : ''}`, async ({ page }) => {
-    if (wide) await page.setViewportSize({ width: 1440, height: 900 });
+    if (wide) await page.setViewportSize({ width: 1536, height: 816 });
     let at = c.at;
     if (at === 'BRIEFCASE') {
       await page.goto('/panel.html');
@@ -97,4 +97,6 @@ for (const [wide, c] of [false, true].flatMap((w) => CASES.map((x) => [w, x] as 
     if (c.find) await c.find(page);
     else await tap(page, c.code);
     await expect.poll(() => repo(page, `return (await db.secrets.toArray()).map((s) => s.code);`)).toEqual([c.code]);
+    // He stands behind most of them: a secret under the finger wins, and he isn't called.
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('lt-talk') ?? '{}').view ?? null)).toBeNull();
   });

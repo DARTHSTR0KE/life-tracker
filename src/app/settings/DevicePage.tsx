@@ -5,7 +5,7 @@ import { Sheet } from '../../components/Sheet';
 import { updateSettings } from '../../data/base';
 import { useNow, useSettings } from '../../data/hooks';
 import { signOut, useSync } from '../../data/sync/syncStore';
-import { isDesktop, showPanel } from '../../platform/desktop';
+import { isDesktop } from '../../platform/desktop';
 import { openHealthConnectSettings, requestHealthAccess } from '../../platform/health';
 import { isAndroid } from '../../platform/native';
 import { requestNotificationPermission } from '../../platform/notifications';
@@ -14,6 +14,7 @@ import { AccountSheet } from '../AccountSheet';
 import { useSaveCopy } from './BottomPages';
 import { StartsWithWindows } from './LookPage';
 import { pageTo } from './pages';
+import { PopupRows } from './PopupRows';
 import { ButtonRow, Group, More, Say, SwitchRow, ValueRow } from './parts';
 import { agoWords } from './StepsCard';
 import { usePhoneState } from './usePhoneState';
@@ -107,7 +108,7 @@ export function DevicePage() {
       {isAndroid() && <MayUse />}
       {isAndroid() && <GoRow title="Make sure it reaches me" small="What a reminder needs, and a test" to={pageTo('reach')} line />}
       {isDesktop() && <StartsWithWindows />}
-      {isDesktop() && <ButtonRow label="The pop-up" hint="Ctrl Shift Space opens it, ready to type. × hides it for 30 minutes" action="Show" say="Show the pop-up" onClick={() => void showPanel()} />}
+      {isDesktop() && <PopupRows />}
       <ValueRow label="Use it without internet" hint="It catches up when you are back" value="Always" />
       <ValueRow label="Everything saved" hint={status === 'error' ? 'It can’t reach the server right now, and tries again by itself' : undefined} value={saved} />
       <ButtonRow label="Save a copy" hint={note ?? 'A file you can keep'} action="Save" say="Save a copy" onClick={() => void save()} />

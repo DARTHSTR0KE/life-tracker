@@ -1,6 +1,8 @@
 import { targetArgs } from './targets';
 import type { HabitTargets } from '../rules/habits';
 import { useLiveQuery } from 'dexie-react-hooks';
+import type { FactKind } from '../rules/dayFacts';
+import { factOf } from './factsRepo';
 import { useEffect, useMemo, useState } from 'react';
 import { dayKey } from '../rules/day';
 import { lastNight } from '../rules/myDay';
@@ -307,3 +309,6 @@ export function useLunches(): Lunches {
   return useMemo(() => lunches(myDay ? lunch : null, facts), [lunch, myDay, facts]);
 }
 const NO_LUNCH: Record<string, string> = {};
+
+/** One thing written down about a day (rules/dayFacts.ts). Undefined: not known yet. */
+export const useDayFact = (day: string, kind: FactKind): string | null | undefined => useLiveQuery(() => factOf(day, kind), [day, kind]);

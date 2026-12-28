@@ -2,11 +2,12 @@ import 'fake-indexeddb/auto';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { AppRoutes } from '../App';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ensureSeeded, getSettings, updateSettings } from '../../data/base';
 import { CALENDARS } from '../../data/calendarState';
 import { db } from '../../data/db';
 import { seedCalendar } from '../../data/demo';
+import { dayKey } from '../../rules/day';
 import { isFromEvent } from '../../rules/calendar';
 import { CalendarPage } from '../settings/CalendarPage';
 
@@ -32,6 +33,8 @@ afterEach(cleanup);
 
 describe('events from the phone’s calendars', () => {
   it('are in his day, with a tick of their own, and in Coming up', async () => {
+    // In the afternoon: late in the evening the game night is over.
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(`${dayKey(new Date())}T15:00:00+05:30`) });
     open('/day');
     expect((await screen.findAllByText('Game night with Kabir')).length).toBeGreaterThan(0);
     expect(screen.getByRole('checkbox', { name: 'Game night with Kabir: were you there?' }).getAttribute('aria-checked')).toBe('false');
@@ -40,6 +43,7 @@ describe('events from the phone’s calendars', () => {
     expect(await screen.findByRole('button', { name: /Client review.*from your calendar/ })).toBeTruthy();
     // Not in his ledger: they earn nothing.
     expect(await db.ledger.count()).toBe(0);
+    vi.useRealTimers();
   });
 
   it('"Make it a plan" makes one plan, and the event is not there twice', async () => {

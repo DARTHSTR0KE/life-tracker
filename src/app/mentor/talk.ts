@@ -25,24 +25,26 @@ export interface TalkState {
   skip: string[];
   /** The question that has come up already: it doesn't glow again in the other window. */
   seen: string | null;
+  /** Waved away on the phone. */
+  away: string | null;
   /** "Keep going" after an hour in one go: that run of clocks. */
   kept: number | null;
 }
-const NEW: TalkState = { view: null, id: null, way: null, first: false, at: 'main', since: 0, own: '', line: '', ticks: [], skip: [], seen: null, kept: null };
+const NEW: TalkState = { view: null, id: null, way: null, first: false, at: 'main', since: 0, own: '', line: '', ticks: [], skip: [], seen: null, away: null, kept: null };
 /** Left open for so long, it is closed. */
 const FRESH_MS = 30 * 60_000;
 
 const [useTalkState, put] = sharedStore<TalkState>('lt-talk', (x) => {
   const t = { ...NEW, ...(typeof x === 'object' ? x : {}) } as TalkState;
-  return t.view && Date.now() - t.since > FRESH_MS ? { ...NEW, seen: t.seen, kept: t.kept } : t;
+  return t.view && Date.now() - t.since > FRESH_MS ? { ...NEW, seen: t.seen, away: t.away, kept: t.kept } : t;
 });
 export { useTalkState };
 export const changeTalk = (patch: Partial<TalkState>): void => put(patch);
 export function openTalk(view: TalkView, at: Where, more: Partial<TalkState> = {}): void {
-  const { seen, kept, id } = useTalkState.getState();
-  put({ ...NEW, seen, kept, id, view, at, since: Date.now(), ...more });
+  const { seen, away, kept, id } = useTalkState.getState();
+  put({ ...NEW, seen, away, kept, id, view, at, since: Date.now(), ...more });
 }
 export function closeTalk(): void {
-  const { seen, kept } = useTalkState.getState();
-  put({ ...NEW, seen, kept });
+  const { seen, away, kept } = useTalkState.getState();
+  put({ ...NEW, seen, away, kept });
 }

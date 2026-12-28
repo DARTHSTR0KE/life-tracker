@@ -77,7 +77,7 @@ export const FIND: { title: string; to: string; also: string; note?: string; on?
   { title: 'Watch', to: pageTo('watch'), also: 'watch face round trip galaxy send to my watch plans buzz' },
   { title: 'Buzz my watch now', to: pageTo('watch'), also: 'test vibrate silent does not buzz ring', on: 'phone' },
   { title: 'The pop-up starts with Windows', to: pageTo('device'), also: 'start with windows desktop laptop autostart', on: 'laptop' },
-  { title: 'The pop-up', to: pageTo('device'), also: 'floating panel desktop laptop show', on: 'laptop' },
+  { title: 'The pop-up', to: pageTo('device'), also: 'floating panel desktop laptop show strip tiny small open see-through share my screen meeting hide keys shortcut ctrl shift', on: 'laptop' },
   { title: 'Sign out', to: pageTo('device'), also: 'sign in account' },
   { title: 'Account and sync', to: pageTo('account'), also: 'sign in out email sync between devices sync now' },
   { title: 'Save a copy', to: pageTo('backup'), also: 'back up export all data import restore file' },

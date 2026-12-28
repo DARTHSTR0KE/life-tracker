@@ -106,16 +106,10 @@ export const RULES = {
 
   /** Desktop floating panel. */
   panel: {
-    /** × hides the panel for this long, then the pill comes back. */
-    hideMin: 30,
     /** Focus sessions closer together than this count as one continuous run (break reminder). */
     focusGapMin: 5,
     /** "Pause nudges" from the tray. */
     pauseNudgesMin: 60,
-    /** Tasks in the panel's Switch list. */
-    switchMax: 8,
-    /** Timer chips on NOW when a task has no estimate (min). */
-    timerChips: [10, 25, 45],
   },
 
   /** Time tracking (Phase 4b): focus sessions per task. */

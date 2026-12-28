@@ -28,7 +28,6 @@ import css from './mentor.module.css';
 import { markPlanned } from './offer';
 import { About, Dots, Line, nextGuess } from './parts';
 import { useRun } from './run';
-import { useTell } from './tell';
 import { useMentor, type Mentor } from './useMentor';
 import { hour12 } from '../../rules/clock12';
 
@@ -52,7 +51,6 @@ export const useMorning = create<Morning & { set: (x: Partial<Morning>) => void 
 export function PlanScreen() {
   const { step = 'look' } = useParams();
   const m = useMentor();
-  useTell('plan');
   const at = (STEPS as readonly string[]).includes(step) ? (step as Step) : 'look';
   if (at === 'put') return <PutItDown m={m} />;
   if (at === 'quick') return <Quick m={m} />;

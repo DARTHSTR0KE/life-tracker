@@ -17,12 +17,10 @@ import { briefDay } from '../useDay';
 import { Field } from '../WhenPicker';
 import { About, Next } from './parts';
 import css from './mentor.module.css';
-import { useTell } from './tell';
 import type { Mentor } from './useMentor';
 
 /** "Something came up": when it comes back, also at a time of his own, and one line where he was. */
 export function CameUp({ m, task, quiet, onHeld, back }: { m: Mentor; task: Task; /** Nothing was going on yet ("Not now"). */ quiet?: boolean; onHeld: () => void; back?: () => void }) {
-  useTell('came', task.id);
   const [when, setWhen] = useState<string | null>(null);
   const [own, setOwn] = useState(() => ownStart(m.d.day, m.d.clockMin));
   const [line, setLine] = useState(quiet ? '' : (task.hold_line ?? ''));

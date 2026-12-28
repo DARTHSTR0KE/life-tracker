@@ -1,5 +1,6 @@
 // The pop-up of the Windows app, always on top (docs/FEATURE-ROUND-4.md § 7): tiny, small or open, and
-// under it the mentor's card, its own menu, and what was just done. Also works in a browser at #/panel.
+// under it the mentor's card, its own menu, and what was just done. Also works in a browser at
+// #/panel, and #/panel?add with the line to add something.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useJustNow } from '../../components/Toast';
 import { ensureSeeded } from '../../data/base';
@@ -35,7 +36,7 @@ export function PanelScreen() {
   const picture = usePictureNow(d);
   const prefs = usePopup();
   const { size } = prefs;
-  const [view, setView] = useState<'now' | 'menu' | 'add'>('now');
+  const [view, setView] = useState<'now' | 'menu' | 'add'>(() => (location.hash.endsWith('?add') ? 'add' : 'now'));
   const [hidden, setHidden] = useState(false);
   const act = usePanelActions(m, () => setView('add'));
   const resize = (to: PopupSize) => (setPopup({ size: to }), setView('now'));
@@ -87,7 +88,7 @@ export function PanelScreen() {
   // With a card under it, it is always the strip: enough to see what it is about.
   const shows = view === 'add' ? 'add' : under ? 'small' : size;
   const node: ReactNode = (
-    <Stage calm={shows === 'open' || shows === 'add' || !!under || glow || !!just || !prefs.fade}>
+    <Stage glow={glow} calm={shows === 'open' || shows === 'add' || !!under || glow || !!just || !prefs.fade}>
       {shows === 'add' && <AddView picture={picture} onBack={() => setView('now')} onSmall={() => resize('small')} />}
       {shows === 'tiny' && <Tiny on={on} onOpen={() => resize('small')} />}
       {shows === 'small' && <Strip on={on} act={act} menu={menu} onOpen={() => resize('open')} onMenu={() => setView(menu ? 'now' : 'menu')} />}
@@ -105,7 +106,7 @@ export function PanelScreen() {
 }
 
 /** Everything the pop-up shows. See-through after a while without the mouse, and there at once when it comes near. */
-function Stage({ calm, children }: { /** Not now. */ calm: boolean; children: ReactNode }) {
+function Stage({ calm, glow, children }: { /** Not now. */ calm: boolean; glow: boolean; children: ReactNode }) {
   const [faded, setFaded] = useState(false);
   const last = useRef(0);
   useEffect(() => {
@@ -123,6 +124,7 @@ function Stage({ calm, children }: { /** Not now. */ calm: boolean; children: Re
       className={s.all}
       aria-label="Pop-up"
       data-faded={faded || undefined}
+      data-glow={glow || undefined}
       onPointerMove={() => ((last.current = Date.now()), faded && setFaded(false))}
       onPointerDownCapture={(e) => e.target instanceof HTMLInputElement && void panelKeyboard(true)}
       onBlur={(e) => e.target instanceof HTMLInputElement && !(e.relatedTarget instanceof HTMLInputElement) && void panelKeyboard(false)}

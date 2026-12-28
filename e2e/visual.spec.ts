@@ -166,11 +166,12 @@ for (const theme of THEMES) {
       await open(page, theme, { timer: true }, '/panel.html');
       await page.addStyleTag({ content: "html[data-window='panel'], html[data-window='panel'] body { background: #fbf7ef !important; }" });
       await page.getByRole('main', { name: 'Pop-up' }).waitFor();
-      const box = page.locator('[data-kind]');
-      await shoot(page, `${theme}-popup`, { picture: true, page: 85 }, box);
-      await page.getByRole('button', { name: 'Make it small' }).click();
+      const box = page.locator('[data-stage]');
       await page.getByRole('button', { name: /Open the pop-up/ }).waitFor();
       await shoot(page, `${theme}-popup-small`, { picture: true }, box);
+      await page.getByRole('button', { name: /Open the pop-up/ }).click();
+      await page.getByRole('button', { name: 'Make it small' }).waitFor();
+      await shoot(page, `${theme}-popup`, { picture: true }, box);
     });
 
     // A new device: every step of the first day.

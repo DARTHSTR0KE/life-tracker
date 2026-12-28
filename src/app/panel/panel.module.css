@@ -1,119 +1,109 @@
 /* The Windows app: the window is as big as what it shows (usePanelWindow.tsx), and see-through around it. */
 :global(html[data-window='panel']),
 :global(html[data-window='panel']) body { background: transparent !important; min-height: 0; overflow: hidden; }
-.stage { position: relative; width: 390px; user-select: none; -webkit-user-select: none; }
+
+/* It is held to the corner of its window that belongs to the edge of the screen, and grows away from it. */
+.stage { position: fixed; right: 0; top: 0; max-height: 100dvh; display: flex; overflow-y: auto; scrollbar-width: none; user-select: none; -webkit-user-select: none; }
+.stage::-webkit-scrollbar { display: none; }
+.stage[data-left] { right: auto; left: 0; }
+.stage[data-up] { top: auto; bottom: 0; }
 .stage input { user-select: text; -webkit-user-select: text; }
 /* Laid out only to be measured. */
-.probe { position: absolute; left: 0; top: 0; width: 390px; visibility: hidden; pointer-events: none; }
+.probe { position: absolute; left: 0; top: 0; width: max-content; visibility: hidden; pointer-events: none; }
 /* In a normal browser tab (#/panel). */
-:global(html:not([data-window='panel'])) .stage { margin: 24px auto; }
+:global(html:not([data-window='panel'])) .stage { right: auto; left: 50%; top: 24px; transform: translateX(-50%); }
+
+/* 8 px round everything for the shadow: src-tauri/src/popup.rs counts with it. */
+.all { --paper: var(--pg); padding: 8px; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; color: var(--ink); font-family: var(--font-body); transition: opacity 0.25s; }
+:global(html[data-theme='vice'][data-light='day']) .all { --paper: #fff6ee; }
+:global(html[data-theme='skyline'][data-light='day']) .all { --paper: #f7fafd; }
+:global(html[data-theme='firstlight'][data-light='day']) .all { --paper: #fbf5e6; }
+.stage[data-left] .all { align-items: flex-start; }
+.stage[data-up] .all { flex-direction: column-reverse; }
+.all[data-faded] { opacity: 0.8; }
+
+.paper { flex: none; width: 360px; padding: 14px 16px 12px; border-radius: min(var(--r), 22px); background: var(--paper); box-shadow: 0 2px 7px #1a0f2a40, inset 0 0 0 1.3px var(--ln); }
+.calm { background: var(--fill) !important; color: var(--ink) !important; box-shadow: none !important; }
+
+/* ---- The round picture ---- */
+.round { position: relative; display: block; width: 58px; height: 58px; border-radius: 50%; }
+.round img { width: 100%; height: 100%; display: block; border-radius: 50%; object-fit: cover; }
+.round svg { position: absolute; inset: -4px; width: calc(100% + 8px); height: calc(100% + 8px); transform: rotate(-90deg); pointer-events: none; }
+.round circle { transition: stroke-dasharray 0.6s var(--out); }
+.glow::after { content: ''; position: absolute; inset: -5px; border-radius: 50%; box-shadow: 0 0 0 3px var(--acc), 0 0 12px 3px var(--acc); animation: glow 1.2s ease-in-out infinite alternate; pointer-events: none; }
+@keyframes glow { from { opacity: 0.25; } }
+
+/* ---- Tiny ---- */
+.tiny { position: relative; width: 76px; padding: 4px 4px 0; display: grid; justify-items: center; border: none; background: none; color: inherit; cursor: grab; }
+.tiny .round { width: 66px; height: 66px; background: var(--paper); box-shadow: 0 2px 7px #1a0f2a59; }
+.pill { position: relative; margin-top: -11px; padding: 3px 10px 4px; border-radius: 99px; background: var(--ink); color: var(--pg); font-size: 14px; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dot { position: absolute; right: 0; top: 0; width: 16px; height: 16px; border-radius: 50%; background: var(--acc); box-shadow: 0 0 0 2.5px var(--paper); }
+
+/* ---- Small ---- */
+.strip { min-height: 78px; padding: 8px 6px 8px 10px; display: flex; align-items: center; gap: 2px; cursor: grab; }
+.face { flex: none; margin-right: 6px; padding: 0; border: none; border-radius: 50%; background: none; cursor: pointer; }
+.what { flex: 1; min-width: 0; min-height: 56px; padding: 0 4px; display: flex; flex-direction: column; justify-content: center; border: none; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.sub { display: block; max-width: 100%; color: var(--soft); font-size: 14.8px; font-weight: 600; line-height: 1.25; font-variant-numeric: tabular-nums; }
+/* His own words may be cut, after two lines. */
+.title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin-top: 1px; font-size: 18px; font-weight: 700; line-height: 1.15; overflow-wrap: anywhere; }
+.side { flex: none; width: 44px !important; min-width: 44px; height: 44px; }
+.strip .side { margin: 0 -2px; }
+.act { flex: none; width: 46px; min-width: 46px; height: 46px; min-height: 46px; margin: 0 2px; padding: 0; }
 
 /* ---- Open ---- */
-.open { position: relative; width: 390px; height: 622px; overflow: hidden; contain: paint; border-radius: 22px; background: var(--pg); color: var(--ink); --bar-room: 10px; }
-.open .picture { position: absolute; }
-.open .picture :is(img, video) { top: -97px !important; }
-.top { position: absolute; left: 14px; right: 12px; top: 11px; z-index: 4; height: 44px; display: flex; align-items: center; justify-content: space-between; cursor: grab; }
-.points { height: 44px; padding: 0; border: none; background: none; color: inherit; cursor: pointer; }
-.points > span { height: 35px; padding: 0 14px; display: flex; align-items: center; gap: 7px; border-radius: 99px; font-size: 15.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.points i { display: flex; color: var(--acc); }
-.back { width: 40px; height: 40px; border-radius: 99px; }
-.back::before { content: ''; position: absolute; inset: -4px; }
-.window { height: 35px; padding: 0 3px; display: flex; align-items: center; border-radius: 99px; }
-.window button { width: 34px; }
-.now, .then, .sheet { position: absolute; left: 13px; right: 13px; z-index: 1; border-radius: 16px; }
-:global([data-theme='skyline']) :is(.now, .then, .sheet), :global([data-theme='firstlight']) :is(.now, .then, .sheet) { border-radius: 12px; }
-.now { top: 344px; height: 181px; }
-.nowOpen { width: 100%; height: 118px; padding: 14px 20px 0; display: flex; flex-direction: column; justify-content: flex-start; align-items: stretch; border: none; background: none; color: inherit; text-align: left; cursor: pointer; }
-.sub { display: block; overflow: hidden; font-size: 16px; font-weight: 600; line-height: 1.3; color: var(--soft); text-overflow: ellipsis; white-space: nowrap; }
-.title { max-height: 54px; margin-top: 2px; display: block; overflow: hidden; font-size: 23.8px; font-weight: 700; line-height: 1.16; }
-.title > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin-bottom: -0.1em; padding-bottom: 0.1em; }
-.step { margin-top: 5px; display: block; font-size: 16px; font-weight: 600; line-height: 1.3; }
-.nowButtons { position: absolute; left: 17px; right: 17px; bottom: 15px; display: flex; align-items: center; gap: 9px; }
-.nowButtons > * { min-height: 45px; padding: 0 10px; font-size: 17px; }
-.nowButtons .square { flex: none; width: 50px; min-width: 50px; padding: 0; }
-.nowButtons .plus { flex: none; padding: 0 14px; font-size: 16.5px; }
-.then { top: 534px; height: 78px; padding: 0 20px; }
-.then button { position: relative; width: 100%; height: 39px; padding: 0; display: flex; align-items: center; gap: 10px; border: none; background: none; color: inherit; font-size: 18px; font-weight: 600; text-align: left; cursor: pointer; }
-.then button:first-child { align-items: flex-end; padding-bottom: 7px; }
-.then button:last-child { align-items: flex-start; padding-top: 3px; font-size: 16px; color: var(--soft); }
-.then button::after { content: ''; position: absolute; inset: -3px -20px; }
-.thenWord { flex: none; width: 58px; color: var(--soft); }
-.thenTitle { flex: 1; min-width: 0; }
-.then svg { flex: none; }
-.jot { flex: 1; }
+.open { padding: 0; overflow: hidden; }
+.view { position: relative; height: 142px; overflow: hidden; contain: paint; cursor: grab; }
+.picture { position: absolute !important; }
+.view .picture { inset: 0; width: 100%; max-width: none; transform: none; }
+.view .picture :is(img, video) { top: var(--y) !important; }
+.ro { position: absolute; left: 0; top: 0; bottom: 0; width: 244px; padding: 0; border: none; border-radius: 0; background: none; cursor: grab; }
+.ro:focus-visible { outline-offset: -4px; }
+.ro.glow::after { inset: 0; border-radius: 0; box-shadow: inset 0 0 0 4px var(--acc); }
+.window { position: absolute; right: 9px; top: 9px; padding: 0 3px; display: flex; border-radius: 99px; background: var(--paper); }
+.window button { width: 44px; height: 44px; }
+.in { padding: 12px 16px 6px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 11px; }
+.now { display: flex; align-items: center; gap: 6px; }
+.now .what { padding: 0; min-height: 48px; }
+.now .title { font-size: 21px; }
+.buttons { display: flex; gap: 8px; }
+.buttons > * { flex: 1 1 auto; padding: 0 8px; white-space: nowrap; }
+.back { width: 100% !important; margin: 0 !important; }
+.input { min-height: 46px; padding: 9px 14px; font-size: 16.5px; }
+.then { margin: 0; padding: 0; list-style: none; }
+.then li { min-height: 46px; display: flex; align-items: center; gap: 12px; border-top: 1px solid var(--ln); font-size: 16.5px; }
+.then li:first-child { border-top: none; }
+.then li > span { flex: none; width: 72px; color: var(--soft); font-size: 15px; font-variant-numeric: tabular-nums; }
+.then li > b { flex: 1; min-width: 0; font-weight: 600; }
+.in > :last-child { justify-self: start; margin: 0; padding: 0; }
 
-/* A task, what else there is, a note: a card over the blurred picture. */
-.sheet { top: 66px; bottom: 13px; padding: 18px 20px 16px; display: flex; flex-direction: column; }
-.short { bottom: auto; max-height: 543px; }
-.sheetTitle { margin: 0 0 6px; flex: none; font-size: 21px; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
-.scroll { flex: 1; min-height: 0; margin: 0 -8px; padding: 0 8px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; -webkit-mask-image: linear-gradient(#000 calc(100% - 22px), transparent); mask-image: linear-gradient(#000 calc(100% - 22px), transparent); }
-.short .scroll { -webkit-mask-image: none; mask-image: none; }
-.first { margin: 6px 0 0 -8px; }
-.ask { margin: 14px 0 10px; font-size: 16px; font-weight: 600; color: var(--soft); }
-.sheetFoot { flex: none; margin-top: 14px; display: flex; gap: 9px; }
-.sheetFoot > * { flex: 1; padding: 0 10px; }
-.choice { width: 100%; min-height: 54px; padding: 6px 0; display: flex; flex-direction: column; justify-content: center; border: none; border-bottom: 1.3px solid var(--ln); background: none; color: inherit; font-size: 17px; font-weight: 600; text-align: left; cursor: pointer; }
-.choice > * { max-width: 100%; }
-.choice small { font-size: 15px; font-weight: 500; color: var(--soft); }
-.habits { flex: none; margin: 14px 0 0; }
-.yesterday { margin: 4px 0 0 -8px; }
-.quiet { flex: none; margin: 12px 0 0; font-size: 15px; font-weight: 500; line-height: 1.35; color: var(--soft); }
-.picker { padding-bottom: 2px; display: flex; flex-direction: column; gap: 12px; }
-.picker .sheetTitle { margin: 0; }
-.form { margin-top: 8px; display: flex; flex-direction: column; gap: 12px; }
+/* ---- "What needs doing?" ---- */
+.add { position: relative; padding: 0 12px 12px; overflow: hidden; contain: paint; background: var(--pg); }
+.add .picture { inset: 0; width: 100%; max-width: none; transform: none; }
+.top { position: relative; height: 62px; display: flex; align-items: center; justify-content: space-between; cursor: grab; }
+.round44 { width: 44px; height: 44px; border-radius: 99px; }
+.inTop { position: static; }
+.sheet { position: relative; padding: 16px 16px 14px; border-radius: var(--rs); }
+.sheet h2, .menu h2 { margin: 0; font: 700 19.5px/1.2 var(--font-body); }
+.sheet form { margin-top: 12px; display: grid; gap: 12px; }
+.says { min-height: 42px; margin: 0; color: var(--soft); font-size: 15.5px; font-weight: 600; line-height: 1.35; }
+.keeps { display: flex; gap: 7px; }
+.keeps > * { flex: 1 1 auto; padding: 0 6px; font-size: 15.5px; white-space: nowrap; }
+.hint { margin: 12px 0 0; color: var(--soft); font-size: 15px; line-height: 1.35; }
 
-/* The mentor's question over the open pop-up. */
-.over { position: absolute; inset: 0; z-index: 3; display: flex; align-items: flex-end; padding: 0 5px 10px; background: color-mix(in srgb, var(--pg) 46%, transparent); animation: come 0.24s var(--out); }
-@keyframes come { from { opacity: 0; } }
+/* ---- Size and hiding ---- */
+.menu > [role='radiogroup'] { margin: 12px 0 6px; flex-wrap: nowrap; gap: 8px; }
+.menu > [role='radiogroup'] > * { flex: 1; padding: 0 8px; }
+.switches > div { min-height: 50px; padding: 6px 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; border-top: 1px solid var(--ln); font-size: 16px; font-weight: 600; line-height: 1.25; }
+.switches small { display: block; margin-top: 1px; color: var(--soft); font-size: 14.5px; font-weight: 500; }
+.menu h3 { margin: 6px 0 8px; color: var(--soft); font: 600 15.5px/1.3 var(--font-body); }
+.hide { display: flex; flex-wrap: wrap; gap: 8px; }
+.hide > * { flex: 1 1 auto; max-width: 100%; padding: 0 12px; }
+.foot { min-height: 44px; margin: 6px 2px -4px; display: flex; align-items: center; justify-content: space-between; }
+.foot > * { margin: 0; padding: 0; }
 
-/* ---- Small: the strip ---- */
-.small { position: relative; width: 390px; display: flow-root; }
-.strip { position: relative; width: 360px; height: 76px; margin: 0 15px 16px; color: var(--ink); font-family: var(--font-body); cursor: grab; }
-.strip::before { content: ''; position: absolute; inset: 0; border-radius: var(--r); background: var(--ground); box-shadow: 0 5px 12px #1a0f2a4d, inset 0 0 0 1.5px var(--ln); }
-.strip[data-light='day']::before { background: #fff6ee; }
-.strip[data-light='day'][data-preview='skyline']::before { background: #f7fafd; }
-.strip[data-light='day'][data-preview='firstlight']::before { background: #fbf5e6; }
-.seen { position: absolute; left: 9px; top: 9px; width: 58px; height: 58px; border-radius: 50%; pointer-events: none; }
-.seen img { width: 100%; height: 100%; display: block; border-radius: 50%; object-fit: cover; }
-.seen svg { position: absolute; inset: -4px; width: 66px; height: 66px; transform: rotate(-90deg); }
-.seen circle { transition: stroke-dasharray 0.6s var(--out); }
-.stripOpen { position: absolute; left: 0; right: 62px; bottom: 0; height: 76px; padding: 0 8px 4px 82px; display: flex; flex-direction: column; justify-content: center; align-items: stretch; border: none; background: none; color: inherit; font-family: inherit; text-align: left; cursor: pointer; }
-/* What the app says is never cut: it gets a little smaller. His own words may be: a step after one line, a title after two. */
-.stripSub, .stripTitle { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
-.stripSub { flex: none; -webkit-line-clamp: 1; font-size: 14.4px; font-weight: 600; line-height: 1.25; color: var(--soft); font-variant-numeric: tabular-nums; }
-.stripTitle { flex: none; margin-top: 1px; -webkit-line-clamp: 2; font-size: 18.8px; font-weight: 700; line-height: 1.14; }
-.stripAct { position: absolute; right: 14px; bottom: 16px; width: 44px; min-width: 44px; height: 44px; min-height: 44px; padding: 0; }
-
-/* ---- What Ro says above the strip ---- */
-.talk { position: relative; width: 360px; margin: 0 15px 22px; padding: 15px 18px 17px; border-radius: var(--r); background: #fffaf3; color: #241433; box-shadow: 0 5px 14px #1a0f2a40; font-family: var(--font-body); animation: come 0.24s var(--out); }
-.talk p { min-height: 46px; margin: 0; font-size: 17px; font-weight: 600; line-height: 1.35; }
-.buttons { margin-top: 12px; display: flex; gap: 9px; }
-.buttons > * { padding: 0 18px; font-size: 16.5px; }
-.point { position: absolute; left: 44px; bottom: -9px; width: 20px; height: 20px; border-radius: 3px; background: inherit; transform: rotate(45deg); }
-.talkBelow { margin: 0 15px 16px; }
-.talkBelow .point { top: -9px; bottom: auto; }
-/* The strip then has no shadow room of its own below it. */
-.strip:has(+ .talkBelow) { margin-bottom: 22px; }
-
-/* ---- The mentor ---- */
-.mentor { position: relative; width: 380px; margin: 0 5px 16px; padding: 16px 18px; border-radius: 22px; background: #fff6ee; color: var(--ink); box-shadow: 0 5px 14px #2a1c3a33, inset 0 0 0 1.3px #fff; font-family: var(--font-body); cursor: grab; animation: come 0.24s var(--out); }
-.mentor[data-preview='skyline'] { border-radius: 13px; background: #f7fafd; }
-.mentor[data-preview='firstlight'] { border-radius: 13px; background: #fbf5e6; }
-.inside { margin: 0; }
-.mentorRow { width: 100%; min-height: 66px; padding: 0; display: flex; align-items: center; gap: 14px; border: none; background: none; color: inherit; font-family: inherit; text-align: left; }
-button.mentorRow { cursor: pointer; }
-.face { flex: none; width: 78px; height: 78px; margin: -14px -4px -6px -12px; object-fit: contain; pointer-events: none; }
-.mentorWords { flex: 1; min-width: 0; display: block; }
-.mentorWords b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 18px; font-weight: 700; line-height: 1.2; }
-.mentorWords small { margin-top: 2px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 15.5px; font-weight: 500; line-height: 1.3; color: var(--soft); }
-.answers { margin-top: 14px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.answer { min-height: 44px; padding: 4px; border: none; border-radius: var(--rb); background: color-mix(in srgb, var(--ink) 9%, transparent); color: var(--ink); font-family: inherit; font-size: 16px; font-weight: 700; cursor: pointer; transition: transform 0.16s var(--spring); }
-.answer:active { transform: scale(0.96); }
-.answerOn { background: var(--ink); color: var(--pg); }
-/* Five answers: the first one, a break, goes across. */
-.answer:first-child:nth-last-child(odd) { grid-column: 1 / -1; }
-
-/* The add line [05]. */
-.keepSay { margin: 2px 0 -4px; }
-.keeps { display: flex; gap: 8px; }
-.keep { flex: 1 1 auto; padding: 0 6px; font-size: 16px; white-space: nowrap; }
+/* ---- What was just done ---- */
+.just { padding: 9px 8px 9px 16px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.just > span { min-width: 0; font-size: 16px; line-height: 1.25; overflow-wrap: anywhere; }
+.just b { font-weight: 600; }
+.just small { display: block; color: var(--soft); font-size: 14.8px; }
+.just > button { flex: none; min-width: 60px; min-height: 44px; border: none; background: none; color: var(--acc); font: 700 16px var(--font-body); cursor: pointer; }

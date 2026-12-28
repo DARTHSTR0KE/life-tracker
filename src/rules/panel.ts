@@ -1,13 +1,10 @@
-import { RULES, type Quadrant } from './config';
+import { RULES } from './config';
 import { istClock } from './day';
 import { isWorkDay, until, wakingDay } from './myDay';
-import { orderedSteps, type StepLike } from './steps';
-import { isLeftover, leftovers, sortBoxTasks, type TaskLike, type TaskList } from './tasks';
 
 /**
- * Pure logic of the pop-up on the laptop and of clocks everywhere: his work day, the pause after a
- * long run, quiet hours, what he picked as Now, and how big the pop-up's window is. All clock times
- * are India time.
+ * Pure logic of clocks everywhere: his work day, how long he has been at it in one go, quiet hours,
+ * what he picked as Now. All clock times are India time. The pop-up itself: rules/popup.ts.
  */
 
 const MIN = 60_000;
@@ -122,90 +119,11 @@ export function continuousFocusMin(sessions: readonly FocusLike[], now: Date | n
   return Math.max(0, Math.floor((t - start) / MIN));
 }
 
-/** Break reminder after `breakMin` of continuous focus. Only ever a suggestion. */
-export function breakStatus(continuousMin: number, breakMin: number): { due: boolean; inMin: number } {
-  if (breakMin <= 0) return { due: false, inMin: 0 };
-  return { due: continuousMin >= breakMin, inMin: Math.max(0, breakMin - continuousMin) };
-}
-
-/** Box order for picking what to do next: Do first, Plan it, Quick hit, Park it. */
-const NEXT_ORDER: readonly Quadrant[] = [1, 2, 3, 4];
-
-/** Open tasks of one list, most important first (box order, then due date / manual order). With `today`, without leftovers. */
-export function tasksInNextOrder<T extends TaskLike>(tasks: readonly T[], list: TaskList, today?: string): T[] {
-  const open = tasks.filter((t) => !t.deleted_at && t.status === 'open' && t.list === list && !(today && isLeftover(t, today)));
-  return NEXT_ORDER.flatMap((q) => sortBoxTasks(open.filter((t) => t.quadrant === q)));
-}
-
 /** The task you chose as NOW, on the panel and on Today. Synced in settings (profiles). */
 export interface NowPin {
   taskId: string;
   /** When it was pinned (ISO). */
   at: string;
-}
-
-/**
- * The pinned task, while it is still open. Once it is done, parked or deleted the pin no longer
- * applies and NOW falls back to the usual order (top Do first task).
- */
-export function pinnedTask<T extends TaskLike>(pin: NowPin | null | undefined, tasks: readonly T[]): T | null {
-  if (!pin) return null;
-  const t = tasks.find((x) => x.id === pin.taskId);
-  return t && !t.deleted_at && t.status === 'open' ? t : null;
-}
-
-/**
- * "What else" on the pop-up: open tasks, the current list first, each in box order (Do first
- * first), with the first open step of each. Leftovers come last. Capped so the list stays short.
- */
-export function switchChoices<T extends TaskLike & { title: string }, S extends StepLike>(
-  tasks: readonly T[],
-  steps: readonly S[],
-  firstList: TaskList,
-  max: number = RULES.panel.switchMax,
-  today?: string,
-): { task: T; step: S | null }[] {
-  const other: TaskList = firstList === 'work' ? 'personal' : 'work';
-  return [...tasksInNextOrder(tasks, firstList, today), ...tasksInNextOrder(tasks, other, today), ...(today ? leftovers(tasks, today) : [])]
-    .slice(0, max)
-    .map((task) => ({ task, step: orderedSteps(steps, task.id).find((s) => !s.done) ?? null }));
-}
-
-/* ---- The window of the pop-up ---- */
-
-/** What the window shows: all of it, the strip (with something the mentor says), or their card with so many rows of buttons. */
-export type PanelShow = { kind: 'open' } | { kind: 'strip'; talk: boolean } | { kind: 'card'; rows: 0 | 1 | 2 | 3 };
-
-export interface PanelBox {
-  width: number;
-  height: number;
-  /** So much of the height is above the strip, which stays where it is. */
-  above: number;
-}
-/** Room for the shadow under the strip and the cards. */
-const SHADOW = 16;
-const TALK = 156;
-/**
- * The first guess of how big the window is, in logical px. The strip and the cards are then laid out
- * out of sight and measured before they are shown (app/panel/usePanelWindow.ts). Only the open pop-up
- * always has this size; it is also in src-tauri (tauri.conf.json, lib.rs).
- */
-export function panelBox(s: PanelShow): PanelBox {
-  const box = (height: number, above = 0): PanelBox => ({ width: 390, height, above });
-  if (s.kind === 'open') return box(622);
-  if (s.kind === 'strip') return s.talk ? box(76 + SHADOW + TALK, TALK) : box(76 + SHADOW);
-  return box([98, 156, 208, 260][s.rows] + SHADOW);
-}
-export const sameBox = (a: PanelBox, b: PanelBox): boolean => a.height === b.height && a.width === b.width;
-
-export type PanelStep = 'resize' | 'draw';
-/**
- * From one thing to the next, with one change of size at most: a bigger window first and then what
- * is in it; something smaller is drawn first, and then the window shrinks around it.
- */
-export function windowSteps(from: PanelBox, to: PanelBox): PanelStep[] {
-  if (sameBox(from, to)) return ['draw'];
-  return to.height > from.height ? ['resize', 'draw'] : ['draw', 'resize'];
 }
 
 /** Milliseconds left on a running timer; negative once it is over. */

@@ -90,7 +90,7 @@ export function Tiny({ on, onOpen }: { on: On; onOpen: () => void }) {
   );
 }
 
-const iconOf = (c: DeckCard): IconName => (c.act === 'done' || c.act === 'yes' ? 'tick' : c.act === 'start' || c.act === 'live' || c.act === 'goon' ? 'play' : c.act === 'add' || c.act === 'pages' ? 'plus' : c.act === 'stop' ? 'pause' : 'go');
+const iconOf = (c: DeckCard): IconName => (c.act === 'done' || c.act === 'yes' ? 'tick' : c.act === 'start' || c.act === 'live' || c.act === 'goon' ? 'play' : c.act === 'add' || c.act === 'pages' ? 'plus' : c.act === 'stop' ? 'pause' : 'chev');
 /** The word on its button: "Step done" as long as it has steps. */
 const wordOf = (on: On): string => (on.card.act === 'done' && on.step ? 'Step done' : on.card.act ? ACT_LABEL[on.card.act] : '');
 
@@ -129,13 +129,13 @@ export function Strip({ on, act, menu, onOpen, onMenu }: { on: On; act: PanelAct
 }
 
 /* ---- Open ---- */
-/** Where he is in the picture, from its top: the middle of his face at 390 px wide. */
-const FACE: Partial<Record<Picture, number>> = {};
+/** How far the picture is moved up, so that his face is in the window (360 px wide). */
+const UP: Partial<Record<Picture, number>> = { apart: 160, bus: 165, bus_2: 165, car: 225, car_2: 215, rest: 185, sleep: 225, pushups: 225, dinner: 140, game: 125, work: 120, read: 125, movie: 130, movie_1: 130, train: 125, train_2: 125, bike: 120, bike_2: 120 };
 export function Open({ on, m, act, onSmall, onMenu }: { on: On; m: Mentor; act: PanelActions; onSmall: () => void; onMenu: () => void }) {
   const { card, task, running } = on;
   return (
     <section className={cx(s.paper, s.open)}>
-      <header className={s.view} style={{ '--y': `${FACE[on.picture] ?? 0}px` } as CSSProperties} onPointerDown={on.drag}>
+      <header className={s.view} style={{ '--y': `-${UP[on.picture] ?? 97}px` } as CSSProperties} onPointerDown={on.drag}>
         <ScenePlayer name={on.picture} className={s.picture} />
         <button type="button" className={cx(s.ro, on.glow && s.glow)} data-drag onClick={on.call} aria-label="Call the mentor" />
         <span className={s.window}>

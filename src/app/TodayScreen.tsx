@@ -15,6 +15,8 @@ import { HabitRow } from './Habits';
 import { EventSheet } from './plans/EventSheet';
 import { useOpenTask } from './tasks/useOneTask';
 import { useDeck } from './useDeck';
+import { AskSheet, CallRo } from './mentor/AppAsk';
+import { useMentor } from './mentor/useMentor';
 import { NowCard } from './day/NowCard';
 import { usePlanned } from './day/usePlanner';
 import { doneAround, endsOf } from '../rules/planner';
@@ -53,6 +55,7 @@ function PhoneToday({ d, sheets }: { d: Day; sheets: ReturnType<typeof useTodayS
   const { cards, rows } = useDeck(d);
   const navigate = useNavigate();
   const plan = usePlanned(d);
+  const m = useMentor();
   const ends = d.dateDay || d.away ? null : endsOf(plan).at;
   const done = ends === null ? '' : ends > plan.stop ? `${doneAround(ends)}, you wanted ${say12(plan.stop)}` : doneAround(ends);
   const below = useRef<HTMLDivElement>(null);
@@ -60,7 +63,8 @@ function PhoneToday({ d, sheets }: { d: Day; sheets: ReturnType<typeof useTodayS
   return (
     <div className={css.page}>
       <PageHead title={shortDay(d.day)} sub={useUnderDate(d)} points />
-      <div className={css.room} />
+      <CallRo m={m} className={css.room} />
+      <AskSheet m={m} />
       <div ref={below}>
         <NowCard d={d} cards={cards} sheets={sheets} />
         <section className={cx(ui.glass, css.today)} aria-label="What comes next">

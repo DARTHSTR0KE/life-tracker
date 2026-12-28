@@ -5,6 +5,7 @@ import { PlayAsk } from '../app/shelf/GamePage';
 import { WhenAsk } from '../app/WhenSheet';
 import { TreatAsk } from '../app/TreatAsk';
 import { WhyAsk } from '../app/WhySlipped';
+import { AskCorner } from '../app/mentor/AppAsk';
 import { CommandBox } from '../app/CommandBox';
 import { useWide } from '../theme/useWide';
 import { BottomNav, hasBar, TopNav } from './BottomNav';
@@ -34,6 +35,7 @@ export function AppShell() {
       {wide ? <TopNav /> : hasBar(pathname) && <BottomNav />}
       <Overlays />
       {wide && <OneTaskSheet />}
+      {wide && <AskCorner path={pathname} />}
       {wide && <CommandBox />}
     </div>
   );

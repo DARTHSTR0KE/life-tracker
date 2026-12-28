@@ -28,10 +28,11 @@ describe('the little secrets in the pictures', () => {
               expect(NOT_IN[code] ?? [], `${device} ${picture}`).toContain(picture);
               continue;
             }
-            const [w, h] = device === 'phone' ? [390, 440] : [1440, 512];
-            expect(s.x - s.w / 2, picture).toBeGreaterThanOrEqual(-2);
-            expect(s.x + s.w / 2, picture).toBeLessThanOrEqual(w + 2);
-            expect(s.y, picture).toBeLessThanOrEqual(h);
+            // On the laptop between the list and the day, above the Now card, in every size of the window.
+            const [from, to, h] = device === 'phone' ? [0, 390, 440] : [437, 898, 462];
+            expect(s.x - s.w / 2, `${device} ${picture}`).toBeGreaterThanOrEqual(from - 2);
+            expect(s.x + s.w / 2, `${device} ${picture}`).toBeLessThanOrEqual(to + 2);
+            expect(s.y, `${device} ${picture}`).toBeLessThanOrEqual(h);
             if (s.img) expect(existsSync(`art/ui/${s.img === 'spider' ? '' : 'secret-'}${s.img}.webp`), s.img).toBe(true);
           }
     });

@@ -1,10 +1,10 @@
 // What is on, with its buttons, and the way back to the one he left (docs/FEATURE-ROUND-4.md § 1, § 5).
-import { useNavigate } from 'react-router-dom';
 import { Deck } from '../../components/Deck';
 import { Btn, cx, TextLink } from '../../components/kit';
 import { extendFocus } from '../../data/tasksRepo';
 import { youWereAt, type DeckCard } from '../../rules/deck';
 import { isRunning, useDeckActions } from '../useDeck';
+import { openTalk } from '../mentor/talk';
 import type { useTodaySheets } from '../TodayScreen';
 import type { Day } from '../useDay';
 import { useTakeUp } from './usePlanner';
@@ -28,7 +28,6 @@ export function WayBack({ d, className }: { d: Day; className?: string }) {
 
 export function NowCard({ d, cards, sheets, wide }: { d: Day; cards: readonly DeckCard[]; sheets: ReturnType<typeof useTodaySheets>; wide?: boolean }) {
   const { run, open, pointsOf } = useDeckActions(d, sheets);
-  const navigate = useNavigate();
   const some = d.tasks.some((t) => t.status === 'open');
   const more = (c: DeckCard) =>
     isRunning(d, c) ? (
@@ -36,7 +35,7 @@ export function NowCard({ d, cards, sheets, wide }: { d: Day; cards: readonly De
         <Btn line onClick={() => void extendFocus(d.running!.id, 15)}>
           15 min more
         </Btn>
-        <TextLink onClick={() => navigate(`/focus/${c.id}?v=stuck`)}>Help me</TextLink>
+        <TextLink onClick={() => openTalk('call', 'main', { id: c.id })}>Help me</TextLink>
       </>
     ) : (c.act === 'start' || c.act === 'add' || c.act === 'ideas') && some ? (
       <Btn line to="/plan/one">

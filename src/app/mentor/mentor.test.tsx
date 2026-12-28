@@ -130,7 +130,9 @@ it('the clock ends: how is it going; something came up, and it comes back at its
   open(`/focus/${t.id}`);
   await screen.findByText('How’s it going, Ro?');
   await waitFor(async () => expect(await factOf('2026-12-22', 'asks')).toMatch(/^0 .* open round/));
-  await tap('Something came up');
+  await screen.findByRole('button', { name: '+15 min' });
+  cleanup();
+  open(`/focus/${t.id}?v=came`);
   await tap('In 30 minutes, 11:55 am', 'radio');
   fireEvent.change(screen.getByLabelText('Where are you right now?'), { target: { value: 'page 12' } });
   await tap('Hold it for me');

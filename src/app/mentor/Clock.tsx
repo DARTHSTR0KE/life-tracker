@@ -10,8 +10,8 @@ import { Sheet } from '../../components/Sheet';
 import ui from '../../components/ui.module.css';
 import { backSays, cap1, finishOf, GETTING_IN, lastBits, longSays, said, SAY, SMALL_PARTS, STUCK, wayOut, type Stuck } from '../../content/mentor';
 import type { FocusSession, Task, TaskStep } from '../../data/db';
-import { useActiveFocus, useFocusSessions, useSteps, useTask } from '../../data/hooks';
-import { closeAsk, noteAsk, partDone, startOn, takeBreak } from '../../data/mentorRepo';
+import { useActiveFocus, useDayFact, useFocusSessions, useSteps, useTask } from '../../data/hooks';
+import { askLater, closeAsk, noteAsk, partDone, snoozeOf, startOn, takeBreak } from '../../data/mentorRepo';
 import { NOTHING } from '../../data/outcome';
 import { breakOf } from '../../data/settings';
 import { extendFocus, keepForLater } from '../../data/tasksRepo';
@@ -24,6 +24,10 @@ import { TRY } from '../../rules/tries';
 import { useFeedback } from '../feedback';
 import { whenBack } from '../taskLabels';
 import { useTaskActions } from '../useTaskActions';
+import { MORE } from './AskCard';
+import { openTalk } from './talk';
+import { LATER } from './useAnswers';
+import ask from './ask.module.css';
 import { CameUp, Held } from './cards';
 import css from './mentor.module.css';
 import { useMorning } from './Morning';
@@ -55,6 +59,9 @@ export function ClockScreen() {
   const focus = useActiveFocus();
   const running = focus && focus.task_id === taskId ? focus : null;
   const ended = useEnded(running);
+  // "Ask in 5 min": until then the clock stays.
+  const snooze = useDayFact(m.d.day, 'snooze');
+  const waits = snoozeOf(snooze, running?.id);
   // "Start now" and "Do it now" on a note: the clock begins as the page opens.
   const go = sp.get('go') === '1';
   const begun = useRef(false);
@@ -64,7 +71,7 @@ export function ClockScreen() {
     if (task.status !== 'open' || running) return void setSp({}, { replace: true });
     void startOn(task, m.clock).then((page) => navigate(page ?? `/focus/${task.id}`, { replace: true }));
   }, [go, task, running, m.clock, setSp, navigate]);
-  if (task === undefined) return null;
+  if (task === undefined || snooze === undefined) return null;
   // An old link to a task that was deleted.
   if (!task) return <Navigate to="/" replace />;
   const show: Show = (v, replace = false) => setSp(v ? { v } : {}, { replace });
@@ -77,7 +84,7 @@ export function ClockScreen() {
   if (v === 'stuck') return <StuckAt c={c} />;
   if (v === 'last') return <LastBit c={c} />;
   if (v === 'big' || v === 'bore' || v === 'good' || v === 'lost') return <WayOut c={c} why={v} first={!!sp.get('piece')} />;
-  if (ended) return <How c={c} />;
+  if (ended && !(waits && waits > m.d.now.getTime())) return <How c={c} />;
   if (!running && task.hold_at) return <BackIn c={c} />;
   return <Round c={c} />;
 }
@@ -205,30 +212,31 @@ function How({ c }: { c: Ctx }) {
   const long = inOneGo >= breakOf(m.d.settings);
   return (
     <CardPage picture="chai" back={c.leave} say={long ? longSays(m.world, dur(inOneGo)) : SAY.round[m.world]} sub={`${dur(f.planned_min)} on ${said(task.title)}.`}>
-      <Options>
-        {long && (
-          <Option icon="cup" onClick={async () => (await takeBreak(BREAK), await closeAsk(), show('rest', true))}>
-            Ten minutes off
-          </Option>
-        )}
-        <Option icon="good" onClick={() => void run.start(task.id, m.clock)}>
-          Good, another {m.clock}
-        </Option>
-        <Option icon="hand" onClick={() => show('stuck')}>
-          I’m stuck
-        </Option>
-        <Option icon="tick" onClick={() => void finish.done()}>
+      {long && (
+        <Btn block size="lg" className={css.button} onClick={async () => (await takeBreak(BREAK), await closeAsk(), show('rest', true))}>
+          Ten minutes off
+        </Btn>
+      )}
+      <div className={cx(ask.row, css.more)}>
+        {MORE.map((n) => (
+          <Btn key={n} size="mid" className={cx(ask.small, (long || n !== MENTOR.more) && ask.calm)} onClick={() => void run.start(task.id, n, { doing: doingOf(f.id) ?? undefined })}>
+            +{n} min
+          </Btn>
+        ))}
+        <Btn size="mid" className={cx(ask.small, ask.calm)} onClick={() => void finish.done()}>
           It’s done
-        </Option>
-        <Option icon="bolt" onClick={() => show('came')}>
-          Something came up
-        </Option>
-      </Options>
+        </Btn>
+      </div>
+      <div className={cx(css.links, css.apartLinks)}>
+        <TextLink onClick={() => show('stuck')}>I’m stuck</TextLink>
+        <TextLink onClick={() => (openTalk('other', 'main', { id: task.id }), c.leave())}>Something else</TextLink>
+        <TextLink onClick={() => (void askLater(f.id, LATER), c.leave())}>Ask in {LATER} min</TextLink>
+      </div>
     </CardPage>
   );
 }
 
-/* ---- [27] Stuck, and the ways out ---- */
+/* ---- [27] Stuck/* ---- [27] Stuck, and the ways out ---- */
 function StuckAt({ c }: { c: Ctx }) {
   const navigate = useNavigate();
   return (

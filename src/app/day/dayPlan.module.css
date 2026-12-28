@@ -1,7 +1,7 @@
 /* The page: list, Ro in the middle, the day. */
 .page { display: flex; justify-content: space-between; align-items: stretch; gap: 24px; min-height: 0; flex: 1; }
 .dragging, .dragging * { cursor: grabbing !important; user-select: none; }
-.middle { flex: 1; min-width: 0; align-self: flex-end; display: grid; gap: 16px; }
+.middle { flex: 1; min-width: 0; align-self: stretch; display: grid; grid-template-rows: minmax(0, 1fr); gap: 16px; }
 .card { display: flex; flex-direction: column; min-height: 0; padding: 18px 0 0; }
 .list { width: clamp(340px, 25vw, 430px); }
 .day { width: clamp(420px, 34vw, 620px); }
@@ -109,7 +109,7 @@
 @media (min-width: 1000px) and (max-width: 1199px) {
   .page { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 40fr) minmax(0, 50fr); gap: 16px; }
   .list, .day { width: auto; }
-  .middle { order: 3; grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr); align-items: stretch; }
+  .middle { order: 3; grid-column: 1 / -1; grid-template-rows: auto; grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr); align-items: stretch; }
 }
 @media (max-height: 760px) { .card { padding-top: 12px; } }
 

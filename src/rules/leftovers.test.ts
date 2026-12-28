@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { switchChoices } from './panel';
 import { dayRoute, todayTasks, type RouteTask } from './route';
 import { deskClearAward, isLeftover, leftoverSince, leftovers } from './tasks';
 
@@ -64,9 +63,6 @@ describe('they do not count today', () => {
   });
   it('one you pick is what is now, and still is not one of today’s', () => {
     expect(route(old.id)).toMatchObject({ now: { title: 'old' }, left: 1, leftMin: 15 });
-  });
-  it('“What else” on the pop-up has them, last', () => {
-    expect(switchChoices([old, mine], [], 'work', 8, today).map((c) => c.task.title)).toEqual(['mine', 'old']);
   });
 });
 

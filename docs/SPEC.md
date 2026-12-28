@@ -73,7 +73,11 @@ Old addresses (`/books`, `/games`, `/shop`, `/achievements`, `/settings`, `/time
 - The last bit: three small ticks before it goes out. Then one next thing, or ten minutes off.
 - When the day slips [32]: the old plan is gone and one small thing fits.
 
-**When it asks:** at the end of a clock, when something held is due, or after a quiet hour, at most six times a day (`src/rules/mentor.ts`, `nextAsk`). On the pop-up and with a buzz on the watch; on the phone only when both are away or the watch couldn't buzz. At the end of a clock the watch offers "+15 min", "Done" and "Ask in 5 min". An answer on one device closes the question on all of them.
+**When it asks:** at the end of a clock, when something held is due, or after a quiet hour, at most six times a day (`src/rules/mentor.ts`, `nextAsk`), with a buzz on the watch. At the end of a clock the watch offers "+15 min", "Done" and "Ask in 5 min". An answer on one device closes the question on all of them.
+
+**One card, one place** [r4]. The question is the same card everywhere (`AskCard.tsx`): +5, +15, +30 and It's done, under them I'm stuck, Something else, Ask in 5 min. On the laptop exactly one place asks: with the app in front the Now card on Today, or the lower right on other pages; else the pop-up, whose ring glows for five seconds first, and which waits while he types (two minutes at most). A question moves along when he changes windows, half filled in answers too (`talk.ts`). On the phone it is a sheet over Today; waved away, it comes back in five minutes.
+
+**Call the mentor:** a tap on Ro in the picture of Today or in the pop-up asks what he needs: pick one thing for me, I'm stuck, something came up, ten minutes off, my day slipped. A little secret under the finger wins. For keyboard and screen reader there is a button.
 
 ### Tasks
 Three lists: **Today**, **This week**, **Someday**. The four boxes stay in the data and the rules: Today is box 1 (starred) and box 3 ("Also today"), This week box 2, Someday box 4, then parked. There is no limit. Where all four are shown they are a graph [r3-03]: what matters is further up, what is soon further right, so This week and Matters today above, Someday and Also today below (`BOXES_AS_GRAPH` in `src/components/BoxPicker.tsx`). All, Work or Personal; search finds tasks and notes.
@@ -147,11 +151,11 @@ Five in each world, fifteen in all, worked out from the date, the time and what 
 - **Add or find anything** (Ctrl K) finds tasks, books, games, days and settings, and adds tasks with the same plain text: Enter does what its line says, Ctrl Enter takes it up now. Keys: N new, T today, W this week, S someday, Space done, F the clock, arrows to move, ? for the list.
 - The main window opens at 1280 × 820 and remembers its size. Closing it hides it to the tray. Its title bar has the colour of the page [r3-01].
 
-### The pop-up (Windows) [85] to [88]
-Always on top. Open it is 390 px wide with the picture, what is on, its button, Pause, +10 min, and what comes then; small it is a strip with a round picture of what he is doing and the time that has passed as a ring round it [r3-02]. The window takes the height of what it shows, measured each time, so no card is cut off. Drag it anywhere; it remembers the place and starts with Windows (a switch in Settings).
-- A tap on the task opens its steps and other clock lengths; a tap on "Then" shows what else there is, the habits and the work day; "Jot something down" adds a note.
-- The mentor asks "How's it going?" here, the answers in two columns, and holds what was interrupted. After an hour: "Water, and a stretch?" It never blocks.
-- **Ctrl+Shift+Space** shows it ready to type. × hides it for 30 minutes. Tray menu: show panel, open app, pause nudges for an hour, quit.
+### The pop-up (Windows) [r4-04] [r4-05]
+Always on top, never the focus: a click in it doesn't bring the app in front. **Tiny** is a round picture with a ring and the minutes left (a dot when something waits), **Small** a strip with pause, Done and **…**, **Open** 376 px with the picture, what is on, Done, +15 min and Help me, the way back, the add line and the next four with ▷. A tap makes it the next size up; the last size is remembered. The window takes the height of what it shows, measured each time. Within 24 px of an edge it sits at 8 px from it and opens away from it; its place is kept for each screen (`src/rules/popup.ts`, `src-tauri/src/popup.rs`).
+- **… Size and hiding:** the three sizes; *See-through when I don't use it* (80 % after 10 seconds); *Not seen when I share my screen* (on at first, then also not in his own screenshots; only there when Windows can); *Hide it* for 30 minutes, until 5 minutes before the next event, or today. The tray brings it back.
+- **Ctrl Shift Space** opens the add line, **Ctrl Shift L** shows and hides it. Both can be changed or off in Settings, This laptop, which also says when another program has a key.
+- **All answers of the mentor stay in it** (the next chapter). Only these open the app: Open the app, a plan's day, a film, the steps editor, closing the day, Sunday's talk. *Open the app* never changes its page.
 
 ## Phone extras
 - **Widgets** [74]: **Now** with a tick (4 × 2), **Next plan** (2 × 2 and larger), **Your habits** (2 × 2), **Quick note** (4 × 1). A tick shows at once and is counted, through the rules, when the app next opens. Only push-ups, plank and the task shown can be ticked. The widgets from before turned into the nearest new one by themselves.

@@ -17,7 +17,7 @@ export interface Look {
 const FIRST: Box = { width: 376, height: 92 };
 
 /** How big it is, laid out. Without a layout (tests): the first guess. */
-const measured = (el: HTMLElement | null): Box => {
+export const measured = (el: HTMLElement | null): Box => {
   const r = el?.getBoundingClientRect();
   return r?.height ? { width: Math.ceil(r.width), height: Math.ceil(r.height) } : FIRST;
 };
