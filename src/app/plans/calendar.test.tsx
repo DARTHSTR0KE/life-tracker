@@ -154,6 +154,12 @@ describe('Settings, Calendar', () => {
     expect(screen.getByRole('switch', { name: 'Samsung Calendar' }).getAttribute('aria-checked')).toBe('false');
     expect(screen.queryByRole('radio', { name: /Samsung/ })).toBeNull();
   });
+  it('"Not for me, every time" has a way back', async () => {
+    await updateSettings({ notMine: { 'work|stand-up': 'Stand-up' } });
+    show(<CalendarPage />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Show Stand-up again' }));
+    await waitFor(async () => expect((await getSettings()).notMine).toEqual({}));
+  });
   it('a calendar switched off leaves every screen', async () => {
     show(<CalendarPage />);
     fireEvent.click(await screen.findByRole('switch', { name: /^desk@studio/ }));

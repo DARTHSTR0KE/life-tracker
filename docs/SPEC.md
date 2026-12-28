@@ -61,9 +61,12 @@ Old addresses (`/books`, `/games`, `/shop`, `/achievements`, `/settings`, `/time
 - **Every day:** steps, push-ups, plank and read as dials. A tap ticks push-ups; plank offers Done or a 60-second timer; read opens the pages; steps shows the count, a manual entry and when the watch last synced. Everything has Undo. If Samsung Health shares nothing, a card explains how to turn it on. Between midnight and his sleep time "Count for yesterday" is under them.
 - **A plan on the day** [50]: its card says when to leave, with "On my way"; "The rest can wait" folds the work away. A date day hides work.
 - **Nothing left** [33]: the day is done and the app stops asking.
+- **An empty list** shows Ro resting and one line, never "No tasks".
 - On 1 January the wish from the yearly wrap stands here for a day.
 
 ### The mentor
+**His lines** (`docs/mentor-lines.json`): the one used longest ago comes, and one question has one line on all devices. As a clock starts he says one for six seconds on the Now card and the strip; when another one was put away for it, that it waits. Once a day, as a task begins or in the morning, he remembers why it slipped in the last seven days (`src/rules/recall.ts`), and only what is still true.
+
 **In the morning** (once when work starts and nothing is chosen, from +, and always at `/plan`), and he can stop after any step: how much of the day is free; everything out of his head; things of two minutes first; "What happens if this waits till tomorrow?" for at most two; one suggestion with its reason and "Another one"; the finish line (a rough version, one part finished, ready to send).
 
 **The clock** runs 20 minutes (his number). It shows the step, the time left, "Step done" or "Done", and always "I'm stuck" and "Something came up". Pause, +10 minutes and the steps are under More.
@@ -88,7 +91,7 @@ Three lists: **Today**, **This week**, **Someday**. The four boxes stay in the d
 - **One task:** its steps (add, edit, a rough time, move, tick for 5 points), Start, Move it, It's done; under More: do it now, edit, box, done by, park, delete, time spent. A tap on the tick of something done today opens it again.
 
 ### Shelf
-On the go with how far he is and a quick button, up next, "Find me one for tonight" (two questions, one suggestion from his own shelf), Add, and everything on the shelf with search, finished ones and year goals. **A book:** the page he is on, when he finishes at ten a day, "Read for 20 min", finished. **A game:** hours against how long it takes most people, "Stop me at" a limit for tonight (then it asks), Play, and under More add time, play log, finished.
+On the go with how far he is and a quick button, up next, "Find me one for tonight" (two questions and, once he has finished something, "like the last one or something else"; it uses the time until his sleep and what he liked lately; one suggestion from his own shelf), Add, and everything on the shelf with search, finished ones and year goals. **A book:** the page he is on, when he finishes at ten a day, "Read for 20 min", finished. **A game:** hours against how long it takes most people. All three lengths are looked up (the story, with extras, everything), he picks what he plays it for, and it says "37 hours to go. Around 13 June, the way you play now." Then "Stop me at" a limit for tonight (then it asks), Play, and under More add time, play log, finished. **After finishing** a game, a book or a series one sheet asks how it was: a mood and a pace, or nothing.
 
 **Manga, manhwa and comics** [r3-14] (`FEATURE-COMICS.md`). As many as he follows, on a card of their own, "New chapters", between "On the go" and "Up next"; without one the Shelf stays as it was. New ones first, then by their next day. **+1** marks the next chapter as read, fills the reading habit and has Undo. The page of one: what is next, "I’ve read up to", "Read 214", and under More its day, "Tell me when one is out", "Where I read it" (his own https address), the newest one out, the kind, put it aside, "It has ended, I’m through". Never a count of what he is behind. The app only keeps track: it shows no chapters. New ones are looked up when the app opens or comes to the front, at most every six hours; one he typed in goes on by one on its weekday, "should be out". Without the look-up everything else works.
 - **Add:** one line. Books from Open Library, or by barcode (Android), or by hand. Games from IGDB (signed in), or by hand; the hours are looked up afterwards and can be typed.
@@ -99,18 +102,20 @@ How many plans are ahead; **What's next**, the next plan with Ar, or the next at
 - **A title never has a name in it.** Who goes is the column `who`, a heart in the lists and the picture.
 - **Both of us** means: Ar is in the picture, the mentor is quiet while it is on, it counts as a day together, and a day out is a date day with everything that has (`special_days`).
 - **The day** [51] [52]: when to leave the house, the stops, ticking them off, "End the day". A movie night each at home counts in from ten, so both press play in the same second.
+- **Time to get there** (plans, and events from the calendar, for one that repeats each time): none, 15, 30, 45 min or 1 hour, set by hand. It stands hatched before it in the day; nothing is planned there. "Time to leave" rings when it begins, on phone and watch, in place of the five minutes before a meeting.
+- **Same bag as last time:** a trip, a gym or another plan with a bag offers what was in the bag of the last one of its kind, nothing ticked.
 - **A trip** [54]: leave by, tickets, packing; the evening before, the packing card is in front.
 - **Everything ahead:** the month and the next plans, with calendar events. **Been and done** keeps the days that are over. No points for plans.
-- **Calendar events** come from the phone's own calendars, the ones picked in Settings. They earn nothing; a small calendar mark shows where they are from. Tap one: when, where, which calendar, "Open in Calendar", "Make it a plan" and "Make it a task" (first for a work account). As a task it is there once, as the task: it moves when the event moves, unless he gave it another time; the event deleted, the task stays; the task deleted, the event is back. Life Tracker never changes them. A plan with the switch on gets one event in his calendar; moved or deleted there, the plan follows (deleted: the plan stays, the switch goes off). The laptop gets the events from the phone whenever the app is open there.
-- **Days** (Birthdays and The two of you): birthdays, anniversaries and others, one-off or every year, with their own reminders. Seeded once from `seed/special-days.json`. Days together count from 17 May 2026.
+- **Calendar events** come from the phone's own calendars, the ones picked in Settings. They earn nothing; a small calendar mark shows where they are from. Tap one: when, where, which calendar, "Open in Calendar", "Make it a plan" and "Make it a task" (first for a work account). As a task it is there once, as the task: it moves when the event moves, unless he gave it another time; the event deleted, the task stays; the task deleted, the event is back. Life Tracker never changes them. What he said "Not for me, every time" to is listed in Settings, Calendars, with "Show again". A plan with the switch on gets one event in his calendar; moved or deleted there, the plan follows (deleted: the plan stays, the switch goes off). The laptop gets the events from the phone whenever the app is open there.
+- **Days** (Birthdays and The two of you): birthdays, anniversaries and others, one-off or every year, with their own reminders. Days together count from 17 May 2026.
 - **Things about Ar:** likes, loves, enjoys, gift ideas, notes; "Ideas from these" turns them into ideas for a day.
 
 ### You
 Points to spend, good days this month, and the way to:
 - **Treats:** his own rewards with a price, nothing else.
 - **Badges:** streak milestones and badges with progress; hidden ones show as a mystery.
-- **Your week:** where the hours went, the habits, time per task, his guesses against the clock, and what got in the way.
-- **Your year, Why things slip, Little secrets, Settings.**
+- **Your week:** where the hours went, the habits, time per task, his guesses against the clock, what got in the way, and the way to Why things slip.
+- **Your year, Little secrets, Settings.**
 
 ### Settings
 A front page and small pages: **How it looks**, **My day**, **Every day**, **Reminders and focus**, **Calendars**, **This phone** (or laptop), **Watch**, **Only my own things**, **Start fresh**. What the design does not show is under "More" on the page it belongs to. On the laptop the list stays on the left. "Add or find anything" finds every setting by its old and new name (`src/app/settings/pages.ts`).
@@ -130,7 +135,7 @@ It hides everything about the two of them, on this device only. It hides, it doe
 - Every screen reads its rows through the hooks in `src/data/hooks.ts`, which hand them out as anyone may see them. `src/app/onlyMine.test.tsx` opens every page, widget and watch screen with it on and looks for her: a new page has to be added there.
 
 ### Evening
-- **Still open today** (`/evening`, from the reminder at 9:30 pm): each open task with "Do it now", "Tomorrow" and "Pick a day", the habits, and From before.
+- **Still open today** (`/evening`, from the reminder at 9:30 pm): each open task with "Do it now", "In 30 minutes", "Tomorrow" and "Pick a day", the habits, and From before.
 - **Close the day** [71]: tick what got done; whatever is left gets a time; what is held is listed. Then one question for the biggest thing that slipped, then **Good night** with a heart for a day to remember. It changes no points.
 
 ### Why things slip
@@ -143,7 +148,7 @@ It hides everything about the two of them, on this device only. It hides, it doe
 Seventeen pictures he taps through. It opens by itself once, from 6:00 pm on 31 December, and stays under You, Your year. It plays in the world he lived in most. What is not worth telling is left out. Two posters to keep: one with his numbers, one for Ar with only their days. **See an example** shows all of it with made-up numbers in any of the three worlds. Nothing from before 2027 is in it.
 
 ### The little secrets
-Five in each world, fifteen in all, worked out from the date, the time and what he did (`src/rules/secrets.ts`). Found by tapping them in the picture on Today (the secret station and scan mode by holding the car or the scale of the task that is on, the lasers while the shelf looks something up); You counts them and gives a hint. They give no points and nothing ever needs them. Every one has a place in every picture of an ordinary day (`src/scenes/secretSpots.ts`).
+Five in each world, fifteen in all, worked out from the date, the time and what he did (`src/rules/secrets.ts`). Found by tapping them in the picture on Today (the secret station and scan mode by holding the car or the scale of the task that is on, the lasers while the shelf looks something up); You counts them and gives a hint. They give no points and nothing ever needs them. Every one has a place in every picture of an ordinary day (`src/scenes/secretSpots.ts`). **One find a month** besides them: the kite in January to the star lantern in December, the same in all worlds, a little further along each week. Little secrets shows the twelve, with the month for each one found.
 
 ## Laptop
 - **Today** [r4-01]: the picture fills the window, the menu is at the top. Three columns: what to place, the Now card with the four habits, his day. Under 1200 px the Now card goes below the two. The keys: arrows move a block, Delete takes it off the day.
@@ -174,7 +179,7 @@ The face **Round trip** on a Galaxy Watch (Wear OS 6) [r3-10]. The ring round th
 ## Notifications [75]
 Each one names the thing, says why now, and can be answered there. Nothing useful to say: nothing is sent. `src/rules/notes.ts` plans them, rebuilt on open, resume and every change; the words are in `COPY.md`. At most six a day (his number; reminders of plans, special days and tasks with a time don't count), never before 9:30 am, in a meeting, while he sleeps, or while something for both of them is on.
 - **A task with a time rings 10 minutes before and at the time**; made less than 10 minutes before, only at the time. It is one notification. When the watch buzzed, the phone stays quiet; when it couldn't, the phone rings and says why in the first line. Tasks at the same minute are one note and one buzz with all names. "Keep reminding me" on a task: three times more, 10 minutes apart, until he answers.
-- **A meeting from his calendar rings 5 minutes before**, with "I'm there". A task that falls into a meeting rings after it: "Call the bank, from 3:00 pm".
+- **A meeting from his calendar rings 5 minutes before**, with "I'm there"; with a time to get there it is "Time to leave" at that time instead. A task that falls into a meeting rings after it: "Call the bank, from 3:00 pm".
 - A clock ended; something held is due; an event is over; a gap for something small; steps missing with time for a walk; leave in 15 minutes; pack tonight; the day before a plan; habits left. Also the talk on Sunday, birthdays, anniversaries, movie nights, and bedtime 30 minutes before he sleeps.
 - **New chapters:** one note for all of them, only for the series he switched it on for, at 7:30 pm or when work is over. A free half hour without a small task offers one chapter instead.
 - **Its picture:** each note has a small round picture of what it is about, by day or at night (`src/rules/notePicture.ts`, `art/round`). The habits note offers the shortest first, two at most and never more than 45 minutes; its button starts only those.

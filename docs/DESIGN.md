@@ -68,6 +68,11 @@ Everything that differs per world and light is a CSS variable in `src/theme/toke
 ## The little secrets
 Fifteen small drawings (`art/ui/secret-*`, from `secret_art.py`), laid on where a picture has room: `src/scenes/secretSpots.ts` has the place for every picture, `SecretLayer.tsx` draws them. Some are part of a picture already; there only a tap area is needed. Only what is drawn can be tapped. `e2e/secrets.spec.ts` finds all fifteen.
 
+**The twelve finds** (`art/ui/secret-find-01` to `-12`, made by `scripts/finds.mjs` from `design/round-4/finds`): one a month, its place moves each week. Where another secret stands at that place, the find waits a week in that picture; in the phone's pictures of a call, push-ups, packing and the gym there is no room for one.
+
+## In the planner
+Moves slide for 200 ms, ease out, and a block that is let go settles without a bounce; with less motion it fades in at its new place. The time to get somewhere is hatched. An empty list is Ro resting (`Resting.tsx`, the round picture) and one line.
+
 ## Sunday's stones
 [148] to [150]: the picture `wk_rocks` without stones, and the stones laid on top (`src/scenes/Stones.tsx`), one file per place, reason and light (`sunday.py`). The biggest reason gets the biggest stone; the number is drawn by the app.
 

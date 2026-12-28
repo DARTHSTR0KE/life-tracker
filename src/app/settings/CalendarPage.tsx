@@ -3,6 +3,7 @@ import { Btn, cx, TextLink } from '../../components/kit';
 import ui from '../../components/ui.module.css';
 import { updateSettings } from '../../data/base';
 import { refreshCalendar, showCalendar } from '../../data/calendarSync';
+import { forMeAgain } from '../../data/meetingsRepo';
 import { useCalendars, useEventPlans, useNow, useSettings, useTodayKey } from '../../data/hooks';
 import { askCalendar, calendarAccess, type CalendarAccess } from '../../platform/calendar';
 import { isAndroid } from '../../platform/native';
@@ -60,6 +61,20 @@ function WorkEvents() {
         <ButtonRow key={e.id} label={e.title} hint={`${dayOf(e.start_date)}${e.time ? `, ${time12(e.time)}` : ''}`} action="Add" say={`Add ${e.title}`} onClick={() => setOpen(e.id)} />
       ))}
       {open && <EventSheet id={open} task onClose={() => setOpen(null)} />}
+    </Part>
+  );
+}
+
+/** What he said "Not for me, every time" to, with the way back. */
+function NotMine() {
+  const rows = Object.entries(useSettings().notMine).sort((a, b) => a[1].localeCompare(b[1]));
+  if (!rows.length) return null;
+  return (
+    <Part title="Not for me">
+      <Say quiet>These stay off your day, every time. They are still in your calendar.</Say>
+      {rows.map(([key, title]) => (
+        <ButtonRow key={key} label={title} action="Show again" say={`Show ${title} again`} onClick={() => forMeAgain(key)} />
+      ))}
     </Part>
   );
 }
@@ -137,6 +152,7 @@ export function CalendarPage() {
           {phone && access && !access.write && <TextLink onClick={() => void allow()}>Let the app add your plans too</TextLink>}
         </More>
       </Part>
+      <NotMine />
       <WorkEvents />
     </>
   );

@@ -27,7 +27,7 @@ class WidgetModelTest {
             assertEquals(theme, s.theme)
             assertEquals(listOf("walk", "pushups", "plank", "read"), s.habits.map { it.id })
             assertEquals("6.4k", s.habits[0].text)
-            assertEquals("2026-05-17", s.since)
+            assertEquals("2026-03-05", s.since)
             assertEquals(2, s.days.size)
             assertTrue(s.palette != WidgetModel.DEFAULT_PALETTE || theme == "vice")
         }
@@ -126,8 +126,8 @@ class WidgetModelTest {
 
     @Test fun withNothingPlannedItCountsTheDaysTogether() {
         val s = WidgetModel.parse(json())!!.copy(next = listOf(NextMoment(0, "date-day", "{days}", "Together", "us")))
-        assertEquals(PlanView("date-day", "215 days", "Together", "us"), WidgetModel.planView(s, day, now))
-        assertEquals("216 days", WidgetModel.planView(s, "2026-12-19", ms("2026-12-19T08:00")).title)
+        assertEquals(PlanView("date-day", "288 days", "Together", "us"), WidgetModel.planView(s, day, now))
+        assertEquals("289 days", WidgetModel.planView(s, "2026-12-19", ms("2026-12-19T08:00")).title)
         // Before "made it official" is added there is no number to show.
         assertEquals("Add a plan", WidgetModel.planView(s.copy(since = null), day, now).title)
     }

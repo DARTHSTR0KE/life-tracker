@@ -30,14 +30,14 @@ Times are said in twelve hours, in small letters with a space: "3:30 pm", "11 am
 Nobody says "great job", "you've got this", "crush it" or "let's go".
 
 ## 3. The mentor's lines
+**Since round 4** the lines for a clock that starts, the end of a round, back to something, a quiet hour, a call, stuck, something came up, ten minutes off, and "the other one waits" are in `docs/mentor-lines.json`, five to ten for each moment and world. The tables below hold for what isn't in there. A new line goes into that file. What he remembers of last time ("recall") is never said when it isn't true any more.
+
 `docs/messages.json` is new (same shape; the lines are the mentor's now, no longer Ro's). In `src/content/mentor.ts` these change; what is not listed stays.
 
 ### When a round is over: heading of the question
 | Moment | Dom | Doc Ila | The Colonel |
 |---|---|---|---|
-| The round is over | How's it going, Ro? | Progress check. How is it going? | How are we getting on? |
 | More than an hour in one go | That's {t} straight. Up you get, ten minutes. | {t} in one go. Your brain needs water. | {t} without a pause. Ten minutes off, please. |
-| Back after "Something came up" | Ready to pick {task} up again? | {task} is still running. Back to it? | {task} is still with me. Shall we? |
 
 ### "I'm stuck" (`WAY_OUT` becomes per world)
 | | Dom | Doc Ila | The Colonel | Under it, everywhere | Button |

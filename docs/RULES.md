@@ -72,7 +72,7 @@ Since round 4 (`docs/FEATURE-ROUND-4.md` § 15) there is only one number. XP is 
 
 ## Games
 - Finishing a game: points = hours-to-beat × 40, rounded to the nearest 50, minimum 300, maximum 2,500.
-  - Hours-to-beat = HowLongToBeat "main story" hours if found, otherwise the user's own estimate.
+  - Hours-to-beat = HowLongToBeat "main story" hours if found, otherwise the user's own estimate. Playing it for more than the story (`games.aim`) changes the hours to go and the finish date, not the points.
 - Logging play sessions gives no points (avoid rewarding more gaming); it only fills the progress bar.
   - +30 min / +1 h add to hours logged and save a session for today, like Add time (Undo takes both back). They never start or change Night owl reformed. Hours from before this was saved have no day and stay as they are. The session timer adds its minutes when stopped; a forgotten timer counts at most 6 hours. One timer at a time: starting it on another game stops and saves the first.
   - **Up to 3 games Playing at once** (Phase 7 fix). Each has its own total and its own timer button; only one timer runs. A new game starts as Playing while fewer than 3 are; with 3 playing, "Play this now" waits until one moves to Up next or is finished.

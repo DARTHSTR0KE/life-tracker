@@ -53,7 +53,7 @@ One tap: the minute is kept. Then "Say what it was" or "Fine". It is a note on t
 - **Film**: if one is in his plans, the watch asks by itself: "Film starting?" While it runs nothing buzzes, on the phone neither. At the end: how was it, no to five hearts, and nothing if he doesn't want.
 - **Walk**: the clock runs up; the steps come from the watch as always.
 
-**Forgot to stop?** After 3 hours of a game, 2 of reading, the film's length plus 30 minutes, 2 hours of a walk: "Still playing? Since 21:10." Yes asks again after an hour. No: "I stopped at", turned with the bezel, starting at the last time he moved the wrist or used the watch. No answer by the time he sleeps: it is stopped at the usual length and stands on the phone with a question in the morning.
+**Forgot to stop?** After 3 hours of a game, 2 of reading, the film's length plus 30 minutes, 2 hours of a walk: "Still playing? Since 9:10 pm." Yes asks again after an hour. No: "I stopped at", turned with the bezel, starting at the last time he moved the wrist or used the watch. No answer by the time he sleeps: it is stopped at the usual length and stands on the phone with a question in the morning.
 
 ## 7. Push-ups and the plank
 Count with the bezel or a finger, Save. Then the plank: his usual length runs down, eyes on the floor, three soft buzzes at the end. Both tick the habits as in the app. The bezel on the plank's screen changes the length, in tens.
