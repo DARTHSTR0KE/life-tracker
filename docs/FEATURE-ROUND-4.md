@@ -2,6 +2,17 @@
 
 Comes on top of round 3 (`FEATURE-ROUND-3.md`, `-3B.md`, `FEATURE-COMICS.md`) and wins over them, over `SPEC.md` and over `RULES.md` where they differ. After his use of round 3 on 28 December and a study of the best planners. One push: everything here is built in this round.
 
+> **Built (Dec 2026).** Where things are: `SPEC.md`, `RULES.md`, `DESIGN.md`, `DATA-MODEL.md`. What differs from this page:
+> - § 1: below 1200 px the Now card goes under list and day. A trip or a plan for a whole day is one hour at its beginning. Next to a meeting a block shows only when it begins. On a date day or trip nothing offers to fit the rest in.
+> - § 3: a time typed without am or pm is the next one that comes while he is up. The big time of a watch face has no "am"; everything in words has it.
+> - § 6: Tiny has a dot in place of the way-back bar. The card of a question always comes with the strip, also from Tiny and Open. After the update the pop-up starts once at the top right. On the phone a question by itself is a sheet over Today.
+> - § 8: which mode the watch is in is read as well as Wear OS lets an app read it (Do not disturb is certain, Theatre and Bedtime are a best guess). "Keep reminding me" is there only for a task with a time.
+> - § 14: the clock's card counts up for at most an hour past the end.
+> - § 15: the level's floor is worked out from the ledger, it isn't stored. Finishing a game is paid by the story's length, whatever he plays it for.
+> - § 16: a find waits a week in a picture where another secret stands at its place, and isn't in four of the phone's pictures (call, push-ups, packing, gym).
+> - § 18: "Time to leave" is the start minus the time to get there; the ten minutes that were added before are gone.
+> - § 19: on the laptop's Tasks only the first empty column shows Ro.
+
 **What is where**
 | | |
 |---|---|
