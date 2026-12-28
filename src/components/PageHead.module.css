@@ -3,8 +3,9 @@
 /* Nothing to see on a plain wall; over a window it keeps the words readable. */
 .head h1, .wide h1 { text-shadow: 0 0 8px var(--pg), 0 0 3px var(--pg); }
 :global(html:not([data-theme='skyline'])) .sub { text-shadow: 0 0 7px var(--pg), 0 0 3px var(--pg), 0 0 2px var(--pg), 0 0 2px var(--pg), 0 0 1px var(--pg); }
-/* On the phone the picture can stand right behind this line: a patch of the wall, without an edge. */
-:global(html:not([data-theme='skyline'])) .head .sub { --w: color-mix(in srgb, var(--pg) 78%, transparent); width: fit-content; border-radius: 9px; background: var(--w); box-shadow: 0 0 7px 5px var(--w); }
+/* The picture can stand right behind these: a patch of the wall, without an edge. */
+:global(html:not([data-theme='skyline'])) .sub, :global([data-theme='firstlight']) .wide h1 { --w: color-mix(in srgb, var(--pg) 78%, transparent); width: fit-content; border-radius: 9px; background: var(--w); box-shadow: 0 0 7px 5px var(--w); }
+:global([data-theme='firstlight']) .wide h1 { --w: color-mix(in srgb, var(--pg) 55%, transparent); }
 .top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
 .title { flex: 1; min-width: 0; padding-bottom: 2px; }
 .back { margin: -2px -8px 0 0; }

@@ -90,7 +90,7 @@ export function HoursCard({ my, onChange }: { my: MyDay; onChange: (my: MyDay) =
       </div>
       <DayBar my={my} ends={['start', 'end']} labels={['Work starts', 'Work ends']} onChange={onChange} strong />
       <div className={css.scale} aria-hidden>
-        {['6', '12', '18', '0', '6'].map((h, i) => (
+        {['6 am', '12 pm', '6 pm', '12 am', '6 am'].map((h, i) => (
           <span key={i}>{h}</span>
         ))}
       </div>
