@@ -1,0 +1,270 @@
+{
+  "_note": "What the mentor says at each moment (docs/FEATURE-ROUND-4.md § 11; the voices are in docs/COPY.md § 2). {task} is the title as said() writes it, {t} a length such as 45 min, {day} a weekday. The line used longest ago comes first, so nothing is repeated until all were used. The first line of a moment is the one from before. recall is only said when it is true. No exclamation marks, no long dashes, nothing that blames.",
+  "vice": {
+    "start": [
+      "{task}. I’ll keep the time.",
+      "{task}, then. Nice and easy.",
+      "Good pick. {t}, and I’ll come by after.",
+      "{task}. Take your time, I’ve got the clock.",
+      "{t} on this one. Nothing else on the table.",
+      "Alright. {task}. I’ll be right here.",
+      "One shot at a time. {task} first.",
+      "{task}. Phone face down, and off you go."
+    ],
+    "round": [
+      "How’s it going, Ro?",
+      "That’s the round. Where are we?",
+      "Time. Is it rolling, or is it stuck?",
+      "How’s the table looking?",
+      "That’s {t}. Still with it?",
+      "Quick look. Are we getting there?",
+      "Round’s over. What do you want to do?",
+      "So. Better than you thought, or worse?",
+      "That went quick. How far did you get?",
+      "Checking in. Still the right one?"
+    ],
+    "back": [
+      "Ready to pick {task} up again?",
+      "{task} kept its place. Want it back?",
+      "You said now for {task}. Is now good?",
+      "I held on to {task}. Shall we?",
+      "{task} again. Two minutes, just to get in?",
+      "Here’s {task}, right where you left it."
+    ],
+    "quiet": [
+      "How’s it going, Ro?",
+      "It’s gone quiet. Want one thing to do?",
+      "Nothing’s rolling. Shall I pick you one?",
+      "An hour with no clock. All good, or a bit lost?",
+      "Want an easy one to get going?",
+      "I’ve got one that’s five minutes. Interested?"
+    ],
+    "call": [
+      "You called. What do you need?",
+      "I’m here. What’s up?",
+      "Pull up a chair. What is it?",
+      "Sure. What do we do?",
+      "Right here, Ro. Tell me."
+    ],
+    "stuck": [
+      "What’s blocking the shot?",
+      "Happens to everyone. What is it?",
+      "Alright, let’s look at it. What’s in the way?",
+      "No rush. What’s holding it up?",
+      "Which one is it this time?"
+    ],
+    "came": [
+      "Go. The table will wait. When do I bring it back?",
+      "Go on. I’ll hold it. When do you want it?",
+      "Off you go. When do we pick it up again?",
+      "That’s fine, it keeps. Back when?",
+      "I’ve got this one. When shall I bring it?"
+    ],
+    "rest": [
+      "Step outside for a bit.",
+      "Ten minutes. Leave the phone here if you can.",
+      "Sit down somewhere else for a while.",
+      "Water first. Then nothing.",
+      "Good. The work isn’t going anywhere."
+    ],
+    "waits": [
+      "The other one waits. It’s not cross.",
+      "I’ll keep the other one warm.",
+      "The other one stays where it is.",
+      "You’ll get back to the other one."
+    ],
+    "recall": {
+      "too_big": [
+        "{task} felt too big on {day}. Want just the easy corner of it?",
+        "Last time {task} was a lot. Ten minutes of it, no more?"
+      ],
+      "boring": [
+        "{task} was dull on {day}. Music on, ten minutes?"
+      ],
+      "came_up": [
+        "Something got in the way of {task} on {day}. Clear run now?"
+      ],
+      "longer": [
+        "{task} ran long on {day}. I’ve given it more time."
+      ]
+    }
+  },
+  "skyline": {
+    "start": [
+      "{task}. Clock is running.",
+      "{task}, first test. {t}.",
+      "Hypothesis: {t} is enough. Let’s find out.",
+      "{task}. I’ll note the time, you do the work.",
+      "One thing in the test, everything else out. {task}.",
+      "{t} for {task}. I’m curious.",
+      "Starting {task}. The robots will stay quiet.",
+      "{task}. We only need a first result."
+    ],
+    "round": [
+      "Progress check. How is it going?",
+      "Timer says stop. What do we know?",
+      "{t} done. What is the reading?",
+      "First results. Working, or not yet?",
+      "Was {t} about right, or too short?",
+      "Checkpoint. Same direction, or a new one?",
+      "That was one round. What did it give us?",
+      "On a scale of stuck to flying?",
+      "Data point needed. How far is it?",
+      "Clock is out. Do we extend the test?"
+    ],
+    "back": [
+      "{task} is still running. Back to it?",
+      "{task} is where you paused it. Continue the test?",
+      "Reminder, as agreed: {task}.",
+      "A robot held {task} for you. Take it back?",
+      "{task}, part two. Shall we try two minutes?",
+      "You asked for {task} at this time. Still a good time?"
+    ],
+    "quiet": [
+      "Progress check. How is it going?",
+      "No clock for an hour. Shall I suggest one thing?",
+      "It is quiet in here. One small test?",
+      "I have a task that takes five minutes. Try it?",
+      "Low activity. Rest, or lost? Both are fine.",
+      "Want me to pick, so that you don’t have to?"
+    ],
+    "call": [
+      "Reporting for duty. What is it?",
+      "I’m listening. What is the problem?",
+      "You rang. What are we solving?",
+      "Lab is open. What do you need?",
+      "Here. What would help most?"
+    ],
+    "stuck": [
+      "Which part isn’t working?",
+      "Good, a real problem. What kind is it?",
+      "Let’s find the fault. Which one is it?",
+      "Something stopped it. What?",
+      "Not a failure, just a finding. Which one?"
+    ],
+    "came": [
+      "Go. A robot will hold it. When do I bring it back?",
+      "Interruption noted. When does it resume?",
+      "Paused, nothing is lost. Back when?",
+      "Go and see to it. When do we continue?",
+      "I saved your place. When do you want it?"
+    ],
+    "rest": [
+      "Let it cool down.",
+      "Ten minutes. Brains overheat too.",
+      "Look at something far away. It helps the eyes.",
+      "Recharging. Don’t check the meter.",
+      "Water, window, nothing else."
+    ],
+    "waits": [
+      "The other one is paused, not lost.",
+      "I saved the other one.",
+      "The other one keeps its {t}.",
+      "The other one is next in the queue."
+    ],
+    "recall": {
+      "too_big": [
+        "{task} was too big on {day}. Shall we test one piece of it?",
+        "New approach for {task}: only ten minutes of it?"
+      ],
+      "boring": [
+        "{task} was boring on {day}. How much fits into ten minutes?"
+      ],
+      "came_up": [
+        "{task} was interrupted on {day}. Second run?"
+      ],
+      "longer": [
+        "{task} took longer on {day}. I corrected my estimate."
+      ]
+    }
+  },
+  "firstlight": {
+    "start": [
+      "{task}. I shall keep the time.",
+      "Very good. {task}, and nothing else.",
+      "{t} for {task}. That is quite enough.",
+      "{task}. I will look in when the time is up.",
+      "A sound choice. {task}.",
+      "{task} it is. The rest can wait its turn.",
+      "{t}. One can do a good deal in {t}.",
+      "{task}. Quietly now, one thing."
+    ],
+    "round": [
+      "How are we getting on?",
+      "Time for a word. Is it moving?",
+      "That is {t}. How does it look?",
+      "The time is up. Shall we go on?",
+      "I thought I would look in. All well?",
+      "Is it going the way you hoped?",
+      "A fair stretch, that. Where do we stand?",
+      "Shall I leave you to it, or is that enough?",
+      "How far along are we?",
+      "That will be {t}. A little more?"
+    ],
+    "back": [
+      "{task} is still with me. Shall we?",
+      "I have kept {task} for you. Would now suit?",
+      "You asked for {task} at this hour.",
+      "{task}, as arranged. Perhaps two minutes to begin?",
+      "Here is {task} again, exactly as you left it.",
+      "Might we return to {task}?"
+    ],
+    "quiet": [
+      "How are we getting on?",
+      "It has been rather quiet. Shall I suggest something?",
+      "No clock for an hour. I trust all is well?",
+      "May I offer you a small one? Five minutes.",
+      "If you are at a loose end, I have just the thing.",
+      "Shall we choose one thing together?"
+    ],
+    "call": [
+      "At your service. What is it?",
+      "Yes? What can I do?",
+      "I am here. What is the matter?",
+      "Do sit down. What is it?",
+      "By all means. What do you need?"
+    ],
+    "stuck": [
+      "What is in the way?",
+      "It happens to the best of us. What is it?",
+      "Let us have a look. What is the trouble?",
+      "Quite all right. Which of these is it?",
+      "Then we try another way. What is the matter?"
+    ],
+    "came": [
+      "Go. I have stopped the clock. When shall I bring it back?",
+      "By all means, go. When would you like it again?",
+      "I shall look after it. Until when?",
+      "These things happen. When shall we resume?",
+      "Leave it with me. When do you want it?"
+    ],
+    "rest": [
+      "At ease.",
+      "Ten minutes. Tea would not be out of place.",
+      "A short walk does wonders.",
+      "Quite right. Nothing will run away.",
+      "Sit by the window for a while."
+    ],
+    "waits": [
+      "The other one will wait. It has manners.",
+      "I am keeping the other one for you.",
+      "The other one is quite safe with me.",
+      "We shall return to the other one."
+    ],
+    "recall": {
+      "too_big": [
+        "{task} was rather large on {day}. Shall we take the first part only?",
+        "Ten minutes of {task} would do for today."
+      ],
+      "boring": [
+        "{task} was dull on {day}, I recall. Ten brisk minutes?"
+      ],
+      "came_up": [
+        "You were called away from {task} on {day}. Is there time now?"
+      ],
+      "longer": [
+        "{task} took longer on {day}. I have allowed for that."
+      ]
+    }
+  }
+}

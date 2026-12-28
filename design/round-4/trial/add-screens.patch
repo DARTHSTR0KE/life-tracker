@@ -1,0 +1,132 @@
+diff --git a/src/app/panel/OpenPanel.tsx b/src/app/panel/OpenPanel.tsx
+index 5e3c156..2476d8b 100644
+--- a/src/app/panel/OpenPanel.tsx
++++ b/src/app/panel/OpenPanel.tsx
+@@ -11,6 +11,7 @@ import { useBalances } from '../../data/hooks';
+ import { breakOf, clockOf, workOf } from '../../data/settings';
+ import { extendFocus, pinNow } from '../../data/tasksRepo';
+ import { hidePanelFor, openInMain, openStepsEditor, startPanelDrag } from '../../platform/desktop';
++import { parseQuickAdd } from '../../rules/quickAdd';
+ import { cleanCapture } from '../../rules/capture';
+ import { RULES } from '../../rules/config';
+ import type { DeckCard } from '../../rules/deck';
+@@ -26,12 +27,10 @@ import { useForYesterday, ForYesterday } from '../ForYesterday';
+ import { HabitRow } from '../Habits';
+ import { TickRow } from '../mentor/parts';
+ import type { Mentor } from '../mentor/useMentor';
+-import { CapturePicker } from './CapturePicker';
+ import type { PanelActions } from './usePanelActions';
+ import s from './panel.module.css';
+ 
+ export type PanelView = 'now' | 'task' | 'then' | 'jot';
+-const SAVED_MS = 2500;
+ 
+ export interface OpenProps {
+   m: Mentor;
+@@ -235,48 +234,27 @@ function ThenView({ m, go, run }: Pick<OpenProps, 'm' | 'go' | 'run'>) {
+   );
+ }
+ 
++const JOT_WHEN = [['today', 'Later today'], ['week', 'This week'], ['someday', 'Someday']] as const;
+ function JotView({ go }: Pick<OpenProps, 'go'>) {
+-  const v = useVocab();
+   const [text, setText] = useState('');
+-  const [picking, setPicking] = useState<string | null>(null);
+   const [saved, setSaved] = useState<string | null>(null);
+   const input = useRef<HTMLInputElement>(null);
+-  useEffect(() => input.current?.focus(), [picking]);
+-  useEffect(() => {
+-    if (!saved) return;
+-    const id = setTimeout(() => setSaved(null), SAVED_MS);
+-    return () => clearTimeout(id);
+-  }, [saved]);
+-  if (picking)
+-    return (
+-      <section className={cx(ui.glass, s.sheet, s.short)} aria-label={v.capture.pickTitle}>
+-        <div className={s.scroll}>
+-          <CapturePicker key={picking} text={picking} onSaved={(message) => (setPicking(null), setText(''), setSaved(message))} onBack={() => setPicking(null)} />
+-        </div>
+-      </section>
+-    );
+-  const next = () => {
+-    const t = cleanCapture(text);
+-    if (t) setPicking(t);
+-  };
++  useEffect(() => input.current?.focus(), []);
++  const q = parseQuickAdd(text, new Date());
++  const t = cleanCapture(text);
++  const add = (say: string) => (setSaved(say), setText(''));
+   return (
+-    <section className={cx(ui.glass, s.sheet, s.short)} aria-label="Jot something down">
+-      <h2 className={s.sheetTitle}>Jot something down</h2>
+-      <form
+-        className={s.form}
+-        onSubmit={(e) => {
+-          e.preventDefault();
+-          next();
+-        }}
+-      >
+-        <input ref={input} className={ui.input} value={text} onChange={(e) => setText(e.target.value)} placeholder="Anything on your mind" aria-label="What is it?" enterKeyHint="next" onKeyDown={(e) => e.key === 'Escape' && go('now')} />
+-        <Btn block type="submit" disabled={!cleanCapture(text)}>
+-          When?
+-        </Btn>
++    <section className={cx(ui.glass, s.sheet, s.short)} aria-label="Add a task">
++      <h2 className={s.sheetTitle}>What needs doing?</h2>
++      <form className={s.form} onSubmit={(e) => (e.preventDefault(), t && add('Added to later today'))}>
++        <input ref={input} className={ui.input} value={text} onChange={(e) => setText(e.target.value)} placeholder="Call the bank, 15 min" aria-label="What needs doing?" onKeyDown={(e) => e.key === 'Escape' && go('now')} maxLength={200} />
++        <Btn block icon="play" disabled={!t} onClick={() => add('It is on now')}>Take it up now</Btn>
++        <p className={s.ask} style={{ margin: '2px 0 -4px' }}>{t ? `${q.minutes ?? 30} min on the clock. What is on now waits for you.` : 'Or keep it for'}</p>
++        <div style={{ display: 'flex', gap: 8 }}>
++          {JOT_WHEN.map(([k, label]) => <Btn key={k} line size="mid" className={s.keep} disabled={!t} onClick={() => add(`Added to ${label.toLowerCase()}`)}>{label}</Btn>)}
++        </div>
+       </form>
+-      <p className={s.quiet} role="status">
+-        {saved ?? 'Ctrl+Shift+Space opens this from anywhere'}
+-      </p>
++      <p className={s.quiet} role="status">{saved ?? 'Enter is later today, Ctrl Enter is now'}</p>
+     </section>
+   );
+ }
+diff --git a/src/app/panel/panel.module.css b/src/app/panel/panel.module.css
+index e4d7037..ccdfd32 100644
+--- a/src/app/panel/panel.module.css
++++ b/src/app/panel/panel.module.css
+@@ -112,3 +112,5 @@ button.mentorRow { cursor: pointer; }
+ .answerOn { background: var(--ink); color: var(--pg); }
+ /* Five answers: the first one, a break, goes across. */
+ .answer:first-child:nth-last-child(odd) { grid-column: 1 / -1; }
++
++.keep { flex: 1 1 auto; padding: 0 6px !important; font-size: 16px !important; white-space: nowrap; }
+diff --git a/src/app/tasks/AddTask.tsx b/src/app/tasks/AddTask.tsx
+index f720f2a..c64bdf3 100644
+--- a/src/app/tasks/AddTask.tsx
++++ b/src/app/tasks/AddTask.tsx
+@@ -185,12 +185,6 @@ export function AddTask({ start = {}, onClose }: { start?: AddStart; onClose: (a
+             <input id="ask-who" ref={whoField} className={ui.input} value={who} onChange={(e) => setWho(e.target.value)} placeholder="A name, or nobody" autoComplete="off" enterKeyHint="next" maxLength={40} />
+           </>
+         )}
+-        {!when && !by && (
+-          <>
+-            <Ask>When?</Ask>
+-            <Chips label="When?" value={text.trim() || start.span ? span : undefined} options={SPANS} onChange={setSpan} />
+-          </>
+-        )}
+         {more && (
+           <div className={css.more}>
+             <Ask>On a certain day?</Ask>
+@@ -210,9 +204,13 @@ export function AddTask({ start = {}, onClose }: { start?: AddStart; onClose: (a
+             />
+           </div>
+         )}
+-        <Btn type="submit" block size="lg" className={css.save} disabled={!title}>
+-          {when || by ? 'Add it' : BUTTON[span]}
++        <Btn type="submit" icon="play" block size="lg" className={css.save} disabled={!title}>
++          Take it up now
+         </Btn>
++        <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
++          {['Later today', 'This week', 'Someday'].map((x) => <Btn key={x} line size="mid" style={{ flex: '1 1 auto', padding: '0 6px', fontSize: 16, whiteSpace: 'nowrap' }}>{x}</Btn>)}
++        </div>
++        <p style={{ margin: '12px 0 0', color: 'var(--soft)', fontWeight: 600, fontSize: 15 }}>Done around 9:00 pm with this one.</p>
+         <div className={css.links}>
+           <TextLink onClick={() => setMore(!more)}>{more ? 'Less' : 'More'}</TextLink>
+           {(plan || more) && !start.event && !start.noteId && <TextLink onClick={() => navigate(`/us/plans/new?text=${encodeURIComponent(text)}`, { replace: true })}>{plan ? 'Make it a plan' : 'A plan or a trip'}</TextLink>}

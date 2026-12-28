@@ -11,6 +11,7 @@ Personal, non-commercial project. Not affiliated with any game publisher.
 - `design/new-look/` — the 153 approved pages, the same screens as HTML, films, and the programs the pictures are drawn with. `design/history/` is old and unused
 - `docs/messages.json` — the short lines the mentor says, per theme; his other sentences are in `src/content/`
 - `docs/FEATURE-PLANS-CALENDAR-SETTINGS.md`, `docs/FEATURE-WATCH-FACE.md` — plans, calendar and Settings; the watch face
+- `docs/FEATURE-ROUND-4.md` — round 4: the day planner, the pop-up, the watch that buzzes, one number; it wins over everything older
 - `docs/FEATURE-ROUND-2.md` — round 2, after testing on real devices; it wins over the two above
 - `docs/PHASE-12.md` — the new look, the mentor, why things slip and the yearly wrap: its four documents win over everything older
 - `docs/FEATURE-ROUND-3.md` — round 3, after testing phase 12: title bar, pop-up, Plans, "Only my own things", reminders, the watch face that follows him, the phone that hears the laptop. It wins over everything older; pictures in `design/round-3/`. Parts two and three: `docs/FEATURE-ROUND-3B.md` (full screen, icons, notifications) and `docs/FEATURE-COMICS.md` (manga, manhwa and comics on the Shelf)
