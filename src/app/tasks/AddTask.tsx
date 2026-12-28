@@ -1,25 +1,26 @@
-// Add a task: what, how long, when. Then the first gap that is long enough, which he can drag, move by
-// five minutes or type; or another day. Everything else sits under More.
+// Add a task (docs/FEATURE-ROUND-4.md § 4): what, how long, and one tap: now, later today, this week or
+// someday. Everything else sits under More. Only while he tries "a time for everything" the place in the
+// day is asked for (Fit).
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { BoxPicker } from '../../components/BoxPicker';
 import { Icon } from '../../components/Icon';
 import { Btn, cx, TextLink } from '../../components/kit';
 import { CardPage } from '../../components/Page';
-import { Ask, Chips, Option, Options } from '../../components/rows';
+import { Ask, Chips, Option, Options, Row, Switch } from '../../components/rows';
 import { StepsEditor, type EditableStep } from '../../components/StepsEditor';
 import { TimeField } from '../../components/TimeField';
 import ui from '../../components/ui.module.css';
 import type { Task } from '../../data/db';
 import { useHelps, useNotes, useSettings } from '../../data/hooks';
-import { ruleOf } from '../../data/settings';
-import { addTask, type NewTask } from '../../data/tasksRepo';
-import type { Quadrant } from '../../rules/config';
+import { NOTHING } from '../../data/outcome';
+import { clockOf, ruleOf } from '../../data/settings';
+import { addTask, deleteTask, takeUp, unsortNote, type NewTask } from '../../data/tasksRepo';
+import { addRow, type AddTo } from '../../rules/addLine';
 import { fitLine, fitRows, nudge, type DayStop } from '../../rules/fit';
 import { partnerName } from '../../rules/partner';
 import { parsePlan } from '../../rules/planKinds';
-import { parseQuickAdd, quickAddBox } from '../../rules/quickAdd';
-import { lengthLabel, minutesLeft, taskView, type RouteStop } from '../../rules/route';
+import { parseQuickAdd } from '../../rules/quickAdd';
+import { lengthLabel, minutesLeft, type RouteStop } from '../../rules/route';
 import { type TaskList } from '../../rules/tasks';
 import { isCallTask } from '../../rules/scene';
 import { TRY, wantedOf } from '../../rules/tries';
@@ -30,6 +31,11 @@ import { useFeedback } from '../feedback';
 import { beforeLabel, dueLabel } from '../taskLabels';
 import { useDay } from '../useDay';
 import { useWhen } from '../useWhen';
+import { usePlanned } from '../day/usePlanner';
+import { addedTo } from '../useAddLine';
+import { useWide } from '../../theme/useWide';
+import { PLAN } from '../../rules/dayPlan';
+import { doneAround, endsOf } from '../../rules/planner';
 import { daysBetween } from '../../rules/day';
 import { weekdayOf } from '../../rules/notes';
 import { dayMonth } from '../../rules/slipWeeks';
@@ -40,18 +46,12 @@ import css from './tasks.module.css';
 import { time12 } from '../../rules/clock12';
 
 type Span = 'today' | 'week' | 'someday';
-const BUTTON: Record<Span, string> = { today: 'Find me a time', week: 'Put it in this week', someday: 'Keep it for someday' };
-const SPANS = [
-  { value: 'today', label: 'Today' },
-  { value: 'week', label: 'This week' },
-  { value: 'someday', label: 'Someday' },
-] as const satisfies readonly { value: Span; label: string }[];
+const SPANS: readonly (readonly [Span, string])[] = [['today', 'Later today'], ['week', 'This week'], ['someday', 'Someday']];
 
 export interface AddStart {
   title?: string;
   noteId?: string | null;
   list?: TaskList;
-  span?: Span;
   when?: When;
   minutes?: number | null;
   event?: NewTask['event'];
@@ -59,18 +59,21 @@ export interface AddStart {
 let draftSeq = 0;
 
 export function AddTask({ start = {}, onClose }: { start?: AddStart; onClose: (added: boolean) => void }) {
-  const today = useDay().day;
+  const d = useDay();
+  const today = d.day;
+  const planned = usePlanned(d);
+  const wide = useWide();
   const settings = useSettings();
   const rule = ruleOf(settings);
-  const say = useFeedback((s) => s.say);
+  const report = useFeedback((s) => s.report);
   const navigate = useNavigate();
   const note = useNotes().find((n) => n.id === start.noteId);
   const [step, setStep] = useState<'what' | 'fit' | 'other'>('what');
   const [text, setText] = useState(start.title ?? '');
   const [minutes, setMinutes] = useState<number | null>(start.minutes ?? null);
-  const [span, setSpan] = useState<Span>(start.span ?? 'today');
   const [list, setList] = useState<TaskList>(start.list ?? lastList());
-  const [box, setBox] = useState<Quadrant | null>(null);
+  const [starred, setStarred] = useState(false);
+  const [again, setAgain] = useState(false);
   /** The day and time under More; undefined: he didn't say. */
   const [exact, setExact] = useState<When>(start.when ?? { day: undefined, time: null });
   const [due, setDue] = useState<string | null>(null);
@@ -107,43 +110,47 @@ export function AddTask({ start = {}, onClose }: { start?: AddStart; onClose: (a
     got.minutes && !minutes && { k: 'minutes', label: `${got.minutes} min` },
   ].filter((x) => !!x);
 
-  /** Which box it goes in when he doesn't say: by its day and its length. */
-  const boxFor = (w: When, s: Span): Quadrant => box ?? quickAddBox({ title, day: w.day ?? (s === 'today' && !by ? today : null), time: w.time, minutes: length, by }, today, s);
-  const save = async (w: When, s: Span, q: Quadrant = boxFor(w, s)) => {
-    const done_by = due ?? (by ? got.day : null);
-    await addTask({ title, list, quadrant: q, estimate_min: length, due_date: done_by, plan_day: w.day ?? null, plan_time: w.day ? w.time : null, steps: first.trim() && !steps.length ? [{ title: first.trim(), est_min: null }] : steps, fromNoteId: start.noteId ?? undefined, event: start.event });
-    if (wanted.who && who.trim()) await askFirst({ title, list, day: w.day ?? null }, who);
+  const save = async (to: AddTo, w: When | null = when) => {
+    const row = addRow({ day: w ? (w.day ?? today) : by ? got.day : null, time: w ? w.time : null, by: !w && by }, to, today, starred);
+    if (due) row.due_date = due;
+    const t = await addTask({ title, list, estimate_min: length, remind_again: again, steps: first.trim() && !steps.length ? [{ title: first.trim(), est_min: null }] : steps, fromNoteId: start.noteId ?? undefined, event: start.event, ...row });
+    if (wanted.who && who.trim()) await askFirst({ title, list, day: row.plan_day }, who);
     rememberList(list);
-    const view = taskView({ quadrant: q, status: 'open', due_date: done_by, plan_day: w.day ?? null }, today);
-    say(w.day && w.day !== today ? `Added for ${dueLabel(w.day, today).replace('Tomorrow', 'tomorrow')}` : `Added to ${view === 'today' ? 'today' : view === 'week' ? 'this week' : 'someday'}`);
+    const back = to === 'now' ? await takeUp(t, clockOf(settings)) : null;
+    const { noteId } = start;
+    report(NOTHING, { text: to === 'now' ? 'It is on now' : addedTo(row, today), undo: async () => (await back?.(), await deleteTask(t.id), noteId && (await unsortNote(noteId))) });
     onClose(true);
   };
-  const go = () => {
+  const go = (to: AddTo) => {
     if (!title) return field.current?.focus();
     // Asked once; only what is longer than an hour can't have a day without its first step.
-    const step = wanted.step && !first.trim();
-    if (step && (wanted.step === 'must' ? span !== 'someday' || !!when : !nudged)) return setNudged(true), firstField.current?.focus();
-    if (wanted.who && !who.trim() && !nudged) return setNudged(true), whoField.current?.focus();
-    if (wanted.time) return setStep('fit');
-    if (when) return void save(when, span);
-    if (by || span !== 'today') return void save({ day: null, time: null }, span);
-    setStep('fit');
+    const needs = wantedOf(helps, { minutes: length, steps: steps.length, day: when?.day ?? (to === 'today' ? today : null), time: when?.time ?? null }, today);
+    const step = needs.step && !first.trim();
+    if (step && (needs.step === 'must' ? to !== 'someday' || !!when : !nudged)) return setNudged(true), firstField.current?.focus();
+    if (needs.who && !who.trim() && !nudged) return setNudged(true), whoField.current?.focus();
+    if (needs.time) return setStep('fit');
+    void save(to);
   };
+  const takes = length ?? (steps.reduce((n, s) => n + (s.est_min ?? 0), 0) || PLAN.usual);
+  const ends = title && !d.dateDay && !d.away && (!when || when.day === today) ? `${doneAround(endsOf(planned, { more: takes }).at)} with this one.` : null;
 
   if (step === 'fit')
     return (
-      <Fit title={title} minutes={length} onPut={(w) => void save(w, w.day === today ? 'today' : 'week')} onOther={() => setStep('other')} back={() => setStep('what')} />
+      <Fit title={title} minutes={length} onPut={(w) => void save('line', w)} onOther={() => setStep('other')} back={() => setStep('what')} />
     );
   if (step === 'other')
     return (
-      <NotToday title={title} today={today} back={() => setStep('fit')} onPick={(w, s) => void save(w, s)} />
+      <NotToday title={title} today={today} back={() => setStep('fit')} onPick={(w, s) => void save(w.day ? 'line' : s, w.day ? w : null)} />
     );
   return (
     <CardPage picture="work" back={() => onClose(false)} label="Add a task">
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          go();
+          // The keyboard's own "done" only puts it away on the phone: what happens next is one tap.
+          if (when) go('line');
+          else if (wide) go('today');
+          else field.current?.blur();
         }}
       >
         <Ask htmlFor="task-title">What needs doing?</Ask>
@@ -172,12 +179,6 @@ export function AddTask({ start = {}, onClose }: { start?: AddStart; onClose: (a
             <input id="ask-who" ref={whoField} className={ui.input} value={who} onChange={(e) => setWho(e.target.value)} placeholder="A name, or nobody" autoComplete="off" enterKeyHint="next" maxLength={40} />
           </>
         )}
-        {!when && !by && (
-          <>
-            <Ask>When?</Ask>
-            <Chips label="When?" value={text.trim() || start.span ? span : undefined} options={SPANS} onChange={setSpan} />
-          </>
-        )}
         {more && (
           <div className={css.more}>
             <Ask>On a certain day?</Ask>
@@ -185,8 +186,12 @@ export function AddTask({ start = {}, onClose }: { start?: AddStart; onClose: (a
             <DueField value={due} onChange={setDue} />
             <Ask>Work or personal?</Ask>
             <ListPicker value={list} onChange={setList} />
-            <Ask>Where does it go?</Ask>
-            <BoxPicker label="Where does it go?" value={box ?? boxFor(when ?? { day: undefined, time: null }, span)} onChange={setBox} />
+            <Row title="Star it" small="It matters, and stays today">
+              <Switch on={starred} label="Star it" onChange={setStarred} />
+            </Row>
+            <Row title="Keep reminding me" small="Three times, ten minutes apart, until you answer">
+              <Switch on={again} label="Keep reminding me" onChange={setAgain} />
+            </Row>
             <Ask>In small steps?</Ask>
             <StepsEditor
               steps={steps}
@@ -197,9 +202,25 @@ export function AddTask({ start = {}, onClose }: { start?: AddStart; onClose: (a
             />
           </div>
         )}
-        <Btn type="submit" block size="lg" className={css.save} disabled={!title}>
-          {when || by ? 'Add it' : BUTTON[span]}
-        </Btn>
+        {when ? (
+          <Btn type="submit" block size="lg" className={css.save} disabled={!title}>
+            {when.day === today && when.time ? `Add at ${time12(when.time)}` : addOn(when, today)}
+          </Btn>
+        ) : (
+          <>
+            <Btn block size="lg" icon="play" className={css.save} disabled={!title} onClick={() => go('now')}>
+              Take it up now
+            </Btn>
+            <div className={css.spans}>
+              {SPANS.map(([to, label]) => (
+                <Btn key={to} line size="mid" disabled={!title} onClick={() => go(to)}>
+                  {label}
+                </Btn>
+              ))}
+            </div>
+          </>
+        )}
+        {ends && <p className={css.ends}>{ends}</p>}
         <div className={css.links}>
           <TextLink onClick={() => setMore(!more)}>{more ? 'Less' : 'More'}</TextLink>
           {(plan || more) && !start.event && !start.noteId && <TextLink onClick={() => navigate(`/us/plans/new?text=${encodeURIComponent(text)}`, { replace: true })}>{plan ? 'Make it a plan' : 'A plan or a trip'}</TextLink>}

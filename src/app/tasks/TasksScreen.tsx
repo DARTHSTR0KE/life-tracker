@@ -13,7 +13,13 @@ import { useWide } from '../../theme/useWide';
 import { FromBefore } from '../FromBefore';
 import { FILTER_WORD, loadFilter, saveFilter, useTaskLists, type ListFilter } from '../useTaskLists';
 import { WideTasks } from '../wide/WideTasks';
-import { TaskRow } from './TaskRow';
+import { CameToSomeday } from './CameToSomeday';
+import { TaskRow, taskNote } from './TaskRow';
+import { useDay } from '../useDay';
+import { ListRow } from '../day/ListRow';
+import { usePlanner, useTakeUp } from '../day/usePlanner';
+import { useTaskActions } from '../useTaskActions';
+import { placed, soonestOf, type PlanTask } from '../../rules/planner';
 import { useOpenTask } from './useOneTask';
 import css from './tasks.module.css';
 
@@ -82,14 +88,34 @@ export function TasksScreen() {
 
 function List({ lists: l, view }: { lists: TasksProps['lists']; view: (typeof VIEWS)[number] }) {
   const open = useOpenTask();
+  const d = useDay();
+  const { plan, change } = usePlanner(d);
+  const takeUp = useTakeUp(d);
+  const act = useTaskActions();
+  const [row, setRow] = useState<string | null>(null);
   const tasks = view.id === 'today' ? [...l.matters, ...l.quick, ...l.done.matters, ...l.done.quick] : view.id === 'week' ? l.week : [...l.someday, ...l.parked];
   return (
     <section className={cx(ui.glass, css.list)} aria-label={view.title}>
+      {view.id === 'someday' && <CameToSomeday />}
       {tasks.length ? (
         <ul>
-          {tasks.map((t) => (
-            <TaskRow key={t.id} t={t} steps={l.steps} today={l.day} onOpen={() => open(t.id)} />
-          ))}
+          {tasks.map((t) => {
+            // The same row as next to his day; what is done, put away or on right now only opens.
+            const p = t.status === 'open' ? plan.tasks.find((x) => x.id === t.id) : undefined;
+            if (!p) return <TaskRow key={t.id} t={t} steps={l.steps} today={l.day} onOpen={() => open(t.id)} />;
+            const set = (part: Partial<PlanTask>) => change(plan.tasks.map((x) => (x.id === t.id ? { ...x, ...part } : x)), '');
+            const put = (at: number, len?: number) => {
+              const next = placed(plan, t.id, at, len);
+              if (next) change(next.tasks, next.say);
+              return !!next;
+            };
+            return (
+              <li key={t.id}>
+                <ListRow t={{ ...p, small: p.at === null ? taskNote({ ...t, estimate_min: null }, l.steps, l.day) : undefined }} star={t.quadrant === 1} wide={false} open={row === t.id} now={soonestOf(plan)} to={plan.to} onTap={() => setRow(row === t.id ? null : t.id)}
+                  onLen={(len) => (p.at === null ? set({ len }) : void put(p.at, len))} onTime={put} onName={(title) => set({ title })} onStart={() => void takeUp(t.id)} onDone={() => void act.done(t)} onOpen={() => open(t.id)} />
+              </li>
+            );
+          })}
         </ul>
       ) : (
         <p className={css.empty}>{view.empty}</p>

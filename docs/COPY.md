@@ -73,9 +73,10 @@ The second line stays as it is today: it says what the app will do about it.
 | the same, second line | +140 CR. 28 m on this. Next up: … | {mentor's line} +140 CR |
 | the same | "Next up: Pack for Alibaug" while the card above says "Next: Reply to Pritika" | leave it out: the card already says what is next, and the two disagreed |
 | A habit done | Push-ups done. 2 of 4 today | Push-ups, done. / 2 of 4 today. {mentor's line} |
-| Add a task, the fit | Put it there | **Add at 11:00 am** (follows the time) |
-| the same, text | Drag it if you like. | Drag it, or type a time. |
-| the same | Not today | Pick another day |
+| Add a task | Put it there | **Take it up now**, Later today, This week, Someday; with a time **Add at 11:00 am** |
+| the planner | See the whole day | Done around 6:25 pm / You wanted 8:00 pm. It fits |
+| the same, too much | (missing) | Move 2 to tomorrow / Then you are done around 3:55 pm |
+| Another one is on | (missing) | Back to “Annual report” / You were at: the numbers on page 3 / Go on |
 | "Today is full" | There is no gap left for 30 minutes | No free 30 minutes left today. When then? |
 | Undo of done | (missing) | Open again. |
 | No time yet, empty | Everything has its time. | Nothing left without a time. |

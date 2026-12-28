@@ -5,6 +5,7 @@ import { AppRoutes, MOVED } from './App';
 import { useThemeStore } from '../theme/themeStore';
 import { THEMES } from '../theme/vocabulary';
 import { getSettings, updateSettings } from '../data/base';
+import { addTask } from '../data/tasksRepo';
 import { db } from '../data/db';
 import { addGame, runningSession } from '../data/gamesRepo';
 
@@ -58,7 +59,7 @@ describe('old links', () => {
   });
   it.each(['/live/gone', '/focus/gone'])('%s, for something deleted, opens Today', async (path) => {
     renderAt(path);
-    expect(await screen.findByRole('button', { name: /^See the whole day/ })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: /^Open my day/ })).toBeTruthy();
   });
   it('/capture opens Add a task', async () => {
     renderAt('/capture');
@@ -66,7 +67,7 @@ describe('old links', () => {
   });
   it('an unknown link opens Today', () => {
     renderAt('/nowhere');
-    expect(screen.getByRole('button', { name: /^See the whole day/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Open my day/ })).toBeTruthy();
   });
 });
 
@@ -77,8 +78,9 @@ describe('adding things', () => {
     await db.open();
   });
 
-  it('under More the four boxes are a graph: up matters more, right comes sooner', async () => {
-    renderAt('/tasks/new');
+  it('the four boxes of a task are a graph: up matters more, right comes sooner', async () => {
+    const t = await addTask({ title: 'Call the bank', list: 'personal', quadrant: 2, estimate_min: null, due_date: null, steps: [] });
+    renderAt(`/tasks/${t.id}`);
     fireEvent.click(await screen.findByRole('button', { name: 'More' }));
     const group = await screen.findByRole('radiogroup', { name: 'Where does it go?' });
     expect([...group.querySelectorAll('[role="radio"]')].map((r) => r.getAttribute('aria-label'))).toEqual(['This week', 'Matters today', 'Someday', 'Also today']);

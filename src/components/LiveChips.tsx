@@ -24,7 +24,8 @@ export function LiveChips() {
           {live.kind === 'movie_night' ? hidden ? 'The film is on' : 'Movie night is on' : 'Your day out is on'}
         </Link>
       )}
-      {focus && pathname !== '/' && (
+      {/* Today and his day show it themselves. */}
+      {focus && pathname !== '/' && pathname !== '/day' && (
         <Link to={`/focus/${focus.task_id ?? ''}`} className={cx(ui.btn, ui.primary, css.chip)} aria-label={`Focus on ${focus.title}`}>
           <Icon name="clock" size={18} />
           <span className={ui.cut}>{focus.title}</span>

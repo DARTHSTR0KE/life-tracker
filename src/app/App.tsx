@@ -8,6 +8,7 @@ import { usePageLight } from '../scenes/backdrop';
 import { barsOn } from '../platform/systemBars';
 import { applyTheme, followThemeAcrossWindows, useThemeStore } from '../theme/themeStore';
 import { TodayScreen } from './TodayScreen';
+import { DayScreen } from './day/DayScreen';
 import { useBoot } from './useBoot';
 import { BIGGER, isPanelWindow, zoomWindow } from '../platform/desktop';
 import { DesktopBridge } from './DesktopBridge';
@@ -118,6 +119,7 @@ export function AppRoutes() {
           </Route>
           <Route element={<AppShell />}>
             <Route index element={<TodayScreen />} />
+            <Route path="day" element={<DayScreen />} />
             <Route path="plan" element={<PlanScreen />} />
             <Route path="plan/:step" element={<PlanScreen />} />
             <Route path="focus/:taskId" element={<ClockScreen />} />

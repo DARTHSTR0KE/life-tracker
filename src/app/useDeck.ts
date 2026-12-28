@@ -19,6 +19,7 @@ import { turnNext } from '../scenes/ScenePlayer';
 import { useFeedback } from './feedback';
 import { useHabits } from './Habits';
 import { useTaskActions } from './useTaskActions';
+import { useTakeUp } from './day/usePlanner';
 import { talkWords, useTalk } from './why/useTalk';
 import { answerMorning, useMorning } from './useMorning';
 import { stopClock } from '../data/remoteActions';
@@ -77,7 +78,7 @@ export function useDeck(d: Day) {
             at: task.plan_day === d.day && task.plan_time ? at(task.plan_time) : null,
             min: task.estimate_min ?? minutesLeft(task, d.steps),
             steps: d.nowSteps.length ? { done: d.nowSteps.filter((s) => s.done).length, of: d.nowSteps.length, next: d.step?.title ?? null } : null,
-            paused: settings.focusPaused?.taskId === task.id,
+            waits: d.waiting?.taskId === task.id ? { line: d.waiting.line ?? null } : null,
           }
         : null,
       next: ahead,
@@ -100,12 +101,16 @@ export function useDeck(d: Day) {
   }, [d, settings, habits, book, talk, morning]);
 }
 
+/** The task whose clock runs is the one on the card. */
+export const isRunning = (d: Day, c: DeckCard): boolean => c.kind === 'task' && d.running?.task_id === c.id;
+
 /** What the button of a card does; `open` is a tap on the card itself. */
 export function useDeckActions(d: Day, sheets: { openTask: (id: string) => void; openPlan: (p: { id: string }) => void; openEvent: (id: string) => void; add: () => void }) {
   const act = useTaskActions();
   const navigate = useNavigate();
   const report = useFeedback((s) => s.report);
   const { addPages } = useHabits(d.night);
+  const takeUp = useTakeUp(d);
   const pass = async (id: string) => {
     const { undo, ...got } = await overWith(id);
     report(got, { undo });
@@ -124,6 +129,9 @@ export function useDeckActions(d: Day, sheets: { openTask: (id: string) => void;
         return true;
       case 'start':
         if (task) void act.start(task);
+        return false;
+      case 'goon':
+        void takeUp(c.id);
         return false;
       case 'leave':
         turnNext();

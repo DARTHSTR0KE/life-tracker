@@ -1,0 +1,7 @@
+.list { margin: 0; padding: 0; list-style: none; }
+.list li + li { border-top: 1px solid var(--ln); }
+.list button { width: 100%; min-height: 56px; padding: 6px 0; display: flex; align-items: center; gap: 14px; border: none; background: none; color: inherit; font: 600 17px/1.25 var(--font-body); text-align: left; cursor: pointer; }
+.list b { flex: 1; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+.list button > :last-child { flex: none; color: var(--soft); font-size: 15.5px; }
+.then { margin: 16px 0 4px; }
+.btns { margin-top: 18px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }

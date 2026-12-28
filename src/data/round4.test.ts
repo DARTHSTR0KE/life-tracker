@@ -72,6 +72,17 @@ describe('taking something else up', () => {
     expect(await waits()).toEqual(before);
     expect(await row(a.id)).toMatchObject({ plan_time: '10:00', hold_line: null });
   });
+  it('Undo of an older one, when something newer runs: that one stays, and only that one', async () => {
+    const [a, b, c] = [await add('A'), await add('B'), await add('C')];
+    await startFocus(a.id, 60);
+    at('22T10:10');
+    const undo = await takeUp(b, 25);
+    at('22T10:20');
+    await takeUp(c, 25);
+    await undo();
+    expect(await running()).toMatchObject([{ task_id: c.id }]);
+    expect((await waits())?.taskId).toBe(b.id);
+  });
   it('a clock that was over has five minutes left; one that is done waits for nobody', async () => {
     const [a, b] = [await add('A'), await add('B')];
     const id = await startFocus(a.id, 10);

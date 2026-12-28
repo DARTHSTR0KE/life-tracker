@@ -23,3 +23,14 @@
 .big .act { margin-top: 28px; min-width: 140px; min-height: 56px; font-size: 19px; }
 .big .line { min-height: 50px; padding: 0 30px 10px; }
 @media (max-height: 805px) { .deck:not(.big) .card { min-height: 106px; } .deck:not(.big) .open { padding-top: 12px; min-height: 66px; } .deck:not(.big) .act { margin-top: 15px; } }
+
+/* Under Ro on the laptop: the buttons stand in a row under the line. */
+.stacked { padding-bottom: 0; }
+.stacked .card { min-height: 0; padding-bottom: 20px; }
+.stacked .gone { inset: 0; }
+.stacked .in { padding-right: 0; }
+.stacked .open { min-height: 0; padding: 18px 22px 4px; }
+.stacked .title { font-size: 25px; }
+.stacked .line { min-height: 14px; padding: 0 22px 6px; }
+.acts { padding: 0 22px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.stacked .acts > .act { margin: 0; min-height: 48px; }

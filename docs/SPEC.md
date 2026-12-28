@@ -26,7 +26,8 @@ On the phone a bar at the bottom: **Today, Tasks, +, Plans, Shelf**. The points 
 
 | Address | Screen |
 |---|---|
-| `/` | Today [24], [33], [50] |
+| `/` | Today [24], [33], [50]; on the laptop the planner [r4-01] |
+| `/day` | Your day on the phone: the planner [r4-03] |
 | `/plan`, `/plan/:step` | The morning with the mentor [18] to [23] |
 | `/focus/:taskId`, `/focus/book/:id` | The clock [25] to [31] |
 | `/fits` | What still fits [32] |
@@ -51,7 +52,12 @@ Old addresses (`/books`, `/games`, `/shop`, `/achievements`, `/settings`, `/time
 - **One card with one button** in front: the task, plan, event, walk or book that is on, with its progress. Nothing stands behind it [r3-05]; a swipe brings the next one. In the list below: what comes next, by time (in the evening also the pages still to read), then the four habits. Late at night, when the next thing is for tomorrow, the card is "Good night".
 - **Which task is first:** the one he pinned ("Do this now"), else the clock's, else what the mentor's morning chose, else by weight (`RULES.md`).
 - **Undo after Done** [r3-05]: the card for something done has an Undo and stays 10 seconds (6 without one). It is there on phone, laptop, pop-up and watch, and gives back exactly what Done gave (`reopenTask`, `RULES.md`). It doesn't say what is next; the list below does.
-- **See the whole day** (second card, on the laptop the date): everything of today as a list with times, calendar events, From before, After midnight, Everything ahead. A tap on a time changes it.
+- **The planner** [r4-01] [r4-03] (`/day` on the phone, Today itself on the laptop): his day by the clock, and what has no time yet beside it (on the phone under it). It says **Done around 6:25 pm** and what he wanted ("Done with the day by", My day).
+  - What has no time, This week and Someday are three groups. A row goes into the day by dragging, by typing its time, or all at once with **Fit the rest in**. A block is dragged along the day, its lower edge is its length, dragged back on the list it has no time. On the phone a row is held for a moment first; a finger that scrolls never drags. What is in the way makes room and is shown so before he lets go. Everything is saved at once, with one Undo. Escape puts back what he holds.
+  - Later than he wanted: **Move 2 to tomorrow** shows which ones and when he would be done then. Never what is starred, due or waited for. It is no slip, and nothing is asked.
+  - Next to a meeting there is its tick: "I was there" or "Not for me" (only today, or every time). His calendar is never changed. What was before now is folded: "2 done before".
+  - Lunch is a block like the others: moved, made longer, or taken off for that day.
+- **Another one is on:** "Back to “Annual report”. You were at: the numbers on page 3", with *Go on*, on the Now card. One waits at a time.
 - **Every day:** steps, push-ups, plank and read as dials. A tap ticks push-ups; plank offers Done or a 60-second timer; read opens the pages; steps shows the count, a manual entry and when the watch last synced. Everything has Undo. If Samsung Health shares nothing, a card explains how to turn it on. Between midnight and his sleep time "Count for yesterday" is under them.
 - **A plan on the day** [50]: its card says when to leave, with "On my way"; "The rest can wait" folds the work away. A date day hides work.
 - **Nothing left** [33]: the day is done and the app stops asking.
@@ -71,7 +77,8 @@ Old addresses (`/books`, `/games`, `/shop`, `/achievements`, `/settings`, `/time
 
 ### Tasks
 Three lists: **Today**, **This week**, **Someday**. The four boxes stay in the data and the rules: Today is box 1 (starred) and box 3 ("Also today"), This week box 2, Someday box 4, then parked. There is no limit. Where all four are shown they are a graph [r3-03]: what matters is further up, what is soon further right, so This week and Matters today above, Someday and Also today below (`BOXES_AS_GRAPH` in `src/components/BoxPicker.tsx`). All, Work or Personal; search finds tasks and notes.
-- **Add a task:** type it, say roughly how long, today or not today. Then it shows the first gap that is long enough, marked in the day; hold and drag to move it, −5 and +5, or type the time [r3-04]: `330`, `3:30 pm`, `3p`, `15:30`. Without am or pm it is the next one while he is up; what has passed means tomorrow, and it says so. Plain text works: "gym at 7 tomorrow", "call mum friday 6:00 pm", "~15 min". List, box, steps, repeat, "Has to be done by" and an exact day are under More. It writes `plan_day` and `plan_time`; "done by" is `due_date`.
+- **Add a task** [r4-05]: type it, say roughly how long, then **Take it up now** (its clock starts, what is on waits), **Later today**, **This week** or **Someday**. "Done around 6:25 pm with this one" stands under it. Plain text works: "gym at 7 tomorrow", "call mum friday 6:00 pm", "~15 min", `330`; without am or pm it is the next one while he is up. With a day or a time the big button says "Add at 7:00 pm". Day, "Has to be done by", list, *Star it*, *Keep reminding me* and steps are under More. It writes `plan_day` and `plan_time`; "done by" is `due_date`. While he tries the idea "a time for everything", it also offers the first gap that is long enough.
+- **Old ones go to Someday by themselves** after five days in From before without a touch, and Someday says for a week which (`RULES.md`).
 - **Sorting notes:** one at a time, Today, This week, Someday, Something about Ar, or thrown away.
 - **From before:** open tasks of earlier days, in their own group and in none of today's numbers. See `RULES.md`.
 - **One task:** its steps (add, edit, a rough time, move, tick for 5 points), Start, Move it, It's done; under More: do it now, edit, box, done by, park, delete, time spent. A tap on the tick of something done today opens it again.
@@ -135,9 +142,9 @@ Seventeen pictures he taps through. It opens by itself once, from 6:00 pm on 31 
 Five in each world, fifteen in all, worked out from the date, the time and what he did (`src/rules/secrets.ts`). Found by tapping them in the picture on Today (the secret station and scan mode by holding the car or the scale of the task that is on, the lasers while the shelf looks something up); You counts them and gives a hint. They give no points and nothing ever needs them. Every one has a place in every picture of an ordinary day (`src/scenes/secretSpots.ts`).
 
 ## Laptop
-- **Today** [76]: the picture fills the window, the menu is at the top, the cards sit on the floor. **The day line:** his hours from waking to sleep, blocks as wide as they are long, the sun at the current time, after sunset the moon.
-- **Plan your day** [78]: tick up to three and they drop into the day; drag to move them. **Tasks** [80]: three lists side by side, drag between them.
-- **Add or find anything** (Ctrl K) finds tasks, books, games, days and settings, and adds tasks with the same plain text. Keys: N new, T today, W this week, S someday, Space done, F the clock, arrows to move, ? for the list.
+- **Today** [r4-01]: the picture fills the window, the menu is at the top. Three columns: what to place, the Now card with the four habits, his day. Under 1200 px the Now card goes below the two. The keys: arrows move a block, Delete takes it off the day.
+- **Plan your day** [78]: tick up to three and they drop into the day. **Tasks** [80]: three lists side by side, drag between them.
+- **Add or find anything** (Ctrl K) finds tasks, books, games, days and settings, and adds tasks with the same plain text: Enter does what its line says, Ctrl Enter takes it up now. Keys: N new, T today, W this week, S someday, Space done, F the clock, arrows to move, ? for the list.
 - The main window opens at 1280 × 820 and remembers its size. Closing it hides it to the tray. Its title bar has the colour of the page [r3-01].
 
 ### The pop-up (Windows) [85] to [88]

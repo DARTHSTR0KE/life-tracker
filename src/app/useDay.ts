@@ -7,7 +7,7 @@ import { longerOf } from '../data/noteActions';
 import { useClock } from './useClock';
 import { useActiveFocus, useAllSteps, useEventFacts, useEventPlans, useHelps, useLastNight, useLastStart, useLunches, useNow, usePlans, useSettings, useSpecialDays, useTasks, useTodayKey } from '../data/hooks';
 import { useHidden } from '../data/onlyMine';
-import { ruleOf, hoursOf } from '../data/settings';
+import { ruleOf, hoursOf, waitingOf } from '../data/settings';
 import { addDays, dayFrom, dayKey, istClock, minuteOfDay, type DayRule } from '../rules/day';
 import { dayPart, isWorkDay, lateUntil, wrapUpNow } from '../rules/myDay';
 import { dayRoute, minToHm, minutesLeft, todayTasks, wrapUpTime, hmToMin, type RouteEvent, type RouteStop } from '../rules/route';
@@ -74,7 +74,11 @@ export function useDay() {
   const over = useMemo(() => new Set([...passed, ...calendar.filter((p) => wasThere(p.cal, said)).map((p) => p.id)]), [passed, calendar, said]);
   const lunchAt = useLunches();
   /** Only once he has said his hours. */
-  const lunch = settings.myDay && !passed.has(LUNCH) && !lunchToday(tasks, [...plans, ...calendar], day) ? lunchAt(day) : null;
+  const wantsLunch = !!settings.myDay && !passed.has(LUNCH) && !lunchToday(tasks, [...plans, ...calendar], day);
+  const lunch = wantsLunch ? lunchAt(day) : null;
+  // The task that waits for him comes before anything new.
+  const waits = waitingOf(settings, night ? [day, night] : [day]);
+  const waiting = waits ? (tasks.find((t) => t.id === waits.taskId && t.status === 'open') ?? null) : null;
   const cardId = card?.plan.id ?? null;
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -85,8 +89,8 @@ export function useDay() {
     // On a date day work is out of sight: the route is the date (docs/SPEC.md "Special days"). In the
     // night before it, what he planned for tonight is still there.
     const tonight = night ? tasks.filter((t) => t.plan_day === day && t.plan_time && hmToMin(t.plan_time) < late) : [];
-    return dayRoute({ tasks: dateDay ? tonight : away ? tasks.filter((t) => t.id === focus?.task_id) : tasks, steps, events, today: day, nowId: dateDay && !night ? null : (focus?.task_id ?? (away ? null : settings.nowPin?.taskId) ?? null), doneToday, nowMin: Math.floor(clockMin / 5) * 5, from });
-  }, [Math.floor(clockMin / 5), tasks, steps, plans, calendar, special, day, partner, focus?.task_id, settings.nowPin?.taskId, rule, cardId, away, night, late, lunch, said]);
+    return dayRoute({ tasks: dateDay ? tonight : away ? tasks.filter((t) => t.id === focus?.task_id) : tasks, steps, events, today: day, nowId: dateDay && !night ? null : (focus?.task_id ?? waiting?.id ?? (away ? null : settings.nowPin?.taskId) ?? null), doneToday, nowMin: Math.floor(clockMin / 5) * 5, from });
+  }, [Math.floor(clockMin / 5), tasks, steps, plans, calendar, special, day, partner, focus?.task_id, settings.nowPin?.taskId, rule, cardId, away, night, late, lunch, said, waiting?.id]);
   // Tonight still, by his hours: what has a time after midnight, on the next date. It is not part of
   // today's numbers, and once it is midnight it is simply on the list.
   const afterMidnight = useMemo((): RouteStop<Task>[] => {
@@ -102,7 +106,7 @@ export function useDay() {
       .sort((a, b) => a.time!.localeCompare(b.time!));
   }, [late, night, day, specialDays, plans, calendar, tasks, partner, rule, cardId, said]);
   // On a trip, at a wedding or comic con the tasks stay in sight, below.
-  const waits = away ? todayTasks(tasks, day).filter((t) => t.id !== focus?.task_id) : [];
+  const aside = away ? todayTasks(tasks, day).filter((t) => t.id !== focus?.task_id) : [];
 
   // From earlier days: apart, and out of sight on a date day.
   const before = useMemo(() => (special.dateDay ? [] : leftovers(tasks, day).filter((t) => t.id !== route.now?.id)), [tasks, day, special.dateDay, route.now?.id]);
@@ -171,7 +175,15 @@ export function useDay() {
     /** The plan's card on Today; `moment` is also set while he is away. */
     card,
     moment,
-    waits,
+    waits: aside,
+    /** The one he left for another, with what its clock has left and where he was. */
+    waiting: waiting && waits ? { ...waits, task: waiting } : null,
+    /** A trip, a wedding: the tasks can wait. */
+    away,
+    /** He took lunch off today. */
+    lunchOff: wantsLunch && !lunch && !!settings.lunch,
+    /** Minutes of tonight that are on the next date. */
+    late,
     /** What is on that is no task: lunch, a plan, a call. */
     doing,
     unplanned,
@@ -207,12 +219,16 @@ function usePassed(passed: { day: string; ids: string[] } | null, day: string): 
 }
 
 /** Everything of a date that is not a task. */
+/** What a film night is called in his day; `hidden`: "Only my own things". */
+export const filmTitle = (m: Pick<SpecialDay, 'title' | 'film' | 'apart'>, hidden: boolean): string =>
+  hidden ? [m.title, m.film].filter(Boolean).join(', ') : m.film ? `Movie night, ${m.film}` : m.apart ? 'Movie night, apart' : 'Movie night';
+
 function eventsOn(i: { day: string; dateDay: SpecialDay | null; movie: SpecialDay | null; plans: readonly Plan[]; calendar: ReturnType<typeof useEventPlans>; partner: string; rule: DayRule; cardId: string | null; late: number; hidden: boolean; said: ReadonlySet<string> }): RouteEvent[] {
   const { day, dateDay, movie, rule } = i;
   return [
     // A date day is its plan; without one, the day itself.
     ...(dateDay ? (dateDay.plan.length ? dateDay.plan.map((p) => ({ id: `${dateDay.id}:${p.id}`, kind: 'date' as const, title: p.place ? `${p.title}, ${p.place}` : p.title, time: p.time, late: !!p.time && hmToMin(p.time) < i.late })) : [{ id: dateDay.id, kind: 'date' as const, title: titleOn(dateDay, day, i.partner), time: dateDay.time }]) : []),
-    ...(movie ? [{ id: movie.id, kind: 'movie' as const, title: i.hidden ? [movie.title, movie.film].filter(Boolean).join(', ') : movie.film ? `Movie night, ${movie.film}` : movie.apart ? 'Movie night, apart' : 'Movie night', time: movie.time }] : []),
+    ...(movie ? [{ id: movie.id, kind: 'movie' as const, title: filmTitle(movie, i.hidden), time: movie.time }] : []),
     ...plansOfDay(i.plans, day, rule).flatMap((p) => {
       const s = planSpan(p, rule);
       // In between, a trip is only the line under the date; on its last day it is the way home.

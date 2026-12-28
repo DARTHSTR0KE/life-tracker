@@ -15,8 +15,15 @@ describe('the card on top', () => {
     expect(c).toMatchObject({ id: 'a', sub: 'Now, 38 min left', act: 'done' });
     expect(c.f).toBeCloseTo(22 / 60);
   });
-  it('says only "Now" once the time is up', () => {
-    expect(top('12:40', { running: { id: 'a', title: 'x', from: at('11:30'), planned: 60 } })).toMatchObject({ sub: 'Now', f: 1 });
+  it('counts up once the time is up, quietly, and stops with what counts', () => {
+    const at2 = (t: string) => top(t, { running: { id: 'a', title: 'x', from: at('11:30'), planned: 60 } });
+    expect(at2('12:30')).toMatchObject({ sub: 'Now', f: 1 });
+    expect(at2('12:33')).toMatchObject({ sub: '3 min over', f: 1, act: 'done' });
+    expect(at2('15:00').sub).toBe('30 min over');
+  });
+  it('is the way back when what he left waits and nothing is on', () => {
+    expect(top('11:52', { task: { id: 'a', title: 'x', at: null, min: 60, waits: { line: 'page 3' } } })).toMatchObject({ id: 'a', sub: 'You were at: page 3', act: 'goon' });
+    expect(top('11:52', { task: { id: 'a', title: 'x', at: null, min: 60, waits: { line: null } } }).sub).toBe('You were at the start');
   });
   it('a meal goes on until, a call has minutes left', () => {
     expect(top('13:10', { on: [{ id: 'l', kind: 'lunch', title: 'Lunch', from: at('13:00'), to: at('14:00') }] }).sub).toBe('Now, until 2:00 pm');

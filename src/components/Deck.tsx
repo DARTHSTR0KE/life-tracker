@@ -1,6 +1,6 @@
 // The card on Today: the thing that is on with its one button, and nothing behind it. Done: it flies
 // off to the right, a badge bursts, and the next one comes up.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ACT_LABEL, type DeckCard } from '../rules/deck';
 import { cx } from './kit';
 import { DoneBadge } from './DoneBadge';
@@ -19,8 +19,12 @@ interface Props {
   onAct: (c: DeckCard) => boolean;
   onOpen: (c: DeckCard) => void;
   pointsOf: (c: DeckCard) => number | undefined;
+  /** Next to its button (laptop): the card is stacked then, and all of them stand under the line. */
+  more?: (c: DeckCard) => ReactNode;
+  /** At the lower edge of the card: the way back to what waits. */
+  under?: (c: DeckCard) => ReactNode;
 }
-export function Deck({ cards, big, onAct, onOpen, pointsOf }: Props) {
+export function Deck({ cards, big, onAct, onOpen, pointsOf, more, under }: Props) {
   const [gone, setGone] = useState<{ card: DeckCard; points?: number; n: number } | null>(null);
   const [badge, setBadge] = useState(false);
   const n = useRef(0);
@@ -36,8 +40,14 @@ export function Deck({ cards, big, onAct, onOpen, pointsOf }: Props) {
     setBadge(true);
   };
   const next = cards.find((c) => c.id !== gone?.card.id);
+  const act = (c: DeckCard) =>
+    c.act && (
+      <button type="button" className={cx(ui.btn, ui.primary, css.act)} onClick={() => press(c)} aria-label={`${ACT_LABEL[c.act]}: ${c.title}`}>
+        {ACT_LABEL[c.act]}
+      </button>
+    );
   const card = (c: DeckCard, off: boolean) => (
-    <section key={c.id} className={cx(ui.glass, css.card, off ? css.gone : gone && css.up)} aria-label={off ? undefined : 'Now'} aria-hidden={off} inert={off}>
+    <section key={c.id} className={cx(ui.glass, more && ui.solid, css.card, off ? css.gone : gone && css.up)} aria-label={off ? undefined : 'Now'} aria-hidden={off} inert={off}>
       <div className={css.in}>
         <button type="button" className={css.open} onClick={() => onOpen(c)}>
           <span className={css.sub}>{c.sub}</span>
@@ -45,17 +55,20 @@ export function Deck({ cards, big, onAct, onOpen, pointsOf }: Props) {
             <Fit least={0.75}>{c.title}</Fit>
           </span>
         </button>
-        {c.act && (
-          <button type="button" className={cx(ui.btn, ui.primary, css.act)} onClick={() => press(c)} aria-label={`${ACT_LABEL[c.act]}: ${c.title}`}>
-            {ACT_LABEL[c.act]}
-          </button>
-        )}
+        {!more && act(c)}
       </div>
       <div className={css.line}>{c.f !== null && <TaskLine f={c.f} big={big} />}</div>
+      {more && (
+        <div className={css.acts}>
+          {act(c)}
+          {more(c)}
+        </div>
+      )}
+      {under?.(c)}
     </section>
   );
   return (
-    <div className={cx(css.deck, big && css.big)}>
+    <div className={cx(css.deck, big && css.big, more && css.stacked)}>
       {gone && card(gone.card, true)}
       {next && card(next, false)}
       {badge && (

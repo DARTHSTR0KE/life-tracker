@@ -1,6 +1,7 @@
 // The mentor's morning, [18] to [23], at /plan: how much of the day is free, everything out of his
 // head, the things of two minutes, two questions, one suggestion, the finish line. Every step is an
 // address of its own, so the phone's back button goes one step back. He can stop after any of them.
+// After it stands his day: Today on the laptop, /day on the phone (docs/FEATURE-ROUND-4.md § 1).
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { create } from 'zustand';
@@ -19,6 +20,7 @@ import { because, dur, MENTOR, quicks, real, toAsk, type MTask, type Wait } from
 import { parseQuickAdd, quickAddBox } from '../../rules/quickAdd';
 import { isCallTask } from '../../rules/scene';
 import { orderedSteps } from '../../rules/steps';
+import { useWide } from '../../theme/useWide';
 import { lastList } from '../tasks/lastList';
 import { noted } from '../tasks/SortScreen';
 import { CameUp, FinishLine, Held } from './cards';
@@ -342,6 +344,7 @@ function IfItWaits({ m }: { m: Mentor }) {
 /* ---- [22] One suggestion, with its reason ---- */
 function One({ m }: { m: Mentor }) {
   const { on, skip, say, set } = useMorning();
+  const yourDay = useWide() ? '/' : '/day';
   const dots = useDots('one');
   const navigate = useNavigate();
   const run = useRun(m);
@@ -385,7 +388,7 @@ function One({ m }: { m: Mentor }) {
         onClick={async () => {
           if (on) await run.settleDay(l);
           markPlanned(m.d.day);
-          await run.begin(t);
+          await run.begin(t, on ? yourDay : undefined);
         }}
       >
         Yes, this one
@@ -417,9 +420,10 @@ function Enough({ m }: { m: Mentor }) {
   const run = useRun(m);
   const dots = useDots('enough');
   const on = useMorning((s) => s.on);
+  const yourDay = useWide() ? '/' : '/day';
   // Started from a list it may be one of another day.
   const row = m.d.tasks.find((x) => x.id === sp.get('task'));
   if (!row) return null;
   const t = m.tasks.find((x) => x.id === row.id) ?? m.task(row);
-  return <FinishLine m={m} task={t} top={dots} back={() => (on ? navigate('/plan/one', { replace: true }) : navigate(-1))} onPick={(e) => void run.beginWith(t, e)} />;
+  return <FinishLine m={m} task={t} top={dots} back={() => (on ? navigate('/plan/one', { replace: true }) : navigate(-1))} onPick={(e) => void run.beginWith(t, e, on ? yourDay : undefined)} />;
 }

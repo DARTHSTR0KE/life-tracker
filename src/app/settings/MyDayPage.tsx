@@ -4,7 +4,7 @@ import ui from '../../components/ui.module.css';
 import { updateSettings } from '../../data/base';
 import { useSettings } from '../../data/hooks';
 import { saveMyDay } from '../../data/myDayRepo';
-import { DEFAULT_SETTINGS } from '../../data/settings';
+import { DEFAULT_SETTINGS, stopOf } from '../../data/settings';
 import { BAR_STEP, barAt, handleTime, moveHandle, type BarHandle } from '../../rules/dayBar';
 import { fitDay, MY_DAY, WEEKEND_LABEL, workDaysText, type MyDay, type Weekend } from '../../rules/myDay';
 import { Group, More, NumberRow, PickRow, SwitchRow, TimeRow, TimeValue } from './parts';
@@ -126,6 +126,7 @@ export function MyDayPage() {
         {s.lunch && <TimeRow label="Lunch" value={s.lunch} onChange={(lunch) => updateSettings({ lunch })} />}
         <SwitchRow label="Weekends" hint="Later start, no work unless you add it" on={weekendOff} onChange={(off) => workDays(off ? my.workDays.filter((d) => WEEKDAYS.includes(d)) : [...new Set([...my.workDays, 6, 0])])} />
         <NumberRow label="Plan at most" hint="Of the free time. The rest is for life" value={s.planPart} step={5} min={50} max={90} text={(n) => `${n}%`} onChange={(planPart) => updateSettings({ planPart })} />
+        <TimeRow label="Done with the day by" value={stopOf(s)} onChange={(stop) => updateSettings({ stop })} />
         <TimeRow label="Ask me to close the day" value={s.closeAt} onChange={(closeAt) => updateSettings({ closeAt })} />
         <More>
           <div className={css.weekRow}>

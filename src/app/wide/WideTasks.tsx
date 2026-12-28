@@ -14,6 +14,7 @@ import { lengthLabel } from '../../rules/route';
 import { useCommand } from '../CommandBox';
 import { useFeedback } from '../feedback';
 import { FromBefore } from '../FromBefore';
+import { CameToSomeday } from '../tasks/CameToSomeday';
 import { lastList } from '../tasks/lastList';
 import { noted } from '../tasks/SortScreen';
 import { Matters, taskNote } from '../tasks/TaskRow';
@@ -171,6 +172,7 @@ export function WideTasks({ lists: l, filter, setFilter }: TasksProps) {
             <Heading size="title">{c.title}</Heading>
             <span>{heads[c.id]}</span>
           </div>
+          {c.id === 'someday' && <CameToSomeday />}
           <ul>
             {cards[c.id].map((x) => {
               const done = x.task?.status === 'done';

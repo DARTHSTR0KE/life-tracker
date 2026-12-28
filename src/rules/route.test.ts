@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clearedBySix, dayRoute, hourRange, minutesLeft, suggestTimes, taskView, todayTasks, wrapUpTime, type RouteTask } from './route';
+import { clearedBySix, dayRoute, minutesLeft, suggestTimes, taskView, todayTasks, wrapUpTime, type RouteTask } from './route';
 
 const today = '2026-12-22';
 const task = (id: string, p: Partial<RouteTask> = {}): RouteTask => ({
@@ -66,10 +66,6 @@ describe('planning the day', () => {
     expect(suggestTimes([30], [], work, 20 * 60)).toEqual(['20:00']);
     expect(suggestTimes([30], [], work, 23 * 60)).toEqual([null]);
   });
-  it('widens the hours only when it has to', () => {
-    expect(hourRange(['10:00', '18:30'])).toEqual([8, 22]);
-    expect(hourRange(['06:30', '23:15'])).toEqual([6, 24]);
-  });
   it('knows a day finished by six, and when to offer the wrap up', () => {
     expect(clearedBySix(0, [17 * 60])).toBe(true);
     expect(clearedBySix(0, [])).toBe(false);
@@ -101,9 +97,5 @@ describe('a day that ends at 3:00', () => {
     expect(suggestTimes([30, 60], [], work, 23 * 60 + 40, { from })).toEqual(['23:45', '00:15']);
     expect(suggestTimes([30], [], work, 30, { from })).toEqual(['00:30']);
     expect(suggestTimes([60, 60], [{ time: '09:30', minutes: 60 }], work, 8 * 60, { from, off: true })).toEqual(['10:30', '11:30']);
-  });
-  it('the line on the laptop reaches past midnight', () => {
-    expect(hourRange(['12:00', '01:30'], 9, 26, from)).toEqual([9, 26]);
-    expect(hourRange(['02:30'], 9, 26, from)).toEqual([9, 27]);
   });
 });

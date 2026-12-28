@@ -9,7 +9,6 @@ import { db } from '../../data/db';
 import { seedCalendar } from '../../data/demo';
 import { isFromEvent } from '../../rules/calendar';
 import { CalendarPage } from '../settings/CalendarPage';
-import { TodayScreen } from '../TodayScreen';
 
 const show = (el: React.ReactNode) => render(<MemoryRouter>{el}</MemoryRouter>);
 const open = (at: string) =>
@@ -32,11 +31,10 @@ beforeEach(async () => {
 afterEach(cleanup);
 
 describe('events from the phone’s calendars', () => {
-  it('are on Today without a box, and in Coming up', async () => {
-    show(<TodayScreen />);
-    await act(async () => void fireEvent.click(await screen.findByRole('button', { name: /^See the whole day/ })));
+  it('are in his day, with a tick of their own, and in Coming up', async () => {
+    open('/day');
     expect((await screen.findAllByText('Game night with Kabir')).length).toBeGreaterThan(0);
-    expect(screen.queryByRole('checkbox', { name: /Game night/ })).toBeNull();
+    expect(screen.getByRole('checkbox', { name: 'Game night with Kabir: were you there?' }).getAttribute('aria-checked')).toBe('false');
     cleanup();
     open('/us/plans');
     expect(await screen.findByRole('button', { name: /Client review.*from your calendar/ })).toBeTruthy();
@@ -78,7 +76,7 @@ describe('"Make it a task"', () => {
     await click('More');
     expect(screen.getByRole('radio', { name: 'Work' }).getAttribute('aria-checked')).toBe('true');
     expect(screen.getByRole('radio', { name: 'Tomorrow' }).getAttribute('aria-checked')).toBe('true');
-    await click('Add it');
+    await click('Add tomorrow at 3:00 pm');
     await waitFor(async () => expect(await db.tasks.count()).toBe(1));
     const [t] = await db.tasks.toArray();
     expect(t).toMatchObject({ title: 'Client review', list: 'work', plan_time: '15:00', estimate_min: 60, due_date: null });

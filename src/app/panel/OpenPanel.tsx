@@ -252,7 +252,7 @@ function JotView({ go }: Pick<OpenProps, 'go'>) {
   const run = async (to: AddTo) => {
     if (!t) return;
     setText('');
-    setSaved(await add.add(t, to));
+    setSaved((await add.add(t, to))?.say ?? null);
     if (to === 'now') go('now');
   };
   return (

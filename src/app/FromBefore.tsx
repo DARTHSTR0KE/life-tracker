@@ -14,13 +14,13 @@ import css from './fromBefore.module.css';
 const OPEN_UP_TO = 3;
 
 /** Tasks of earlier days, quietly under today's: they count in none of today's numbers. */
-export function FromBefore({ tasks, steps, today, onOpen, className }: { tasks: readonly Task[]; steps: readonly TaskStep[]; today: string; onOpen: (id: string) => void; className?: string }) {
+export function FromBefore({ tasks, steps, today, onOpen, className, closed }: { tasks: readonly Task[]; steps: readonly TaskStep[]; today: string; onOpen: (id: string) => void; className?: string; /** Closed until he opens it. */ closed?: boolean }) {
   const act = useTaskActions();
   const [chosen, setChosen] = useState<boolean | null>(null);
   const [when, setWhen] = useState<Task | null>(null);
   const sheet = when && <WhenSheet task={when} onClose={() => setWhen(null)} />;
   if (!tasks.length) return sheet;
-  const open = chosen ?? tasks.length <= OPEN_UP_TO;
+  const open = chosen ?? (!closed && tasks.length <= OPEN_UP_TO);
   return (
     <section className={cx(css.group, className)} aria-label="From before">
       <button type="button" className={css.head} aria-expanded={open} onClick={() => setChosen(!open)}>

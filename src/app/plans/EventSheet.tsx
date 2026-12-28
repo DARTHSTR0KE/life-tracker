@@ -9,6 +9,8 @@ import { openEvent } from '../../platform/calendar';
 import { isAndroid } from '../../platform/native';
 import { calendarNote, eventAt, eventLink, fromEvent, looksWork, type EventPlan } from '../../rules/calendar';
 import { mins, until } from '../../rules/myDay';
+import { MeetingAnswers } from '../day/MeetingAsk';
+import { isMeeting } from '../../rules/meetings';
 import { AddTask } from '../tasks/AddTask';
 import { manyDays } from '../../rules/planTime';
 import { CalendarName } from './CalendarName';
@@ -22,7 +24,7 @@ export const eventWhen = (p: EventPlan): string => {
   return p.time ? `${days}, ${p.end_time ? span12(mins(p.time), mins(p.end_time)) : time12(p.time)}` : manyDays(p) ? days : `${days}, all day`;
 };
 
-/** An event from the calendar: when and where, a way to the calendar, and "Make it a task" or a plan. Never a tick. */
+/** An event from the calendar: when and where, a way to the calendar, and "Make it a task" or a plan. A meeting of today has its two answers. */
 /** task: straight to "Make it a task". */
 export function EventSheet({ id, task: atOnce, onClose }: { id: string; task?: boolean; onClose: () => void }) {
   const p = useEventPlans().find((e) => e.id === id);
@@ -82,6 +84,11 @@ export function EventSheet({ id, task: atOnce, onClose }: { id: string; task?: b
           {calendar ? <CalendarName c={calendar} /> : calendarNote(p.cal)}
         </li>
       </ul>
+      {isMeeting(p.cal) && p.start_date === today && (
+        <div className={css.meeting}>
+          <MeetingAnswers p={p} onDone={onClose} />
+        </div>
+      )}
       <div className={css.cardBtns}>
         {work ? [task, plan] : [plan, task]}
       </div>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { asleepAt, bedtimeOf, between, fitDay, dayPart, lineHours, MY_DAY, shift, wakingDay, workDaysText, wrapUpNow, type MyDay } from './myDay';
+import { asleepAt, bedtimeOf, between, fitDay, dayPart, MY_DAY, shift, wakingDay, workDaysText, wrapUpNow, type MyDay } from './myDay';
 
 const at = (s: string) => Date.parse(`${s}:00+05:30`);
 // 21 Dec 2026 is a Monday; 26 and 27 are the weekend.
@@ -78,10 +78,6 @@ describe('the wrap up', () => {
   });
 });
 
-it('the line on the laptop runs from waking to sleep', () => {
-  expect(lineHours(MY_DAY)).toEqual([9, 26]);
-  expect(lineHours({ wake: '07:30', sleep: '22:30' })).toEqual([7, 23]);
-});
 it('says the working days plainly', () => {
   expect(workDaysText([1, 2, 3, 4, 5])).toBe('Mon to Fri');
   expect(workDaysText([1, 3, 5])).toBe('Mon, Wed, Fri');

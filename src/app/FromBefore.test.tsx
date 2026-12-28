@@ -7,13 +7,12 @@ import { db } from '../data/db';
 import { addTask } from '../data/tasksRepo';
 import { useFeedback } from './feedback';
 import { TasksScreen } from './tasks/TasksScreen';
-import { TodayScreen } from './TodayScreen';
+import { DayScreen } from './day/DayScreen';
 
 const at = (s: string) => vi.setSystemTime(new Date(`${s}:00+05:30`));
 const add = (title: string, p: object = {}) => addTask({ list: 'work', quadrant: 1, estimate_min: null, due_date: null, steps: [], title, ...p });
 const show = (el: React.ReactNode) => render(<MemoryRouter>{el}</MemoryRouter>);
 const group = () => screen.findByRole('region', { name: 'From before' });
-const whole = () => act(async () => void fireEvent.click(await screen.findByRole('button', { name: /^See the whole day/ })));
 const click = (el: HTMLElement) => act(async () => void fireEvent.click(el));
 const plan = async (title: string) => (await db.tasks.filter((t) => t.title === title).first())!;
 
@@ -34,9 +33,11 @@ it('Today: a quiet group with its own number, not in "left"; Today, Pick a day a
   await add('Old three');
   at('2026-12-24T12:00');
   await add('New');
-  show(<TodayScreen />);
-  await whole();
+  show(<DayScreen />);
   const g = within(await group());
+  // At the end of the list, closed, until he wants it.
+  expect(g.queryByRole('button', { name: 'Old one: today' })).toBeNull();
+  await click(g.getByRole('button', { name: /From before/ }));
   expect(g.getByRole('button', { name: /From before/ }).textContent).toContain('3');
   expect(screen.getByText(/^1 to do/)).toBeTruthy();
   expect(document.body.textContent).not.toMatch(/overdue|late\b/i);

@@ -46,17 +46,17 @@ it('"Cut anything over an hour": a long task has no day before its first step', 
   const id = await start('cut');
   open('/tasks/new?text=Annual report tomorrow 2h');
   await screen.findByLabelText('The first thing I do is…');
-  await tap('Add it');
+  await tap('Add tomorrow');
   expect(await db.tasks.count()).toBe(0);
   await type('The first thing I do is…', 'Open last year’s');
-  await tap('Add it');
+  await tap('Add tomorrow');
   await waitFor(async () => expect((await db.task_steps.toArray()).map((s) => s.title)).toEqual(['Open last year’s']));
   cleanup();
   await stopTry(id);
   open('/tasks/new?text=Another report tomorrow 2h');
-  await screen.findByRole('button', { name: 'Add it' });
+  await screen.findByRole('button', { name: 'Add tomorrow' });
   expect(screen.queryByLabelText('The first thing I do is…')).toBeNull();
-  await tap('Add it');
+  await tap('Add tomorrow');
   await waitFor(async () => expect(await db.tasks.count()).toBe(2));
 });
 
@@ -64,7 +64,7 @@ it('"Ask someone first": a name makes a small task of its own', async () => {
   await start('ask_who');
   open('/tasks/new?text=Annual report tomorrow 2h');
   await type('Who could you ask first?', 'Meera');
-  await tap('Add it');
+  await tap('Add tomorrow');
   await waitFor(async () => expect((await db.tasks.toArray()).map((t) => [t.title, t.estimate_min, t.plan_day]).sort()).toEqual([['Annual report', 120, '2026-12-23'], ['Ask Meera about Annual report', 2, '2026-12-23']]));
 });
 

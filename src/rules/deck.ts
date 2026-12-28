@@ -1,13 +1,14 @@
 // The cards on Today: the one thing that is on, with one button, and what comes after it
 // (docs/SPEC.md "Today"). Pure: the screen, the laptop and the pop-up show what this says.
 
+import { RULES } from './config';
 import { minuteOfDay } from './day';
 import type { RemoteClock } from './remote';
 import { time12 } from './clock12';
 
 export type DeckKind = 'task' | 'plan' | 'event' | 'date' | 'movie' | 'lunch' | 'walk' | 'read' | 'morning' | 'free' | 'empty' | 'close' | 'hours' | 'talk' | 'clock' | 'forgot' | 'slip';
-export type DeckAct = 'done' | 'start' | 'leave' | 'live' | 'pages' | 'plan' | 'ideas' | 'add' | 'close' | 'yes' | 'talk' | 'stop' | 'say';
-export const ACT_LABEL: Record<DeckAct, string> = { done: 'Done', start: 'Start', leave: 'On my way', live: 'Start', pages: '+5', plan: 'Start', ideas: 'Ideas', add: 'Add', close: 'Close', yes: 'Yes', talk: 'Look', stop: 'Stop', say: 'Say' };
+export type DeckAct = 'done' | 'start' | 'leave' | 'live' | 'pages' | 'plan' | 'ideas' | 'add' | 'close' | 'yes' | 'talk' | 'stop' | 'say' | 'goon';
+export const ACT_LABEL: Record<DeckAct, string> = { done: 'Done', start: 'Start', leave: 'On my way', live: 'Start', pages: '+5', plan: 'Start', ideas: 'Ideas', add: 'Add', close: 'Close', yes: 'Yes', talk: 'Look', stop: 'Stop', say: 'Say', goon: 'Go on' };
 
 export interface DeckCard {
   id: string;
@@ -38,7 +39,8 @@ export interface DeckTask {
   min: number | null;
   /** Its steps: how many are done, how many there are, and the next one. */
   steps?: { done: number; of: number; next: string | null } | null;
-  paused?: boolean;
+  /** He left it for another: where he was; null: at the start. */
+  waits?: { line: string | null } | null;
 }
 export interface NextThing {
   id: string;
@@ -100,6 +102,14 @@ export const partOfDay = (hour: number): 'morning' | 'afternoon' | 'evening' => 
 const share = (now: number, from: number, to: number) => Math.max(0.02, Math.min(1, (now - from) / Math.max(1, to - from)));
 const left = (now: number, to: number) => (to - now >= MIN / 2 ? `Now, ${spell(Math.ceil((to - now) / MIN))} left` : 'Now');
 
+/** § 6: past its end the clock counts up, quietly; what counts stops at `overrunMaxMin`. */
+export function runLeft(now: number, to: number): string {
+  const over = Math.min(RULES.time.overrunMaxMin, Math.floor((now - to) / MIN));
+  return over >= 1 ? `${spell(over)} over` : left(now, to);
+}
+/** On the way back to a task he left. */
+export const youWereAt = (line: string | null | undefined): string => (line ? `You were at: ${line}` : 'You were at the start');
+
 function onCard(t: OnThing, i: DeckInput): DeckCard {
   return { id: t.id, kind: t.kind, title: t.title, sub: t.to === null ? 'Now' : t.counts ? left(i.now, t.to) : `Now, until ${i.clock(t.to)}`, f: t.to === null ? null : share(i.now, t.from, t.to), act: 'done' };
 }
@@ -107,6 +117,7 @@ function onCard(t: OnThing, i: DeckInput): DeckCard {
 function taskCard(t: DeckTask, i: DeckInput): DeckCard {
   const card = { id: t.id, kind: 'task' as const, title: t.title };
   const steps = t.steps?.of ? t.steps : null;
+  if (t.waits) return { ...card, sub: youWereAt(t.waits.line), f: steps ? steps.done / steps.of : null, act: 'goon' };
   if (t.at !== null && t.at <= i.now) {
     const to = t.at + (t.min ?? 0) * MIN;
     const on = to > i.now;
@@ -137,7 +148,7 @@ const closeCard = (i: DeckInput): DeckCard => ({ id: 'close', kind: 'close', sub
 /** Everything that wants to be the first card, the first one first. Never empty. */
 function tops(i: DeckInput): DeckCard[] {
   const out: DeckCard[] = [];
-  if (i.running) out.push({ id: i.running.id, kind: 'task', title: i.running.title, sub: left(i.now, i.running.from + i.running.planned * MIN), f: share(i.now, i.running.from, i.running.from + i.running.planned * MIN), act: 'done' });
+  if (i.running) out.push({ id: i.running.id, kind: 'task', title: i.running.title, sub: runLeft(i.now, i.running.from + i.running.planned * MIN), f: share(i.now, i.running.from, i.running.from + i.running.planned * MIN), act: 'done' });
   const clock = i.running ? null : i.timer;
   if (clock) out.push(clockCard(clock, i));
   if (i.said) return [...out, closeCard(i)];
@@ -150,7 +161,7 @@ function tops(i: DeckInput): DeckCard[] {
   else if (i.unplanned) out.push({ id: 'morning', kind: 'morning', sub: '2 minutes', title: 'Plan your day', f: null, act: 'plan' });
   if (i.talk) out.push({ id: 'talk', kind: 'talk', sub: i.talk.sub, title: i.talk.title, f: null, act: 'talk' });
   const task = i.task && i.task.id !== i.running?.id ? taskCard(i.task, i) : null;
-  if (task?.act === 'done') out.push(task);
+  if (task?.act === 'done' || task?.act === 'goon') out.push(task);
   if (i.pack) out.push({ id: i.pack.id, kind: 'plan', sub: 'Tomorrow you go', title: i.pack.title, f: i.pack.of ? i.pack.done / i.pack.of : null, act: 'done' });
   if (task?.act === 'start') out.push(task);
   // What is planned for later is no reason not to go for a walk now.

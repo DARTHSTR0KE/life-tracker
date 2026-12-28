@@ -16,7 +16,7 @@ import { plainTitle } from '../rules/onlyMine';
 import { noteDone, noteMove } from './slipsRepo';
 import { ruleOf, type Settings } from './settings';
 
-const TABLES = [db.tasks, db.task_steps, db.ledger, db.inventory, db.achievements, db.habit_days, db.profiles, db.books, db.games, db.game_sessions, db.focus_sessions, db.brain_dump, db.slips];
+export const TASK_TABLES = [db.tasks, db.task_steps, db.ledger, db.inventory, db.achievements, db.habit_days, db.profiles, db.books, db.games, db.game_sessions, db.focus_sessions, db.brain_dump, db.slips];
 
 async function asLike(): Promise<TaskLike[]> {
   const rule = ruleOf(await getSettings());
@@ -31,7 +31,7 @@ const forToday = (t: Task, day: string): Partial<Task> => (isLeftover(t, day) ? 
  * The sheet used to write the same day in both fields, so then the "done by" day goes along when the
  * day does. A date you set apart from the day stays.
  */
-const dueAlong = (t: Task, day: string, to: string | null): Partial<Task> => (t.due_date && t.due_date <= day && (!t.plan_day || t.plan_day === t.due_date) ? { due_date: to } : {});
+export const dueAlong = (t: Task, day: string, to: string | null): Partial<Task> => (t.due_date && t.due_date <= day && (!t.plan_day || t.plan_day === t.due_date) ? { due_date: to } : {});
 
 export interface NewStep {
   title: string;
@@ -61,7 +61,7 @@ export async function addTask(input: NewTask): Promise<Task> {
   // A note he sorts while only his own things show keeps its words.
   const [note, name] = [input.fromNoteId && (await db.brain_dump.get(input.fromNoteId)), await hiddenName()];
   const title = note && name !== null && input.title.trim() === plainTitle(note.text, name, { none: 'A note' }) ? note.text : input.title;
-  return db.transaction('rw', TABLES, async () => {
+  return db.transaction('rw', TASK_TABLES, async () => {
     const task: Task = {
       ...newRow(),
       ...(input.id ? { id: input.id } : {}),
@@ -97,7 +97,7 @@ export async function addTask(input: NewTask): Promise<Task> {
 }
 
 export async function updateTask(id: string, patch: Partial<Pick<Task, 'title' | 'estimate_min' | 'due_date' | 'list' | 'plan_day' | 'plan_time'>>): Promise<void> {
-  await db.transaction('rw', TABLES, async () => {
+  await db.transaction('rw', TASK_TABLES, async () => {
     const t = await db.tasks.get(id);
     await db.tasks.update(id, touched(patch));
     // Another "done by" day moves it when that was its day.
@@ -106,7 +106,7 @@ export async function updateTask(id: string, patch: Partial<Pick<Task, 'title' |
 }
 
 export async function moveTask(id: string, quadrant: Quadrant): Promise<void> {
-  await db.transaction('rw', TABLES, async () => {
+  await db.transaction('rw', TASK_TABLES, async () => {
     const t = await db.tasks.get(id);
     if (!t) return;
     const day = await today();
@@ -125,7 +125,7 @@ const BOX_OF = { matters: 1, quick: 3, week: 2, someday: 4 } as const satisfies 
  * gives the points. Returns a function that puts everything back.
  */
 export async function placeTask(id: string, place: Place): Promise<() => Promise<void>> {
-  return db.transaction('rw', TABLES, async () => {
+  return db.transaction('rw', TASK_TABLES, async () => {
     const t = await db.tasks.get(id);
     if (!t) return async () => {};
     const day = await today();
@@ -156,7 +156,7 @@ export async function placeTask(id: string, place: Place): Promise<() => Promise
 
 /** Pick it up on this day (at this time). Returns Undo. */
 export async function planTask(id: string, plan_day: string | null, plan_time: string | null): Promise<() => Promise<void>> {
-  return db.transaction('rw', TABLES, async () => {
+  return db.transaction('rw', TASK_TABLES, async () => {
     const t = await db.tasks.get(id);
     if (!t) return async () => {};
     const day = await today();
@@ -207,13 +207,13 @@ export async function pinNow(taskId: string | null): Promise<void> {
 }
 
 /** The pinned task left the board: drop the pin so NOW falls back to the usual order. */
-async function unpinIf(id: string): Promise<void> {
+export async function unpinIf(id: string): Promise<void> {
   if ((await getSettings()).nowPin?.taskId === id) await pinNow(null);
   await stopWaiting(id);
 }
 
 export async function parkTask(id: string): Promise<void> {
-  await db.transaction('rw', TABLES, async () => {
+  await db.transaction('rw', TASK_TABLES, async () => {
     const t = await db.tasks.get(id);
     if (!t) return;
     await db.tasks.update(id, touched({ status: 'parked' as const }));
@@ -223,7 +223,7 @@ export async function parkTask(id: string): Promise<void> {
 }
 
 export async function unparkTask(id: string): Promise<void> {
-  await db.transaction('rw', TABLES, async () => {
+  await db.transaction('rw', TASK_TABLES, async () => {
     const t = await db.tasks.get(id);
     if (!t) return;
     await db.tasks.update(id, touched({ status: 'open' as const, ...forToday({ ...t, status: 'open' }, await today()) }));
@@ -242,7 +242,7 @@ export async function restoreTask(id: string): Promise<void> {
 
 /** Mark done: box points, then clean desk / clear home if the list is now clear for today. */
 export async function completeTask(id: string, at: Date = now()): Promise<Outcome> {
-  return db.transaction('rw', TABLES, async () => {
+  return db.transaction('rw', TASK_TABLES, async () => {
     const t = await db.tasks.get(id);
     if (!t || t.deleted_at || t.status === 'done') return NOTHING;
     const day = dayKey(at, ruleOf(await getSettings()));
@@ -268,7 +268,7 @@ export async function completeTask(id: string, at: Date = now()): Promise<Outcom
  * the balance is lower then, as after unticking a habit.
  */
 export async function reopenTask(id: string): Promise<Outcome> {
-  return db.transaction('rw', TABLES, async () => {
+  return db.transaction('rw', TASK_TABLES, async () => {
     const t = await db.tasks.get(id);
     if (!t || t.status !== 'done') return NOTHING;
     const rule = ruleOf(await getSettings());
@@ -320,7 +320,7 @@ export async function deleteStep(stepId: string): Promise<void> {
 
 /** Ticking a step gives 5 points; unticking reverses it. */
 export async function toggleStep(stepId: string): Promise<Outcome> {
-  return db.transaction('rw', TABLES, async () => {
+  return db.transaction('rw', TASK_TABLES, async () => {
     const step = await db.task_steps.get(stepId);
     if (!step) return NOTHING;
     const done = !step.done;
@@ -407,6 +407,9 @@ export async function takeUp(t: Pick<Task, 'id' | 'estimate_min'>, clock: number
   const tasks = (await db.tasks.bulkGet([t.id, waits?.taskId ?? '', runs?.task_id ?? ''])).filter((x) => !!x);
   const id = await startFocus(t.id, waits?.taskId === t.id ? waits.leftMin : (t.estimate_min ?? clock));
   return async () => {
+    // Something newer runs by now, started here or on another device: that one stays, and nothing comes back beside it.
+    const newer = await db.focus_sessions.filter((x) => x.id !== id && x.actual_min === null && !x.deleted_at).count();
+    if (newer) return;
     await db.focus_sessions.update(id, touched({ actual_min: 0, deleted_at: now().toISOString() }));
     if (runs) await db.focus_sessions.update(runs.id, touched({ actual_min: null, completed: false }));
     for (const { id: of, plan_day, plan_time, hold_line, hold_at, enough, actual_min } of tasks) await db.tasks.update(of, touched({ plan_day, plan_time, hold_line, hold_at, enough, actual_min }));
@@ -476,6 +479,11 @@ export async function restoreNote(id: string): Promise<void> {
   await db.brain_dump.update(id, touched({ deleted_at: null }));
 }
 
+/** It is to be sorted again: the task made from it went away. */
+export async function unsortNote(id: string): Promise<void> {
+  await db.brain_dump.update(id, touched({ sorted_at: null }));
+}
+
 /** When you will pick it up; no day: not sure yet. */
 export interface PickUp {
   day: string | null;
@@ -492,6 +500,6 @@ export async function sortNote(noteId: string, place: BoxPlace, list: TaskList, 
   const task = await addTask({ title: note.text, list, quadrant: BOX_OF[place], estimate_min, due_date: null, steps: [], fromNoteId: noteId, ...asPlan(plan) });
   return async () => {
     await deleteTask(task.id);
-    await db.brain_dump.update(noteId, touched({ sorted_at: null }));
+    await unsortNote(noteId);
   };
 }

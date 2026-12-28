@@ -77,7 +77,9 @@ it('the morning: everything out of his head, two minutes first, two questions, o
   expect((await get('Annual report')).wait_who).toBe('Meera');
   await tap('Yes, this one');
   await tap('A rough version, only for me');
-  expect(await screen.findByText('Enough today: a rough version')).toBeTruthy();
+  // The end of the morning is his day, with the one he took up running in it.
+  expect(await screen.findByRole('heading', { name: 'Your day' })).toBeTruthy();
+  expect(await screen.findByRole('button', { name: /^Annual report, 11:00 to/ })).toBeTruthy();
   const report = await get('Annual report');
   expect(report).toMatchObject({ enough: 'rough', plan_day: '2026-12-22' });
   expect(report.plan_time).toBeTruthy();

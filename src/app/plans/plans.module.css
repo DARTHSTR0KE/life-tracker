@@ -5,6 +5,7 @@
 .kindOn, .kindOn svg { background: var(--acc); color: var(--on); }
 .more { margin-top: 12px; align-self: flex-start; }
 
+.meeting { margin-top: 14px; }
 .cardBtns { margin-top: 14px; display: flex; gap: 8px; }
 .cardBtns > * { flex: 1; padding: 0 10px; }
 

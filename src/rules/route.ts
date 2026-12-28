@@ -187,12 +187,6 @@ export function suggestTimes(minutes: readonly (number | null)[], busy: readonly
   });
 }
 
-/** The hours drawn on the laptop's day line (08 to 22, or waking to sleep: 9 to 26), wider when something is earlier or later. */
-export function hourRange(times: readonly string[], from = 8, to = 22, dayFrom = 0): [number, number] {
-  const hours = times.map((t) => minuteOfDay(t, dayFrom) / 60);
-  return [Math.min(from, ...hours.map(Math.floor)), Math.max(to, ...hours.map((h) => Math.min(24 + dayFrom / 60, Math.ceil(h + 0.01))))];
-}
-
 // ---------- quick checks on the day (secrets, the wrap up) ----------
 /** Everything for today done, the last one before 18:00 (`finished` are clock minutes). */
 export const clearedBySix = (left: number, finished: readonly number[]): boolean => left === 0 && finished.length > 0 && Math.max(...finished) < 18 * 60;

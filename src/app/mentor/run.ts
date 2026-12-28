@@ -35,6 +35,8 @@ export function doingOf(session: string | undefined): string | null {
 export interface Go {
   doing?: string | null;
   enough?: Enough | null;
+  /** Not to its clock but there: after the morning his whole day is shown. */
+  to?: string;
 }
 export function useRun(m: Mentor) {
   const navigate = useNavigate();
@@ -45,22 +47,22 @@ export function useRun(m: Mentor) {
     const start = async (id: string, min: number, o: Go = {}): Promise<void> => {
       await closeAsk();
       noteDoing(await startFocus(id, min, o.enough), o.doing ?? null);
-      navigate(`/focus/${id}`, { replace: pathname.startsWith('/focus') });
+      navigate(o.to ?? `/focus/${id}`, { replace: pathname.startsWith('/focus') });
     };
     const { start: first, enoughOver } = m.d.helps;
     const length = (t: MTask) => Math.min(m.clock, first === TRY.ten ? first : Infinity, Math.max(MENTOR.quick, t.est));
     /** "What is enough?": for what is longer than one round, or than half an hour while he tries that. */
     const asksLine = (t: MTask) => real(t, m.past) > Math.min(m.clock, enoughOver ?? Infinity);
     /** He said yes to one: the smallest part first, the finish line first, or off it goes. */
-    const begin = async (t: MTask): Promise<void> => {
+    const begin = async (t: MTask, to?: string): Promise<void> => {
       await closeAsk();
       const how = await nextStart(t.id);
       if (how.piece) return navigate(`/focus/${t.id}?v=big&piece=1`);
       if (asksLine(t)) return navigate(`/plan/enough?task=${t.id}`);
-      return start(t.id, how.ten ? Math.min(10, length(t)) : length(t), { enough: null });
+      return start(t.id, how.ten ? Math.min(10, length(t)) : length(t), { enough: null, to });
     };
     /** After the finish line. */
-    const beginWith = async (t: MTask, enough: Enough): Promise<void> => start(t.id, (await nextStart(t.id)).ten ? 10 : m.clock, { enough });
+    const beginWith = async (t: MTask, enough: Enough, to?: string): Promise<void> => start(t.id, (await nextStart(t.id)).ten ? 10 : m.clock, { enough, to });
 
     /** The morning is settled: free times today for what was chosen, the rest is on tomorrow. */
     const settleDay = async (l: Lead): Promise<void> => {
