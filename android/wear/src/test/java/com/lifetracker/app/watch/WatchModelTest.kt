@@ -130,39 +130,59 @@ class WatchModelTest {
 
     @Test fun `the title gives way, never the time`() {
         val fits = { s: String -> s.length <= 16 }
-        assertEquals("Lunch, 13:00", WatchModel.fit("Lunch", "13:00", fits))
-        assertEquals("Call the…, 16:00", WatchModel.fit("Call the bank", "16:00", fits))
+        assertEquals("Lunch, 1:00 pm", WatchModel.fit("Lunch", "1:00 pm", fits))
+        assertEquals("Call t…, 4:00 pm", WatchModel.fit("Call the bank", "4:00 pm", fits))
         assertEquals("All done", WatchModel.fit("All done", null, fits))
-        assertFalse(WatchModel.fit("Party 🎉🎉🎉🎉🎉", "20:00", fits).contains("\uD83C…"))
-        assertEquals("13:00", WatchModel.fit("Lunch", "13:00") { it == "13:00" })
+        assertFalse(WatchModel.fit("Party 🎉🎉🎉🎉🎉", "8:00 pm", fits).contains("\uD83C…"))
+        assertEquals("1:00 pm", WatchModel.fit("Lunch", "1:00 pm") { it == "1:00 pm" })
     }
 
-    @Test fun `the face for a date day, on time and back`() {
+    @Test fun `the picture and the light are the phone's, and after its list the sun's`() {
+        fun value(s: String) = WatchModel.pictureAt(part, at(s))?.value
+        assertEquals(30, value("2026-12-22T10:24"))
+        assertEquals(30, value("2026-12-22T12:59"))
+        assertEquals(16, value("2026-12-22T13:00"))
+        assertEquals(51, value("2026-12-22T21:00"))
+        assertEquals(27, value("2026-12-23T04:00"))
+        assertEquals(2, value("2026-12-23T23:29"))
+        assertNull(value("2026-12-23T23:30"))
+        // At night on the phone: at night here, whatever the sun does. Without the phone: with the sun.
+        fun night(s: String, p: WatchPart = part) = WatchModel.nightAt(p, at(s), minute(at(s)), Instant.ofEpochMilli(at(s)).atZone(zone).dayOfYear)
+        assertFalse(night("2026-12-23T22:00"))
+        val alone = part.copy(now = emptyList(), nowTo = 0)
+        assertEquals(listOf(true, false, false, true, true), listOf("05:59", "06:00", "18:00", "18:30", "22:00").map { night("2026-12-22T$it", alone) })
+        // An older phone app says nothing about it.
+        val old = JSONObject(fixture.getJSONObject("part").toString()).apply { remove("now"); remove("nowTo") }.toString()
+        assertNull(WatchModel.pictureAt(WatchModel.parse(old)!!, at("2026-12-22T10:24")))
+        // Every change of it is known ahead.
+        val times = WatchModel.changes(part, at("2026-12-22T10:24"), ::minute)
+        assertTrue(listOf("2026-12-22T18:05", "2026-12-23T09:00", "2026-12-23T23:30").all { at(it) in times })
+        assertTrue(at("2026-12-22T18:30") in WatchModel.changes(alone, at("2026-12-22T10:24"), ::minute))
+    }
+
+    @Test fun `the face that moves a day for two, on time and back`() {
         assertEquals("vice", WatchModel.faceAt(part, at("2026-12-23T16:59")))
-        assertEquals("vicedate", WatchModel.faceAt(part, at("2026-12-23T17:00")))
-        assertEquals("vicedate", WatchModel.faceAt(part, at("2026-12-24T01:59")))
-        assertEquals("vice", WatchModel.faceAt(part, at("2026-12-24T02:00")))
+        assertEquals("vicespecial", WatchModel.faceAt(part, at("2026-12-23T17:00")))
+        assertEquals("vicespecial", WatchModel.faceAt(part, at("2026-12-23T23:29")))
+        assertEquals("vice", WatchModel.faceAt(part, at("2026-12-23T23:30")))
         assertEquals(at("2026-12-23T17:00"), WatchModel.nextChange(part, at("2026-12-22T10:24")))
         assertNull(WatchModel.nextChange(part, at("2026-12-24T02:00")))
     }
 
     @Test fun `at most two faces wait on the watch`() {
-        assertEquals(listOf("vice", "vicedate"), WatchModel.ready(part, at("2026-12-22T10:24")))
-        assertEquals(listOf("vicedate", "vice"), WatchModel.ready(part, at("2026-12-23T18:00")))
+        assertEquals(listOf("vice", "vicespecial"), WatchModel.ready(part, at("2026-12-22T10:24")))
+        assertEquals(listOf("vicespecial", "vice"), WatchModel.ready(part, at("2026-12-23T18:00")))
         assertEquals(listOf("vice"), WatchModel.ready(part, at("2026-12-25T10:00")))
-        val busy = part.copy(faces = listOf("", "date", "", "movie", "", "apart").mapIndexed { i, k -> FaceFrom(i * 1000L, k) })
-        assertEquals(listOf("vice", "vicedate"), WatchModel.ready(busy, 10))
-        assertEquals(listOf("vice", "vicemovie"), WatchModel.ready(busy, 2500))
     }
 
     @Test fun `a face is only sent when the watch does not have this drawing of it`() {
         val now = at("2026-12-22T10:24")
-        val files = listOf("vice", "vicedate", "skyline").map { FaceFile(it, "$it.apk", 5, "h-$it", "t") }
+        val files = listOf("vice", "vicespecial", "skyline").map { FaceFile(it, "$it.apk", 5, "h-$it", "t") }
         fun names(s: WatchModel.State?) = WatchModel.missing(part, now, files, s).map { it.name }
-        assertEquals(listOf("vice", "vicedate"), names(null))
-        val s = WatchModel.State("vice", "h-vice", true, mapOf("vicedate" to "h-vicedate"), 5, null)
+        assertEquals(listOf("vice", "vicespecial"), names(null))
+        val s = WatchModel.State("vice", "h-vice", true, mapOf("vicespecial" to "h-vicespecial"), 5, null)
         assertEquals(emptyList<String>(), names(s))
-        assertEquals(listOf("vicedate"), names(s.copy(have = mapOf("vicedate" to "older"))))
+        assertEquals(listOf("vicespecial"), names(s.copy(have = mapOf("vicespecial" to "older"))))
         assertEquals(listOf("vice"), names(s.copy(onHash = "older")))
         assertEquals(s, WatchModel.parseState(WatchModel.stateJson(s)))
         // The app from before didn't say what it knows.
@@ -170,12 +190,98 @@ class WatchModelTest {
     }
 
     @Test fun `only our own names, and nothing breaks on nonsense`() {
-        assertTrue(WatchModel.safeName("skylineapart"))
-        for (n in listOf(null, "", "../vice", "vice/", "vicedates", "date")) assertFalse("$n", WatchModel.safeName(n))
+        assertTrue(WatchModel.safeName("skylinespecial"))
+        for (n in listOf(null, "", "../vice", "vice/", "vicespecials", "special")) assertFalse("$n", WatchModel.safeName(n))
         for (j in listOf(null, "", "{", "[]", "{}", "{\"theme\":\"pink\"}")) assertNull(WatchModel.parse(j))
         assertNull(WatchModel.parseState("{"))
         assertTrue(WatchModel.parseFaces("nope").isEmpty())
         assertTrue(WatchModel.parseFaces("""{"faces":[{"name":"vice","file":"../x.apk","token":"t"}]}""").isEmpty())
+    }
+
+    @Test fun `a task with a time comes twice, and an hour later when he says so`() {
+        val start = at("2026-12-22T15:00")
+        val soon = WatchAsk("task:t:2026-12-22:15:00", "task", start - 600_000, start, "Call the bank", "t", "", start)
+        val then = soon.copy(key = "${soon.key}:now", at = start, until = start + 1_200_000)
+        val p = part.copy(asks = listOf(soon, then))
+        fun on(s: String, done: Set<String> = emptySet(), again: Map<String, Long> = emptyMap()) = WatchModel.askAt(p, at(s), done, again)
+        assertNull(on("2026-12-22T14:49"))
+        assertEquals(soon, on("2026-12-22T14:50"))
+        assertEquals(then, on("2026-12-22T15:00"))
+        assertNull(on("2026-12-22T15:20"))
+        assertEquals(start, WatchModel.nextAsk(p, at("2026-12-22T14:50"), emptySet(), emptyMap()))
+        val later = listOf(soon, then).associate { it.key to it.at + 3_600_000 }
+        assertNull(on("2026-12-22T15:05", again = later))
+        assertEquals(at("2026-12-22T16:00"), on("2026-12-22T15:50", again = later)!!.start)
+        assertEquals(then.key, on("2026-12-22T16:10", again = later)!!.key)
+        assertEquals(at("2026-12-22T15:50"), WatchModel.nextAsk(p, at("2026-12-22T15:05"), emptySet(), later))
+    }
+
+    @Test fun `a watch app that doesn't know tasks doesn't get them`() {
+        val json = JSONObject(fixture.getJSONObject("part").toString()).put("asks", org.json.JSONArray("""[{"key":"a","kind":"task"},{"key":"b","kind":"leave"}]""")).toString()
+        assertEquals(listOf("b"), WatchModel.parse(WatchModel.asksFor(json, 3))!!.asks.map { it.key })
+        assertEquals(2, WatchModel.parse(WatchModel.asksFor(json, 4))!!.asks.size)
+        // Meetings came with the watch app that buzzes by itself.
+        val meet = JSONObject(json).put("asks", org.json.JSONArray("""[{"key":"m","kind":"meeting"}]""")).toString()
+        assertEquals(listOf(0, 0, 1), listOf(3, 4, 5).map { WatchModel.parse(WatchModel.asksFor(meet, it))!!.asks.size })
+    }
+
+    @Test fun `a test goes the way of a question, and the watch says how it went`() {
+        val now = at("2026-12-22T10:24")
+        val key = WatchModel.testKey(now)
+        val json = WatchModel.withTest(fixture.getJSONObject("part").toString(), key, now)
+        val p = WatchModel.parse(json)!!
+        assertEquals(key, WatchModel.askAt(p, now, emptySet(), emptyMap())!!.key)
+        assertNull(WatchModel.askAt(p, now, setOf(key), emptyMap()))
+        assertNull(WatchModel.askAt(p, now + WatchModel.TEST_MS, emptySet(), emptyMap()))
+        // An older watch app would ask "How's it going?" instead.
+        assertTrue(WatchModel.parse(WatchModel.asksFor(json, 3))!!.asks.none { it.kind == WatchModel.TEST })
+    }
+
+    @Test fun `it says whether it buzzed, and why not`() {
+        val key = "task:t:2026-12-22:15:00:now"
+        assertEquals(WatchModel.Report(key, null), WatchModel.parseReport(WatchModel.rangText(key)))
+        for (why in listOf(WatchModel.OFF, WatchModel.CHARGING, WatchModel.THEATRE, WatchModel.BEDTIME, WatchModel.DND)) assertEquals(WatchModel.Report(key, why), WatchModel.parseReport(WatchModel.silentText(key, why)))
+        assertNull(WatchModel.parseReport("asked:ask:t"))
+        fun why(off: Boolean = false, charging: Boolean = false, theatre: Boolean = false, bedtime: Boolean = false, quiet: Boolean = false) = WatchModel.whyNot(off, charging, theatre, bedtime, quiet)
+        assertNull(why())
+        assertEquals("off", why(off = true, charging = true, quiet = true))
+        assertEquals("charging", why(charging = true))
+        // Bedtime and theatre mode switch Do not disturb on too: their own name says more.
+        assertEquals("bedtime", why(bedtime = true, quiet = true, charging = true))
+        assertEquals("theatre", why(theatre = true, quiet = true))
+        assertEquals("dnd", why(quiet = true))
+    }
+
+    @Test fun `three at the same time are one buzz with three names`() {
+        val t = at("2026-12-22T15:00")
+        fun task(id: String, title: String, at: Long = t) = WatchAsk("task:$id:now", "task", at, at + 1_200_000, title, id, "", at)
+        val p = part.copy(asks = listOf(task("a", "Call the bank"), task("b", "Gym"), task("c", "Send the deck"), task("d", "Later", t + 60_000), WatchAsk("meet:x", "meeting", t, t + 600_000, "Review", "cal:x", "", t + 300_000)))
+        val all = WatchModel.together(p, t, emptySet(), emptyMap())
+        assertEquals("Call the bank, Gym and Send the deck", WatchModel.names(all.map { it.line }))
+        assertEquals(listOf("b", "c"), WatchModel.together(p, t, setOf("task:a:now"), emptyMap()).map { it.target })
+        assertEquals(listOf("Review", ""), listOf(WatchModel.names(listOf("Review")), WatchModel.names(emptyList())))
+    }
+
+    @Test fun `the two numbers of a day, with the examples of the app`() {
+        val cases = org.json.JSONArray(java.io.File("../../src/rules/count.fixture.json").readText())
+        assertTrue(cases.length() > 4)
+        for (i in 0 until cases.length()) cases.getJSONObject(i).let { assertEquals(if (it.isNull("words")) null else it.getString("words"), WatchModel.countWords(it.getInt("todo"), it.getInt("meetings"), it.getBoolean("had"))) }
+        val none = part.copy(days = listOf(part.days[0].copy(plans = emptyList())))
+        assertEquals("2 to do, 3 meetings", line("2026-12-22T12:00", none.copy(counts = listOf(DayCount(0, 2, false, 3))))!!.title)
+        assertEquals("1 meeting", line("2026-12-22T12:00", none.copy(counts = listOf(DayCount(0, 0, true, 1))))!!.title)
+    }
+
+    @Test fun `what the phone rang for already is known to the watch`() {
+        val json = fixture.getJSONObject("part").toString()
+        assertEquals(setOf("a:1", "b"), WatchModel.parse(WatchModel.withSaid(json, listOf("a:1", "b")))!!.said)
+        assertEquals(json, WatchModel.withSaid(json, emptyList()))
+    }
+
+    @Test fun `the mentor's line goes with the question, and an older phone sends none`() {
+        fun asks(more: String) = WatchModel.parse("{\"theme\":\"vice\",\"asks\":[{\"key\":\"round:r:1\",\"kind\":\"ask\",\"at\":1,\"until\":2,\"line\":\"x\",\"target\":\"r\"$more}]}")
+        assertEquals("", asks("")?.asks?.single()?.say)
+        assertEquals(-1, asks("")?.asks?.single()?.nr)
+        assertEquals("Where are we?" to 1, asks(",\"say\":\"Where are we?\",\"nr\":1")?.asks?.single()?.let { it.say to it.nr })
     }
 
     @Test fun `it asks at its minute, once, and again when he says so`() {
@@ -208,5 +314,12 @@ class WatchModelTest {
         assertEquals("good:r" to 5L, WatchModel.parseAnswer("""{"target":"good:r","ts":5}"""))
         assertNull(WatchModel.parseAnswer("{}"))
         assertNull(WatchModel.parseAnswer("nonsense"))
+    }
+
+    /** The same as src/rules/clock12.test.ts. */
+    @Test fun twelveHours() {
+        assertEquals(listOf("12:00 am", "12:00 pm", "3:30 pm", "12:30 am", "9:05 am"), listOf(0, 720, 930, 1470, 545).map(Clock12::say))
+        assertEquals(listOf("3:30 to 4:15 pm", "11:30 am to 12:15 pm"), listOf(Clock12.span(930, 975), Clock12.span(690, 735)))
+        assertEquals("3:30 pm", Clock12.at(at("2026-12-22T15:30"), java.time.ZoneId.of("Asia/Kolkata")))
     }
 }

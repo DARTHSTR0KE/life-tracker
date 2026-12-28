@@ -116,7 +116,7 @@ describe('a plan’s page', () => {
     await click('Add it');
     await waitFor(async () => expect((await db.special_days.get(d.id))!.plan.map((x) => x.title)).toEqual(['Ice cream']));
     await click(/^How long to get there/);
-    await click('Minutes to get there: more');
+    fireEvent.click(await screen.findByRole('radio', { name: '15 min' }));
     await waitFor(async () => expect((await db.special_days.get(d.id))!.travel_min).toBe(15));
     await click('Done');
     await click('That’s the day');
@@ -132,9 +132,9 @@ describe('a plan’s page', () => {
     await click('End the day');
     await waitFor(async () => expect((await db.special_days.get(d.id))!.started_at).toBeNull());
   });
-  it('something that is gone opens Coming up', async () => {
+  it('something that is gone opens Everything ahead', async () => {
     open('/us/plan/gone');
-    await heading('Coming up');
+    await heading('Everything ahead');
   });
 });
 
@@ -150,7 +150,7 @@ describe('Things about Ar', () => {
   });
 });
 
-const whole = () => act(async () => void fireEvent.click(await screen.findByRole('button', { name: /^See the whole day/ })));
+const whole = () => act(async () => void fireEvent.click(await screen.findByRole('button', { name: /^Open my day/ })));
 
 describe('Today', () => {
   it('the day before a trip: packing, and its list ticks on its own page', async () => {
@@ -159,9 +159,9 @@ describe('Today', () => {
     open('/');
     await screen.findByText('Alibaug is tomorrow. Time to pack.');
     expect(screen.getAllByText('Pack for Alibaug').length).toBeGreaterThan(0);
-    await tap(/^See the whole day/);
+    await tap(/^Open my day/);
     // One line for the plan, not two.
-    expect(screen.getAllByRole('button', { name: /^Ferry to Alibaug/ })).toHaveLength(1);
+    expect(await screen.findAllByRole('button', { name: /^Ferry to Alibaug/ })).toHaveLength(1);
     await tap(/^Ferry to Alibaug.*Pack: 0 of 1/);
     await tap(/^Finish packing/);
     await tap('Tickets', 'checkbox');
@@ -172,11 +172,13 @@ describe('Today', () => {
     const p = await addPlan({ title: 'Flight to Goa', start_date: await today(), time: '23:59', leave_at: '23:58', end_date: addDays(await today(), 3), kind: 'trip', going_by: 'flight', with_name: PARTNER, bag: [] });
     open('/');
     await screen.findByText('Travel day. The rest can wait.');
-    await tap(/^See the whole day/);
-    const waits = screen.getByText('The rest can wait');
-    expect(waits.compareDocumentPosition(screen.getByText('Call the bank')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Start: Call the bank' })).toBeNull();
-    await tap(/^Flight to Goa.*Leave the house at 23:58/);
+    await tap(/^Open my day/);
+    // Nothing to be done by a time, and nothing that wants to be fitted in.
+    expect(await screen.findByRole('heading', { name: 'The rest can wait' })).toBeTruthy();
+    expect(screen.getByText('Call the bank')).toBeTruthy();
+    expect(screen.queryByText(/^Done around/)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Fit the rest in' })).toBeNull();
+    await tap(/^Flight to Goa.*Leave the house at 11:58 pm/);
     await tap('On my way');
     await waitFor(async () => expect((await db.plans.get(p.id))!.left_at).toBeTruthy());
   });
@@ -185,9 +187,9 @@ describe('Today', () => {
     show(<TodayScreen />);
     expect((await screen.findAllByText('Work can wait today')).length).toBeGreaterThan(0);
   });
-  it('up to 7 days before: one quiet line in the whole day', async () => {
+  it('up to 7 days before: one quiet line in his day', async () => {
     await addPlan({ title: 'Trip to Goa', start_date: addDays(await today(), 4), kind: 'trip' });
-    show(<TodayScreen />);
+    open('/');
     await whole();
     expect((await screen.findByRole('button', { name: /^Goa/ })).textContent).toBe('Goain 4 days');
   });
@@ -203,8 +205,8 @@ describe('Coming up', () => {
     await screen.findByText('3 plans');
     const list = within(screen.getByRole('region', { name: 'What’s next' }));
     expect(list.getAllByRole('listitem').map((li) => within(li).getByRole('button').getAttribute('aria-label'))).toEqual([
-      expect.stringMatching(/^Movie, .*, 21:30, both of you$/),
-      expect.stringMatching(/^Train to Pune, .*, 07:10$/),
+      expect.stringMatching(/^Movie, .*, 9:30 pm, both of you$/),
+      expect.stringMatching(/^Train to Pune, .*, 7:10 am$/),
       expect.stringMatching(/^Goa, /),
     ]);
     await act(async () => void fireEvent.click(list.getByRole('button', { name: /^Movie/ })));
@@ -217,7 +219,7 @@ describe('Coming up', () => {
     open(`/us/plans?day=${day}`);
     const add = await screen.findByRole('link', { name: 'Add a plan' });
     expect(add.getAttribute('href')).toBe(`/us/plans/new?day=${day}`);
-    expect(await screen.findByRole('button', { name: /^Dinner, .*20:00/ })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: /^Dinner, .*8:00 pm/ })).toBeTruthy();
   });
 });
 

@@ -1,93 +1,99 @@
 {
-  "_note": "Ro's lines by theme and moment. Original lines written for this project. habit_done, task_cleared ({task}, {t} = time spent), pages ({n} = pages) and achievement are said in the card for what just happened; evening and late in the notes in the evening and at bedtime. {n} = number, {task} = task title. Picked at random.",
+  "_note": "What the mentor of the world says, by moment (docs/COPY.md has their voices). habit_done, task_cleared, pages ({n} = pages) and achievement stand as the second line in the card for what just happened, under a plain first line that says what it was. evening and late are for the notes in the evening and at bedtime. One is picked at random. No exclamation marks, no long dashes.",
   "vice": {
     "late": [
-      "Late one. Wrap it up, tomorrow's streak thanks you.",
-      "Last call. Save the game, hit the lights."
+      "It’s late, Ro. Rack the cues, we play again tomorrow.",
+      "Go to bed. The table isn’t going anywhere."
     ],
     "evening": [
-      "One small one before the credits roll? The rest keeps till tomorrow.",
-      "No rush, boss. Do one, move the rest.",
-      "The night's young. Pick the easy one and call it a day."
+      "One easy shot, then we close up. The rest can wait.",
+      "No rush. Take one, leave the rest for tomorrow.",
+      "Evenings are for the easy ones. Pick one and call it a night."
     ],
     "habit_done": [
-      "That's one more in the bag.",
-      "Smooth move. The streak likes that.",
-      "Done and dusted. Next job's easier."
+      "Nice and easy.",
+      "That’s how it’s done.",
+      "One more down. No fuss.",
+      "Smooth."
     ],
     "task_cleared": [
-      "{task}: off the board. Nice work.",
-      "Job closed. Take the win, boss.",
-      "That one's done. Board looks lighter already."
+      "Clean shot.",
+      "That’s off the table.",
+      "Nicely done. Sit for a second.",
+      "See? Not so bad once you start."
     ],
     "pages": [
-      "{n} pages. The story's rolling.",
-      "Good chapter time. Keep the book close.",
-      "Pages logged. The library approves."
+      "Good. The phone can wait, the book can’t.",
+      "Nice. What happens next?",
+      "A few pages a night, that’s how it goes."
     ],
     "achievement": [
-      "Look at that. Hall of Fame material.",
-      "New badge on the wall. You earned it."
-    ]
-  },
-  "firstlight": {
-    "late": [
-      "Radio silence soon. Close the mission for tonight.",
-      "Extraction time. Rest is part of the job."
-    ],
-    "evening": [
-      "One small objective, if you like. The rest can wait for daylight.",
-      "No hurry. Clear one, reschedule the rest.",
-      "A quiet evening. Take the easy one and stand down."
-    ],
-    "habit_done": [
-      "Objective confirmed. Clean work.",
-      "That's cleared. Cover holds.",
-      "Noted and filed. On to the next."
-    ],
-    "task_cleared": [
-      "{task}: operation closed.",
-      "Desk is lighter. Well handled.",
-      "Operation complete. Debrief later, rest now."
-    ],
-    "pages": [
-      "{n} pages read. Intel is building.",
-      "File progress logged. Good reading.",
-      "Another page in the dossier."
-    ],
-    "achievement": [
-      "Commendation awarded. Quietly impressive.",
-      "For your file: a new honour."
+      "Well, look at that. It goes on the wall.",
+      "You earned that one."
     ]
   },
   "skyline": {
     "late": [
-      "Late patrol. Wrap it up, tomorrow's run thanks you.",
-      "Last call. Save the game, lights out."
+      "It’s late. A tired brain gives bad results. Bed.",
+      "Enough tests for one day. Lights out."
     ],
     "evening": [
-      "One more round if you feel like it. The rest can wait for morning.",
-      "No rush, partner. Do one, move the rest.",
-      "City's calm. Pick the easy one and you're good."
+      "One small thing, ten minutes, then stop.",
+      "Evenings are for easy ones. Pick one, move the rest.",
+      "Low battery is normal by now. One small one, or none."
     ],
     "habit_done": [
-      "Round done. The run likes that.",
-      "Nice save. One more on the board.",
-      "That's a clean round."
+      "Noted. That makes a pattern.",
+      "It works every time you do it.",
+      "Logged. Same again tomorrow?",
+      "Good data."
     ],
     "task_cleared": [
-      "{task}: case closed.",
-      "Case file's lighter. Good work.",
-      "Closed. The city sleeps easier."
+      "It works. On to the next.",
+      "Tested and finished.",
+      "Solved.",
+      "That’s one fewer open question."
     ],
     "pages": [
-      "{n} pages. Good reading, partner.",
-      "Story's moving. Keep the book close.",
-      "Pages logged. Brain's getting stronger."
+      "Good input for tonight’s dreams.",
+      "Noted. What did you find out?",
+      "Every page counts, I checked."
     ],
     "achievement": [
-      "Front page. You made the headlines.",
-      "Big news: a new headline, all yours."
+      "I had a theory you’d get this one.",
+      "Result confirmed. It’s yours."
+    ]
+  },
+  "firstlight": {
+    "late": [
+      "It is late, Ro. Off you go.",
+      "The day is over. It will manage without you."
+    ],
+    "evening": [
+      "One small thing, if you must. The rest will keep until morning.",
+      "No hurry. Do one, move the others.",
+      "A quiet evening is also an achievement."
+    ],
+    "habit_done": [
+      "Good. Carry on.",
+      "Regular as clockwork.",
+      "That will do nicely.",
+      "As it should be."
+    ],
+    "task_cleared": [
+      "Done, and done properly.",
+      "One fewer to worry about.",
+      "That will do nicely.",
+      "Very good. Tea, perhaps?"
+    ],
+    "pages": [
+      "Time well spent.",
+      "I trust it was a good chapter.",
+      "Very good. Mark the page."
+    ],
+    "achievement": [
+      "Well earned. I shall not make a speech.",
+      "Not bad, Ro. Not bad at all."
     ]
   }
 }

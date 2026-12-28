@@ -15,7 +15,6 @@ import { requestHealthAccess } from '../platform/health';
 import { isAndroid } from '../platform/native';
 import { requestNotificationPermission } from '../platform/notifications';
 import { isShown } from '../rules/calendar';
-import { plainTime } from '../rules/myDay';
 import { HABITS } from '../rules/habits';
 import { inWords } from '../rules/words';
 import { usePicture } from '../scenes/backdrop';
@@ -32,12 +31,19 @@ import { HabitsPage } from './settings/HabitsPage';
 import { LookPage } from './settings/LookPage';
 import { MyDayPage } from './settings/MyDayPage';
 import { BEHIND, MENU, OLD_GROUPS, pageTo, type PageId } from './settings/pages';
+import { ReachPage } from './settings/ReachPage';
 import { RemindersPage } from './settings/RemindersPage';
 import { usePhoneState } from './settings/usePhoneState';
 import { useWatchStatus, WatchPage } from './settings/WatchPage';
+import { PickRow } from './settings/parts';
+import { switchOnlyMine } from './onlyMine';
+import { useOnlyMine } from '../data/onlyMine';
+import { now } from '../data/base';
+import { untilWords, type OnlyMine } from '../rules/onlyMine';
 import css from './settings/settings.module.css';
+import { time12 } from '../rules/clock12';
 
-const PAGES: Record<PageId, () => ReactNode> = { account: AccountPage, look: LookPage, day: MyDayPage, habits: HabitsPage, reminders: RemindersPage, calendar: CalendarPage, device: DevicePage, watch: WatchPage, backup: BackupPage, problem: ProblemPage, about: AboutPage, fresh: FreshPage };
+const PAGES: Record<PageId, () => ReactNode> = { account: AccountPage, look: LookPage, day: MyDayPage, habits: HabitsPage, reminders: RemindersPage, calendar: CalendarPage, device: DevicePage, watch: WatchPage, reach: ReachPage, backup: BackupPage, problem: ProblemPage, about: AboutPage, fresh: FreshPage };
 const isPage = (id: string | undefined): id is PageId => !!id && Object.hasOwn(PAGES, id);
 const behind = (id: PageId) => BEHIND.some((b) => b.id === id);
 
@@ -53,7 +59,7 @@ function useValues(): Partial<Record<PageId, string>> {
   const { st: watch } = useWatchStatus();
   return {
     look: vocabulary[theme].themeName,
-    day: st.myDay ? `${plainTime(st.myDay.wake)} to ${plainTime(st.myDay.sleep)}` : 'Not said yet',
+    day: st.myDay ? `${time12(st.myDay.wake)} to ${time12(st.myDay.sleep)}` : 'Not said yet',
     habits: `${HABITS.length} habits`,
     reminders: st.asks.on ? `${inWords(st.asks.max)} a day` : 'Off',
     calendar: calendars === undefined ? '' : calendars ? `${calendars} on` : 'None on',
@@ -96,7 +102,7 @@ function NeedsYou() {
   const [signingIn, setSigningIn] = useState(false);
   const need: { icon: IconName; text: string; action: string; go: () => void } | null =
     status === 'signed-out'
-      ? { icon: 'lock', text: 'Sign in to sync your things', action: 'Sign in', go: () => setSigningIn(true) }
+      ? { icon: 'lock', text: 'Sign in, so your phone, laptop and watch show the same day', action: 'Sign in', go: () => setSigningIn(true) }
       : status === 'error'
         ? { icon: 'cloud', text: 'Syncing isn’t working right now', action: 'Look', go: () => navigate(pageTo('account')) }
         : notify === 'prompt'
@@ -122,6 +128,22 @@ function NeedsYou() {
 
 const Fresh = ({ current }: { current?: boolean }) => <GoRow icon="again" title="Start fresh" to={pageTo('fresh')} current={current} />;
 
+const MINE: { value: OnlyMine; label: string }[] = [
+  { value: 'off', label: 'Off' },
+  { value: 'half', label: 'For 30 minutes' },
+  { value: 'hour', label: 'For 1 hour' },
+  { value: 'tomorrow', label: 'Until tomorrow' },
+];
+/** For showing the app to someone: everything about the two of them is out of sight, on this device. */
+function Mine() {
+  const until = useOnlyMine((s) => s.until);
+  const words = until === null ? '' : untilWords(until, now().getTime());
+  const options: { value: OnlyMine | 'on'; label: string }[] = until === null ? MINE : [{ value: 'on', label: `U${words.slice(1)}` }, ...MINE];
+  return (
+    <PickRow label="Only my own things" hint={until === null ? 'For when you show the app to someone. Quick way: hold Plans for a second.' : undefined} value={until === null ? 'off' : 'on'} options={options} onChange={(m) => m !== 'on' && void switchOnlyMine(m)} />
+  );
+}
+
 /** The eight pages, each with what it is set to now. */
 function Menu() {
   const values = useValues();
@@ -132,6 +154,7 @@ function Menu() {
           <GoRow key={m.id} tall icon={m.id === 'device' && !isAndroid() ? 'laptop' : m.icon} title={menuName(m.id)} note={values[m.id]} to={pageTo(m.id)} />
         ))}
         <hr className={css.rule} />
+        <Mine />
         <Fresh />
         <p className={css.under}>Keeps your books, games and special days. Asks twice.</p>
       </nav>
@@ -161,7 +184,7 @@ export function SettingsScreen() {
   if (page === 'fresh') return <FreshPage />;
   if (wide) return <WideSettings id={isPage(page) ? page : 'look'} />;
   return isPage(page) ? <PhonePage id={page} /> : (
-    <ListPage title="Settings" sub="Everything can wait" back="/me" picture="home" blur>
+    <ListPage title="Settings" back="/me" picture="home" blur>
       <PartBoundary label="What needs you">
         <NeedsYou />
       </PartBoundary>
@@ -187,6 +210,8 @@ function WideSettings({ id }: { id: PageId }) {
           {MENU.map((m) => (
             <GoRow key={m.id} plain icon={m.id === 'device' && !isAndroid() ? 'laptop' : m.icon} title={menuName(m.id)} to={pageTo(m.id)} current={m.id === id || (m.id === 'device' && behind(id))} />
           ))}
+          <hr className={css.rule} />
+          <Mine />
           <GoRow plain icon="again" title="Start fresh" to={pageTo('fresh')} />
         </nav>
         <section key={id} className={css.pane} aria-label={titleOf(id)}>

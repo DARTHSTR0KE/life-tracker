@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { currentStreak, freezeSlots, fullDayRun, isComeback, repairableDay, settleStatus, streakBefore, type DayRecord } from './streak';
+import { currentStreak, freezeSlots, fullDayRun, isComeback, comesBack, earnsFreeze, settleStatus, streakBefore, streakView, sundayOf, type DayRecord } from './streak';
 
 const rec = (day: string, status: DayRecord['status']): DayRecord => ({ day, status });
 const today = '2026-12-17';
@@ -44,18 +44,33 @@ describe('streak', () => {
   });
 });
 
-describe('repair window', () => {
-  it('is open the day after a missed day that broke a streak', () => {
-    const h = [rec('2026-12-15', 'done'), rec('2026-12-16', 'missed')];
-    expect(repairableDay(h, today)).toBe('2026-12-16');
+describe('a streak comes back', () => {
+  const lost = [rec('2026-12-14', 'done'), rec('2026-12-15', 'done'), rec('2026-12-16', 'missed')];
+  it('a good day right after the missed one: it goes on, and the missed day adds nothing', () => {
+    expect(comesBack(lost, today)).toEqual({ day: '2026-12-16', days: 2 });
+    expect(streakView(lost, today, 2, null)).toMatchObject({ streak: 0, back: { days: 2 } });
+    expect(streakView(lost, today, 3, null)).toMatchObject({ streak: 3, back: null, comeback: true });
   });
-  it('closes after 24 hours', () => {
-    const h = [rec('2026-12-14', 'done'), rec('2026-12-15', 'missed'), rec('2026-12-16', 'done')];
-    expect(repairableDay(h, today)).toBeNull();
+  it('not two days later, not with two days missed, not when there was no streak', () => {
+    expect(comesBack([rec('2026-12-14', 'done'), rec('2026-12-15', 'missed'), rec('2026-12-16', 'done')], today)).toBeNull();
+    expect(comesBack([rec('2026-12-14', 'done'), rec('2026-12-15', 'missed'), rec('2026-12-16', 'missed')], today)).toBeNull();
+    expect(comesBack([rec('2026-12-16', 'missed')], today)).toBeNull();
   });
-  it('is not offered when there was no streak to restore', () => {
-    expect(repairableDay([rec('2026-12-16', 'missed')], today)).toBeNull();
+  it('once in 14 days', () => {
+    const again = (day: string) => [rec(day, 'repaired'), ...lost];
+    expect(comesBack(again('2026-12-03'), today)).toBeNull();
+    expect(comesBack(again('2026-12-02'), today)).toMatchObject({ days: 2 });
   });
+});
+
+describe('a freeze is earned', () => {
+  const week = (n: number) => Array.from({ length: 7 }, (_, i) => rec(`2026-12-${14 + i}`, i < n ? (i % 2 ? 'done' : 'full') : 'missed'));
+  it('with five good days from Monday to Sunday', () => {
+    expect(earnsFreeze(week(5), '2026-12-20')).toBe(true);
+    expect(earnsFreeze(week(4), '2026-12-20')).toBe(false);
+    expect(earnsFreeze([...week(4), rec('2026-12-13', 'done'), rec('2026-12-21', 'done')], '2026-12-20')).toBe(false);
+  });
+  it('a week ends on Sunday', () => expect(['2026-12-14', '2026-12-20', '2026-12-21'].map(sundayOf)).toEqual(['2026-12-20', '2026-12-20', '2026-12-27']));
 });
 
 describe('comeback and full-day runs', () => {

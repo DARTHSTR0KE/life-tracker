@@ -20,7 +20,7 @@ interface Props {
   onEdit: (id: string, patch: { title?: string; est_min?: number | null }) => void;
   onRemove: (id: string) => void;
   onReorder: (orderedIds: string[]) => void;
-  /** Task detail only: tick a step (+5 XP through the ledger). */
+  /** Task detail only: tick a step (5 points through the ledger). */
   onToggle?: (id: string) => void;
 }
 

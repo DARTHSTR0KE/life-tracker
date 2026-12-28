@@ -94,6 +94,10 @@ export interface CardWords {
   say?: string;
   small?: string;
   rows?: { id: ThemeId | SlipReason; words: string; n: number }[];
+  /** What he kept with Ar, in his own words: the day and the words, the newest first. */
+  kept?: { day: string; words: string }[];
+  /** "And 9 more moments" */
+  more?: string;
   /** Two numbers side by side. */
   two?: { n: number; words: string }[];
   /** All of it in one sentence, for a screen reader. */
@@ -166,15 +170,21 @@ function wordsFor(id: WrapCard, y: Year, cards: number, tap: string): Omit<CardW
     }
     case 'books': {
       const pages = `${num(y.books.pages)} ${y.books.pages === 1 ? 'page' : 'pages'}`;
-      const small = y.books.hour === null ? undefined : `You read most ${hourWords(y.books.hour)}.`;
+      const small = [y.books.hour === null ? '' : `You read most ${hourWords(y.books.hour)}.`, y.chapters ? `And ${chapterCount(y.chapters)}.` : ''].filter(Boolean).join('\n') || undefined;
       return y.books.n ? { n: y.books.n, say: `${y.books.n === 1 ? 'book' : 'books'}${y.books.pages ? `, and ${pages}` : ''}`, small } : { n: y.books.pages, say: 'pages', small };
     }
     case 'out': {
-      const { days, movies, apart } = y.out;
+      const { days, movies, apart, moments } = y.out;
+      const more = moments.n - moments.list.length;
+      const kept = {
+        ...(moments.list.length ? { kept: moments.list.map((m) => ({ day: dayMonth(m.day), words: m.words })) } : {}),
+        ...(more && (days || movies || moments.list.length) ? { more: moments.list.length ? `And ${count(more, 'more moment')}` : `And ${count(more, 'moment')} you kept` } : {}),
+      };
+      if (!days && !movies) return { n: moments.n, say: `${moments.n === 1 ? 'moment' : 'moments'} you kept`, ...kept };
       const films = count(movies, 'movie night');
       const home = !apart ? '' : apart === movies ? (movies === 1 ? ', each at home' : ', all of them each at home') : `, ${apart} of them each at home`;
-      if (!days) return { n: movies, say: `${movies === 1 ? 'movie night' : 'movie nights'} together`, small: apart ? `${cap1(home.slice(2))}.` : undefined };
-      return { n: days, say: `${days === 1 ? 'day' : 'days'} out together`, small: movies ? `And ${films}${home}.` : undefined };
+      if (!days) return { n: movies, say: `${movies === 1 ? 'movie night' : 'movie nights'} together`, small: apart ? `${cap1(home.slice(2))}.` : undefined, ...kept };
+      return { n: days, say: `${days === 1 ? 'day' : 'days'} out together`, small: movies ? `And ${films}${home}.` : undefined, ...kept };
     }
     case 'day':
       return { title: longDay(y.day!.day), say: y.day!.heart ? 'You gave this day a heart.' : 'The day with the most stops.', small: dayWords(y.day!) };
@@ -193,7 +203,7 @@ export function wrapOf(y: Year, tap: 'Tap' | 'Click' = 'Tap'): CardWords[] {
   return ids.map((id) => {
     const w = wordsFor(id, y, ids.length, tap);
     const head = [w.first, w.n === undefined ? w.title : `${num(w.n)}${w.unit ? ` ${w.unit}` : ''} ${id === 'world' ? low1(w.say!) : w.say}`].filter(Boolean).join(' ');
-    const rest = [w.n === undefined ? w.say : undefined, ...(w.two ?? []).map((t) => `${t.n} ${t.words}`), ...(w.rows ?? []).map((r) => `${r.words}: ${num(r.n)}`), w.small].filter((x): x is string => !!x);
+    const rest = [w.n === undefined ? w.say : undefined, ...(w.two ?? []).map((t) => `${t.n} ${t.words}`), ...(w.rows ?? []).map((r) => `${r.words}: ${num(r.n)}`), w.small, ...(w.kept ?? []).map((k) => `${k.day}: ${k.words}`), w.more].filter((x): x is string => !!x);
     const all = id === 'keep' ? 'One picture to keep, with the numbers of your year.' : [head, ...rest].map((s) => (END.test(s) ? s : `${s}.`)).join(' ');
     return { id, ...w, all };
   });
@@ -232,6 +242,8 @@ export function posterForAr(y: Year): PosterWords {
   return { picture: 'date', year: y.year, name: 'Our year', cells: cells.slice(0, 6) };
 }
 
+/** "31 chapters", on a line of its own: they are not pages of a book. */
+export const chapterCount = (n: number): string => count(n, 'chapter');
 /** "212 days in, 143 with something finished. Opens on 31 December." */
 export function yearLine(year: number, y: Year | null, daysIn: number): string {
   if (!daysIn || !y) return `Until then nothing counts for it. The first wrap opens on 31 December ${year}.`;

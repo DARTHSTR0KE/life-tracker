@@ -8,10 +8,10 @@ import { CardPage } from '../../components/Page';
 import { Option, Options } from '../../components/rows';
 import { Sheet } from '../../components/Sheet';
 import ui from '../../components/ui.module.css';
-import { cap1, finishOf, lastBits, partSays, said, SAY, SMALL_PARTS, STUCK, WAY_OUT, type Stuck } from '../../content/mentor';
+import { cap1, finishOf, GETTING_IN, lastBits, longSays, said, SAY, SMALL_PARTS, STUCK, wayOut, type Stuck } from '../../content/mentor';
 import type { FocusSession, Task, TaskStep } from '../../data/db';
-import { useActiveFocus, useFocusSessions, useSteps, useTask } from '../../data/hooks';
-import { closeAsk, noteAsk, partDone, startOn, takeBreak } from '../../data/mentorRepo';
+import { useActiveFocus, useDayFact, useFocusSessions, useSteps, useTask } from '../../data/hooks';
+import { askLater, closeAsk, noteAsk, partDone, snoozeOf, startOn, takeBreak } from '../../data/mentorRepo';
 import { NOTHING } from '../../data/outcome';
 import { breakOf } from '../../data/settings';
 import { extendFocus, keepForLater } from '../../data/tasksRepo';
@@ -24,9 +24,14 @@ import { TRY } from '../../rules/tries';
 import { useFeedback } from '../feedback';
 import { whenBack } from '../taskLabels';
 import { useTaskActions } from '../useTaskActions';
+import { MORE } from './AskCard';
+import { openTalk } from './talk';
+import { LATER } from './useAnswers';
+import ask from './ask.module.css';
 import { CameUp, Held } from './cards';
 import css from './mentor.module.css';
 import { useMorning } from './Morning';
+import { lineNumber, useLine } from './lines';
 import { Next, Ring, TickRow, Ticks } from './parts';
 import { doingOf, useRun, type Run } from './run';
 import { useEnded } from './useEnded';
@@ -55,6 +60,9 @@ export function ClockScreen() {
   const focus = useActiveFocus();
   const running = focus && focus.task_id === taskId ? focus : null;
   const ended = useEnded(running);
+  // "Ask in 5 min": until then the clock stays.
+  const snooze = useDayFact(m.d.day, 'snooze');
+  const waits = snoozeOf(snooze, running?.id);
   // "Start now" and "Do it now" on a note: the clock begins as the page opens.
   const go = sp.get('go') === '1';
   const begun = useRef(false);
@@ -64,7 +72,7 @@ export function ClockScreen() {
     if (task.status !== 'open' || running) return void setSp({}, { replace: true });
     void startOn(task, m.clock).then((page) => navigate(page ?? `/focus/${task.id}`, { replace: true }));
   }, [go, task, running, m.clock, setSp, navigate]);
-  if (task === undefined) return null;
+  if (task === undefined || snooze === undefined) return null;
   // An old link to a task that was deleted.
   if (!task) return <Navigate to="/" replace />;
   const show: Show = (v, replace = false) => setSp(v ? { v } : {}, { replace });
@@ -77,7 +85,7 @@ export function ClockScreen() {
   if (v === 'stuck') return <StuckAt c={c} />;
   if (v === 'last') return <LastBit c={c} />;
   if (v === 'big' || v === 'bore' || v === 'good' || v === 'lost') return <WayOut c={c} why={v} first={!!sp.get('piece')} />;
-  if (ended) return <How c={c} />;
+  if (ended && !(waits && waits > m.d.now.getTime())) return <How c={c} />;
   if (!running && task.hold_at) return <BackIn c={c} />;
   return <Round c={c} />;
 }
@@ -107,7 +115,7 @@ function useFinish({ m, task, t, show }: Ctx) {
     await closeAsk();
     const undo = await partDone(task.id, m.nextDay(task.list));
     report(NOTHING, { undo });
-    useMorning.getState().set({ say: partSays(task.enough) });
+    useMorning.getState().set({ say: SAY.part[m.world] });
     show('done', true);
   };
   return { done, all };
@@ -200,39 +208,42 @@ function How({ c }: { c: Ctx }) {
   const finish = useFinish(c);
   const sessions = useFocusSessions();
   const f = running!;
-  useEffect(() => void noteAsk('round', task.id), [task.id]);
+  const about = `${f.id} ${f.planned_min} `;
+  const says = useLine(m.world, 'round', about, { t: dur(f.planned_min) });
+  useEffect(() => void noteAsk('round', task.id, undefined, lineNumber(m.world, 'round', about)), [task.id, about, m.world]);
   const inOneGo = continuousFocusMin(sessions, Date.parse(f.started_at) + f.planned_min * 60_000);
   const long = inOneGo >= breakOf(m.d.settings);
   return (
-    <CardPage picture="chai" back={c.leave} say="How’s it going?" sub={long ? `That is ${dur(inOneGo)} in one go. Water and a stretch first?` : `${dur(f.planned_min)} on ${said(task.title)}.`}>
-      <Options>
-        {long && (
-          <Option icon="cup" onClick={async () => (await takeBreak(BREAK), await closeAsk(), show('rest', true))}>
-            Ten minutes off
-          </Option>
-        )}
-        <Option icon="good" onClick={() => void run.start(task.id, m.clock)}>
-          Good, another {m.clock}
-        </Option>
-        <Option icon="hand" onClick={() => show('stuck')}>
-          I’m stuck
-        </Option>
-        <Option icon="tick" onClick={() => void finish.done()}>
+    <CardPage picture="chai" back={c.leave} say={long ? longSays(m.world, dur(inOneGo)) : says} sub={`${dur(f.planned_min)} on ${said(task.title)}.`}>
+      {long && (
+        <Btn block size="lg" className={css.button} onClick={async () => (await takeBreak(BREAK), await closeAsk(), show('rest', true))}>
+          Ten minutes off
+        </Btn>
+      )}
+      <div className={cx(ask.row, css.more)}>
+        {MORE.map((n) => (
+          <Btn key={n} size="mid" className={cx(ask.small, (long || n !== MENTOR.more) && ask.calm)} onClick={() => void run.start(task.id, n, { doing: doingOf(f.id) ?? undefined })}>
+            +{n} min
+          </Btn>
+        ))}
+        <Btn size="mid" className={cx(ask.small, ask.calm)} onClick={() => void finish.done()}>
           It’s done
-        </Option>
-        <Option icon="bolt" onClick={() => show('came')}>
-          Something came up
-        </Option>
-      </Options>
+        </Btn>
+      </div>
+      <div className={cx(css.links, css.apartLinks)}>
+        <TextLink onClick={() => show('stuck')}>I’m stuck</TextLink>
+        <TextLink onClick={() => (openTalk('other', 'main', { id: task.id }), c.leave())}>Something else</TextLink>
+        <TextLink onClick={() => (void askLater(f.id, LATER), c.leave())}>Ask in {LATER} min</TextLink>
+      </div>
     </CardPage>
   );
 }
 
-/* ---- [27] Stuck, and the ways out ---- */
+/* ---- [27] Stuck/* ---- [27] Stuck, and the ways out ---- */
 function StuckAt({ c }: { c: Ctx }) {
   const navigate = useNavigate();
   return (
-    <CardPage picture="chai" back={() => navigate(-1)} say={SAY.stuck[c.m.world]}>
+    <CardPage picture="chai" back={() => navigate(-1)} say={useLine(c.m.world, 'stuck', `page ${c.task.id}`)}>
       <Options>
         {STUCK.map((s) => (
           <Option key={s.code} icon={s.icon} onClick={() => c.show(s.code)}>
@@ -246,12 +257,12 @@ function StuckAt({ c }: { c: Ctx }) {
 function WayOut({ c, why, first }: { c: Ctx; why: Stuck; /** Before the first round: his last answer said it was too big. */ first: boolean }) {
   const { run, task, t, show } = c;
   const navigate = useNavigate();
-  const w = WAY_OUT[why];
+  const w = wayOut(c.m.world, why);
   const steps = useSteps(task.id).filter((s) => !s.done).map((s) => s.title);
   const parts = steps.length > 1 ? steps.slice(0, 4) : SMALL_PARTS;
   const small = (p: string) => (/^[A-Z][a-z]/.test(p) ? p[0].toLowerCase() + p.slice(1) : p);
   return (
-    <CardPage picture="chai" back={() => navigate(-1)} say={w.say} sub={w.sub}>
+    <CardPage picture="chai" back={() => navigate(-1)} say={w.say} sub={w.sub || undefined}>
       {why === 'big' ? (
         <div className={cx(ui.chips, css.chips)}>
           {parts.map((p) => (
@@ -274,14 +285,16 @@ function WayOut({ c, why, first }: { c: Ctx; why: Stuck; /** Before the first ro
 function BackIn({ c }: { c: Ctx }) {
   const { m, run, task, t, show } = c;
   const due = Date.parse(task.hold_at!) <= m.d.now.getTime();
+  const about = `${task.id} ${task.hold_at}`;
+  const says = useLine(m.world, 'back', about, { task: said(task.title) });
   useEffect(() => {
-    if (due) void noteAsk('held', task.id);
-  }, [due, task.id]);
+    if (due) void noteAsk('held', task.id, undefined, lineNumber(m.world, 'back', about));
+  }, [due, task.id, about, m.world]);
   const min = run.length(t);
   return (
-    <CardPage picture="chai" back={c.leave} say={`Shall we get back into ${said(task.title)}?`} sub={task.hold_line ? `You were at: ${task.hold_line}.` : due ? `${cap1(because(t))}.` : `I’m holding it until ${whenBack(task.hold_at!, m.d.day)}.`}>
+    <CardPage picture="chai" back={c.leave} say={says} sub={task.hold_line ? `You were at: ${task.hold_line}.` : due ? `${cap1(because(t))}.` : `I’m holding it until ${whenBack(task.hold_at!, m.d.day)}.`}>
       <Options>
-        <Option icon="glass" onClick={() => void run.start(task.id, MENTOR.quick, { doing: WAY_OUT.lost.doing })}>
+        <Option icon="glass" onClick={() => void run.start(task.id, MENTOR.quick, { doing: GETTING_IN })}>
           Two minutes, just to get in
         </Option>
         {min > MENTOR.quick && (
@@ -334,7 +347,7 @@ function Done({ c }: { c: Ctx }) {
   const one = m.lead([], task.id).one;
   const evening = m.now >= m.day.end - 60;
   return (
-    <CardPage picture="chai" back={c.leave} say={SAY.done[m.world]} sub={[part, one ? `Shall we go on with ${said(one.title)}?` : 'There is nothing left for today.'].filter(Boolean).join(' ')}>
+    <CardPage picture="chai" back={c.leave} say={part ?? SAY.done[m.world]} sub={[one ? `Shall we go on with ${said(one.title)}?` : 'There is nothing left for today.'].filter(Boolean).join(' ')}>
       {one ? (
         <>
           <Next lead={dur(Math.min(real(one, m.past), m.clock))} title={one.title} small={`${cap1(because(one))}.`} />
@@ -358,8 +371,10 @@ function Done({ c }: { c: Ctx }) {
 
 function Rest({ c }: { c: Ctx }) {
   const [until] = useState(() => new Date(Date.now() + BREAK * 60_000));
+  const over = c.m.d.now >= until;
+  const rests = useLine(c.m.world, 'rest', until.toISOString());
   return (
-    <CardPage picture="chai" back={c.leave} say={`${SAY.rest[c.m.world]} I’ll ask again at ${whenBack(until, c.m.d.day)}.`} sub="Away from the screen, if you can.">
+    <CardPage picture="chai" back={c.leave} say={over ? SAY.rested[c.m.world] : `${rests} I’ll ask again at ${whenBack(until, c.m.d.day)}.`} sub={over ? undefined : 'Away from the screen, if you can.'}>
       <Btn block size="lg" className={css.button} to="/plan/one">
         I’m back
       </Btn>

@@ -9,13 +9,14 @@ import { HABIT_FIELDS, type SyncedTable } from './tables';
 /**
  * What he can clear as well: settings and hours, special days, partner notes, books and games, his own
  * treats. `progress` is the other way round: books and games keep their page and hours.
+ * A series that stays on the shelf always keeps its chapter: he would never find his place again.
  */
 export type FreshAlso = 'settings' | 'special' | 'notes' | 'shelf' | 'progress' | 'treats';
 /** Per table, since when it is fresh (ISO). What was made before that is never taken again. */
 export type FreshMap = Partial<Record<SyncedTable, string>>;
 
-const DONE: readonly SyncedTable[] = ['habit_days', 'tasks', 'task_steps', 'brain_dump', 'focus_sessions', 'reading_logs', 'game_sessions', 'ledger', 'inventory', 'redemptions', 'achievements', 'plans', 'secrets', 'day_facts', 'slips', 'tries'];
-const ALSO: Record<FreshAlso, readonly SyncedTable[]> = { settings: ['profiles'], special: ['special_days'], notes: ['partner_notes'], shelf: ['books', 'games'], progress: [], treats: ['rewards'] };
+const DONE: readonly SyncedTable[] = ['habit_days', 'tasks', 'task_steps', 'brain_dump', 'focus_sessions', 'reading_logs', 'series_logs', 'game_sessions', 'ledger', 'inventory', 'redemptions', 'achievements', 'plans', 'secrets', 'day_facts', 'slips', 'tries'];
+const ALSO: Record<FreshAlso, readonly SyncedTable[]> = { settings: ['profiles'], special: ['special_days'], notes: ['partner_notes'], shelf: ['books', 'games', 'series'], progress: [], treats: ['rewards'] };
 
 /** The tables with a new "since". Books and games always: their old progress must not come back. */
 export const freshTables = (also: readonly FreshAlso[]): SyncedTable[] => [...new Set([...DONE, 'books', 'games', ...also.flatMap((a) => ALSO[a])] as SyncedTable[])];
@@ -31,7 +32,7 @@ export function afterFresh<T extends AnyRow>(table: SyncedTable, row: T, also: r
     const updated_at = later(at, justAfter(row.updated_at));
     // The look stays: it is what he sees while he does this.
     if (also.includes('settings')) return { ...row, settings: settings.theme ? { theme: settings.theme } : {}, created_at: at, updated_at };
-    return { ...row, settings: { ...settings, nowPin: null, focusPaused: null, goodnightDay: null, liveEnded: null, passed: null }, updated_at };
+    return { ...row, settings: { ...settings, nowPin: null, focusPaused: null, goodnightDay: null, liveEnded: null, passed: null, playLimit: null, reading: null, outing: null }, updated_at };
   }
   if (table === 'inventory') return { ...row, freezes_held: 0, freeze_slots: 2, double_xp_until: null, created_at: at, updated_at: at };
   if (DONE.includes(table) || also.some((a) => ALSO[a].includes(table))) return null;

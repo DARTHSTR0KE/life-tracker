@@ -122,12 +122,8 @@ export function readOuting(text: string, now: Date | number, partner: string, ru
   };
 }
 
-/** Be ready this long before leaving matters: shoes, keys, the lift. */
-const SPARE_MIN = 10;
-/** The house is left so many minutes before it starts, and ten more. */
-export const leaveFor = (time: string, travel: number): string => minToHm((mins(time) - travel - SPARE_MIN + 24 * 60) % (24 * 60));
-/** How long the way is, read back from when he leaves. */
-export const TRAVEL_STEP = 5;
+/** He leaves the house so many minutes before it starts. */
+export const leaveFor = (time: string, travel: number): string => minToHm((mins(time) - travel + 24 * 60) % (24 * 60));
 
 /** Round days together: every 50 up to 500, every 100 up to 1,000, then every 250. */
 export function nextRoundDay(since: string, today: string): { n: number; date: string; inDays: number } {

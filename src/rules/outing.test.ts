@@ -10,7 +10,7 @@ describe('typed plans', () => {
     expect(read('cinema Saturday 9 pm')).toMatchObject({ what: 'cinema', title: 'Cinema', day: '2026-12-26', time: '21:00', who: null });
     expect(read('movie with Coony tomorrow 9 pm')).toMatchObject({ what: 'cinema', title: 'Cinema', who: 'both', with_name: null, day: '2026-12-25' });
     expect(read('Movie night with Coony')).toMatchObject({ what: 'movie_night', title: 'Movie night', who: 'both' });
-    expect(read('dinner with Vicky on Sunday')).toMatchObject({ what: 'dinner', title: 'Dinner', who: 'friends', with_name: 'Vicky', day: '2026-12-27' });
+    expect(read('dinner with Kabir on Sunday')).toMatchObject({ what: 'dinner', title: 'Dinner', who: 'friends', with_name: 'Kabir', day: '2026-12-27' });
     expect(read('date with Coony on Sunday')).toMatchObject({ what: 'day_out', title: 'Day out', who: 'both' });
     expect(read('flight to Goa 5 Feb 14:35 back 8 Feb')).toMatchObject({ what: 'trip', going_by: 'flight', day: '2027-02-05', time: '14:35', endDay: '2027-02-08' });
   });
@@ -49,8 +49,8 @@ describe('when', () => {
     expect(timeFor('comic_con', THU, THU, '09:00')).toBeNull();
   });
   it('leaves the way and ten minutes before', () => {
-    expect(leaveFor('11:00', 30)).toBe('10:20');
-    expect(leaveFor('00:20', 30)).toBe('23:40');
+    expect(leaveFor('11:00', 30)).toBe('10:30');
+    expect(leaveFor('00:20', 30)).toBe('23:50');
   });
 });
 

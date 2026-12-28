@@ -2,14 +2,14 @@ import 'fake-indexeddb/auto';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { AppRoutes } from '../App';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ensureSeeded, getSettings, updateSettings } from '../../data/base';
 import { CALENDARS } from '../../data/calendarState';
 import { db } from '../../data/db';
 import { seedCalendar } from '../../data/demo';
+import { dayKey } from '../../rules/day';
 import { isFromEvent } from '../../rules/calendar';
 import { CalendarPage } from '../settings/CalendarPage';
-import { TodayScreen } from '../TodayScreen';
 
 const show = (el: React.ReactNode) => render(<MemoryRouter>{el}</MemoryRouter>);
 const open = (at: string) =>
@@ -32,16 +32,31 @@ beforeEach(async () => {
 afterEach(cleanup);
 
 describe('events from the phone’s calendars', () => {
-  it('are on Today without a box, and in Coming up', async () => {
-    show(<TodayScreen />);
-    await act(async () => void fireEvent.click(await screen.findByRole('button', { name: /^See the whole day/ })));
-    expect((await screen.findAllByText('Game night with Vicky')).length).toBeGreaterThan(0);
-    expect(screen.queryByRole('checkbox', { name: /Game night/ })).toBeNull();
+  it('are in his day, with a tick of their own, and in Coming up', async () => {
+    // In the afternoon: late in the evening the game night is over.
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(`${dayKey(new Date())}T15:00:00+05:30`) });
+    open('/day');
+    expect((await screen.findAllByText('Game night with Kabir')).length).toBeGreaterThan(0);
+    expect(screen.getByRole('checkbox', { name: 'Game night with Kabir: were you there?' }).getAttribute('aria-checked')).toBe('false');
     cleanup();
     open('/us/plans');
     expect(await screen.findByRole('button', { name: /Client review.*from your calendar/ })).toBeTruthy();
     // Not in his ledger: they earn nothing.
     expect(await db.ledger.count()).toBe(0);
+    vi.useRealTimers();
+  });
+
+  it('"Time to get there" is kept for each time it comes, and stands before it in the day', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(`${dayKey(new Date())}T15:00:00+05:30`) });
+    open('/day');
+    const [event] = await screen.findAllByRole('button', { name: /^Game night with Kabir.*Open it/ });
+    await act(async () => void fireEvent.click(event));
+    fireEvent.click(await screen.findByRole('radio', { name: '30 min' }));
+    await waitFor(async () => expect(Object.values((await getSettings()).travel)).toEqual([30]));
+    expect(await screen.findByRole('button', { name: /^30 min to get there/ })).toBeTruthy();
+    fireEvent.click(await screen.findByRole('radio', { name: 'None' }));
+    await waitFor(async () => expect((await getSettings()).travel).toEqual({}));
+    vi.useRealTimers();
   });
 
   it('"Make it a plan" makes one plan, and the event is not there twice', async () => {
@@ -78,7 +93,7 @@ describe('"Make it a task"', () => {
     await click('More');
     expect(screen.getByRole('radio', { name: 'Work' }).getAttribute('aria-checked')).toBe('true');
     expect(screen.getByRole('radio', { name: 'Tomorrow' }).getAttribute('aria-checked')).toBe('true');
-    await click('Add it');
+    await click('Add tomorrow at 3:00 pm');
     await waitFor(async () => expect(await db.tasks.count()).toBe(1));
     const [t] = await db.tasks.toArray();
     expect(t).toMatchObject({ title: 'Client review', list: 'work', plan_time: '15:00', estimate_min: 60, due_date: null });
@@ -88,8 +103,8 @@ describe('"Make it a task"', () => {
   });
   it('from a personal calendar the plan comes first', async () => {
     open('/us/plans');
-    await openAll(/Vicky’s birthday lunch/);
-    fireEvent.click(await screen.findByRole('button', { name: /Vicky’s birthday lunch/ }));
+    await openAll(/Kabir’s birthday lunch/);
+    fireEvent.click(await screen.findByRole('button', { name: /Kabir’s birthday lunch/ }));
     expect((await screen.findAllByRole('button', { name: /^Make it a/ })).map((b) => b.textContent)).toEqual(['Make it a plan', 'Make it a task']);
   });
 });
@@ -138,6 +153,12 @@ describe('Settings, Calendar', () => {
     await click(/Other calendars on this phone/);
     expect(screen.getByRole('switch', { name: 'Samsung Calendar' }).getAttribute('aria-checked')).toBe('false');
     expect(screen.queryByRole('radio', { name: /Samsung/ })).toBeNull();
+  });
+  it('"Not for me, every time" has a way back', async () => {
+    await updateSettings({ notMine: { 'work|stand-up': 'Stand-up' } });
+    show(<CalendarPage />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Show Stand-up again' }));
+    await waitFor(async () => expect((await getSettings()).notMine).toEqual({}));
   });
   it('a calendar switched off leaves every screen', async () => {
     show(<CalendarPage />);

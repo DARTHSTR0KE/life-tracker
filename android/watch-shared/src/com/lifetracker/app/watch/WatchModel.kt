@@ -2,8 +2,10 @@ package com.lifetracker.app.watch
 
 import org.json.JSONArray
 import org.json.JSONObject
+import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.sin
 
 /**
  * What the phone tells the watch (built by src/rules/watch.ts), and what to show from it at a given
@@ -13,17 +15,23 @@ import kotlin.math.min
 data class WatchPlan(val id: String, val title: String, val at: Long, val doneAt: Long?, val until: Long?, val route: String, /** Said once it is on: "Together". */ val on: String? = null)
 data class WatchDay(val from: Long, val to: Long, val plans: List<WatchPlan>)
 data class FaceFrom(val from: Long, val kind: String)
+/** What the phone shows from then on: a picture (its number in art/watch/now/now.json) by day or at night. */
+data class NowFrom(val from: Long, val n: Int, val night: Boolean) {
+    /** What the face reads: 2 × the number, one more at night. 0 and 1: no picture is known, only the light. */
+    val value: Int get() = 2 * n + if (night) 1 else 0
+}
 /** Hours: where the road starts and ends (26 is 02:00), and when he sleeps. */
 data class Road(val from: Int, val to: Int, val angle: Double, val sweep: Double, val sleep: Int, val wake: Int)
 /** A date's tasks, from its midnight on. open: how many are left. done: something was done. */
-data class DayCount(val from: Long, val open: Int, val done: Boolean)
+data class DayCount(val from: Long, val open: Int, val done: Boolean, val meetings: Int = 0)
 /** {n} is how many are open. */
 data class Say(val todo: String, val left: String, val done: String, val free: String)
 /**
- * What the watch asks or says by itself (src/rules/notes.ts watchAsks). kind: ask, held, leave, clock.
- * target: the task, or the plan he leaves for. leave: `to` ("the ferry") starts at `start`.
+ * What the watch asks or says by itself (src/rules/notes.ts watchAsks). kind: ask, held, leave, clock, task, meeting.
+ * target: the task, the meeting, or the plan he leaves for. leave: `to` ("the ferry") starts at `start`; a task and a meeting too.
+ * say: the mentor's line for a question, nr: which one it is.
  */
-data class WatchAsk(val key: String, val kind: String, val at: Long, val until: Long, val line: String, val target: String, val to: String, val start: Long)
+data class WatchAsk(val key: String, val kind: String, val at: Long, val until: Long, val line: String, val target: String, val to: String, val start: Long, val say: String = "", val nr: Int = -1)
 /** A clock that runs. */
 data class WatchClock(val id: String, val line: String, val from: Long, val min: Int) {
     val end: Long get() = from + min * 60_000L
@@ -31,6 +39,9 @@ data class WatchClock(val id: String, val line: String, val from: Long, val min:
 data class WatchPart(
     val theme: String, val days: List<WatchDay>, val faces: List<FaceFrom>, val road: Road, val counts: List<DayCount>, val say: Say, val night: String,
     val asks: List<WatchAsk> = emptyList(), val clock: WatchClock? = null, val round: Int = 20,
+    val now: List<NowFrom> = emptyList(), val nowTo: Long = 0, val remote: RemotePart? = null,
+    /** What the phone has rung for by itself: no second buzz. */
+    val said: Set<String> = emptySet(),
 )
 
 /** How a plan looks on the road. Never red: what was not done is only small and quiet. */
@@ -47,16 +58,38 @@ object WatchModel {
     const val STATE = "/watch-state"
     const val FACE = "/face"
     const val WATCH_APP = "life_tracker_watch"
-    /** What the watch app understands. One more when it has to be put on again for something new. 2: how many are left. 3: it asks and buzzes. */
-    const val KNOWS = 3
+    /** What the watch app understands. One more when it has to be put on again for something new. 2: how many are left. 3: it asks and buzzes. 4: tasks with a time ring, the face shows the picture of the phone, and it is a remote. 5: it vibrates by itself, says what came of it, and meetings ring. */
+    const val KNOWS = 5
     /** From here on it asks and buzzes by itself. */
     const val ASKS = 3
+    const val TASKS = 4
+    /** From here on it says for every kind whether it buzzed. */
+    const val REPORTS = 5
+    /** "rang:<key>": it buzzed for this one, so the phone needn't. "silent:<key>:<why>": it could not. */
+    const val RANG = "rang:"
+    const val SILENT = "silent:"
+    /** Why it stays quiet (src/content/watchWords.ts and Notes.kt have the words). */
+    const val OFF = "off"
+    const val CHARGING = "charging"
+    const val THEATRE = "theatre"
+    const val BEDTIME = "bedtime"
+    const val DND = "dnd"
+    /** Only the phone knows these two: no watch near, or no word from it. */
+    const val FAR = "far"
+    const val NO_WORD = "none"
+    /** How long the phone waits for one of them. */
+    const val WAIT = 20_000L
+    /** "Buzz my watch now": an ask like the others, on the same way. */
+    const val TEST = "test"
+    const val TEST_MS = 60_000L
+    /** "How are you?": the watch tells its state again. */
+    const val LOOK = "/look"
     /** An answer given on the watch: "/answer/<id>". */
     const val ANSWER = "/answer"
-    const val DAY_MS = 24 * 3_600_000L
 
     val THEMES = listOf("vice", "skyline", "firstlight")
-    val KINDS = listOf("", "date", "movie", "apart")
+    /** A world has two faces with the same pictures: every day's, and the one that moves a day out or a film for two. */
+    val KINDS = listOf("", "special")
     val ROAD = Road(9, 26, 210.0, 300.0, 2, 9)
 
     private inline fun <T> list(a: JSONArray?, f: (JSONObject) -> T): List<T> =
@@ -80,12 +113,16 @@ object WatchModel {
                 },
                 faces = list(o.optJSONArray("faces")) { FaceFrom(it.optLong("from"), it.optString("kind").takeIf { k -> k in KINDS } ?: "") }.sortedBy { it.from },
                 road = if (r == null) ROAD else Road(r.optInt("from", 9), r.optInt("to", 26), r.optDouble("angle", 210.0), r.optDouble("sweep", 300.0), r.optInt("sleep", 2), r.optInt("wake", 9)),
-                counts = list(o.optJSONArray("counts")) { DayCount(it.optLong("from"), it.optJSONArray("open")?.length() ?: 0, it.optBoolean("done")) }.sortedBy { it.from },
+                counts = list(o.optJSONArray("counts")) { DayCount(it.optLong("from"), it.optJSONArray("open")?.length() ?: 0, it.optBoolean("done"), it.optJSONArray("meets")?.length() ?: 0) }.sortedBy { it.from },
                 say = Say(s?.optString("todo") ?: "", s?.optString("left") ?: "", (s ?: w)?.optString("done") ?: "", (s ?: w)?.optString("free") ?: ""),
                 night = w?.optString("night") ?: "",
-                asks = list(o.optJSONArray("asks")) { WatchAsk(it.optString("key"), it.optString("kind"), it.optLong("at"), it.optLong("until"), it.optString("line"), it.optString("target"), it.optString("to"), it.optLong("start")) }.sortedBy { it.at },
+                asks = list(o.optJSONArray("asks")) { WatchAsk(it.optString("key"), it.optString("kind"), it.optLong("at"), it.optLong("until"), it.optString("line"), it.optString("target"), it.optString("to"), it.optLong("start"), it.optString("say"), it.optInt("nr", -1)) }.sortedBy { it.at },
                 clock = o.optJSONObject("clock")?.let { WatchClock(it.optString("id"), it.optString("line"), it.optLong("from"), it.optInt("min")) }?.takeIf { it.min > 0 },
                 round = o.optInt("round", 20).coerceIn(1, 180),
+                now = list(o.optJSONArray("now")) { NowFrom(it.optLong("from"), it.optInt("n"), it.optBoolean("night")) }.filter { it.n > 0 }.sortedBy { it.from },
+                nowTo = o.optLong("nowTo"),
+                remote = RemoteModel.parse(o.optJSONObject("remote")),
+                said = o.optJSONArray("said")?.let { a -> (0 until a.length()).map { a.optString(it) }.toSet() } ?: emptySet(),
             )
         } catch (e: Exception) {
             null
@@ -100,6 +137,14 @@ object WatchModel {
     fun angle(hour: Double, road: Road = ROAD): Double =
         road.angle + (min(road.to.toDouble(), max(road.from.toDouble(), hour)) - road.from) / (road.to - road.from) * road.sweep
 
+    // ── The picture ───────────────────────────────────────────────────────────────────────────
+
+    /** The phone's picture; null: it has said nothing about this moment. */
+    fun pictureAt(p: WatchPart, now: Long): NowFrom? = if (now >= p.nowTo) null else p.now.lastOrNull { it.from <= now }
+    /** By day or at night: as the phone says, else with the sun over Mumbai (src/rules/watchHours.ts sunsetOn), night until six. `dayOfYear` from 1. */
+    fun nightAt(p: WatchPart, now: Long, minute: Int, dayOfYear: Int): Boolean = pictureAt(p, now)?.night ?: (minute < 360 || minute >= sunset(dayOfYear))
+    private fun sunset(dayOfYear: Int): Double = (0.0172142 * dayOfYear).let { 1122.74 - 33.73 * cos(it) + 12.88 * sin(it) + 2.81 * cos(2 * it) + 9.4 * sin(2 * it) }
+
     // ── Now ───────────────────────────────────────────────────────────────────────────────────
 
     /** Only the day it is: once a new day has started nothing of the old one is left. */
@@ -110,6 +155,10 @@ object WatchModel {
     /** The tasks of the date it is: a new one starts at midnight, also while the road is still last night's. */
     private fun countAt(p: WatchPart, now: Long): DayCount? = p.counts.lastOrNull { it.from <= now }
     private fun filled(words: String, n: Int): String? = if (n > 0 && words.isNotEmpty()) words.replace("{n}", "$n") else null
+
+    /** The two numbers of a day, the same everywhere: src/rules/meetings.ts countWords, with the same examples. Null: there was nothing. */
+    fun countWords(todo: Int, meetings: Int, had: Boolean): String? =
+        listOfNotNull(if (todo > 0) "$todo to do" else null, if (meetings > 0) "$meetings ${if (meetings == 1) "meeting" else "meetings"}" else null).joinToString(", ").ifEmpty { if (had) "All done" else null }
 
     /** What to say. `minute`: minutes after midnight, for "Good night". Null: nothing is known about this day. */
     fun next(p: WatchPart, now: Long, minute: Int): NextLine? {
@@ -126,7 +175,7 @@ object WatchModel {
         upcoming?.let { return line(it) }
         day.plans.lastOrNull { it.at <= now && it.doneAt != null && now < it.doneAt }?.let { return line(it) }
         // Never "Free day" while something is open.
-        return NextLine(filled(p.say.todo, open) ?: if (day.plans.isNotEmpty() || count?.done == true) p.say.done else p.say.free, null, "today")
+        return NextLine(countWords(open, count?.meetings ?: 0, false) ?: if (day.plans.isNotEmpty() || count?.done == true) p.say.done else p.say.free, null, "today")
     }
 
     /** `minuteOf`: minutes after midnight on the watch, for a moment. */
@@ -144,14 +193,15 @@ object WatchModel {
         }
     }
 
-    /** When the words or dots change by themselves, after `now`, in order. The last one is the end of what is known. */
+    /** When the words, the dots or the picture change by themselves, after `now`, in order. The last one is the end of what is known. */
     fun changes(p: WatchPart, now: Long, minuteOf: (Long) -> Int): List<Long> {
         val end = p.days.maxOfOrNull { it.to } ?: return emptyList()
         val clock = p.days.flatMap { d ->
             val midnight = d.from - minuteOf(d.from) * 60_000L
-            listOf(p.road.sleep, p.road.wake, 24 + p.road.sleep).map { midnight + it * 3_600_000L }
+            // Once the phone's list has ended, the light goes with the sun: looked at every half hour from five on.
+            listOf(p.road.sleep, p.road.wake, 24 + p.road.sleep).map { midnight + it * 3_600_000L } + (listOf(360) + (1050..1170 step 30)).map { midnight + it * 60_000L }.filter { it >= p.nowTo }
         }
-        return (p.days.flatMap { d -> listOf(d.from, d.to) + d.plans.flatMap { listOfNotNull(it.at, it.doneAt, it.until) } } + p.counts.map { it.from } + clock)
+        return (p.days.flatMap { d -> listOf(d.from, d.to) + d.plans.flatMap { listOfNotNull(it.at, it.doneAt, it.until) } } + p.counts.map { it.from } + p.now.map { it.from } + p.nowTo + clock)
             .filter { it in (now + 1)..end }.distinct().sorted()
     }
 
@@ -170,7 +220,46 @@ object WatchModel {
         return o.toString()
     }
 
-    /** "Lunch, 13:00". The title gives way, never the time. `fits`: is this short enough? */
+    /** A watch app from before it knew about tasks, films and meetings would ask "How's it going?" instead. */
+    fun asksFor(json: String, knows: Int): String {
+        if (knows >= REPORTS) return json
+        val o = JSONObject(json)
+        val asks = o.optJSONArray("asks") ?: return json
+        val no = if (knows >= TASKS) setOf("meeting") else setOf("meeting", "task", "film", TEST)
+        o.put("asks", JSONArray(list(asks) { it }.filter { it.optString("kind") !in no }))
+        return o.toString()
+    }
+    /** What the phone rang for by itself goes along. */
+    fun withSaid(json: String, keys: Collection<String>): String = if (keys.isEmpty()) json else JSONObject(json).put("said", JSONArray(keys.toList())).toString()
+
+    // ── Did it buzz? ──────────────────────────────────────────────────────────────────────────
+
+    /** why: null when it buzzed. */
+    data class Report(val key: String, val why: String?)
+    fun rangText(key: String): String = "$RANG$key"
+    fun silentText(key: String, why: String): String = "$SILENT$key:$why"
+    fun parseReport(target: String): Report? = when {
+        target.startsWith(RANG) -> Report(target.removePrefix(RANG), null)
+        target.startsWith(SILENT) -> target.removePrefix(SILENT).let { Report(it.substringBeforeLast(':'), it.substringAfterLast(':')) }
+        else -> null
+    }
+    /** A buzz goes through Do not disturb, so the watch asks first. Null: it may. */
+    fun whyNot(off: Boolean, charging: Boolean, theatre: Boolean, bedtime: Boolean, quiet: Boolean): String? = when {
+        off -> OFF
+        bedtime -> BEDTIME
+        theatre -> THEATRE
+        charging -> CHARGING
+        quiet -> DND
+        else -> null
+    }
+    fun testKey(now: Long): String = "$TEST:$now"
+    /** The plans with a test among the questions; it goes the same way as a real one. */
+    fun withTest(json: String, key: String, now: Long): String {
+        val o = JSONObject(json)
+        o.put("asks", (o.optJSONArray("asks") ?: JSONArray()).put(JSONObject().put("key", key).put("kind", TEST).put("at", now).put("until", now + TEST_MS).put("line", "").put("target", "").put("to", "").put("start", now)))
+        return o.toString()
+    }
+    /** "Lunch, 1:00 pm". The title gives way, never the time. `fits`: is this short enough? */
     fun fit(title: String, time: String?, fits: (String) -> Boolean): String {
         fun all(t: String) = if (time == null) t else "$t, $time"
         val whole = title.trim().replace(Regex("\\s+"), " ")
@@ -189,11 +278,21 @@ object WatchModel {
     /** Later than this a question is no use any more; leaving is said until it starts. */
     private const val LATE = 20 * 60_000L
 
-    /** When it comes: its own time, or later when he said "again". */
+    /** When it comes: its own time, or later when he said "again" (a task: "in 1 hour"). */
     private fun comes(a: WatchAsk, again: Map<String, Long>): Long = again[a.key] ?: a.at
+    /** What he moved goes on until later too. */
+    fun moved(a: WatchAsk, again: Map<String, Long>): WatchAsk = if (a.kind != "task") a else (comes(a, again) - a.at).let { a.copy(at = a.at + it, until = a.until + it, start = a.start + it) }
     /** The one to show now: not answered yet, the newest. */
     fun askAt(p: WatchPart, now: Long, done: Set<String>, again: Map<String, Long>): WatchAsk? =
-        p.asks.filter { it.key !in done && comes(it, again) <= now && now < it.until && (it.kind == "leave" || now - comes(it, again) < LATE) }.maxByOrNull { comes(it, again) }
+        p.asks.map { moved(it, again) }.filter { it.key !in done && comes(it, again) <= now && now < it.until && (it.kind == "leave" || now - comes(it, again) < LATE) }.maxByOrNull { comes(it, again) }
+    /** With it, what comes in the same minute: three tasks at 3 pm are one buzz with three names. */
+    fun together(p: WatchPart, now: Long, done: Set<String>, again: Map<String, Long>): List<WatchAsk> {
+        val a = askAt(p, now, done, again) ?: return emptyList()
+        if (a.kind != "task") return listOf(a)
+        return (listOf(a) + p.asks.filter { it.kind == "task" && it.key !in done && it.target != a.target }.map { moved(it, again) }.filter { it.at / 60_000 == a.at / 60_000 && now < it.until }).distinctBy { it.target }.sortedBy { it.start }
+    }
+    /** "Call the bank, Gym and Send the deck". */
+    fun names(all: List<String>): String = if (all.size < 2) all.firstOrNull() ?: "" else "${all.dropLast(1).joinToString(", ")} and ${all.last()}"
     /** When it buzzes next. */
     fun nextAsk(p: WatchPart, now: Long, done: Set<String>, again: Map<String, Long>): Long? =
         p.asks.filter { it.key !in done }.map { comes(it, again) }.filter { it > now }.minOrNull()
@@ -202,7 +301,7 @@ object WatchModel {
 
     // ── Which face ────────────────────────────────────────────────────────────────────────────
 
-    /** "vice", "vicedate", … */
+    /** "vice", "vicespecial", … */
     fun faceAt(p: WatchPart, now: Long): String = p.theme + (p.faces.lastOrNull { it.from <= now }?.kind ?: "")
     /** When the face changes by itself next, or null. */
     fun nextChange(p: WatchPart, now: Long): Long? = p.faces.firstOrNull { it.from > now }?.from
@@ -223,21 +322,22 @@ object WatchModel {
         emptyList()
     }
 
-    /** Only these twelve names are ever used as a file name. */
+    /** Only these six names are ever used as a file name. */
     fun safeName(name: String?): Boolean = name != null && THEMES.any { t -> name.startsWith(t) && name.removePrefix(t) in KINDS }
 
     /** What the watch says about itself. on: the face it shows; have: faces waiting on it, name to hash. */
-    data class State(val on: String?, val onHash: String?, val active: Boolean, val have: Map<String, String>, val app: Int, val problem: String?, val knows: Int = KNOWS)
+    data class State(val on: String?, val onHash: String?, val active: Boolean, val have: Map<String, String>, val app: Int, val problem: String?, val knows: Int = KNOWS, /** Why it would not buzz now; null: it would. */ val quiet: String? = null, /** When it said so. */ val at: Long = 0)
 
     fun stateJson(s: State): String = JSONObject()
         .put("on", s.on ?: JSONObject.NULL).put("onHash", s.onHash ?: JSONObject.NULL).put("active", s.active)
-        .put("have", JSONObject(s.have as Map<*, *>)).put("app", s.app).put("knows", s.knows).put("problem", s.problem ?: JSONObject.NULL).toString()
+        .put("have", JSONObject(s.have as Map<*, *>)).put("app", s.app).put("knows", s.knows).put("problem", s.problem ?: JSONObject.NULL)
+        .put("quiet", s.quiet ?: JSONObject.NULL).put("at", s.at).toString()
 
     fun parseState(json: String?): State? = try {
         json?.let { JSONObject(it) }?.let { o ->
             fun text(k: String) = if (o.isNull(k)) null else o.optString(k)
             val have = o.optJSONObject("have")
-            State(text("on"), text("onHash"), o.optBoolean("active"), have?.keys()?.asSequence()?.associateWith { have.optString(it) } ?: emptyMap(), o.optInt("app"), text("problem"), o.optInt("knows", 1))
+            State(text("on"), text("onHash"), o.optBoolean("active"), have?.keys()?.asSequence()?.associateWith { have.optString(it) } ?: emptyMap(), o.optInt("app"), text("problem"), o.optInt("knows", 1), text("quiet"), o.optLong("at"))
         }
     } catch (e: Exception) {
         null

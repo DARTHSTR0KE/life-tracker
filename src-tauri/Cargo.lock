@@ -1901,6 +1901,8 @@ dependencies = [
 name = "life-tracker"
 version = "0.3.0"
 dependencies = [
+ "serde",
+ "serde_json",
  "tauri",
  "tauri-build",
  "tauri-plugin-autostart",

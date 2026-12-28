@@ -1,6 +1,8 @@
 // Plans (trips and events). Nothing here touches points, XP, streaks or the ledger.
 import { newRow, now, touched } from './base';
 import { db, type BagItem, type Plan } from './db';
+import { hiddenName } from './onlyMine';
+import { keepWords, plainPlan } from '../rules/onlyMine';
 
 export type PlanFields = Pick<Plan, 'title' | 'start_date' | 'end_date' | 'time' | 'place' | 'kind' | 'going_by' | 'end_time' | 'leave_at' | 'with_name' | 'repeat_weekly' | 'bag' | 'calendar' | 'who' | 'travel_min' | 'stops' | 'tickets'>;
 export type NewPlan = Pick<Plan, 'title' | 'start_date'> & Partial<PlanFields> & { calendar_event?: string | null };
@@ -41,7 +43,8 @@ export async function addPlan(p: NewPlan): Promise<Plan> {
 export async function updatePlan(id: string, p: Partial<NewPlan>): Promise<void> {
   const old = await db.plans.get(id);
   if (!old) return;
-  const next = clean({ ...old, ...p });
+  const name = await hiddenName();
+  const next = clean({ ...old, ...(name === null ? p : keepWords(old, plainPlan(old, name), p)) });
   // Another day or time: he isn't on his way any more.
   const moved = next.start_date !== old.start_date || next.time !== old.time;
   await db.plans.update(id, touched({ ...next, ...(moved ? { left_at: null } : {}) }));
@@ -77,5 +80,7 @@ export const addToBag = (id: string, title: string) => {
   const t = title.replace(/\s+/g, ' ').trim().slice(0, 80);
   return t ? changeBag(id, (b) => [...b, { id: crypto.randomUUID(), title: t, done: false }]) : Promise.resolve();
 };
+/** "Same bag as last time", nothing in it yet. */
+export const fillBag = (id: string, bag: BagItem[]) => changeBag(id, (b) => (b.length ? b : bag));
 export const tickBag = (id: string, item: string) => changeBag(id, (b) => b.map((x) => (x.id === item ? { ...x, done: !x.done } : x)));
 export const dropFromBag = (id: string, item: string) => changeBag(id, (b) => b.filter((x) => x.id !== item));

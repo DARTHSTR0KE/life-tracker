@@ -1,9 +1,14 @@
 import { useEffect } from 'react';
 import { startAtMidnight } from '../data/myDayRepo';
-import { seedSpecialDays } from '../data/specialDaysRepo';
 import { ensureSeeded } from '../data/base';
+import { guessChapters } from '../data/seriesRepo';
 import { settleDays } from '../data/habitsRepo';
+import { payBackDoubleXp } from '../data/shopRepo';
+import { tuckOld } from '../data/tuckRepo';
 import { noteWorld } from '../data/factsRepo';
+import { watchOnlyMine } from '../data/onlyMine';
+import { checkChapters } from '../platform/comicSearch';
+import { isPanelWindow } from '../platform/desktop';
 import { followSavedTheme } from '../data/theme';
 import { useThemeStore } from '../theme/themeStore';
 import { useSettings } from '../data/hooks';
@@ -25,6 +30,9 @@ export function useBoot(): void {
     };
   }, []);
 
+  // "Only my own things" ends when the app comes back after its time, never while he looks at it.
+  useEffect(() => watchOnlyMine(isPanelWindow()), []);
+
   useEffect(() => {
     let cancelled = false;
     const run = async (opened: boolean) => {
@@ -33,11 +41,15 @@ export function useBoot(): void {
         await followSavedTheme();
         if (document.visibilityState === 'visible') await noteWorld(useThemeStore.getState().theme);
       }
-      await seedSpecialDays();
       await startAtMidnight();
       const out = await settleDays();
+      await payBackDoubleXp();
+      await tuckOld();
       if (cancelled) return;
       report(out);
+      // New chapters: asked for only when he looks, and the pop-up leaves it to the app.
+      if (opened && !isPanelWindow() && document.visibilityState === 'visible') await checkChapters();
+      else await guessChapters();
     };
     void run(true);
     const onVisible = () => document.visibilityState === 'visible' && void run(true);

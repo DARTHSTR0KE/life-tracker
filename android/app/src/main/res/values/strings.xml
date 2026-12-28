@@ -10,7 +10,7 @@
     <string name="widget_now_label">Now</string>
     <string name="widget_now_desc">What is on, with a tick. Make it taller for your four habits</string>
     <string name="widget_plan_label">Next plan</string>
-    <string name="widget_plan_desc">What you have planned next, or your days together</string>
+    <string name="widget_plan_desc">What you have planned next</string>
     <string name="widget_habits_label">Your four habits</string>
     <string name="widget_habits_desc">Steps, push-ups, plank and pages. Tick two of them here</string>
     <string name="widget_note_label">Quick note</string>

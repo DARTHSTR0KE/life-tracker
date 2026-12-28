@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { RULES } from './config';
-import { switchChoices } from './panel';
 import { dayRoute, todayTasks, type RouteTask } from './route';
-import { canAddToBox, deskClearAward, isLeftover, leftoverSince, leftovers } from './tasks';
+import { deskClearAward, isLeftover, leftoverSince, leftovers } from './tasks';
 
 const today = '2026-12-24';
 let n = 0;
@@ -66,24 +64,11 @@ describe('they do not count today', () => {
   it('one you pick is what is now, and still is not one of today’s', () => {
     expect(route(old.id)).toMatchObject({ now: { title: 'old' }, left: 1, leftMin: 15 });
   });
-  it('“What else” on the pop-up has them, last', () => {
-    expect(switchChoices([old, mine], [], 'work', 8, today).map((c) => c.task.title)).toEqual(['mine', 'old']);
-  });
-});
-
-describe('seven per box', () => {
-  it('is seven', () => expect(RULES.tasks.capPerBox).toBe(7));
-  it('leftovers take no place in it', () => {
-    const six = Array.from({ length: 6 }, () => task({ plan_day: today }));
-    const old = Array.from({ length: 5 }, () => task({ plan_day: '2026-12-22' }));
-    expect(canAddToBox([...six, ...old], 'work', 1, undefined, today)).toBe(true);
-    expect(canAddToBox([...six, ...old, task({ plan_day: today })], 'work', 1, undefined, today)).toBe(false);
-  });
 });
 
 it('the bonus for a clear list still waits for the older ones', () => {
   const done = { ...task({ due_date: today, status: 'done' }), completed_day: today };
   const old = task({ due_date: '2026-12-20' });
   expect(deskClearAward([done, old], 'work', today)).toBeNull();
-  expect(deskClearAward([done, { ...old, status: 'done', completed_day: today }], 'work', today)).toMatchObject({ kind: 'clean_desk', pts: 100, xp: 50 });
+  expect(deskClearAward([done, { ...old, status: 'done', completed_day: today }], 'work', today)).toMatchObject({ kind: 'clean_desk', pts: 100 });
 });

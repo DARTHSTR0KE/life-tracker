@@ -7,6 +7,7 @@ import { exportData, saveBackup } from '../../data/backup';
 import type { FileSaved } from '../../platform/saveFile';
 import { startFresh } from '../../data/freshRepo';
 import { useSettings } from '../../data/hooks';
+import { useHidden } from '../../data/onlyMine';
 import type { FreshAlso } from '../../data/sync/fresh';
 import { signedIn, syncNow, useSync } from '../../data/sync/syncStore';
 import { partnerName } from '../../rules/partner';
@@ -20,13 +21,14 @@ const WORD = 'FRESH';
 export function FreshPage() {
   const navigate = useNavigate();
   const [sure, setSure] = useState(false);
+  const hidden = useHidden();
   const back = () => navigate('/me/settings');
   if (sure) return <Second onBack={() => setSure(false)} />;
   return (
-    <CardPage picture="chai" back={back} say="Start fresh?" sub="Nothing here is a punishment. A clean board can be nice.">
+    <CardPage picture="chai" back={back} say="Start fresh?" sub="Your books, games and special days stay.">
       <div className={css.fresh}>
         <Row label="Goes" hint="Tasks, plans, points, badges, old days" />
-        <Row label="Stays" hint="Books, games, special days, things about Ar" />
+        <Row label="Stays" hint={hidden ? 'Books, games, special days' : 'Books, games, special days, things about Ar'} />
         <Row label="A copy first" hint="A file you keep, to go back with" />
       </div>
       <Btn block size="lg" className={css.yes} onClick={() => setSure(true)}>
@@ -43,6 +45,7 @@ function Second({ onBack }: { onBack: () => void }) {
   const navigate = useNavigate();
   const say = useFeedback((s) => s.say);
   const st = useSettings();
+  const hidden = useHidden();
   const { email } = useSync();
   const [also, setAlso] = useState<readonly FreshAlso[]>(['progress']);
   const [file, setFile] = useState<FileSaved | null>(null);
@@ -98,14 +101,14 @@ function Second({ onBack }: { onBack: () => void }) {
   return (
     <CardPage picture="chai" back={onBack} say="One more look" sub={`${email ? 'It clears everything you did, on all your devices and online.' : 'It clears everything you did on this device. You are not signed in, so nothing online changes.'} You begin again from today.`}>
       <p className={css.smallHead}>This goes</p>
-      <p className={css.freshText}>Tasks, steps, notes and plans. What got in the way, and what each day was like. Points, XP, streaks, badges and secrets. Treats you bought, focus and game time, habits and reading. Your step count starts again from today’s number.</p>
+      <p className={css.freshText}>Tasks, steps, notes and plans. What got in the way, and what each day was like. Points, streaks, badges and secrets. Treats you bought, focus and game time, habits and reading. Your step count starts again from today’s number.</p>
       <p className={css.smallHead}>Clear these too?</p>
       <div>
         <SwitchRow label="Settings and my hours" {...clear('settings')} />
         <SwitchRow label="Special days" {...clear('special')} />
-        <SwitchRow label={`Notes about ${partnerName(st.partnerName)}`} {...clear('notes')} />
-        <SwitchRow label="Books and games" hint={also.includes('shelf') ? undefined : 'They stay on the shelf'} {...clear('shelf')} />
-        {!also.includes('shelf') && <SwitchRow label="Keep my hours and pages" hint={also.includes('progress') ? 'The play log and the reading log still go' : 'Off: they start from the beginning'} {...clear('progress')} />}
+        {!hidden && <SwitchRow label={`Notes about ${partnerName(st.partnerName)}`} {...clear('notes')} />}
+        <SwitchRow label="Books, games and comics" hint={also.includes('shelf') ? undefined : 'They stay on the shelf'} {...clear('shelf')} />
+        {!also.includes('shelf') && <SwitchRow label="Keep my hours and pages" hint={also.includes('progress') ? 'The play log and the reading log still go' : 'Off: they start again. Comics keep their chapter'} {...clear('progress')} />}
         <SwitchRow label="My own treats" {...clear('treats')} />
       </div>
       <p className={css.freshText}>Google Calendar is never touched. Plans that are already there stay there.</p>

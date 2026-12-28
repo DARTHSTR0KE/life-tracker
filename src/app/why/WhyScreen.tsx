@@ -20,6 +20,7 @@ import { dropTry, judgeTry, noteTalk, startTry } from '../../data/triesRepo';
 import { behind, countOf, DAYS, equalTop, inCommon, inWeek, movedWords, nextTalkDay, readSaid, stonesOf, talkOf, traitWords, TRAITS, type Slipped } from '../../rules/slipWeeks';
 import { SLIP_REASONS, type SlipReason } from '../../rules/slips';
 import { offer, saidOf, titleOf, TRY, weeksOn, type Idea, type IdeaCode } from '../../rules/tries';
+import { tuckedLately } from '../../data/tuckRepo';
 import { spelled } from '../../rules/words';
 import { useThemeStore } from '../../theme/themeStore';
 import { useFeedback } from '../feedback';
@@ -27,6 +28,7 @@ import { TimeValue } from '../settings/parts';
 import mentor from '../mentor/mentor.module.css';
 import { WhyCards } from '../WhySlipped';
 import css from './why.module.css';
+import { time12 } from '../../rules/clock12';
 
 type Step = 'look' | 'stones' | 'common' | 'try';
 const isReason = (x: string | null | undefined): x is SlipReason => SLIP_REASONS.some((r) => r.code === x);
@@ -85,9 +87,10 @@ export function WhyScreen() {
 
 /* ---- [147] ---- */
 function Look({ c, n }: { c: Ctx; n: number }) {
+  const old = useLiveQuery(tuckedLately)?.ids.length ?? 0;
   const theme = useThemeStore((s) => s.theme);
   return (
-    <CardPage picture="mentor" say={weekSays(theme, n)} sub={NO_BLAME}>
+    <CardPage picture="mentor" say={weekSays(theme, n)} sub={old ? `${NO_BLAME} ${spelled(old)} old ${old === 1 ? 'one went to Someday by itself' : 'ones went to Someday by themselves'}.` : NO_BLAME}>
       <Btn block size="lg" className={mentor.button} onClick={() => c.go('stones')}>
         Five minutes
       </Btn>
@@ -268,7 +271,7 @@ function OneToTry({ c, of }: { c: Ctx; of: SlipReason }) {
         </form>
       </CardPage>
     );
-  const does = (i: Idea) => i.does.replace('{start}', hoursOf(settings).work.start).replace('{asks}', String(settings.asks.max + TRY.asks));
+  const does = (i: Idea) => i.does.replace('{start}', hoursOf(settings).work.start && time12(hoursOf(settings).work.start)).replace('{asks}', String(settings.asks.max + TRY.asks));
   const chosen = three.find((i) => i.code === idea) ?? null;
   const ready = !!chosen && (chosen.needs !== 'treat' || !!treat);
   return (

@@ -27,7 +27,7 @@ describe('vocabulary', () => {
   it('uses the same plain words for the places in every world', () => {
     for (const t of THEMES) {
       expect(vocabulary[t].nav).toEqual(vocabulary.vice.nav);
-      expect(vocabulary[t].boxes).toEqual(['Matters today', 'This week', 'Quick ones', 'Someday']);
+      expect(vocabulary[t].boxes).toEqual(['Matters today', 'This week', 'Also today', 'Someday']);
     }
   });
 

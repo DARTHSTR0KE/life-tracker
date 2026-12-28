@@ -11,6 +11,7 @@ import { minToHm } from '../../rules/route';
 import { sortPlan } from '../../rules/specialDays';
 import { Field } from '../WhenPicker';
 import css from './plan.module.css';
+import { time12 } from '../../rules/clock12';
 
 const FILM = /movie|film|cinema/i;
 /** To start with when nothing is there yet. */
@@ -26,7 +27,7 @@ export function stopNote(s: PlanStop, day: string): string {
   if (s.tickets) return 'tickets booked';
   if (s.tickets === false) return 'no tickets yet';
   const sunset = minToHm(sunTimes(day).set);
-  return s.place || (seesSunset(s.title, s.time, sunset) ? `sunset ${sunset}` : '');
+  return s.place || (seesSunset(s.title, s.time, sunset) ? `sunset ${time12(sunset)}` : '');
 }
 
 /** `change` gets the whole new list. */
@@ -40,7 +41,7 @@ export function Stops({ stops, day, change, adding, onAdded, link }: { stops: Pl
           {stops.map((s) => (
             <li key={s.id}>
               <button type="button" className={css.stop} onClick={() => setOpen(s)}>
-                <span className={css.time}>{s.time}</span>
+                <span className={css.time}>{s.time && time12(s.time)}</span>
                 <span className={css.words}>{s.title}</span>
                 <span className={css.end}>{stopNote(s, day)}</span>
               </button>
@@ -98,7 +99,7 @@ function StopSheet({ stop, onClose, onSave, onRemove }: { stop: PlanStop | null;
         <input id={`${id}t`} className={`${ui.input} ${css.field}`} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Lunch by the water" maxLength={80} autoComplete="off" autoFocus={!stop} />
         <Ask>When?</Ask>
         <div className={`${ui.chips} ${css.chips}`}>
-          <Field type="time" label="Pick a time" value={time} show={time} onPick={setTime} />
+          <Field type="time" label="Pick a time" value={time} show={time && time12(time)} onPick={setTime} />
           {time && (
             <button type="button" className={ui.chip} onClick={() => setTime(null)}>
               No time

@@ -6,17 +6,19 @@ import type { WatchSettings } from '../../data/settings';
 import { isAndroid } from '../../platform/native';
 import { useStepsCheck } from '../../platform/stepsCheck';
 import { sendToWatch, watchStatus, type WatchStatus } from '../../platform/watch';
-import { istTime } from '../../rules/calendar';
 import { dayKey } from '../../rules/day';
 import { useThemeStore } from '../../theme/themeStore';
 import { THEMES, vocabulary, type ThemeId } from '../../theme/vocabulary';
 import { shortDate } from '../plans/planText';
+import { BuzzTest } from './BuzzTest';
+import { LastBuzzes } from './LastBuzzes';
 import { Group, More, PickRow, Say, SwitchRow, ValueRow } from './parts';
 import { agoWords } from './StepsCard';
 import css from './settings.module.css';
+import { at12 } from '../../rules/clock12';
 
-const KIND: Record<string, string> = { '': '', date: ', date day', movie: ', movie night', apart: ', movie night apart' };
-/** "vicedate" → "Vice Nights, date day". */
+const KIND: Record<string, string> = { '': '', special: ', a day for two' };
+/** "vicespecial" → "Vice Nights, a day for two". */
 function faceName(face: string): string | null {
   const theme = (['vice', 'skyline', 'firstlight'] as const).find((t) => face.startsWith(t));
   const kind = theme && KIND[face.slice(theme.length)];
@@ -49,9 +51,12 @@ export function WatchPage() {
         <SwitchRow label="Same world as the phone" on={s.watch.world === null} onChange={(same) => set({ world: same ? null : theme })} />
         {s.watch.world !== null && <PickRow<ThemeId> label="World of the watch" value={s.watch.world} options={THEMES.map((value) => ({ value, label: vocabulary[value].themeName }))} onChange={(world) => set({ world })} />}
         <SwitchRow label="Buzz for “How’s it going?”" on={s.asks.watch} onChange={(watch) => updateSettings({ asks: { ...s.asks, watch } })} />
+        <SwitchRow label="Tasks with a time" hint="10 minutes before, and at the time" on={s.watch.tasks} onChange={(tasks) => set({ tasks })} />
         <SwitchRow label="Buzz when it’s time to leave" on={s.watch.leave} onChange={(leave) => set({ leave })} />
         <SwitchRow label="Buzz when a clock ends" on={s.watch.clock} onChange={(clock) => set({ clock })} />
         {isAndroid() && <StepsLine />}
+        {isAndroid() && <BuzzTest />}
+        {isAndroid() && <LastBuzzes />}
         {st?.watch && st.app && (
           <More>
             <WatchMore st={st} check={check} />
@@ -77,7 +82,7 @@ function WatchHere({ st }: { st: WatchStatus | null | undefined }) {
         {!st
           ? 'Looking for your watch…'
           : !st.watch
-            ? 'No watch with this phone right now. Once it is connected in the Galaxy Wearable app, it shows up here.'
+            ? 'No watch near. Connect it in Galaxy Wearable and it shows up here.'
             : `${st.watch} is here. It still needs the Life Tracker watch app, which goes on once from the laptop: open life-tracker-watch.zip there and follow “Read me”.`}
       </Say>
     </Group>
@@ -116,7 +121,7 @@ function WatchMore({ st, check }: { st: WatchStatus; check: () => void }) {
         }
         value={null}
       />
-      <ValueRow label="Plans last sent" value={sentDay ? `${sentDay === dayKey(now, 0) ? 'Today' : shortDate(sentDay)}, ${istTime(st.sentAt)}` : 'Not yet'} />
+      <ValueRow label="Plans last sent" value={sentDay ? `${sentDay === dayKey(now, 0) ? 'Today' : shortDate(sentDay)}, ${at12(st.sentAt)}` : 'Not yet'} />
       {st.old && <Say quiet>There is a newer watch app. Put it on from the laptop, like the first time. Everything else works as it is.</Say>}
       <Btn block ghost className={css.yes} onClick={() => void send()} disabled={busy}>
         {busy ? 'Sending…' : 'Send to my watch'}

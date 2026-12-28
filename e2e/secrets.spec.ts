@@ -40,7 +40,7 @@ const CASES: Case[] = [
   { theme: 'vice', code: 'secret_station', at: '2026-12-22T15:40', find: hold },
   { theme: 'vice', code: 'alligator_hat', at: '2026-12-22T10:00' },
   { theme: 'skyline', code: 'thread_spider', at: '2026-12-22T10:00', find: async (page) => { await page.waitForSelector('[data-secret=thread_spider]', { state: 'attached', timeout: 16_000 }); await tap(page, 'thread_spider'); } },
-  { theme: 'skyline', code: 'upside_down', at: '2026-12-22T10:00', setup: finish('Reply to Pritika') },
+  { theme: 'skyline', code: 'upside_down', at: '2026-12-22T10:00', setup: finish('Reply to Meher') },
   { theme: 'skyline', code: 'photo_of_the_day', at: '2026-12-22T10:00', setup: async (page) => void (await repo(page, `await habits.updateToday({ steps: 12000, plank_done: true, pages_read: 12 }); const t = (await db.tasks.toArray()).find((x) => x.title === 'Edit the event reel'); await tasks.startFocus(t.id, 45);`)) },
   { theme: 'skyline', code: 'ledge_pizza', at: '2026-12-27T12:15' },
   { theme: 'skyline', code: 'two_of_them', at: '2026-12-22T10:00', setup: async (page) => void (await repo(page, `await days.addSpecialDay({ kind: 'date_day', title: 'Date day', date: '2026-12-22' });`)) },
@@ -50,10 +50,12 @@ const CASES: Case[] = [
     theme: 'firstlight', code: 'laser_hallway', at: '2026-12-22T10:00', hash: '#/shelf/add',
     find: async (page) => {
       await page.route('**/openlibrary.org/**', async (r) => { await new Promise((ok) => setTimeout(ok, 4000)); await r.fulfill({ json: { docs: [] } }).catch(() => undefined); });
-      await page.getByLabel('A game or a book').fill('salt');
+      await page.getByLabel('A game, a book or a comic').fill('salt');
       await page.getByRole('button', { name: 'Ro goes under the lasers' }).click();
     },
   },
+  { theme: 'vice', code: 'find-12', at: '2026-12-22T10:00' },
+  { theme: 'skyline', code: 'find-01', at: '2027-01-05T10:00' },
   { theme: 'firstlight', code: 'dressed_up', at: '2026-12-27T20:30' },
   { theme: 'firstlight', code: 'getaway_car', at: '2026-12-22T10:00', setup: async (page) => void (await repo(page, `for (const t of (await db.tasks.toArray()).filter((x) => x.status === 'done')) await db.tasks.update(t.id, t.quadrant === 1 ? {} : { completed_at: '2026-12-21T05:00:00.000Z' });`)) },
 ];
@@ -64,7 +66,7 @@ async function tap(page: Page, code: string) {
   const spot = () =>
     page.evaluate((c) => {
       const r = document.querySelector(`[data-secret=${c}]`)!.getBoundingClientRect();
-      const open = (x: number, y: number) => x > 0 && y > 0 && x < innerWidth && y < innerHeight && !document.elementFromPoint(x, y)?.closest('a, button, section, header, [class*=wait]');
+      const open = (x: number, y: number) => x > 0 && y > 0 && x < innerWidth && y < innerHeight && !document.elementFromPoint(x, y)?.closest('a, button:not([data-ro]), section, header, [class*=wait]');
       for (const [fx, fy] of [[0.5, 0.5], [0.5, 0.2], [0.2, 0.5], [0.8, 0.5], [0.5, 0.8]]) {
         const [x, y] = [r.left + r.width * fx, r.top + r.height * fy];
         if (open(x, y)) return `${Math.round(x)},${Math.round(y)}`;
@@ -78,16 +80,14 @@ async function tap(page: Page, code: string) {
 
 for (const [wide, c] of [false, true].flatMap((w) => CASES.map((x) => [w, x] as const)))
   test(`${c.theme}: ${c.code}${wide ? ' on the laptop' : ''}`, async ({ page }) => {
-    if (wide) await page.setViewportSize({ width: 1440, height: 900 });
+    if (wide) await page.setViewportSize({ width: 1536, height: 816 });
     let at = c.at;
     if (at === 'BRIEFCASE') {
       await page.goto('/panel.html');
       at = `${await page.evaluate(`import('/src/rules/secrets.ts').then((m) => m.briefcaseDay('2026-12-21'))`)}T10:00`;
     }
     await page.clock.setFixedTime(new Date(`${at}:20+05:30`));
-    await page.addInitScript(([t, day]) => {
-      localStorage.setItem('lt-theme', JSON.stringify({ state: { theme: t }, version: 0 }));
-    }, [c.theme, at.slice(0, 10)]);
+    await page.addInitScript((t) => localStorage.setItem('lt-theme', JSON.stringify({ state: { theme: t }, version: 0 })), c.theme);
     await page.goto('/');
     await page.waitForFunction(() => !!(window as unknown as { __lt?: { seedDemo: unknown } }).__lt?.seedDemo);
     await page.evaluate(() => (window as unknown as { __lt: { seedDemo: () => Promise<void> } }).__lt.seedDemo());
@@ -99,4 +99,6 @@ for (const [wide, c] of [false, true].flatMap((w) => CASES.map((x) => [w, x] as 
     if (c.find) await c.find(page);
     else await tap(page, c.code);
     await expect.poll(() => repo(page, `return (await db.secrets.toArray()).map((s) => s.code);`)).toEqual([c.code]);
+    // He stands behind most of them: a secret under the finger wins, and he isn't called.
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('lt-talk') ?? '{}').view ?? null)).toBeNull();
   });

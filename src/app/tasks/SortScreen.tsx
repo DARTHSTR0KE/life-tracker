@@ -7,6 +7,7 @@ import { Ask, Option, Options } from '../../components/rows';
 import type { BrainDumpNote } from '../../data/db';
 import { useHelps, useNotes, useTodayKey } from '../../data/hooks';
 import { NOTHING } from '../../data/outcome';
+import { useHidden } from '../../data/onlyMine';
 import { addPartnerNote, deletePartnerNote } from '../../data/partnerRepo';
 import { deleteNote, restoreNote } from '../../data/tasksRepo';
 import { addDays, dayKey, istClock } from '../../rules/day';
@@ -32,6 +33,7 @@ export function SortScreen() {
   const today = useTodayKey();
   const navigate = useNavigate();
   const act = useTaskActions();
+  const hidden = useHidden();
   const report = useFeedback((s) => s.report);
   const [list, setList] = useState<TaskList>(lastList);
   const [step, setStep] = useState<'where' | 'today' | 'week' | 'about'>('where');
@@ -41,8 +43,8 @@ export function SortScreen() {
   const { firstStep } = useHelps();
   const back = () => navigate('/tasks');
   // Loading for a moment, or a link to an empty list.
-  if (!note) return total > 0 ? <Navigate to="/tasks" replace /> : <CardPage picture="mentor" back={back} say="All sorted" sub="Anything you jot down waits here until you say where it goes." />;
-  if (step === 'today' || step === 'week') return <AddTask key={note.id} start={{ noteId: note.id, title: note.text, list, span: step }} onClose={() => setStep('where')} />;
+  if (!note) return total > 0 ? <Navigate to="/tasks" replace /> : <CardPage picture="mentor" back={back} say="Nothing to sort" sub="What you jot down waits here." />;
+  if (step === 'today' || step === 'week') return <AddTask key={note.id} start={{ noteId: note.id, title: note.text, list }} onClose={() => setStep('where')} />;
 
   const put = async (place: 'week' | 'someday') => {
     rememberList(list);
@@ -91,9 +93,11 @@ export function SortScreen() {
         <Option icon="cloud" onClick={() => void put('someday')}>
           Someday
         </Option>
-        <Option icon="us" onClick={() => setStep('about')}>
-          Something about Ar
-        </Option>
+        {!hidden && (
+          <Option icon="us" onClick={() => setStep('about')}>
+            Something about Ar
+          </Option>
+        )}
       </Options>
       <div className={css.links}>
         <TextLink

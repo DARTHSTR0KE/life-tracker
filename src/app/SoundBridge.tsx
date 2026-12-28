@@ -10,7 +10,7 @@ export function SoundBridge() {
   const unlocks = useFeedback((s) => s.unlockQueue.length);
   const prev = useRef({ toastId: toast?.id ?? null, unlocks });
   useEffect(() => {
-    const next = { toastId: toast?.id ?? null, xp: toast?.xp ?? 0, pts: toast?.pts ?? 0, unlocks };
+    const next = { toastId: toast?.id ?? null, pts: toast?.pts ?? 0, unlocks };
     const sound = soundFor(prev.current, next);
     prev.current = { toastId: next.toastId, unlocks };
     if (sound) playSound(sound, settings.sounds);

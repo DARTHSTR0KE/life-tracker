@@ -12,7 +12,7 @@ vi.hoisted(() =>
 );
 const phone = vi.hoisted(() => ({ health: 'granted', notify: 'granted' }));
 const watch = vi.hoisted(() => ({}));
-vi.mock('../platform/watch', () => ({ watchStatus: async () => ({ ...watch }), sendToWatch: async () => true }));
+vi.mock('../platform/watch', () => ({ watchStatus: async () => ({ ...watch }), sendToWatch: async () => true, testWatch: async () => null, lastBuzzes: async () => [] }));
 vi.mock('../platform/native', () => ({ isAndroid: () => true }));
 vi.mock('../platform/health', async (original) => ({ ...(await original<object>()), healthStatus: async () => ({ kind: phone.health, background: true }) }));
 vi.mock('../platform/notifications', () => ({ notificationPermission: async () => phone.notify, requestNotificationPermission: async () => 'granted' }));
@@ -91,7 +91,7 @@ describe('Settings', () => {
   it('one line that needs him, the most important one only', async () => {
     Object.assign(phone, { health: 'denied', notify: 'prompt' });
     open();
-    expect(await screen.findByText('Sign in to sync your things')).toBeTruthy();
+    expect(await screen.findByText('Sign in, so your phone, laptop and watch show the same day')).toBeTruthy();
     act(() => useSync.setState({ status: 'error' }));
     expect(screen.getByText('Syncing isn’t working right now')).toBeTruthy();
     act(() => useSync.setState({ status: 'synced' }));
@@ -121,12 +121,12 @@ describe('Settings', () => {
       view.unmount();
       return { text: more ? all : text, button: !!button };
     };
-    expect(await see({})).toMatchObject({ text: expect.stringContaining('No watch with this phone'), button: false });
+    expect(await see({})).toMatchObject({ text: expect.stringContaining('No watch near'), button: false });
     expect(await see({ watch: 'Galaxy Watch6', app: false })).toMatchObject({ text: expect.stringContaining('goes on once from the laptop'), button: false });
-    const all = await see({ watch: 'Galaxy Watch6', face: 'skylinedate', sentAt: Date.parse('2026-12-22T14:05:00+05:30') });
+    const all = await see({ watch: 'Galaxy Watch6', face: 'skylinespecial', sentAt: Date.parse('2026-12-22T14:05:00+05:30') });
     expect(all.button).toBe(true);
-    expect(all.text).toContain('Skyline, date day');
-    expect(all.text).toMatch(/, 14:05/);
+    expect(all.text).toContain('Skyline, a day for two');
+    expect(all.text).toMatch(/, 2:05 pm/);
     expect((await see({ watch: 'Galaxy Watch6', face: 'vice', active: false })).text).toContain('hold your watch face and choose Round trip');
   });
 

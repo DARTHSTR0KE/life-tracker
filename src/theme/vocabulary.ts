@@ -25,9 +25,10 @@ export interface Vocabulary {
   pointsAmount: string;
   streak: string;
   freeze: string;
-  repair: string;
   done: string;
   boxes: readonly [string, string, string, string];
+  /** What each of them is for. */
+  boxWhy: readonly [string, string, string, string];
   breakItUp: string;
   stepsLabel: string;
   stepWord: string;
@@ -36,7 +37,6 @@ export interface Vocabulary {
   characterName: string;
   ringRule: string;
   habitShort: Record<Habit, string>;
-  boxFull: string;
   park: string;
   parked: string;
   hiddenBadgeHint: string;
@@ -55,22 +55,21 @@ export interface Vocabulary {
   };
   /** Box picker after typing into the brain dump / Quick note (Phase 4b). */
   capture: {
-    pickTitle: string;
     save: string;
     saved: string;
-    savedNote: string;
-    full: string;
   };
   /** Time tracked per task (Phase 4b). */
   time: { title: string; total: string; none: string };
-  /** Character moments (Phase 4c). {n} = points or pages, {t} = a duration, {x} = what's next. */
+  /** The card for what just happened: plainly what it was; the mentor's line and the points go under it. */
   moments: {
     undo: string;
     collect: string;
-    timeSpent: string;
-    whatsNext: string;
-    /** Celebration sheet title, {x} = the habit. */
-    habitDone: string;
+    /** {x} = the task or the habit. */
+    done: string;
+    /** After an Undo, or a tap on the tick of something done. */
+    openAgain: string;
+    /** {n} = pages. */
+    pages: string;
     /** {n} = habits done today. */
     ofFour: string;
   };
@@ -81,15 +80,15 @@ type ThemeWords = 'themeName' | 'themeSays' | 'mentor' | 'pointsLong' | 'pointsA
 
 /** Words that are the same in every theme: navigation, titles, buttons and labels. */
 const plain = {
-  nav: { today: 'Today', tasks: 'Tasks', shelf: 'Shelf', us: 'Us', me: 'Me' },
+  nav: { today: 'Today', tasks: 'Tasks', shelf: 'Shelf', us: 'Plans', me: 'Me' },
   habits: 'Every day',
   ruleLine: 'Three keep the streak, four add a bonus',
   newTask: 'New task',
   streak: 'streak',
   freeze: 'Streak freeze',
-  repair: 'Streak repair',
   done: 'Done',
-  boxes: ['Matters today', 'This week', 'Quick ones', 'Someday'],
+  boxes: ['Matters today', 'This week', 'Also today', 'Someday'],
+  boxWhy: ['Do these first', 'Plan a time', 'When there is room', 'No rush'],
   breakItUp: 'Break it up',
   stepsLabel: 'Steps',
   stepWord: 'step',
@@ -98,7 +97,6 @@ const plain = {
   characterName: 'Ro',
   ringRule: 'Three keep the streak going. All four add {n}.',
   habitShort: { walk: 'Steps', pushups: 'Push-ups', plank: 'Plank', read: 'Read' },
-  boxFull: '{box} is full',
   park: 'Park for later',
   parked: 'Parked',
   panel: {
@@ -112,19 +110,16 @@ const plain = {
     doThisNow: 'Do this now',
   },
   capture: {
-    pickTitle: 'When?',
     save: 'Save',
     saved: 'Saved to {box}',
-    savedNote: '{box} is full. Kept in To sort',
-    full: '{box} is full. Pick another.',
   },
-  time: { title: 'Time', total: '{t} tracked', none: 'No timers yet. Start one from a task.' },
+  time: { title: 'Time', total: '{t} tracked', none: 'Nothing here yet. Press Start on a task and it counts.' },
   moments: {
     undo: 'Undo',
     collect: 'Collect',
-    timeSpent: '{t} on this',
-    whatsNext: 'Next up: {x}',
-    habitDone: '{x} done',
+    done: '{x}, done',
+    openAgain: 'Open again.',
+    pages: '{n} pages read',
     ofFour: '{n} of 4 today',
   },
 } as const satisfies Omit<Vocabulary, ThemeWords>;

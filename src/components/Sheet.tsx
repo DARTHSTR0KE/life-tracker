@@ -13,10 +13,12 @@ interface Props {
   variant?: 'default' | 'tall';
   /** Text close button (e.g. "Cancel") instead of the × icon. */
   closeLabel?: string;
+  /** What is in it has its own title and its own way out. */
+  bare?: boolean;
 }
 
 /** Bottom sheet with a handle bar; a centred dialog on the laptop. */
-export function Sheet({ open, title, onClose, children, variant = 'default', closeLabel }: Props) {
+export function Sheet({ open, title, onClose, children, variant = 'default', closeLabel, bare }: Props) {
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
@@ -36,6 +38,7 @@ export function Sheet({ open, title, onClose, children, variant = 'default', clo
         onClick={(e) => e.stopPropagation()}
       >
         <span className={styles.handle} aria-hidden />
+        {!bare && (
         <div className={styles.head}>
           <Heading size="say" className={styles.title}>
             {title}
@@ -48,6 +51,7 @@ export function Sheet({ open, title, onClose, children, variant = 'default', clo
             <IconBtn icon="close" label="Close" onClick={onClose} className={styles.close} />
           )}
         </div>
+        )}
         <div className={styles.body}>{children}</div>
       </div>
     </div>,

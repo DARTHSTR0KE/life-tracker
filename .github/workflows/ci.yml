@@ -12,7 +12,7 @@ on:
       - '!design/**'
       - '!**/*.md'
       - 'docs/messages.json'
-      - 'design/icons/**'
+      - 'design/round-3/icons/**'
       - 'art/watch/**'
   pull_request:
     paths:
@@ -23,7 +23,7 @@ on:
       - '!design/**'
       - '!**/*.md'
       - 'docs/messages.json'
-      - 'design/icons/**'
+      - 'design/round-3/icons/**'
       - 'art/watch/**'
 
 concurrency:

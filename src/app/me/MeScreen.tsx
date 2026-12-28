@@ -23,12 +23,11 @@ export function MeScreen() {
           {wide && <span>Level {me.level}</span>}
         </p>
       </Card>
-      <Card label="More about you">
+      <Card label="More about you" className={css.more}>
         <GoRow icon="gift" title="Treats" note={can ? `${can} you can get` : undefined} to="/me/treats" />
         <GoRow icon="medal" title="Badges" note={`${me.badges.have} of ${me.badges.all}`} to="/me/badges" />
         <GoRow icon="chart" title="Your week" to="/me/time" />
         <GoRow icon="star" title="Your year" to="/me/year" />
-        <GoRow icon="stack" title="Why things slip" to="/me/why" />
         <GoRow icon="search" title="Little secrets" note={`${me.secrets.have} of ${me.secrets.all}`} to="/me/secrets" />
         <GoRow icon="gear" title="Settings" to="/me/settings" />
       </Card>

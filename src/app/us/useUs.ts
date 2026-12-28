@@ -1,4 +1,5 @@
-// The two of you: days together, what is next for both, what is coming up and what has been.
+// Plans: days together, what is next for both, what is coming up and what has been. While only his own
+// things show, the rows come without the two of them already (data/hooks.ts).
 import { useMemo } from 'react';
 import { useNow, usePlans, useSettings, useSpecialDays, useTodayKey } from '../../data/hooks';
 import { ruleOf } from '../../data/settings';
@@ -31,7 +32,7 @@ export function useUs() {
       free: card.kind === 'suggest' ? card.date : null,
       live,
       coming,
-      next: (live && coming.find((o) => o.id === live.id)) || coming.find((o) => o.who === 'both') || null,
+      next: (live && coming.find((o) => o.id === live.id)) || (coming.find((o) => o.who === 'both') ?? coming[0]) || null,
       been: pastOutings(plans, days, now.getTime(), today, partner, rule),
     };
   }, [days, plans, today, partner, now, rule, settings.myDay]);

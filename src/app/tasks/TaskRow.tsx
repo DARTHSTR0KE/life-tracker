@@ -7,14 +7,15 @@ import { orderedSteps } from '../../rules/steps';
 import { beforeLabel, dueLabel } from '../taskLabels';
 import { useTaskActions } from '../useTaskActions';
 import css from './tasks.module.css';
+import { time12 } from '../../rules/clock12';
 
-/** The quiet line under a task: "18:00", "Before Sunday", "2 hr, in 4 steps", "Step 2 of 4". */
+/** The quiet line under a task: "6:00 pm", "Before Sunday", "2 hr, in 4 steps", "Step 2 of 4". */
 export function taskNote(t: Task, steps: readonly TaskStep[], today: string): string {
   const own = orderedSteps(steps, t.id);
   const done = own.filter((s) => s.done).length;
   const day = t.plan_day ?? t.due_date;
   const mins = lengthLabel(minutesLeft(t, steps));
-  const clock = t.plan_time && t.plan_day && t.plan_day >= today ? t.plan_time : '';
+  const clock = t.plan_time && t.plan_day && t.plan_day >= today ? time12(t.plan_time) : '';
   return [
     day && day !== today ? (day > today && !t.plan_day ? beforeLabel(day, today) : dueLabel(day, today)) : '',
     clock,
@@ -38,7 +39,7 @@ export function TaskRow({ t, steps, today, note, onOpen }: { t: Task; steps: rea
   const small = done ? '' : t.status === 'parked' ? 'Put away for now' : (note ?? taskNote(t, steps, today));
   return (
     <li className={css.row}>
-      {t.status === 'parked' ? <span className={css.noTick} /> : <Tick done={done} label={t.title} disabled={done} onChange={() => void act.done(t)} />}
+      {t.status === 'parked' ? <span className={css.noTick} /> : <Tick done={done} label={t.title} onChange={() => void (done ? act.reopen(t) : act.done(t))} />}
       <button type="button" className={cx(css.open, done && css.done)} onClick={onOpen} aria-label={`Open ${t.title}`}>
         <span className={cx(ui.grow, css.name)}>{t.title}</span>
         {small && <small>{small}</small>}

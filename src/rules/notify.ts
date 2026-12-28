@@ -149,28 +149,6 @@ export const DEFAULT_REMINDERS: Record<SpecialKind, ReminderSpec[]> = {
   other: [{ daysBefore: 0, time: '09:00' }],
 };
 
-/** Seed format (seed/special-days.json): { days_before: [7], evening_before: "23:30", on_day: "08:00" }. */
-export function remindersFromSeed(seed: {
-  days_before?: number[];
-  evening_before?: string;
-  on_day?: string;
-  day_before?: string[];
-} | null | undefined): ReminderSpec[] | null {
-  if (!seed) return null;
-  const out: ReminderSpec[] = [];
-  for (const d of seed.days_before ?? []) out.push({ daysBefore: d, time: RULES.notifications.defaultReminderTime });
-  for (const line of seed.day_before ?? []) {
-    const m = /^(\d{1,2}:\d{2})\s*(.*)$/.exec(line.trim());
-    if (m) out.push({ daysBefore: 1, time: m[1], note: m[2] || undefined, onlyIfPlanNotFinal: /(not|n't) final/i.test(m[2]) || undefined });
-  }
-  if (seed.evening_before) out.push({ daysBefore: 1, time: seed.evening_before });
-  if (seed.on_day) {
-    const m = /^(\d{1,2}:\d{2})\s*(.*)$/.exec(seed.on_day.trim());
-    if (m) out.push({ daysBefore: 0, time: m[1], note: m[2] || undefined });
-  }
-  return out;
-}
-
 /** The dates ('YYYY-MM-DD') a special day falls on between two calendar dates (inclusive). */
 export function occurrences(d: SpecialDayLike, from: string, to: string): string[] {
   if (d.date && !d.repeat_yearly) return d.date >= from && d.date <= to ? [d.date] : [];
@@ -207,6 +185,7 @@ export interface ReminderText {
   title?: (d: SpecialDayLike, date: string) => string;
 }
 
+const dayWord = (n: number) => (n === 0 ? 'today' : n === 1 ? 'tomorrow' : `in ${n} days`);
 /**
  * Reminders of the given special days that fire after `now` and within `aheadDays`. Quiet hours
  * apply (one from the early morning waits until they end), except a birthday's 23:30 reminder the evening before. "Only if the plan isn't final"
@@ -220,6 +199,8 @@ export function planReminders(input: {
   aheadDays?: number;
   /** Days with a time to leave: what he has to know the evening before is said with that time (notes.ts). */
   leaves?: ReadonlySet<string>;
+  /** Days nothing may name while "Only my own things" is on: they still ring, and say only that. */
+  hushed?: (day: SpecialDayLike) => boolean;
   /** A started movie night pauses reminders until then (ms); the birthday-eve one still rings. */
   pausedUntil?: number | null;
 }): PlannedReminder[] {
@@ -248,7 +229,8 @@ export function planReminders(input: {
         const body = [input.text.when(r.daysBefore), r.note].filter(Boolean).join(' ');
         const plan = d.kind === 'date_day' || d.kind === 'movie_night';
         const route = r.daysBefore === PRESENT.daysBefore ? '/us/notes' : !plan ? `/us/days/${d.id}` : r.daysBefore >= 1 ? `/us/plan/${d.id}` : '/';
-        out.push({ key: `reminder:${d.id}:${date}:${r.daysBefore}:${r.time}`, kind: 'reminder', at, title, body, route, target: d.id });
+        const key = `reminder:${d.id}:${date}:${r.daysBefore}:${r.time}`;
+        out.push(input.hushed?.(d) ? { key, kind: 'reminder', at, title: `Something you saved is ${dayWord(r.daysBefore)}`, body: 'Open the app to see it.', route: `/saved/${d.id}`, target: d.id } : { key, kind: 'reminder', at, title, body, route, target: d.id });
       }
     }
   }

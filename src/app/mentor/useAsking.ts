@@ -4,13 +4,13 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useMemo } from 'react';
 import { db } from '../../data/db';
 import { factOf } from '../../data/factsRepo';
+import { snoozeOf } from '../../data/mentorRepo';
 import { ruleOf } from '../../data/settings';
 import { askNote, NO_ASKS, STANDS_MIN, type AskNote } from '../../rules/asks';
 import { addDays, dayStart, minuteOfDay } from '../../rules/day';
 import { ASK, nextAsk, type NextAsk } from '../../rules/mentor';
 import { asleepAt } from '../../rules/myDay';
 import { noNudgeSpans } from '../../rules/planTime';
-import { LUNCH_MIN } from '../../rules/scene';
 import { dayAfter } from '../../rules/slips';
 import { useEnded } from './useEnded';
 import type { Mentor } from './useMentor';
@@ -35,6 +35,11 @@ export interface Asking {
   /** What stands: due now, or asked and not answered yet. */
   stands: { why: NextAsk['why']; id: string | null } | null;
   note: AskNote;
+  /** What the mentor's line is about: the same as long as it is the same question. `line`: the one another device chose. */
+  about: string;
+  line: number | null;
+  /** "Ask in 5 min": until then (ms) his clock waits with its question. */
+  wait: number | null;
   /** When he last did something here (ms); null: not known, or nothing today. */
   active: number | null;
 }
@@ -44,8 +49,8 @@ export function useAsking(m: Mentor, pausedUntil: number | null = null): Asking 
   const zero = dayStart(d.day, 0).getTime();
   const facts = useLiveQuery(
     async () => {
-      const [asks, rest, alone, active] = await Promise.all([factOf(d.day, 'asks'), factOf(d.day, 'rest'), factOf(d.day, 'alone'), lastDone(new Date(zero).toISOString())]);
-      return { day: d.day, asks, rest, alone: !!alone, active };
+      const [asks, rest, alone, snooze, active] = await Promise.all([factOf(d.day, 'asks'), factOf(d.day, 'rest'), factOf(d.day, 'alone'), factOf(d.day, 'snooze'), lastDone(new Date(zero).toISOString())]);
+      return { day: d.day, asks, rest, alone: !!alone, snooze, active };
     },
     [d.day, zero],
   );
@@ -53,15 +58,16 @@ export function useAsking(m: Mentor, pausedUntil: number | null = null): Asking 
   return useMemo(() => {
     const note = facts ? askNote(facts.asks) : NO_ASKS;
     // Nothing is asked before it is known what was asked already.
-    if (!facts || facts.day !== d.day) return { next: null, due: false, stands: null, note, active: null };
+    if (!facts || facts.day !== d.day) return { next: null, due: false, stands: null, note, about: '', line: null, wait: null, active: null };
     const t = d.now.getTime();
     const minute = (iso: string | null) => (iso ? (Date.parse(iso) - zero) / MIN : null);
     const { asks } = d.settings;
-    const roundEnd = d.focus?.task_id ? minute(d.focus.started_at)! + d.focus.planned_min : null;
+    const wait = d.focus?.task_id ? snoozeOf(facts.snooze, d.focus.id) : null;
+    const roundEnd = d.focus?.task_id ? Math.max(minute(d.focus.started_at)! + d.focus.planned_min, wait === null ? 0 : (wait - zero) / MIN) : null;
     const forBoth = !!d.dateDay || !!d.movie?.started_at || noNudgeSpans(d.plans, t, ruleOf(d.settings)).some((s) => s.from <= t);
     const quiet = forBoth || (pausedUntil ?? 0) > t || d.settings.goodnightDay === d.evening || (!!d.settings.myDay && asleepAt(d.now, d.hours));
     const alone = d.off || facts.alone || !m.tasks.length;
-    const more = d.lunch && dayAfter(m.slips, addDays(d.evening, -1)).askMore ? [minuteOfDay(d.lunch, d.from) + LUNCH_MIN + ASK.quiet] : [];
+    const more = d.lunch && dayAfter(m.slips, addDays(d.evening, -1)).askMore ? [minuteOfDay(d.lunch.at, d.from) + d.lunch.min + ASK.quiet] : [];
     const next = nextAsk({
       now: m.now,
       day: m.day,
@@ -78,8 +84,14 @@ export function useAsking(m: Mentor, pausedUntil: number | null = null): Asking 
       also: d.off || facts.alone ? [] : [...(facts.rest ? [minute(facts.rest)!] : []), ...more],
     });
     // The day is looked at every half minute; a clock ends to the second.
-    const due = !!next && (next.at <= m.now || (next.why === 'round' && ended));
+    const due = !!next && (next.at <= m.now || (next.why === 'round' && ended && Date.now() >= (wait ?? 0)));
     const open = note.open && note.why === 'quiet' && roundEnd === null && asks.on && !quiet && t - Date.parse(note.at) < STANDS_MIN * MIN;
-    return { next, due, stands: due ? { why: next.why, id: next.id ?? (next.why === 'round' ? (d.focus?.task_id ?? null) : null) } : open ? { why: 'quiet', id: null } : null, note, active: facts.active ? Date.parse(facts.active) : null };
+    const stands = due ? { why: next.why, id: next.id ?? (next.why === 'round' ? (d.focus?.task_id ?? null) : null) } : open ? { why: 'quiet' as const, id: null } : null;
+    const why = stands?.why ?? next?.why ?? 'quiet';
+    const id = stands ? stands.id : (next?.id ?? (why === 'round' ? (d.focus?.task_id ?? null) : null));
+    const about = why === 'round' ? `${d.focus?.id} ${d.focus?.planned_min} ${wait ?? ''}` : why === 'held' ? `${id} ${m.held.find((x) => x.id === id)?.hold_at}` : `${d.day} ${note.n - (open ? 1 : 0)}`;
+    // Shown somewhere already: it was said there, with that line.
+    const line = note.open && note.why === why && note.id === id && t - Date.parse(note.at) < STANDS_MIN * MIN ? note.line : null;
+    return { next, due, stands, note, about, line, wait, active: facts.active ? Date.parse(facts.active) : null };
   }, [facts, m, d, zero, pausedUntil, ended]);
 }

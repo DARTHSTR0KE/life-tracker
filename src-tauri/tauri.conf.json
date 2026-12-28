@@ -27,8 +27,8 @@
         "label": "panel",
         "title": "Life Tracker panel",
         "url": "panel.html",
-        "width": 390,
-        "height": 622,
+        "width": 376,
+        "height": 96,
         "decorations": false,
         "transparent": true,
         "shadow": false,
@@ -38,6 +38,7 @@
         "maximizable": false,
         "minimizable": false,
         "focus": false,
+        "focusable": false,
         "visible": true,
         "additionalBrowserArgs": "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --disable-background-timer-throttling --disable-renderer-backgrounding --disable-backgrounding-occluded-windows"
       }
@@ -54,7 +55,7 @@
     "copyright": "Personal, non-commercial project.",
     "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"],
     "resources": {
-      "icons/icon.ico": "ro-face-8dc50595.ico"
+      "icons/icon.ico": "ro-face-2cb805bc.ico"
     },
     "windows": {
       "nsis": {

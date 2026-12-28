@@ -5,7 +5,7 @@
 ; shortcuts get their icon from a copy of icons/icon.ico whose name changes with the picture.
 ; The name is written by "npm run icons:art" here and in tauri.conf.json (bundle > resources).
 
-!define LT_ICON "ro-face-8dc50595.ico"
+!define LT_ICON "ro-face-2cb805bc.ico"
 
 ; Point one shortcut at our icon file, if it exists and opens this app. Everything else in the
 ; shortcut stays as it is.
@@ -35,6 +35,19 @@
   ${EndIf}
 !macroend
 
+; What he pinned to the taskbar can have another name than the app: all of them, and LtShortcutIcon
+; leaves the ones of other programs alone.
+Var LtFind
+Var LtFile
+!macro LtPinnedIcons
+  FindFirst $LtFind $LtFile "$APPDATA\Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar\*.lnk"
+  ${DoWhile} $LtFile != ""
+    !insertmacro LtShortcutIcon "$APPDATA\Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar\$LtFile"
+    FindNext $LtFind $LtFile
+  ${Loop}
+  FindClose $LtFind
+!macroend
+
 ; SHCNE_ASSOCCHANGED, and Windows' own tool for the same: draw every icon again.
 !macro LtRefreshIcons
   System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0x1000, p 0, p 0)'
@@ -52,7 +65,7 @@
 !macro NSIS_HOOK_POSTINSTALL
   !insertmacro LtShortcutIcon "$SMPROGRAMS\${PRODUCTNAME}.lnk"
   !insertmacro LtShortcutIcon "$DESKTOP\${PRODUCTNAME}.lnk"
-  !insertmacro LtShortcutIcon "$APPDATA\Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar\${PRODUCTNAME}.lnk"
+  !insertmacro LtPinnedIcons
   WriteRegStr SHCTX "${UNINSTKEY}" "DisplayIcon" "$INSTDIR\${LT_ICON}"
   !insertmacro LtRefreshIcons
 !macroend

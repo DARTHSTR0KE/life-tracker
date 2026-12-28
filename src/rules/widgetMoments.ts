@@ -1,6 +1,7 @@
 // What the widgets show from now on, worked out ahead: the app can stay closed for weeks, so the
 // snapshot carries every change (midnight, sunset, lunch, the end of a film) with its time, and
 // Android only picks the last one that has started.
+import type { Lunch, Lunches } from './lunch';
 import type { EventPlan } from './calendar';
 import { addDays, dayFrom, dayKey, daysBetween, dayStart, istClock, minuteOfDay, type DayRule } from './day';
 import { doingNow } from './doing';
@@ -8,10 +9,12 @@ import { changesAt, dayPart, mins, MY_DAY, settlesAt, type MyDay } from './myDay
 import { occurrences } from './notify';
 import { kindOf } from './planKinds';
 import { dayOff, planMoment, planSpan, shortName, spellOut, type PlanMoment, type TimedPlan } from './planTime';
-import { isLunch, lightOf, liveDay, LUNCH_MIN, MOVIE_MAX_MIN, pictureNow, planPicture, READING_MIN, type LiveDay, type Picture, type PictureInput } from './scene';
+import { isLunch, lightOf, liveDay, MOVIE_MAX_MIN, pictureNow, planPicture, READING_MIN, type LiveDay, type Picture, type PictureInput } from './scene';
 import { titleOn, type SpecialDayData } from './specialDays';
 import { lightAt, sunTimes, type Light, type LightMode } from './sun';
+import { soloOf } from './onlyMine';
 import type { Who } from './who';
+import { at12, time12 } from './clock12';
 
 /** How far ahead the changes are worked out. */
 export const AHEAD_DAYS = 30;
@@ -78,71 +81,96 @@ function joined<T extends { from: number }>(list: T[]): T[] {
 }
 const daysFrom = (now: number, rule?: DayRule) => Array.from({ length: AHEAD_DAYS }, (_, k) => addDays(dayKey(now, rule), k));
 
-export type SceneAhead = Omit<PictureInput, 'now' | 'focusOn' | 'specialDays' | 'plans' | 'mentor' | 'exercising'> & {
+export type SceneAhead = Omit<PictureInput, 'lunch' | 'now' | 'focusOn' | 'onClock' | 'specialDays' | 'plans' | 'mentor' | 'exercising'> & {
   now: number;
   /** The clock that runs: its task, and when it ends. */
   focus: { title: string; ends: number } | null;
+  /** The clock of a book, a film or a walk. */
+  clock?: { picture: Picture; ends: number } | null;
   specialDays: readonly WidgetDay[];
   /** Plans, and events from the calendar (they carry `cal`). */
   plans: readonly (TimedPlan & { who?: Who | null; bag?: readonly { done: boolean }[] | null })[];
+  lunch?: Lunches;
   /** The days he has lunch on his list already. */
   lunchDays?: ReadonlySet<string>;
   light?: LightMode;
   hideTitles?: boolean;
+  /** "Only my own things": only him in every picture. */
+  onlyMine?: boolean;
 };
 
-/** What Ro is doing on the Now widget, and what stands there instead of the first task. */
-export function sceneMoments(i: SceneAhead): SceneMoment[] {
-  const { rolloverMin: rule = 0, partner } = i;
+/** A game that nobody ended is over after this. */
+export const GAME_MAX_MIN = 180;
+
+const lunchTimes = (l: Lunch | null | undefined, d: string): number[] => (l ? [atTime(d, l.at), atTime(d, l.at) + l.min * MIN] : []);
+
+/** When the picture can change by itself. */
+export function sceneTimes(i: SceneAhead): number[] {
+  const { rolloverMin: rule = 0 } = i;
   const my = i.myDay ?? null;
-  const today = dayKey(i.now, rule);
   const perDay = (d: string): number[] => {
     const sun = sunTimes(d);
     return [
       startOf(d, rule),
       ...(my ? changesAt(my) : [i.quiet.start, i.quiet.end]).map((t) => atTime(d, t)),
       ...(my ? [atMin(d, (mins(my.sleep) - 120 + 1440) % 1440)] : []),
-      ...(i.lunch ? [atTime(d, i.lunch), atTime(d, i.lunch) + LUNCH_MIN * MIN] : []),
+      ...lunchTimes(i.lunch?.(d), d),
       ...((i.light ?? 'sun') === 'sun' ? [atMin(d, sun.rise), atMin(d, sun.set)] : []),
       atMin(d, 720),
       atMin(d, 1080),
     ];
   };
-  const times = ahead(i.now, [
+  return ahead(i.now, [
     ...(i.focus ? [i.focus.ends] : []),
+    ...(i.clock ? [i.clock.ends] : []),
     ...(i.lastPagesAt ? [Date.parse(i.lastPagesAt) + READING_MIN * MIN] : []),
-    ...(i.gameRunning ? [i.now + 4 * HOUR] : []),
+    ...(i.gameRunning ? [i.now + GAME_MAX_MIN * MIN] : []),
     ...liveEnds(i.specialDays, rule, my),
     ...planTimes(i.plans, i.now, rule),
     ...daysFrom(i.now, rule).flatMap(perDay),
   ]);
+}
+
+/** The picture at one moment from now on: what runs now ends when it would, and tomorrow is a new day. */
+export function sceneAt(i: SceneAhead, t: number): { picture: Picture; light: Light; day: string; focusOn: string | null; lunch: Lunch | null } {
+  const { rolloverMin: rule = 0 } = i;
+  const my = i.myDay ?? null;
+  const day = dayKey(t, rule);
+  const still = day === dayKey(i.now, rule);
+  const plans = i.plans.filter((p) => !p.event);
+  const focusOn = i.focus && t < i.focus.ends ? i.focus.title : null;
+  const off = i.specialDays.some((d) => !d.deleted_at && d.kind === 'date_day' && d.date === day) || !!dayOff(plans, t, rule);
+  const lunch = off || i.lunchDays?.has(day) || i.plans.some((p) => p.start_date === day && isLunch(p.title)) ? null : (i.lunch?.(day) ?? null);
+  const p = pictureNow({
+    ...i, now: t, focusOn, lunch,
+    onClock: i.clock && t < i.clock.ends ? i.clock.picture : null,
+    gameRunning: i.gameRunning && t < i.now + GAME_MAX_MIN * MIN,
+    unplanned: still && !!i.unplanned && dayPart(t, my ?? MY_DAY) === 'work',
+    allDone: still && !!i.allDone,
+    stepsMissing: still ? i.stepsMissing : true,
+  });
+  const picture = i.onlyMine ? soloOf(p) : p;
+  return { picture, light: lightOf(picture, lightAt(t, i.light)), day, focusOn, lunch };
+}
+
+/** What Ro is doing on the Now widget, and what stands there instead of the first task. */
+export function sceneMoments(i: SceneAhead): SceneMoment[] {
+  const { rolloverMin: rule = 0, partner } = i;
+  const my = i.myDay ?? null;
+  const today = dayKey(i.now, rule);
   const [plans, calendar] = [i.plans.filter((p) => !p.event), i.plans.filter((p) => p.event)];
   return joined(
-    times.map((t): SceneMoment => {
-      const day = dayKey(t, rule);
-      const focusOn = i.focus && t < i.focus.ends ? i.focus.title : null;
-      const still = day === today;
-      const off = i.specialDays.some((d) => !d.deleted_at && d.kind === 'date_day' && d.date === day) || !!dayOff(plans, t, rule);
-      const lunch = off || i.lunchDays?.has(day) || [...plans, ...calendar].some((p) => p.start_date === day && isLunch(p.title)) ? null : (i.lunch ?? null);
-      const picture = pictureNow({
-        ...i, now: t, focusOn, lunch,
-        gameRunning: i.gameRunning && t < i.now + 4 * HOUR,
-        // Only true for today; tomorrow is a new day.
-        unplanned: still && !!i.unplanned && dayPart(t, my ?? MY_DAY) === 'work',
-        allDone: still && !!i.allDone,
-        stepsMissing: still ? i.stepsMissing : true,
-      });
-      const m: SceneMoment = { from: t, art: `${picture}-${lightOf(picture, lightAt(t, i.light))}` };
+    sceneTimes(i).map((t): SceneMoment => {
+      const { picture, light, day, focusOn, lunch } = sceneAt(i, t);
+      const m: SceneMoment = { from: t, art: `${picture}-${light}` };
       if (focusOn !== null) return m;
       const said = wordsAt({ t, day, rule, my, plans, calendar, lunch, specialDays: i.specialDays, partner });
-      if (!said) return still && i.unplanned && picture === 'plan' ? { ...m, live: { title: 'Plan your day', line: '2 minutes', route: 'plan' } } : m;
+      if (!said) return day === today && i.unplanned && picture === 'plan' ? { ...m, live: { title: 'Plan your day', line: '2 minutes', route: 'plan' } } : m;
       const cal = said.event?.cal;
       return { ...m, live: cal && i.hideTitles ? { ...said.words, title: 'In your calendar' } : said.words, ...(cal ? { event: `${cal.event_id}@${Date.parse(cal.starts_at)}` } : {}) };
     }),
   );
 }
-
-const clock = (ms: number) => new Date(ms + 5.5 * HOUR).toISOString().slice(11, 16);
 
 interface WordsInput {
   t: number;
@@ -151,7 +179,7 @@ interface WordsInput {
   my: MyDay | null;
   plans: readonly TimedPlan[];
   calendar: readonly TimedPlan[];
-  lunch: string | null;
+  lunch: Lunch | null;
   specialDays: readonly WidgetDay[];
   partner: string;
 }
@@ -162,7 +190,7 @@ function wordsAt(i: WordsInput): { words: LiveWords; event?: Partial<EventPlan> 
   const leave = m && (m.phase === 'today' || m.phase === 'now') ? planSpan(m.plan, rule) : null;
   if (leave && leave.leave < leave.from && t >= leave.leave - LEAVE_SOON && t < leave.from) {
     const off = t >= leave.leave || !!(m!.plan as { left_at?: string | null }).left_at;
-    return { words: { title: m!.plan.title, line: off ? `At ${clock(leave.from)}` : `Leave at ${clock(leave.leave)}`, route: `us/plan/${m!.plan.id}` } };
+    return { words: { title: m!.plan.title, line: off ? `At ${at12(leave.from)}` : `Leave at ${at12(leave.leave)}`, route: m!.plan.event ? 'day' : `us/plan/${m!.plan.id}` } };
   }
   const live = liveDay(i.specialDays, t, rule, i.my);
   const from = dayFrom(day, rule);
@@ -173,7 +201,7 @@ function wordsAt(i: WordsInput): { words: LiveWords; event?: Partial<EventPlan> 
   });
   if (on) {
     const route = on.kind === 'date' || on.kind === 'movie' ? `us/live/${on.id}` : on.kind === 'plan' ? `us/plan/${on.id}` : 'today';
-    const words = { title: on.title, line: on.to === null || on.counts ? 'Now' : `Now, until ${clock(on.to)}`, ...(on.to !== null && on.counts ? { until: on.to } : {}), route };
+    const words = { title: on.title, line: on.to === null || on.counts ? 'Now' : `Now, until ${at12(on.to)}`, ...(on.to !== null && on.counts ? { until: on.to } : {}), route };
     return { words, event: on.kind === 'event' ? (i.calendar.find((p) => p.id === on.id) as Partial<EventPlan>) : undefined };
   }
   return m ? awayWords(m, plans, t, rule) : null;
@@ -187,7 +215,7 @@ function awayWords(m: PlanMoment<TimedPlan>, plans: readonly TimedPlan[], t: num
   const last = WEEKDAY.format(new Date(`${s.last}T12:00:00Z`));
   if (phase === 'away') return { words: { title: `In ${shortName(p)}`, line: s.last === dayKey(t, rule) ? 'Home today' : `Until ${last}`, route } };
   if (phase === 'now') return { words: { title: p.title, line: kindOf(p) === 'trip' && s.last > s.first ? `Back on ${last}` : 'Now', route } };
-  if (phase === 'today' && dayOff(plans, t, rule)?.id === p.id) return { words: { title: p.title, line: p.time && s.from > t ? `Today, ${p.time}` : 'Today', route } };
+  if (phase === 'today' && dayOff(plans, t, rule)?.id === p.id) return { words: { title: p.title, line: p.time && s.from > t ? `Today, ${time12(p.time)}` : 'Today', route } };
   return null;
 }
 
@@ -196,13 +224,14 @@ const SHORT = new Intl.DateTimeFormat('en-IN', { weekday: 'short', day: 'numeric
 /** "Today, 19:00", "Tomorrow", "Saturday", "Sat 17 Jan". */
 const whenLine = (date: string, inDays: number, time?: string | null) => {
   const at = new Date(`${date}T12:00:00Z`);
-  if (inDays === 0) return time ? `Today, ${time}` : 'Today';
+  if (inDays === 0) return time ? `Today, ${time12(time)}` : 'Today';
   return inDays === 1 ? 'Tomorrow' : inDays < 7 ? WEEKDAY.format(at) : SHORT.format(at).replace(',', '');
 };
 
 /** The next-plan widget: what is on, the next one, or the days together. */
-export function nextPlanMoments(i: { now: number; rolloverMin?: DayRule; myDay?: MyDay | null; specialDays: readonly WidgetDay[]; plans?: readonly (TimedPlan & { who?: Who | null })[]; partner: string; light?: LightMode }): NextPlanMoment[] {
-  const { rolloverMin: rule = 0, partner } = i;
+export function nextPlanMoments(i: { now: number; rolloverMin?: DayRule; myDay?: MyDay | null; specialDays: readonly WidgetDay[]; plans?: readonly (TimedPlan & { who?: Who | null })[]; partner: string; light?: LightMode; onlyMine?: boolean }): NextPlanMoment[] {
+  const { rolloverMin: rule = 0, partner, onlyMine } = i;
+  const only = <P extends Picture>(p: P): P => (onlyMine ? soloOf(p) : p);
   const plans = i.plans ?? [];
   const today = dayKey(i.now, rule);
   const last = addDays(today, 366);
@@ -222,7 +251,7 @@ export function nextPlanMoments(i: { now: number; rolloverMin?: DayRule; myDay?:
     times.map((t): NextPlanMoment => {
       const day = dayKey(t, rule);
       const live = liveDay(i.specialDays, t, rule, i.myDay ?? null);
-      if (live) return { from: t, art: `${live.kind === 'date_day' ? 'date' : live.apart ? 'apart' : 'movie'}-${lightAt(t, i.light)}`, title: titleOn(live, day, partner), line: 'Now', route: `us/live/${live.id}` };
+      if (live) return { from: t, art: `${only<Picture>(live.kind === 'date_day' ? 'date' : live.apart ? 'apart' : 'movie')}-${lightAt(t, i.light)}` as WidgetArt, title: titleOn(live, day, partner), line: 'Now', route: `us/live/${live.id}` };
       // Her birthday and your anniversaries show on the day itself, dates and films before too.
       const next = booked.find((b) => (b.theirs ? b.date === day : b.date >= day));
       const plan = coming.filter(({ s }) => s.to > t).sort((a, b) => a.s.leave - b.s.leave)[0];
@@ -230,13 +259,14 @@ export function nextPlanMoments(i: { now: number; rolloverMin?: DayRule; myDay?:
         const { p, s } = plan;
         const on = s.leave <= t;
         const title = kindOf(p) === 'trip' ? shortName(p) : p.title;
-        const picture = planPicture(p, partner) ?? 'walk';
+        const picture = only(planPicture(p, partner) ?? 'walk');
         return { from: t, art: art(picture, s.first, p.time, 'day'), title, line: on ? (s.last > day ? `Until ${WEEKDAY.format(new Date(`${s.last}T12:00:00Z`))}` : 'Now') : whenLine(s.first, daysBetween(day, s.first), p.time), route: `us/plan/${p.id}` };
       }
+      if (!next && onlyMine) return { from: t, art: `walk-${lightAt(t, i.light)}`, title: 'Nothing planned yet', line: 'Add a plan', route: 'us/plans/new' };
       if (!next) return { from: t, art: `date-${lightAt(t, i.light)}`, title: '{days}', line: 'Together', route: 'us' };
       const { d, date } = next;
       if (next.theirs) return { from: t, art: `date-${lightAt(t, i.light)}`, title: titleOn(d, date, partner), line: 'Today', route: `us/days/${d.id}` };
-      return { from: t, art: art(d.kind === 'date_day' ? 'date' : d.apart ? 'apart' : 'movie', date, d.time, 'night'), title: titleOn(d, date, partner), line: whenLine(date, daysBetween(day, date), d.time), route: `us/plan/${d.id}` };
+      return { from: t, art: art(only<Picture>(d.kind === 'date_day' ? 'date' : d.apart ? 'apart' : 'movie'), date, d.time, 'night'), title: titleOn(d, date, partner), line: whenLine(date, daysBetween(day, date), d.time), route: `us/plan/${d.id}` };
     }),
   );
 }

@@ -4,6 +4,8 @@ import { describe, expect, it } from 'vitest';
 import art from './appIconArt.json';
 import { ALL_ICONS, DEFAULT_APP_ICON, festivalOn, iconFor, iconPlan, withIconDefaults, type AppIconSettings, type IconInput } from './appIcon';
 
+const DRAWN = 'design/round-3/icons';
+const RES = 'android/app/src/main/res';
 const at = (over: Omit<Partial<IconInput>, 'settings'> & { settings?: Partial<AppIconSettings> } = {}): IconInput => ({
   now: '2026-12-18T05:30:00Z', // 11:00 IST
   day: '2026-12-18',
@@ -15,15 +17,18 @@ const at = (over: Omit<Partial<IconInput>, 'settings'> & { settings?: Partial<Ap
 const start = (d: string) => Date.parse(`${d}T00:00:00+05:30`);
 
 describe('app icon ids', () => {
-  it('has the 27 icons drawn in design/icons/phone', () => {
+  it('has the 27 icons drawn in design/round-3/icons, both layers copied as they are', () => {
     expect(ALL_ICONS).toHaveLength(27);
-    for (const id of ALL_ICONS) expect(existsSync(`design/icons/phone/foreground-${id}.svg`), id).toBe(true);
+    for (const id of ALL_ICONS)
+      for (const [end, layer] of [['bg', 'background'], ['fg', 'foreground']])
+        expect(readFileSync(`${RES}/drawable-nodpi/appicon_${id.replace('-', '_')}_${end}.webp`).equals(readFileSync(`${DRAWN}/phone/${layer}-${id}.webp`)), `${layer} ${id}`).toBe(true);
   });
 });
 
 describe('the pictures', () => {
-  it('are drawn from the current SVGs (npm run icons:art)', () => {
-    for (const [f, hash] of Object.entries(art)) expect(createHash('sha256').update(readFileSync(`design/icons/${f}`)).digest('hex').slice(0, 16), f).toBe(hash);
+  it('are drawn from the current ones (npm run icons:art)', () => {
+    expect(Object.keys(art)).toHaveLength(27 * 2 + 3);
+    for (const [f, hash] of Object.entries(art)) expect(createHash('sha256').update(readFileSync(`${DRAWN}/${f}`)).digest('hex').slice(0, 16), f).toBe(hash);
   });
   const manifest = readFileSync('android/app/src/main/AndroidManifest.xml', 'utf8');
   const aliases = [...manifest.matchAll(/<activity-alias\s+android:name="\.icon\.(\w+)"[\s\S]*?android:icon="@mipmap\/(\w+)"[\s\S]*?android:enabled="(\w+)"/g)].map(([, name, icon, on]) => ({ name, icon, on: on === 'true' }));
@@ -37,7 +42,7 @@ describe('the pictures', () => {
     const names = aliases.map((a) => a.name);
     expect(new Set(names).size).toBe(names.length);
     expect(names).toEqual(expect.arrayContaining(old));
-    for (const a of aliases) expect(existsSync(`android/app/src/main/res/mipmap-anydpi-v26/${a.icon}.xml`), a.icon).toBe(true);
+    for (const a of aliases) expect(existsSync(`${RES}/mipmap-anydpi-v26/${a.icon}.xml`), a.icon).toBe(true);
   });
 });
 
@@ -70,6 +75,13 @@ describe('special days', () => {
     expect(iconFor(at({ day: '2027-10-18' }))).toBe('skyline-date');
     for (const n of [100, 200, 365]) expect(iconFor(at({ streak: n }))).toBe('skyline-milestone');
     expect(iconFor(at({ streak: 101 }))).toBe('skyline');
+  });
+
+  it('"Only my own things": a date day, a film for two and an anniversary look like any other day', () => {
+    const day = { day: '2027-05-17', now: '2027-05-17T14:00:00Z', special: { dateDay: true, movieNight: true, partnerBirthday: true }, onlyMine: true };
+    expect(iconFor(at(day))).toBe('skyline');
+    expect(iconPlan(at({ ...day, specialTomorrow: { dateDay: true } }), start).map((e) => e.id)).toEqual(['skyline', 'skyline']);
+    expect(iconFor(at({ special: { friendBirthday: true }, onlyMine: true }))).toBe('skyline-birthday');
   });
 
   it('festivals: Christmas 24–25 Dec, New Year 31 Dec–1 Jan, Diwali and Holi from the table', () => {

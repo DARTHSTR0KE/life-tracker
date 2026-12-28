@@ -1,0 +1,19 @@
+.end { margin-top: 10px; padding: 0 8px 12px; }
+.before { margin-bottom: 8px; }
+.row { width: 100%; min-height: 48px; padding: 6px 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; border: none; border-top: 1px solid var(--ln); background: none; color: inherit; font: 600 16.5px/1.25 var(--font-body); text-align: left; cursor: pointer; }
+.row > span { min-width: 0; }
+.row small { display: block; font-size: 14.5px; color: var(--soft); }
+.row em { flex: none; font-style: normal; font-size: 15px; color: var(--soft); }
+.links { margin-top: 12px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.links > :only-child { width: 100%; }
+
+/* ---- Today on the laptop ---- */
+.wide { height: 100dvh; padding: 0 var(--wide-side) 28px; display: flex; flex-direction: column; gap: 22px; }
+.wide > header { flex: none; }
+.habits { padding: 14px 16px 12px; }
+/* Narrow: no room for him between the list and the day. The button is still there for the keyboard. */
+@media (min-width: 1000px) and (max-width: 1199px) { .habits { display: grid; align-content: center; } .ro:not(:focus-visible) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+
+/* ---- "Your day" on the phone: it fills the window, and only its two parts scroll ---- */
+.phone { height: 100dvh; padding: 0 var(--side) calc(env(safe-area-inset-bottom, 0px) + 14px); display: flex; flex-direction: column; gap: 10px; }
+.phone > header { flex: none; }

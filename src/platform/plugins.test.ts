@@ -49,6 +49,15 @@ vi.mock('@capacitor/core', () => ({
       open: { opened: true },
       setPlan: undefined,
       send: { sent: true },
+      setUp: { id: 'd', hash: 'h', token: null },
+      unsent: undefined,
+      forget: undefined,
+      background: { free: true, blocked: false },
+      openBackground: undefined,
+      reach: { notes: true, exact: true, free: true, samsung: true, live: true },
+      openReach: undefined,
+      last: { list: [{ at: 1, name: 'Call the bank', why: null, phone: false }] },
+      test: { why: 'charging' },
     }),
 }));
 vi.mock('@capgo/capacitor-health', () => ({
@@ -151,6 +160,22 @@ it('the watch answers', async () => {
   const w = await import('./watch');
   expect(await finishes(w.watchStatus())).toMatchObject({ available: true });
   expect(await finishes(w.sendToWatch())).toBe(true);
+  expect(await finishes(w.testWatch())).toBe('charging');
+  expect(await finishes(w.lastBuzzes())).toHaveLength(1);
+  expect(calls.list.filter((n) => n.endsWith('.then'))).toEqual([]);
+});
+
+it('the phone says what it lets the app do in the background, and hears the laptop', async () => {
+  const phone = await import('./phone');
+  const live = await import('./live');
+  expect(await finishes(phone.backgroundState())).toEqual({ free: true, blocked: false });
+  expect(await finishes(phone.phoneReach())).toEqual({ notes: true, exact: true, free: true, samsung: true, live: true });
+  await finishes(phone.openReach('samsung'));
+  expect(await finishes(phone.openBackground())).toBeUndefined();
+  expect(await finishes(live.setUpLive('https://made-up.example', 'k'))).toEqual({ id: 'd', hash: 'h', token: null });
+  expect(await finishes(live.liveStatus())).toMatchObject({ available: true });
+  expect(await finishes(live.liveUnsent(true))).toBeUndefined();
+  expect(await finishes(live.forgetLive())).toBeUndefined();
   expect(calls.list.filter((n) => n.endsWith('.then'))).toEqual([]);
 });
 

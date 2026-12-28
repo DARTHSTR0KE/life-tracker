@@ -5,16 +5,17 @@ import { appendLedger, ensureSeeded, newRow, setClock } from '../base';
 import { setFact } from '../factsRepo';
 import { db, ME } from '../db';
 import { seedDemo } from '../demo';
-import { buyPowerUp, claimReward } from '../shopRepo';
+import { claimReward } from '../shopRepo';
 import { addNote, finishFocus, startFocus, completeTask, planTask } from '../tasksRepo';
 import { finishBook } from '../booksRepo';
 import { addPartnerNote } from '../partnerRepo';
-import { addSpecialDay, seedSpecialDays, startLive } from '../specialDaysRepo';
+import { addSpecialDay, startLive } from '../specialDaysRepo';
 import { addPlan } from '../plansRepo';
 import { findSecret } from '../secretsRepo';
 import { ids } from './ids';
 import { toRemote } from './engine';
 import { SYNCED_TABLES } from './tables';
+import { addSeries, readChapter } from '../seriesRepo';
 
 /**
  * Columns of the Supabase tables (supabase/migrations), as listed by information_schema.
@@ -22,11 +23,11 @@ import { SYNCED_TABLES } from './tables';
  */
 const REMOTE_COLUMNS: Record<string, string> = {
   achievements: 'code,created_at,deleted_at,id,server_at,unlocked_at,updated_at,user_id',
-  books: 'author,cover_url,created_at,current_page,deleted_at,finished_at,id,isbn,ol_key,pages_total,server_at,started_at,status,title,updated_at,user_id',
+  books: 'author,cover_url,created_at,current_page,deleted_at,finished_at,id,isbn,mood,ol_key,pace,pages_total,server_at,started_at,status,title,updated_at,user_id',
   brain_dump: 'created_at,deleted_at,id,server_at,sorted_at,text,updated_at,user_id',
   focus_sessions: 'actual_min,completed,created_at,deleted_at,id,planned_min,server_at,started_at,task_id,updated_at,user_id',
   game_sessions: 'created_at,deleted_at,ended_at,game_id,id,minutes,server_at,started_at,updated_at,user_id',
-  games: 'cover_url,created_at,deleted_at,est_hours,finished_at,hltb_main_hours,hours_logged,id,igdb_id,platform,server_at,status,title,updated_at,user_id',
+  games: 'aim,all_hours,cover_url,created_at,deleted_at,est_hours,finished_at,hltb_main_hours,hours_logged,id,igdb_id,mood,pace,platform,plus_hours,server_at,status,title,updated_at,user_id',
   habit_days: 'created_at,day,deleted_at,field_at,id,pages_read,plank_done,pushups_done,server_at,status,steps,steps_source,steps_synced_at,updated_at,user_id',
   inventory: 'created_at,deleted_at,double_xp_until,freeze_slots,freezes_held,id,server_at,updated_at,user_id',
   partner_notes: 'category,created_at,deleted_at,id,server_at,text,updated_at,user_id',
@@ -39,10 +40,12 @@ const REMOTE_COLUMNS: Record<string, string> = {
   ledger: 'created_at,day,deleted_at,id,kind,note,pts_delta,ref_id,ref_type,server_at,ts,updated_at,user_id,xp_delta',
   profiles: 'created_at,deleted_at,id,server_at,settings,updated_at,user_id',
   reading_logs: 'book_id,created_at,day,deleted_at,id,pages,server_at,updated_at,user_id',
+  series: 'author,chapter,chapters_out,checked_at,cover_url,created_at,deleted_at,ended,finished_at,id,kind,link,out_day,server_at,source,source_id,source_out,status,tell,title,updated_at,user_id,weekday',
+  series_logs: 'chapters,created_at,day,deleted_at,id,pages,series_id,server_at,updated_at,user_id',
   redemptions: 'claimed_at,cost,created_at,deleted_at,id,reward_id,server_at,updated_at,user_id',
   rewards: 'active,cost,created_at,deleted_at,id,name,server_at,sort_order,updated_at,user_id',
   task_steps: 'created_at,deleted_at,done,est_min,id,server_at,sort_order,task_id,title,updated_at,user_id',
-  tasks: 'actual_min,calendar_event,calendar_event_at,completed_at,created_at,deleted_at,due_date,enough,estimate_min,hold_at,hold_line,id,list,plan_day,plan_time,quadrant,server_at,sort_order,status,title,updated_at,user_id,wait,wait_who',
+  tasks: 'actual_min,calendar_event,calendar_event_at,completed_at,created_at,deleted_at,due_date,enough,estimate_min,hold_at,hold_line,id,list,plan_day,plan_time,quadrant,remind_again,server_at,sort_order,status,title,updated_at,user_id,wait,wait_who',
 };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -54,11 +57,9 @@ describe('rows sent to Supabase match its tables', () => {
     await ensureSeeded();
     await seedDemo();
     await appendLedger([{ ts: '2026-12-17T04:30:00.000Z', kind: 'grant', xp_delta: 0, pts_delta: 5000, ref_type: 'test', ref_id: 'x', day: '2026-12-17', note: null }]);
-    await buyPowerUp('freeze');
     await claimReward(ids.reward('Good food order'));
     await addNote('Call the plumber');
     await addPartnerNote('gifts', 'Polaroid camera');
-    await seedSpecialDays();
     await addSpecialDay({ kind: 'date_day', title: 'Date day', date: '2026-12-27' });
     await startLive((await addSpecialDay({ kind: 'movie_night', title: 'Movie', date: '2026-12-29', film: 'Film' })).id);
     await addPlan({ title: 'Goa trip', start_date: '2027-03-22', end_date: '2027-03-24', time: null, place: 'Goa' });
@@ -68,12 +69,14 @@ describe('rows sent to Supabase match its tables', () => {
     await completeTask(task.id);
     await finishBook((await db.books.toArray())[0].id);
     const ts = '2026-12-17T04:30:00.000Z';
-    await db.games.add({ id: crypto.randomUUID(), user_id: null, created_at: ts, updated_at: ts, deleted_at: null, igdb_id: null, title: 'G', cover_url: null, platform: 'PS5', hltb_main_hours: null, est_hours: 20, status: 'playing', hours_logged: 1, finished_at: null });
+    await db.games.add({ id: crypto.randomUUID(), user_id: null, created_at: ts, updated_at: ts, deleted_at: null, igdb_id: null, title: 'G', cover_url: null, platform: 'PS5', hltb_main_hours: null, est_hours: 20, status: 'playing', hours_logged: 1, finished_at: null, plus_hours: null, all_hours: null, aim: null, mood: null, pace: null });
     await db.game_sessions.add({ id: crypto.randomUUID(), user_id: null, created_at: ts, updated_at: ts, deleted_at: null, game_id: crypto.randomUUID(), started_at: ts, ended_at: null, minutes: null });
 
     await setFact('2026-12-17', 'heart', '1');
     await planTask((await db.tasks.filter((t) => t.status === 'open' && t.quadrant === 1).first())!.id, '2026-12-19', null);
     await db.tries.add({ ...newRow(), idea: 'Two minutes', reason: 'no_start', own_words: null, started_on: '2026-12-17', ends_on: '2026-12-31', verdict: null, before: null, after: null });
+
+    await readChapter((await addSeries({ title: 'Kite School', kind: 'manga', chapter: 86.5, weekday: 7 })).id);
 
     const backup = await exportData();
     const user = '11111111-1111-4111-8111-111111111111';
@@ -85,7 +88,7 @@ describe('rows sent to Supabase match its tables', () => {
         const remote = toRemote(name, r as never, user);
         for (const k of Object.keys(remote)) expect(allowed.has(k), `${name}.${k}`).toBe(true);
         expect(remote.id, `${name}.id`).toMatch(UUID);
-        for (const k of ['task_id', 'reward_id', 'book_id', 'game_id'])
+        for (const k of ['task_id', 'reward_id', 'book_id', 'game_id', 'series_id'])
           if (remote[k] != null) expect(remote[k], `${name}.${k}`).toMatch(UUID);
       }
     }

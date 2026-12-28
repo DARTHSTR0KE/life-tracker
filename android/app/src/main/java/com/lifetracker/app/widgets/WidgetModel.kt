@@ -1,6 +1,9 @@
 package com.lifetracker.app.widgets
 
 import com.lifetracker.app.Timed
+import com.lifetracker.app.watch.Clock12
+import com.lifetracker.app.watch.DayCount
+import com.lifetracker.app.watch.WatchModel
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.LocalDate
@@ -38,6 +41,8 @@ data class Snapshot(
     /** The first day of "days together". */
     val since: String?,
     val words: Map<String, String>,
+    /** Its days' numbers, "3 to do, 2 meetings". */
+    val counts: List<DayCount> = emptyList(),
 ) {
     fun word(key: String, fallback: String = ""): String = words[key] ?: fallback
 }
@@ -101,6 +106,7 @@ object WidgetModel {
                 next = list(o.optJSONArray("next")) { NextMoment(it.optLong("from"), it.optString("art"), it.optString("title"), it.optString("line"), it.optString("route")) },
                 since = o.text("since"),
                 words = o.optJSONObject("words")?.let { w -> w.keys().asSequence().associateWith { w.optString(it) } } ?: emptyMap(),
+                counts = WatchModel.parse(o.optJSONObject("watch")?.toString() ?: "")?.counts ?: emptyList(),
             )
         } catch (e: Exception) {
             null
@@ -114,11 +120,14 @@ object WidgetModel {
     /** "Now, 38 min left", and only "Now" when nobody said until when. */
     private fun left(until: Long?, now: Long): String = if (until == null || until - now < 30_000) "Now" else "Now, ${spell(((until - now + 59_999) / 60_000).toInt())} left"
 
+    /** No task any more, but meetings: "2 meetings". */
+    private fun meetings(s: Snapshot, now: Long): String? = s.counts.lastOrNull { it.from <= now }?.takeIf { it.meetings > 0 }?.let { WatchModel.countWords(it.open, it.meetings, it.done) }
+
     /** What the Now widget says. Never yesterday's: the snapshot holds today and tomorrow, then says so. */
     fun nowView(s: Snapshot, today: String, nowMs: Long): NowView {
         s.scene.lastOrNull { it.from <= nowMs }?.live?.let { return NowView(it.title, if (it.until != null) left(it.until, nowMs) else it.line, null, it.route.ifEmpty { "today" }) }
         val day = s.days.firstOrNull { it.day == today } ?: return NowView(s.word("stale", "A new day"), s.word("staleLine"), null, "today")
-        val t = day.tasks.firstOrNull() ?: return NowView(day.empty.title, day.empty.line, null, "today")
+        val t = day.tasks.firstOrNull() ?: return NowView(day.empty.title, meetings(s, nowMs) ?: day.empty.line, null, "today")
         return NowView(t.title, if (t.from != null && t.from <= nowMs) left(t.until, nowMs) else t.line, t.id, "tasks/${t.id}")
     }
 
@@ -136,9 +145,9 @@ object WidgetModel {
     }
 
     fun planView(s: Snapshot, today: String, nowMs: Long): PlanView {
-        val m = s.next.lastOrNull { it.from <= nowMs } ?: NextMoment(0, "date-day", DAYS, "Together", "us")
+        val m = s.next.lastOrNull { it.from <= nowMs } ?: NextMoment(0, "walk-day", "Nothing planned yet", "Add a plan", "us/plans/new")
         if (!m.title.contains(DAYS)) return PlanView(m.art, m.title, m.line, m.route.ifEmpty { "us" })
-        val n = togetherDays(s.since, today) ?: return PlanView(m.art, s.word("noSinceLine", "Add a plan"), s.word("noSince", "The two of you"), "us")
+        val n = togetherDays(s.since, today) ?: return PlanView(m.art, s.word("noSinceLine", "Add a plan"), s.word("noSince", "Nothing planned yet"), "us")
         return PlanView(m.art, daysText(n), m.line, m.route)
     }
     private const val DAYS = "{days}"
@@ -209,10 +218,41 @@ object WidgetModel {
                 if (left.length() < open.length()) count.put("open", left).put("done", true)
             }
         }
+        if (kind == "meeting") for (count in list(o.optJSONObject("watch")?.optJSONArray("counts")) { it }) {
+            val meets = count.optJSONArray("meets") ?: continue
+            count.put("meets", JSONArray((0 until meets.length()).map { meets.optString(it) }.filter { it != id }))
+        }
         if (kind == "habit") {
             for (h in list(o.optJSONArray("habits")) { it }) if (h.optString("id") == id) h.put("done", true).put("progress", 1.0)
         }
         return o.toString()
+    }
+
+    /** A task an hour later, everywhere it stands with its time, until the app has moved it itself. */
+    fun moveHour(json: String, id: String): String {
+        val o = try { JSONObject(json) } catch (e: Exception) { return json }
+        fun later(x: JSONObject, vararg keys: String) = keys.forEach { k -> if (x.optLong(k) > 0) x.put(k, x.optLong(k) + HOUR) }
+        val watch = o.optJSONObject("watch")
+        for (n in list(o.optJSONObject("notes")?.optJSONArray("list")) { it } + list(watch?.optJSONArray("asks")) { it }) {
+            if (n.optString("kind") != "task" || n.optString("target") != id) continue
+            later(n, "at", "until", "clock", "start")
+            // Another time is another reminder, with the key the app gives it.
+            n.put("key", keyLater(n.optString("key")))
+        }
+        for (d in list(watch?.optJSONArray("days")) { it }) for (p in list(d.optJSONArray("plans")) { it }) if (p.optString("id") == id) later(p, "at")
+        for (d in list(o.optJSONArray("days")) { it }) for (t in list(d.optJSONArray("tasks")) { it }) if (t.optString("id") == id) {
+            later(t, "from", "until")
+            t.put("line", Regex("\\d+:\\d\\d [ap]m$").replace(t.optString("line")) { Clock12.at(t.optLong("from"), INDIA) })
+        }
+        return o.toString()
+    }
+    private const val HOUR = 3_600_000L
+    private val INDIA = java.time.ZoneId.of("Asia/Kolkata")
+    /** "task:<id>:2026-12-17:15:00:now", an hour later (taskNotes in src/rules/notes.ts). */
+    private fun keyLater(key: String): String {
+        val (head, day, time, end) = Regex("(.+):(\\d{4}-\\d\\d-\\d\\d):(\\d\\d:\\d\\d)(:now)?").matchEntire(key)?.destructured ?: return key
+        val at = java.time.LocalDateTime.parse("${day}T$time").plusHours(1)
+        return "$head:${at.toLocalDate()}:${at.toLocalTime()}$end"
     }
 
     /**

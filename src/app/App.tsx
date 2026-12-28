@@ -8,11 +8,13 @@ import { usePageLight } from '../scenes/backdrop';
 import { barsOn } from '../platform/systemBars';
 import { applyTheme, followThemeAcrossWindows, useThemeStore } from '../theme/themeStore';
 import { TodayScreen } from './TodayScreen';
+import { DayScreen } from './day/DayScreen';
 import { useBoot } from './useBoot';
-import { isPanelWindow, zoomWindow } from '../platform/desktop';
+import { BIGGER, isPanelWindow, zoomWindow } from '../platform/desktop';
 import { DesktopBridge } from './DesktopBridge';
 import { AppIconBridge } from './AppIconBridge';
 import { SoundBridge } from './SoundBridge';
+import { LiveBridge } from './LiveBridge';
 import { NativeBridge } from './NativeBridge';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { Onboarding } from './Onboarding';
@@ -39,6 +41,7 @@ const BeenAndDone = screen(() => import('./us/ComingUp').then((m) => ({ default:
 const ComingUp = screen(() => import('./us/ComingUp').then((m) => ({ default: m.ComingUp })));
 const DayPage = screen(() => import('./us/DaysPage').then((m) => ({ default: m.DayPage })));
 const DaysPage = screen(() => import('./us/DaysPage').then((m) => ({ default: m.DaysPage })));
+const TwoPage = screen(() => import('./us/DaysPage').then((m) => ({ default: m.TwoPage })));
 const EditPlanScreen = screen(() => import('./plans/AddPlanScreen').then((m) => ({ default: m.EditPlanScreen })));
 const EveningScreen = screen(() => import('./EveningScreen').then((m) => ({ default: m.EveningScreen })));
 const BookClock = screen(() => import('./mentor/BookClock').then((m) => ({ default: m.BookClock })));
@@ -60,6 +63,7 @@ const AllShelf = screen(() => import('./shelf/AllShelf').then((m) => ({ default:
 const AddShelf = screen(() => import('./shelf/AddShelf').then((m) => ({ default: m.AddShelf })));
 const FindOne = screen(() => import('./shelf/FindOne').then((m) => ({ default: m.FindOne })));
 const BookPage = screen(() => import('./shelf/BookPage').then((m) => ({ default: m.BookPage })));
+const ComicPage = screen(() => import('./shelf/ComicPage').then((m) => ({ default: m.ComicPage })));
 const GamePage = screen(() => import('./shelf/GamePage').then((m) => ({ default: m.GamePage })));
 const TreatsScreen = screen(() => import('./me/TreatsScreen').then((m) => ({ default: m.TreatsScreen })));
 const AddTaskScreen = screen(() => import('./tasks/AddTaskScreen').then((m) => ({ default: m.AddTaskScreen })));
@@ -71,6 +75,7 @@ const WhyPage = screen(() => import('./why/WhyPage').then((m) => ({ default: m.W
 const WhyScreen = screen(() => import('./why/WhyScreen').then((m) => ({ default: m.WhyScreen })));
 const WrapScreen = screen(() => import('./year/WrapScreen').then((m) => ({ default: m.WrapScreen })));
 const YearPage = screen(() => import('./year/YearPage').then((m) => ({ default: m.YearPage })));
+const SavedPage = screen(() => import('./SavedPage').then((m) => ({ default: m.SavedPage })));
 const UsScreen = screen(() => import('./us/UsScreen').then((m) => ({ default: m.UsScreen })));
 
 /** Addresses from before Phase 8: widgets, notifications and shortcuts may still use them. */
@@ -114,6 +119,7 @@ export function AppRoutes() {
           </Route>
           <Route element={<AppShell />}>
             <Route index element={<TodayScreen />} />
+            <Route path="day" element={<DayScreen />} />
             <Route path="plan" element={<PlanScreen />} />
             <Route path="plan/:step" element={<PlanScreen />} />
             <Route path="focus/:taskId" element={<ClockScreen />} />
@@ -131,6 +137,7 @@ export function AppRoutes() {
             <Route path="shelf/add" element={<AddShelf />} />
             <Route path="shelf/find" element={<FindOne />} />
             <Route path="shelf/book/:id" element={<BookPage />} />
+            <Route path="shelf/comic/:id" element={<ComicPage />} />
             <Route path="shelf/game/:id" element={<GamePage />} />
             <Route path="us" element={<UsScreen />} />
             <Route path="us/plans" element={<ComingUp />} />
@@ -139,7 +146,9 @@ export function AppRoutes() {
             <Route path="us/plan/:id" element={<PlanPage />} />
             <Route path="us/plan/:id/edit" element={<EditPlanScreen />} />
             <Route path="us/plan/:id/bag" element={<BagPage />} />
+            <Route path="saved/:id" element={<SavedPage />} />
             <Route path="us/days" element={<DaysPage />} />
+            <Route path="us/two" element={<TwoPage />} />
             <Route path="us/days/:id" element={<DayPage />} />
             <Route path="us/days/:id/plan" element={<OldPlan />} />
             <Route path="us/notes" element={<NotesPage />} />
@@ -179,7 +188,7 @@ export function App() {
   useEffect(() => {
     applyTheme(theme, light, big);
     barsOn(light);
-    void zoomWindow(big ? 1.15 : 1);
+    void zoomWindow(big ? BIGGER : 1);
   }, [theme, light, big]);
   useEffect(() => followThemeAcrossWindows(), []);
   useEffect(() => watchStillness(), []);
@@ -190,6 +199,7 @@ export function App() {
       <AppIconBridge />
       <SoundBridge />
       <NativeBridge />
+      <LiveBridge />
       {!isPanelWindow() && <BackdropLayer />}
       <AppRoutes />
       {!isPanelWindow() && !window.location.hash.startsWith('#/quick-note') && <Onboarding />}

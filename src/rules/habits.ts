@@ -2,6 +2,8 @@ import { RULES } from './config';
 import type { AwardSlot } from './types';
 
 export const HABITS = ['walk', 'pushups', 'plank', 'read'] as const;
+/** How long a page takes him. */
+export const PAGE_MIN = 2;
 export type HabitId = (typeof HABITS)[number];
 
 export interface HabitState {
@@ -47,7 +49,7 @@ export function desiredHabitAwards(s: HabitState, t: HabitTargets, day: string):
   }
   const extra = extraPages(s.pages_read, t.extraFrom ?? t.pages);
   for (let i = 1; i <= extra; i++) {
-    out.push({ kind: 'extra_page', refType: 'habit', refId: `p${i}`, day, xp: RULES.extraPage.xp, pts: RULES.extraPage.pts });
+    out.push({ kind: 'extra_page', refType: 'habit', refId: `p${i}`, day, pts: RULES.extraPage.pts });
   }
   if (HABITS.every((h) => done[h])) {
     out.push({ kind: 'full_day', refType: 'day', refId: 'full', day, ...RULES.fullDay });

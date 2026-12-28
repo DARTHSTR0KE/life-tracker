@@ -3,11 +3,11 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { db, ME } from './db';
 import { ensureSeeded, getInventory, getSettings, pointsBalance, setClock } from './base';
 import { applyHealthSteps, settleDays, updateToday } from './habitsRepo';
-import { addTask, BoxFullError, captureTask, completeTask, deleteTask, extendFocus, finishFocus, parkTask, pinNow, startFocus, toggleStep, addStep, updateStep, reorderSteps, deleteStep } from './tasksRepo';
+import { addTask, completeTask, deleteTask, extendFocus, finishFocus, parkTask, pinNow, startFocus, toggleStep, addStep, updateStep, reorderSteps, deleteStep } from './tasksRepo';
 import { addPartnerNote, deletePartnerNote, updatePartnerNote } from './partnerRepo';
 import { addBook, currentBook, finishBook, readPages, restorePages, setPage, startReading } from './booksRepo';
 import { firstOpenStep } from '../rules/steps';
-import { buyPowerUp, claimReward, NotEnoughPointsError } from './shopRepo';
+import { claimReward, NotEnoughPointsError, payBackDoubleXp } from './shopRepo';
 import { checkAchievements } from './achievementsRepo';
 
 // 10:00 IST on 17 Dec 2026
@@ -16,14 +16,6 @@ setClock(() => current);
 const at = (iso: string) => {
   current = new Date(iso);
 };
-
-async function xpBalance() {
-  let xp = 0;
-  await db.ledger.each((r) => {
-    xp += r.xp_delta;
-  });
-  return xp;
-}
 
 beforeEach(async () => {
   at('2026-12-17T04:30:00Z');
@@ -34,10 +26,10 @@ beforeEach(async () => {
 describe('steps from Health Connect', () => {
   it('a reading ticks the walk habit once and marks the source', async () => {
     const out = await applyHealthSteps(10_250, current);
-    expect(out).toMatchObject({ xp: 50, pts: 50 });
+    expect(out).toMatchObject({ pts: 50 });
     const row = (await db.habit_days.toArray())[0];
     expect(row).toMatchObject({ steps: 10_250, steps_source: 'health_connect', steps_synced_at: current.toISOString() });
-    expect(await applyHealthSteps(10_400, current)).toMatchObject({ xp: 0, pts: 0 });
+    expect(await applyHealthSteps(10_400, current)).toMatchObject({ pts: 0 });
     expect(await pointsBalance()).toBe(50);
   });
 
@@ -54,9 +46,9 @@ describe('steps from Health Connect', () => {
 });
 
 describe('habits through the ledger', () => {
-  it('ticking gives points and XP; undo reverses with a new row', async () => {
+  it('ticking gives points; undo reverses with a new row', async () => {
     const out = await updateToday({ pushups_done: true });
-    expect(out).toMatchObject({ xp: 30, pts: 30 });
+    expect(out).toMatchObject({ pts: 30 });
     await updateToday({ pushups_done: false });
     expect(await pointsBalance()).toBe(0);
     expect(await db.ledger.count()).toBe(2);
@@ -68,12 +60,18 @@ describe('habits through the ledger', () => {
     expect(await pointsBalance()).toBe(50 + 30 + 30 + 30 + 4 + 50);
   });
 
-  it('double-XP hour doubles XP only', async () => {
-    await db.ledger.add({ id: 'seed', user_id: null, created_at: '', updated_at: '', deleted_at: null, ts: '', kind: 'seed', xp_delta: 0, pts_delta: 250, ref_type: 'x', ref_id: 'x', day: 'x', note: null });
-    await buyPowerUp('doubleXp');
-    await updateToday({ plank_done: true });
-    expect(await xpBalance()).toBe(60);
-    expect(await pointsBalance()).toBe(30);
+  it('a double-XP hour that still ran comes back as its price, once', async () => {
+    const inv = await getInventory();
+    await db.inventory.update(inv.id, { double_xp_until: '2026-12-17T05:00:00Z' });
+    await payBackDoubleXp();
+    await payBackDoubleXp();
+    await db.inventory.update(inv.id, { double_xp_until: '2026-12-17T05:00:00Z' });
+    await payBackDoubleXp();
+    expect(await pointsBalance()).toBe(250);
+    // One that is over was used.
+    await db.inventory.update(inv.id, { double_xp_until: '2026-12-17T04:00:00Z' });
+    await payBackDoubleXp();
+    expect(await pointsBalance()).toBe(250);
   });
 });
 
@@ -109,21 +107,55 @@ describe('midnight boundary (00:00 India time)', () => {
     expect(await db.ledger.filter((r) => r.kind === 'full_day').count()).toBe(0);
   });
 
-  it('a repair can be bought until the next midnight, not after', async () => {
-    await updateToday({ steps: 10_000, pushups_done: true, plank_done: true }); // 17th done
-    await db.ledger.add({ id: 'seed', user_id: null, created_at: '', updated_at: '', deleted_at: null, ts: '', kind: 'seed', xp_delta: 0, pts_delta: 2000, ref_type: 'x', ref_id: 'x', day: 'x', note: null });
-    at('2026-12-19T18:29:00Z'); // 23:59 IST on the 19th: the 18th was missed, still repairable
+  it('a streak comes back with a good day right after the missed one, and only then', async () => {
+    const good = { steps: 10_000, pushups_done: true, plank_done: true };
+    const status = async (day: string) => (await db.habit_days.where('day').equals(day).first())?.status;
+    await updateToday(good); // the 17th
+    at('2026-12-19T04:30:00Z');
     await settleDays();
-    await buyPowerUp('repair');
-    expect((await db.habit_days.where('day').equals('2026-12-18').first())?.status).toBe('repaired');
+    expect(await status('2026-12-18')).toBe('missed');
+    const before = await pointsBalance();
+    await updateToday(good);
+    expect(await status('2026-12-18')).toBe('missed');
+    at('2026-12-20T04:30:00Z');
+    await settleDays();
+    expect(await status('2026-12-18')).toBe('repaired');
+    // Its own habits and nothing for the missed day.
+    const badges = (await db.ledger.where('kind').equals('achievement').toArray()).reduce((n, r) => n + r.pts_delta, 0);
+    expect((await pointsBalance()) - before - badges).toBe(110);
+    // Not a second time in 14 days: the 20th is missed, the 21st good.
+    at('2026-12-21T04:30:00Z');
+    await updateToday(good);
+    at('2026-12-22T04:30:00Z');
+    await settleDays();
+    expect(await status('2026-12-20')).toBe('missed');
   });
 
-  it('the repair window closes at midnight', async () => {
-    await updateToday({ steps: 10_000, pushups_done: true, plank_done: true });
-    await db.ledger.add({ id: 'seed', user_id: null, created_at: '', updated_at: '', deleted_at: null, ts: '', kind: 'seed', xp_delta: 0, pts_delta: 2000, ref_type: 'x', ref_id: 'x', day: 'x', note: null });
-    at('2026-12-19T18:30:00Z'); // 00:00 IST on the 20th: the 18th is now two days back
+  it('five good days of a week earn a freeze when it is over; two at most', async () => {
+    const good = { steps: 10_000, pushups_done: true, plank_done: true };
+    for (let d = 21; d <= 25; d++) {
+      at(`2026-12-${d}T04:30:00Z`);
+      await updateToday(good);
+    }
+    at('2026-12-27T04:30:00Z');
     await settleDays();
-    await expect(buyPowerUp('repair')).rejects.toThrow();
+    expect((await getInventory()).freezes_held).toBe(0);
+    at('2026-12-28T04:30:00Z');
+    await settleDays();
+    await settleDays();
+    expect((await getInventory()).freezes_held).toBe(1);
+    await db.inventory.update(ME, { freezes_held: 2 });
+    for (let d = 28; d <= 31; d++) {
+      at(`2026-12-${d}T04:30:00Z`);
+      await updateToday(good);
+    }
+    for (const d of ['01', '02', '03']) {
+      at(`2027-01-${d}T04:30:00Z`);
+      await updateToday(good);
+    }
+    at('2027-01-04T04:30:00Z');
+    await settleDays();
+    expect((await getInventory()).freezes_held).toBe(2);
   });
 });
 
@@ -158,25 +190,14 @@ describe('day rollover', () => {
     expect(await db.habit_days.count()).toBe(1);
   });
 
-  it('a repair restores a streak broken yesterday', async () => {
-    await updateToday({ steps: 10_000, pushups_done: true, plank_done: true });
-    at('2026-12-19T04:30:00Z');
-    await settleDays();
-    await db.ledger.add({ id: 'seed', user_id: null, created_at: '', updated_at: '', deleted_at: null, ts: '', kind: 'seed', xp_delta: 0, pts_delta: 800, ref_type: 'x', ref_id: 'x', day: 'x', note: null });
-    await buyPowerUp('repair');
-    const y = await db.habit_days.where('day').equals('2026-12-18').first();
-    expect(y?.status).toBe('repaired');
-    expect(await pointsBalance()).toBe(110);
-  });
 });
 
 describe('tasks', () => {
   const base = { list: 'work' as const, quadrant: 1 as const, estimate_min: 15, due_date: '2026-12-17', steps: [] };
 
-  it('the 8th task in a box is refused', async () => {
-    for (let i = 0; i < 7; i++) await addTask({ ...base, title: `t${i}` });
-    await expect(addTask({ ...base, title: 'eight' })).rejects.toBeInstanceOf(BoxFullError);
-    await expect(addTask({ ...base, list: 'personal', title: 'other list' })).resolves.toBeTruthy();
+  it('a list has no limit', async () => {
+    for (let i = 0; i < 30; i++) await addTask({ ...base, title: `t${i}` });
+    expect(await db.tasks.count()).toBe(30);
   });
 
   it('completing gives box points and the clean desk bonus once', async () => {
@@ -188,14 +209,14 @@ describe('tasks', () => {
     expect(await pointsBalance()).toBe(155);
   });
 
-  it('a step gives +5 XP and unticking reverses it', async () => {
+  it('a step gives 5 points and unticking reverses it', async () => {
     const t = await addTask({ ...base, title: 'x' });
     await addStep(t.id, 'first');
     const step = (await db.task_steps.toArray())[0];
     await toggleStep(step.id);
-    expect(await xpBalance()).toBe(5);
+    expect(await pointsBalance()).toBe(5);
     await toggleStep(step.id);
-    expect(await xpBalance()).toBe(0);
+    expect(await pointsBalance()).toBe(0);
   });
 });
 
@@ -228,16 +249,15 @@ describe('break it up (steps typed by hand)', () => {
     expect((await stepsOf(t.id)).map((x) => x.title)).toEqual(['a2']);
   });
 
-  it('ticking the first open step reveals the next, +5 XP each through the ledger', async () => {
+  it('ticking the first open step reveals the next, 5 points each through the ledger', async () => {
     const t = await addTask({ ...base, title: 'x', steps: ['one', 'two'] });
     let steps = await stepsOf(t.id);
     expect(firstOpenStep(steps)?.title).toBe('one');
-    expect((await toggleStep(steps[0].id)).xp).toBe(5);
+    expect((await toggleStep(steps[0].id)).pts).toBe(5);
     steps = await stepsOf(t.id);
     expect(firstOpenStep(steps)?.title).toBe('two');
     await toggleStep(steps[1].id);
-    expect(await xpBalance()).toBe(10);
-    expect((await db.ledger.where('kind').equals('step').toArray()).every((r) => r.pts_delta === 0)).toBe(true);
+    expect(await pointsBalance()).toBe(10);
   });
 });
 
@@ -278,16 +298,15 @@ describe('books', () => {
 
 describe('shop', () => {
   it('cannot spend more than the balance', async () => {
-    await expect(buyPowerUp('freeze')).rejects.toBeInstanceOf(NotEnoughPointsError);
+    const [food] = await db.rewards.toArray();
+    await expect(claimReward(food.id)).rejects.toBeInstanceOf(NotEnoughPointsError);
   });
 
-  it('buys a freeze and claims a reward', async () => {
+  it('a treat takes its price', async () => {
     await db.ledger.add({ id: 'seed', user_id: null, created_at: '', updated_at: '', deleted_at: null, ts: '', kind: 'seed', xp_delta: 0, pts_delta: 1000, ref_type: 'x', ref_id: 'x', day: 'x', note: null });
-    await buyPowerUp('freeze');
-    expect((await getInventory()).freezes_held).toBe(1);
     const food = (await db.rewards.toArray()).find((r) => r.cost === 600)!;
     await claimReward(food.id);
-    expect(await pointsBalance()).toBe(100);
+    expect(await pointsBalance()).toBe(400);
     expect(await db.redemptions.count()).toBe(1);
   });
 });
@@ -345,34 +364,6 @@ describe('pinned NOW', () => {
     await pinNow(d.id);
     await deleteTask(d.id);
     expect((await getSettings()).nowPin).toBeNull();
-  });
-});
-
-describe('capture with the box picker (Phase 4b)', () => {
-  const defaults = { quadrant: 4 as const, list: 'work' as const };
-
-  it('saves a task in the box and list you picked', async () => {
-    expect(await captureTask('  Book the venue  ', { quadrant: 1, list: 'personal' }, defaults)).toEqual({ kind: 'task', quadrant: 1, list: 'personal' });
-    const t = (await db.tasks.toArray())[0];
-    expect(t).toMatchObject({ title: 'Book the venue', quadrant: 1, list: 'personal', status: 'open' });
-  });
-
-  it('skipped: Park it in the default list', async () => {
-    await captureTask('Read about sourdough', { quadrant: null, list: null }, defaults);
-    expect((await db.tasks.toArray())[0]).toMatchObject({ quadrant: 4, list: 'work' });
-  });
-
-  it('a full box you picked: nothing saved; a full Park it on skip: kept as a brain-dump note', async () => {
-    for (let i = 0; i < 7; i++) await addTask({ title: `p${i}`, list: 'work', quadrant: 4, estimate_min: null, due_date: null, steps: [] });
-    expect(await captureTask('one more', { quadrant: 4, list: 'work' }, defaults)).toMatchObject({ kind: 'full' });
-    expect(await db.tasks.count()).toBe(7);
-    expect(await captureTask('one more', { quadrant: null, list: null }, defaults)).toEqual({ kind: 'note' });
-    expect((await db.brain_dump.toArray()).map((n) => n.text)).toEqual(['one more']);
-  });
-
-  it('blank text saves nothing', async () => {
-    expect(await captureTask('   ', { quadrant: 1, list: 'work' }, defaults)).toBeNull();
-    expect(await db.tasks.count()).toBe(0);
   });
 });
 

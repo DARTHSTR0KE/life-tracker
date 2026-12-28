@@ -15,10 +15,12 @@ import java.util.concurrent.TimeUnit
  */
 class WidgetRefreshWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
+        // Without a message from Firebase the phone still catches up, at the latest now.
+        com.lifetracker.app.live.Live.sync(applicationContext)
         WidgetStore.checkCalendar(applicationContext, System.currentTimeMillis())
         Widgets.updateAll(applicationContext)
         com.lifetracker.app.Evening.check(applicationContext)
-        com.lifetracker.app.Notes.check(applicationContext)
+        com.lifetracker.app.Notes.check(applicationContext).join()
         com.lifetracker.app.icons.AppIconSwitcher.apply(applicationContext)
         com.lifetracker.app.watch.WatchLink.sync(applicationContext)
         return Result.success()

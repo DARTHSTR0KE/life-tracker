@@ -4,6 +4,7 @@ import android.content.Intent;
 import android.os.Bundle;
 import com.getcapacitor.BridgeActivity;
 import com.lifetracker.app.icons.AppIconSwitcher;
+import com.lifetracker.app.live.Live;
 
 public class MainActivity extends BridgeActivity {
     @Override
@@ -15,6 +16,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(PhoneCalendarPlugin.class);
         registerPlugin(PhonePlugin.class);
         registerPlugin(com.lifetracker.app.watch.WatchPlugin.class);
+        registerPlugin(com.lifetracker.app.live.LivePlugin.class);
         super.onCreate(savedInstanceState);
         answered(getIntent());
     }
@@ -35,11 +37,13 @@ public class MainActivity extends BridgeActivity {
     public void onResume() {
         super.onResume();
         AppIconSwitcher.INSTANCE.setForeground(true);
+        Live.INSTANCE.setOpen(true);
     }
 
     @Override
     public void onPause() {
         AppIconSwitcher.INSTANCE.setForeground(false);
+        Live.INSTANCE.setOpen(false);
         super.onPause();
     }
 

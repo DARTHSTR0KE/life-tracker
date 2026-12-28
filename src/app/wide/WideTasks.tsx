@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Icon } from '../../components/Icon';
 import { cx, Heading, Tick } from '../../components/kit';
 import { ListPage } from '../../components/Page';
+import { Resting } from '../../components/Resting';
 import { Sheet } from '../../components/Sheet';
 import ui from '../../components/ui.module.css';
 import type { BrainDumpNote, Task } from '../../data/db';
@@ -10,11 +11,11 @@ import { useActiveFocus, useNotes } from '../../data/hooks';
 import { NOTHING } from '../../data/outcome';
 import { deleteNote, restoreNote, type BoxPlace } from '../../data/tasksRepo';
 import { byAdded } from '../../rules/order';
-import { QUICK_MIN } from '../../rules/quickAdd';
 import { lengthLabel } from '../../rules/route';
 import { useCommand } from '../CommandBox';
 import { useFeedback } from '../feedback';
 import { FromBefore } from '../FromBefore';
+import { CameToSomeday } from '../tasks/CameToSomeday';
 import { lastList } from '../tasks/lastList';
 import { noted } from '../tasks/SortScreen';
 import { Matters, taskNote } from '../tasks/TaskRow';
@@ -92,13 +93,12 @@ export function WideTasks({ lists: l, filter, setFilter }: TasksProps) {
 
   const move = async (card: Card, to: Col) => {
     if ((to === colOf(card.id) && !card.jotted) || card.task?.status === 'done') return;
-    const quick = (card.task?.estimate_min ?? Infinity) <= QUICK_MIN || card.task?.quadrant === 3;
-    const place: BoxPlace = to === 'today' ? (quick ? 'quick' : 'matters') : to;
+    const place: BoxPlace = to === 'today' ? (card.task?.quadrant === 1 ? 'matters' : 'quick') : to;
     if (card.jotted) await act.sort(card.jotted, place, lastList());
     else await act.place(card.id, place);
   };
   const finish = async (card: Card) => {
-    if (card.task) return card.task.status === 'open' ? act.done(card.task) : undefined;
+    if (card.task) return card.task.status === 'open' ? act.done(card.task) : card.task.status === 'done' ? act.reopen(card.task) : undefined;
     await deleteNote(card.id);
     report(NOTHING, { undo: () => restoreNote(card.id) });
   };
@@ -173,6 +173,7 @@ export function WideTasks({ lists: l, filter, setFilter }: TasksProps) {
             <Heading size="title">{c.title}</Heading>
             <span>{heads[c.id]}</span>
           </div>
+          {c.id === 'someday' && <CameToSomeday />}
           <ul>
             {cards[c.id].map((x) => {
               const done = x.task?.status === 'done';
@@ -190,7 +191,7 @@ export function WideTasks({ lists: l, filter, setFilter }: TasksProps) {
                   }}
                   onClick={() => !dragged.current && setPicked(x.id)}
                 >
-                  {parked ? <span className={css.noTick} /> : <Tick done={done} disabled={done} label={x.title} onChange={() => void finish(x)} />}
+                  {parked ? <span className={css.noTick} /> : <Tick done={done} label={x.title} onChange={() => void finish(x)} />}
                   <button type="button" className={css.open} onClick={() => !dragged.current && (x.task ? onOpen(x.id) : navigate('/tasks/sort'))} aria-label={x.task ? `Open ${x.title}` : `Sort ${x.title}`}>
                     <span className={ui.cut}>{x.title}</span>
                     {(x.note || parked) && <small>{parked ? 'Put away for now' : x.note}</small>}
@@ -206,7 +207,7 @@ export function WideTasks({ lists: l, filter, setFilter }: TasksProps) {
               );
             })}
           </ul>
-          {cards[c.id].length === 0 && <p className={css.empty}>{c.empty}</p>}
+          {cards[c.id].length === 0 && (COLS.find((x) => !cards[x.id].length) === c ? <Resting>{c.empty}</Resting> : <p className={css.empty}>{c.empty}</p>)}
           {c.id === 'today' && <FromBefore tasks={l.before} steps={l.steps} today={l.day} onOpen={onOpen} className={css.before} />}
         </section>
       ))}

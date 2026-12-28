@@ -1,13 +1,18 @@
 package com.lifetracker.app
 
+import android.annotation.SuppressLint
 import android.app.Activity
+import android.app.ActivityManager
+import android.app.AlarmManager
 import android.appwidget.AppWidgetManager
+import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.ContentValues
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
+import android.os.PowerManager
 import android.provider.MediaStore
 import android.provider.Settings
 import android.util.Base64
@@ -19,6 +24,7 @@ import com.getcapacitor.PluginCall
 import com.getcapacitor.PluginMethod
 import com.getcapacitor.annotation.ActivityCallback
 import com.getcapacitor.annotation.CapacitorPlugin
+import org.json.JSONObject
 import kotlin.concurrent.thread
 
 /** Small things for Settings > This phone: put a widget on the home screen, open Android's page for the app, which version this is. */
@@ -46,6 +52,69 @@ class PhonePlugin : Plugin() {
         activity.startActivity(
             Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
         )
+        call.resolve()
+    }
+
+    /**
+     * Whether Android lets the app work while it is closed. free: it never stops it. blocked: he (or the
+     * phone, after weeks) told it to: then nothing comes in at all.
+     */
+    @PluginMethod
+    fun background(call: PluginCall) {
+        val free = context.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(context.packageName)
+        val blocked = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && context.getSystemService(ActivityManager::class.java).isBackgroundRestricted
+        call.resolve(JSObject().put("free", free && !blocked).put("blocked", blocked))
+    }
+
+    /** Android's own question, or its page for the app, where "Battery" is. */
+    @SuppressLint("BatteryLife") // His own phone, and only when he taps it.
+    @PluginMethod
+    fun openBackground(call: PluginCall) {
+        val app = Uri.fromParts("package", context.packageName, null)
+        val free = context.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(context.packageName)
+        val blocked = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && context.getSystemService(ActivityManager::class.java).isBackgroundRestricted
+        val page = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, app)
+        try {
+            activity.startActivity(if (free || blocked) page else Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, app))
+        } catch (e: ActivityNotFoundException) {
+            activity.startActivity(page)
+        }
+        call.resolve()
+    }
+
+    /** What decides whether a reminder reaches him (docs/FEATURE-ROUND-4.md § 13). live: null when this Android has no live updates. */
+    @PluginMethod
+    fun reach(call: PluginCall) {
+        val alarms = context.getSystemService(AlarmManager::class.java)
+        call.resolve(
+            JSObject()
+                .put("notes", Notes.mayShow(context))
+                .put("exact", Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarms.canScheduleExactAlarms())
+                .put("free", context.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(context.packageName) && !(Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && context.getSystemService(ActivityManager::class.java).isBackgroundRestricted))
+                .put("samsung", Build.MANUFACTURER.equals("samsung", ignoreCase = true))
+                .put("live", if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) ClockCard.live(context) else JSONObject.NULL),
+        )
+    }
+
+    /** The page of Android (or Samsung) where one of them is set. */
+    @PluginMethod
+    fun openReach(call: PluginCall) {
+        val app = Uri.fromParts("package", context.packageName, null)
+        val page = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, app)
+        val to = when (call.getString("what")) {
+            "exact" -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, app) else page
+            "live" -> Intent(Settings.ACTION_APP_NOTIFICATION_PROMOTION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+            // developer.samsung.com/mobile/app-management.html: 2 is "Never sleeping apps".
+            "samsung" -> Intent("com.samsung.android.sm.ACTION_OPEN_CHECKABLE_LISTACTIVITY").setPackage("com.samsung.android.lool").putExtra("activity_type", 2)
+            else -> page
+        }
+        try {
+            activity.startActivity(to)
+        } catch (e: ActivityNotFoundException) {
+            activity.startActivity(page)
+        } catch (e: SecurityException) {
+            activity.startActivity(page)
+        }
         call.resolve()
     }
 

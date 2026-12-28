@@ -74,7 +74,7 @@ export function newlyEarned(stats: AchievementStats, unlocked: ReadonlySet<strin
 }
 
 export function achievementAward(code: string, day: string): AwardSlot {
-  return { kind: 'achievement', refType: 'achievement', refId: code, day, xp: 0, pts: achievementPoints(code) };
+  return { kind: 'achievement', refType: 'achievement', refId: code, day, pts: achievementPoints(code) };
 }
 
 /** All four habits done before 12:00 India time, within that app day. */

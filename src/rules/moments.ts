@@ -5,6 +5,8 @@ export type CharacterMoment = 'habit_done' | 'task_cleared' | 'pages' | 'achieve
 
 /** The card for what just happened closes itself after this long. */
 export const TOAST_MS = 6000;
+/** With an Undo on it, a little longer. */
+export const UNDO_MS = 10_000;
 
 /** Habits that became done with this change (they fire the celebration sheet). */
 export function newlyDone(before: HabitState, after: HabitState, targets: HabitTargets): HabitId[] {

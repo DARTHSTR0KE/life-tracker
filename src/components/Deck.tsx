@@ -1,6 +1,6 @@
-// The cards on Today: the thing that is on with its one button, and the next two behind it. Done:
-// it flies off to the right, a badge bursts, and the next one comes up.
-import { useEffect, useRef, useState } from 'react';
+// The card on Today: the thing that is on with its one button, and nothing behind it. Done: it flies
+// off to the right, a badge bursts, and the next one comes up.
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ACT_LABEL, type DeckCard } from '../rules/deck';
 import { cx } from './kit';
 import { DoneBadge } from './DoneBadge';
@@ -19,8 +19,14 @@ interface Props {
   onAct: (c: DeckCard) => boolean;
   onOpen: (c: DeckCard) => void;
   pointsOf: (c: DeckCard) => number | undefined;
+  /** Next to its button (laptop): the card is stacked then, and all of them stand under the line. */
+  more?: (c: DeckCard) => ReactNode;
+  /** At the lower edge of the card: the way back to what waits. */
+  under?: (c: DeckCard) => ReactNode;
+  /** What the mentor says about it, for a moment, in the place of its name. */
+  says?: (c: DeckCard) => string | null;
 }
-export function Deck({ cards, big, onAct, onOpen, pointsOf }: Props) {
+export function Deck({ cards, big, onAct, onOpen, pointsOf, more, under, says }: Props) {
   const [gone, setGone] = useState<{ card: DeckCard; points?: number; n: number } | null>(null);
   const [badge, setBadge] = useState(false);
   const n = useRef(0);
@@ -35,33 +41,50 @@ export function Deck({ cards, big, onAct, onOpen, pointsOf }: Props) {
     setGone({ card: c, points, n: ++n.current });
     setBadge(true);
   };
-  const rest = cards.filter((c) => c.id !== gone?.card.id);
-  const shown = [...(gone ? [{ c: gone.card, k: -1 }] : []), ...rest.map((c, k) => ({ c, k }))];
-  // There is always the look of a stack, also when nothing comes next.
-  const behind = Math.max(0, 3 - rest.length);
+  const next = cards.find((c) => c.id !== gone?.card.id);
+  const act = (c: DeckCard) =>
+    c.act && (
+      <button type="button" className={cx(ui.btn, ui.primary, css.act)} onClick={() => press(c)} aria-label={`${ACT_LABEL[c.act]}: ${c.title}`}>
+        {ACT_LABEL[c.act]}
+      </button>
+    );
+  const words = (c: DeckCard) => {
+    const line = says?.(c);
+    return line ? (
+      <span className={css.says} role="status">
+        {line}
+      </span>
+    ) : (
+      <>
+        <span className={css.sub}>{c.sub}</span>
+        <span className={css.title}>
+          <Fit least={0.75}>{c.title}</Fit>
+        </span>
+      </>
+    );
+  };
+  const card = (c: DeckCard, off: boolean) => (
+    <section key={c.id} className={cx(ui.glass, more && ui.solid, css.card, off ? css.gone : gone && css.up)} aria-label={off ? undefined : 'Now'} aria-hidden={off} inert={off}>
+      <div className={css.in}>
+        <button type="button" className={css.open} onClick={() => onOpen(c)}>
+          {words(c)}
+        </button>
+        {!more && act(c)}
+      </div>
+      <div className={css.line}>{c.f !== null && <TaskLine f={c.f} big={big} />}</div>
+      {more && (
+        <div className={css.acts}>
+          {act(c)}
+          {more(c)}
+        </div>
+      )}
+      {under?.(c)}
+    </section>
+  );
   return (
-    <div className={cx(css.deck, big && css.big)}>
-      {shown.map(({ c, k }) => (
-        <section key={c.id} className={cx(ui.glass, css.card, k < 0 ? css.gone : css[`k${k}`])} style={{ zIndex: k < 0 ? 5 : 3 - k }} aria-label={k === 0 ? 'Now' : undefined} aria-hidden={k !== 0} inert={k !== 0}>
-          <div className={css.in}>
-            <button type="button" className={css.open} onClick={() => onOpen(c)}>
-              <span className={css.sub}>{c.sub}</span>
-              <span className={css.title}>
-                <Fit least={0.75}>{c.title}</Fit>
-              </span>
-            </button>
-            {c.act && (
-              <button type="button" className={cx(ui.btn, ui.primary, css.act)} onClick={() => press(c)} aria-label={`${ACT_LABEL[c.act]}: ${c.title}`}>
-                {ACT_LABEL[c.act]}
-              </button>
-            )}
-          </div>
-          <div className={css.line}>{c.f !== null && <TaskLine f={c.f} big={big} />}</div>
-        </section>
-      ))}
-      {Array.from({ length: behind }, (_, i) => (
-        <div key={`b${i}`} className={cx(ui.glass, css.card, css[`k${2 - i}`])} style={{ zIndex: 1 + i }} aria-hidden />
-      ))}
+    <div className={cx(css.deck, big && css.big, more && css.stacked)}>
+      {gone && card(gone.card, true)}
+      {next && card(next, false)}
       {badge && (
         <span key={gone?.n ?? n.current} className={css.badge}>
           <DoneBadge points={gone?.points} scale={big ? 1.2 : 1} />

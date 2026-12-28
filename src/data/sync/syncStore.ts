@@ -3,6 +3,7 @@ import type { RealtimeChannel, SupabaseClient } from '@supabase/supabase-js';
 import { create } from 'zustand';
 import { receiveCalendar } from '../calendarSync';
 import { db } from '../db';
+import { removePhone } from '../live';
 import { withDefaults, type Settings } from '../settings';
 import { showLook } from '../theme';
 import { SyncEngine } from './engine';
@@ -102,7 +103,18 @@ export async function freshOnline(also: readonly FreshAlso[]): Promise<void> {
   await refreshPending();
 }
 
+const heard = { writes: new Set<() => void>(), answers: new Set<() => void>() };
+const listen = (to: Set<() => void>) => (f: () => void) => {
+  to.add(f);
+  return () => void to.delete(f);
+};
+/** Something was changed on this device (its pop-up too), not by a sync. Returns how to stop. */
+export const onLocalWrites = listen(heard.writes);
+/** The phone sent an answer while its app was closed (answers.ts). */
+export const onAnswers = listen(heard.answers);
+
 function schedulePush(): void {
+  heard.writes.forEach((f) => f());
   if (!engine) return;
   // Called from inside the write's own transaction, which may be over before the count starts.
   void Dexie.ignoreTransaction(refreshPending).catch(() => undefined);
@@ -129,9 +141,12 @@ function subscribe(sb: SupabaseClient, userId: string): void {
   channel.on('postgres_changes', { event: '*', schema: 'public', table: 'fresh_starts', filter: `user_id=eq.${userId}` }, () => schedulePull('profiles'));
   // The phone sent its calendar.
   channel.on('postgres_changes', { event: '*', schema: 'public', table: 'calendar_state', filter: `user_id=eq.${userId}` }, () => void receiveCalendar());
+  // An answer from the phone or the watch.
+  channel.on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'answers', filter: `user_id=eq.${userId}` }, () => heard.answers.forEach((f) => f()));
   channel.subscribe((state) => {
     // After a reconnect, catch up on anything Realtime missed.
     if (state === 'SUBSCRIBED') {
+      heard.answers.forEach((f) => f());
       void syncNow();
       void receiveCalendar();
     }
@@ -201,7 +216,11 @@ export function bootSync(): void {
   window.addEventListener('online', () => void syncNow());
   window.addEventListener('offline', () => useSync.setState({ status: 'offline' }));
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState !== 'visible') return;
+    if (document.visibilityState !== 'visible') {
+      // Put away: what he just did goes up now, not in a moment that may not come.
+      if (useSync.getState().pending) void syncNow([]);
+      return;
+    }
     void syncNow();
     void receiveCalendar();
   });
@@ -236,6 +255,7 @@ export async function verifyCode(email: string, code: string): Promise<void> {
 
 /** Sign out. Data stays on this device; it just stops syncing. */
 export async function signOut(): Promise<void> {
+  await removePhone().catch(() => undefined);
   await getSupabase()?.auth.signOut();
   await stop();
 }

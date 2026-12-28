@@ -1,6 +1,7 @@
 // The mentor's morning, [18] to [23], at /plan: how much of the day is free, everything out of his
 // head, the things of two minutes, two questions, one suggestion, the finish line. Every step is an
 // address of its own, so the phone's back button goes one step back. He can stop after any of them.
+// After it stands his day: Today on the laptop, /day on the phone (docs/FEATURE-ROUND-4.md § 1).
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { create } from 'zustand';
@@ -14,24 +15,22 @@ import type { BrainDumpNote } from '../../data/db';
 import { useNotes, useTasksRead } from '../../data/hooks';
 import { setWait } from '../../data/mentorRepo';
 import { ruleOf } from '../../data/settings';
-import { addTask, BoxFullError, sortNote, updateTask } from '../../data/tasksRepo';
+import { addTask, sortNote, updateTask } from '../../data/tasksRepo';
 import { because, dur, MENTOR, quicks, real, toAsk, type MTask, type Wait } from '../../rules/mentor';
-import type { Quadrant } from '../../rules/config';
 import { parseQuickAdd, quickAddBox } from '../../rules/quickAdd';
 import { isCallTask } from '../../rules/scene';
 import { orderedSteps } from '../../rules/steps';
-import { useVocab } from '../../theme/themeStore';
-import { fill } from '../../theme/vocabulary';
-import { useFeedback } from '../feedback';
+import { useWide } from '../../theme/useWide';
 import { lastList } from '../tasks/lastList';
 import { noted } from '../tasks/SortScreen';
 import { CameUp, FinishLine, Held } from './cards';
+import { useRecall } from './useClockLine';
 import css from './mentor.module.css';
 import { markPlanned } from './offer';
 import { About, Dots, Line, nextGuess } from './parts';
 import { useRun } from './run';
-import { useTell } from './tell';
 import { useMentor, type Mentor } from './useMentor';
+import { hour12 } from '../../rules/clock12';
 
 const STEPS = ['look', 'put', 'quick', 'ask', 'one', 'enough'] as const;
 type Step = (typeof STEPS)[number];
@@ -53,7 +52,6 @@ export const useMorning = create<Morning & { set: (x: Partial<Morning>) => void 
 export function PlanScreen() {
   const { step = 'look' } = useParams();
   const m = useMentor();
-  useTell('plan');
   const at = (STEPS as readonly string[]).includes(step) ? (step as Step) : 'look';
   if (at === 'put') return <PutItDown m={m} />;
   if (at === 'quick') return <Quick m={m} />;
@@ -77,7 +75,7 @@ function Look({ m }: { m: Mentor }) {
   useEffect(() => set({ ...FRESH, on: true }), [set]);
   const later = m.now > m.day.start + 120;
   const free = m.free >= MENTOR.minGap;
-  const plan = free ? `${dur(m.free)} free today. We plan ${dur(m.cap)} of it, no more.` : 'The day is full as it is. One small thing is plenty.';
+  const plan = free ? `${dur(m.free)} free today. I’d plan ${dur(m.cap)} of it and leave the rest open.` : 'Today has its plans already. One small thing is plenty.';
   // What he wanted to try this week, in his own words.
   const { own } = m.d.helps;
   return (
@@ -103,11 +101,11 @@ function Strip({ m }: { m: Mentor }) {
   const { start, end, events } = m.day;
   const x = (at: number) => `${(Math.min(1, Math.max(0, (at - start) / (end - start))) * 100).toFixed(2)}%`;
   const w = (a: number, b: number) => `${((Math.min(end, b) - Math.max(start, a)) / (end - start)) * 100}%`;
-  const hour = (at: number) => `${Math.round(at / 60) % 24}`;
+  const hour = (at: number) => hour12(Math.round(at / 60) * 60);
   const marks = Array.from({ length: 5 }, (_, i) => hour(start + ((end - start) * i) / 4));
   return (
     <>
-      <div className={css.strip} role="img" aria-label={`Free time between ${hour(start)} and ${hour(end)} o’clock`}>
+      <div className={css.strip} role="img" aria-label={`Free time between ${hour(start)} and ${hour(end)}`}>
         {m.gaps.map(([a, b]) => (
           <i key={a} className={css.free} style={{ left: x(a), width: w(a, b) }} />
         ))}
@@ -158,8 +156,6 @@ function PutItDown({ m }: { m: Mentor }) {
   const navigate = useNavigate();
   const { guess, out, set } = useMorning();
   const notes = [...useNotes()].sort((a, b) => a.created_at.localeCompare(b.created_at)).filter((n) => !out.includes(n.id));
-  const v = useVocab();
-  const say = useFeedback((s) => s.say);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const rule = ruleOf(m.d.settings);
@@ -169,26 +165,16 @@ function PutItDown({ m }: { m: Mentor }) {
     const open = orderedSteps(m.d.steps, t.id).filter((s) => !s.done);
     return open.length > 0 && open.every((s) => s.est_min);
   };
-  /** Into the box it would get from the +; when that one is full, with the things that matter. */
-  const put = async (title: string, day: string | null, minutes: number, run: (box: Quadrant) => Promise<unknown>): Promise<boolean> => {
-    const first = quickAddBox({ title, day, time: null, minutes }, m.d.day);
-    for (const box of [...new Set<Quadrant>([first, 2])])
-      try {
-        await run(box);
-        return true;
-      } catch (e) {
-        if (!(e instanceof BoxFullError)) throw e;
-      }
-    say(`${fill(v.boxFull, { box: v.boxes[first - 1] })}. “${title}” can wait in a quick note.`);
-    return false;
-  };
+  /** The box it would get from the +. */
+  const boxOf = (title: string, day: string | null, minutes: number) => quickAddBox({ title, day, time: null, minutes }, m.d.day);
   const add = async () => {
     const q = parseQuickAdd(text, m.d.now, rule);
     const title = (q.title || text).trim();
     if (!title) return;
     const minutes = q.minutes ?? MENTOR.unknown;
     const day = q.day && !q.by ? q.day : m.d.day;
-    if (await put(title, day, minutes, (quadrant) => addTask({ title: cap1(title), list: lastList(), quadrant, estimate_min: minutes, due_date: q.by ? q.day : null, steps: [], plan_day: day, plan_time: q.by ? null : q.time }))) setText('');
+    await addTask({ title: cap1(title), list: lastList(), quadrant: boxOf(title, day, minutes), estimate_min: minutes, due_date: q.by ? q.day : null, steps: [], plan_day: day, plan_time: q.by ? null : q.time });
+    setText('');
   };
   const everything = async () => {
     setBusy(true);
@@ -197,9 +183,8 @@ function PutItDown({ m }: { m: Mentor }) {
     // What he jotted down becomes a task now, with his guess; the mentor finds a day for it.
     for (const n of notes) {
       const min = guessOf(n, guess);
-      const done = await put(n.text, m.d.day, min, (box) => sortNote(n.id, box === 3 ? 'quick' : box === 1 ? 'matters' : 'week', lastList(), { day: m.d.day, time: null }, min));
-      if (done) added.push(n.text);
-      else set({ out: [...useMorning.getState().out, n.id] });
+      await sortNote(n.id, 'quick', lastList(), { day: m.d.day, time: null }, min);
+      added.push(n.text);
     }
     setSorted(added);
   };
@@ -358,21 +343,23 @@ function IfItWaits({ m }: { m: Mentor }) {
 /* ---- [22] One suggestion, with its reason ---- */
 function One({ m }: { m: Mentor }) {
   const { on, skip, say, set } = useMorning();
+  const yourDay = useWide() ? '/' : '/day';
   const dots = useDots('one');
   const navigate = useNavigate();
   const run = useRun(m);
   const l = useMemo(() => m.lead(skip), [m, skip]);
   const t = l.one;
   const back = () => navigate(on ? '/plan/put' : '/', { replace: true });
+  const recall = useRecall(m.d.day, on && t ? { id: t.id, title: t.title, steps: m.d.steps.filter((s) => s.task_id === t.id).length } : null, `morning ${t?.id}`);
   if (!t && m.enoughBig)
     return (
-      <CardPage picture="chai" back={back} say="Two big things are done. That is the day." sub="The next big one waits for tomorrow. You wanted it like that.">
+      <CardPage picture="chai" back={back} say={SAY.twoBig[m.world]} sub="The next big one waits for tomorrow. You wanted it like that.">
         <Btn block size="lg" className={css.button} to="/">Back to Today</Btn>
       </CardPage>
     );
   if (!t)
     return (
-      <CardPage picture="chai" back={back} say={m.now >= m.day.end - 120 ? 'That is everything. What would you like to do with the evening?' : 'Nothing asks for today.'} sub={m.now >= m.day.end - 120 ? undefined : 'A free day is allowed.'}>
+      <CardPage picture="chai" back={back} say={m.now >= m.day.end - 120 ? 'That is everything. What would you like to do with the evening?' : SAY.empty[m.world]}>
         <Btn block size="lg" className={css.button} to={m.now >= m.day.end - 120 ? '/goodnight' : '/'}>
           {m.now >= m.day.end - 120 ? 'Close the day' : 'Back to Today'}
         </Btn>
@@ -389,7 +376,7 @@ function One({ m }: { m: Mentor }) {
     else set({ skip: next, say: null });
   };
   return (
-    <CardPage key={t.id} picture="mentor" back={back} top={dots} say={say ?? oneSays(m.world, said(t.title))}>
+    <CardPage key={t.id} picture="mentor" back={back} top={dots} say={say ?? recall ?? oneSays(m.world, said(t.title))}>
       <About title={t.title}>
         {m.enoughBig && 'Two big things are done, so a small one. '}
         {cap1(because(t))}. {time}
@@ -401,7 +388,7 @@ function One({ m }: { m: Mentor }) {
         onClick={async () => {
           if (on) await run.settleDay(l);
           markPlanned(m.d.day);
-          await run.begin(t);
+          await run.begin(t, on ? yourDay : undefined);
         }}
       >
         Yes, this one
@@ -433,9 +420,10 @@ function Enough({ m }: { m: Mentor }) {
   const run = useRun(m);
   const dots = useDots('enough');
   const on = useMorning((s) => s.on);
+  const yourDay = useWide() ? '/' : '/day';
   // Started from a list it may be one of another day.
   const row = m.d.tasks.find((x) => x.id === sp.get('task'));
   if (!row) return null;
   const t = m.tasks.find((x) => x.id === row.id) ?? m.task(row);
-  return <FinishLine m={m} task={t} top={dots} back={() => (on ? navigate('/plan/one', { replace: true }) : navigate(-1))} onPick={(e) => void run.beginWith(t, e)} />;
+  return <FinishLine m={m} task={t} top={dots} back={() => (on ? navigate('/plan/one', { replace: true }) : navigate(-1))} onPick={(e) => void run.beginWith(t, e, on ? yourDay : undefined)} />;
 }

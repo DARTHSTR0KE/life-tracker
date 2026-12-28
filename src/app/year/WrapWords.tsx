@@ -35,7 +35,7 @@ export const LOOKS: Record<Exclude<WrapCard, 'keep'>, Look> = {
   sleep: { top: 486, size: 116, count: [0.35, 1.3], say: 0.7, small: 1.3 },
   game: { top: 476, below: 626, size: 100, count: [0.35, 1.3], say: 0.6, small: 1.8 },
   books: { top: 486, size: 116, count: [0.24, 3.72], say: 0.7, small: 4.2 },
-  out: { top: 514, size: 104, count: [0.35, 1.3], say: 0.8, small: 1.5 },
+  out: { top: 504, size: 104, count: [0.35, 1.3], say: 0.8, small: 1.5 },
   day: { top: 486, size: 42, title: 0.3, say: 0.7, small: 1.1 },
   name: { top: 476, size: 50, title: 1, small: 1.9 },
   next: { top: 478, below: 560, size: 34, title: 0.3 },
@@ -104,6 +104,17 @@ export function WrapWords({ w, y, still, onStart, wish, onWish }: Props) {
           </div>
         )}
         {w.small && !UNDER.includes(w.id) && <p className={cx(css.small, w.id === 'open' && css.larger)} style={later(l.small!)}>{w.small}</p>}
+        {(w.kept || w.more) && (
+          <ul className={css.kept}>
+            {w.kept?.map((m, i) => (
+              <li key={i} style={later(l.small! + 0.4 + i * 0.35)}>
+                <b>{m.day}</b>
+                <span>{m.words}</span>
+              </li>
+            ))}
+            {w.more && <li style={later(l.small! + 0.4 + (w.kept?.length ?? 0) * 0.35)}>{w.more}</li>}
+          </ul>
+        )}
       </div>
       {below && <div className={css.below}>{below({ w, y, still, onStart, wish, onWish })}</div>}
       {w.small && UNDER.includes(w.id) && <p className={cx(css.small, css.under)} style={later(l.small!)}>{w.small}</p>}

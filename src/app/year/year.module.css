@@ -70,7 +70,12 @@
 .say { font-size: calc(27 * var(--p)); font-weight: 700; line-height: 1.24; text-wrap: balance; }
 .num + .say { margin-top: calc(10 * var(--p)); }
 .say.quieter { margin-top: calc(12 * var(--p)); font-size: calc(24 * var(--p)); font-weight: 600; }
-.words .small { margin-top: calc(12 * var(--p)); margin-right: calc(-8 * var(--p)); font-size: calc(19 * var(--p)); font-weight: 500; line-height: 1.24; text-wrap: balance; }
+.words .small { white-space: pre-line; margin-top: calc(12 * var(--p)); margin-right: calc(-8 * var(--p)); font-size: calc(19 * var(--p)); font-weight: 500; line-height: 1.24; text-wrap: balance; }
+.words .kept { margin: calc(12 * var(--p)) 0 0; padding: 0; list-style: none; }
+.kept li { animation: rise 0.42s var(--at, 0.35s) var(--out) backwards; display: flex; align-items: baseline; gap: calc(10 * var(--p)); font-size: calc(18 * var(--p)); font-weight: 500; line-height: 1.5; }
+.kept b { flex: none; font-weight: 700; }
+.kept span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wide .kept li { font-size: calc(24 * var(--p)); }
 .words .larger { margin-top: calc(14 * var(--p)); font-size: calc(21 * var(--p)); }
 .words .under { margin-top: calc(18 * var(--p)); }
 .first { font-size: calc(20 * var(--p)); font-weight: 600; line-height: 1.24; }

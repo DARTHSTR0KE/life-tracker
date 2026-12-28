@@ -2,6 +2,7 @@ import { IconBtn, TextLink } from '../../components/kit';
 import type { ReminderSpec } from '../../rules/notify';
 import { Field } from '../WhenPicker';
 import css from './plan.module.css';
+import { time12 } from '../../rules/clock12';
 
 const WHEN = [
   { value: 0, label: 'On the day' },
@@ -25,7 +26,7 @@ export function Reminders({ value, onChange }: { value: readonly ReminderSpec[];
               </option>
             ))}
           </select>
-          <Field type="time" label={`Reminder ${i + 1}: time`} value={r.time} show={r.time} onPick={(time) => edit(i, { time })} />
+          <Field type="time" label={`Reminder ${i + 1}: time`} value={r.time} show={time12(r.time)} onPick={(time) => edit(i, { time })} />
           <IconBtn icon="close" size={18} label={`Take reminder ${i + 1} off`} onClick={() => onChange(value.filter((_, j) => j !== i))} />
         </div>
       ))}

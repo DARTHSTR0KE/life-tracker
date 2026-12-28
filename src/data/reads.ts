@@ -3,6 +3,7 @@
 // drawn (warmUp), they are right from the first picture.
 import { dayKey } from '../rules/day';
 import { habitsDoneCount } from '../rules/habits';
+import { balances } from '../rules/ledger';
 import { eveningOf } from '../rules/myDay';
 import { streakView } from '../rules/streak';
 import { choiceOf, targetArgs, targetsFrom, targetsOn, type TargetArgs } from './targets';
@@ -23,6 +24,7 @@ const reads = {
   rewards: async () => (await db.rewards.filter(alive).toArray()).sort((a, b) => a.cost - b.cost),
   achievements: () => db.achievements.toArray(),
   books: () => db.books.filter(alive).toArray(),
+  series: async () => added(await db.series.filter(alive).toArray()),
   currentBook: () => db.books.where('status').equals('reading').filter(alive).first(),
   games: () => db.games.filter(alive).toArray(),
   session: () => db.game_sessions.filter((s) => !s.deleted_at && !s.ended_at).first(),
@@ -41,16 +43,9 @@ const reads = {
     return { ...f, title: task?.title ?? 'Focus' };
   },
   balances: async () => {
-    let xp = 0;
-    let pts = 0;
-    let weekPts = 0;
+    const rows = await db.ledger.toArray();
     const weekAgo = new Date(now().getTime() - 7 * 86_400_000).toISOString();
-    await db.ledger.each((r) => {
-      xp += r.xp_delta;
-      pts += r.pts_delta;
-      if (r.ts >= weekAgo && r.pts_delta > 0) weekPts += r.pts_delta;
-    });
-    return { xp, pts, weekPts };
+    return { ...balances(rows), weekPts: rows.reduce((n, r) => (r.ts >= weekAgo && r.pts_delta > 0 && r.kind !== 'refund' ? n + r.pts_delta : n), 0) };
   },
   habitDay: (day: string) => db.habit_days.where('day').equals(day).first(),
   /** `night`: yesterday, while he is still up (rules/myDay.ts lastNight), else ''. */
@@ -62,8 +57,8 @@ const reads = {
       const row = days.find((d) => d.day === on);
       return row ? habitsDoneCount(row, targetsFrom(choiceOf([steps, pages, small]), days, on)) : 0;
     };
-    const { streak, best, repairable } = streakView(days, day, count(day), night ? { day: night, count: count(night) } : null);
-    return { streak, best, doneCount: count(day), repairable };
+    const { streak, best, back } = streakView(days, day, count(day), night ? { day: night, count: count(night) } : null);
+    return { streak, best, doneCount: count(day), back };
   },
 };
 export type Reads = typeof reads;

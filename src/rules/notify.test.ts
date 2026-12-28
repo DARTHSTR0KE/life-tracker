@@ -5,7 +5,6 @@ import {
   occurrences,
   planBedtime,
   planReminders,
-  remindersFromSeed,
   type BedtimeInput,
   type SpecialDayLike,
 } from './notify';
@@ -69,16 +68,6 @@ describe('special-day reminders', () => {
   const text = { partnerName: 'Coony', when: (d: number) => (d === 0 ? 'Today.' : d === 1 ? 'Tomorrow.' : `In ${d} days.`) };
   const bday: SpecialDayLike = { id: 'b', kind: 'birthday', month: 1, day: 10, repeat_yearly: true, title: "{partner}'s birthday" };
 
-  it('reads the seed format', () => {
-    expect(remindersFromSeed({ days_before: [7], evening_before: '23:30', on_day: '08:00' })).toEqual([
-      { daysBefore: 7, time: '09:00' },
-      { daysBefore: 1, time: '23:30' },
-      { daysBefore: 0, time: '08:00', note: undefined },
-    ]);
-    const date = remindersFromSeed({ day_before: ['18:00 finalise the plan', "21:00 only if the plan isn't final"], on_day: '09:00' });
-    expect(date?.[1]).toMatchObject({ daysBefore: 1, time: '21:00', onlyIfPlanNotFinal: true });
-  });
-
   it('repeats yearly, including across the new year', () => {
     expect(occurrences(bday, '2026-12-19', '2027-02-01')).toEqual(['2027-01-10']);
     expect(occurrences({ ...bday, month: 2, day: 29 }, '2027-01-01', '2027-12-31')).toEqual(['2027-02-28']);
@@ -95,6 +84,11 @@ describe('special-day reminders', () => {
     expect(plan[0].body).toBe('Tomorrow.');
   });
 
+  it('while only his own things show, a day about both rings and says only that', () => {
+    const plan = planReminders({ now: istAt('2027-01-01', '12:00'), days: [bday], quiet, text, hushed: () => true });
+    expect(plan.length).toBeGreaterThan(0);
+    for (const p of plan) expect(p).toMatchObject({ title: expect.stringMatching(/^Something you saved is (today|tomorrow|in \d+ days)$/), body: 'Open the app to see it.', route: `/saved/${bday.id}` });
+  });
   it('other reminders in quiet hours are dropped', () => {
     const late: SpecialDayLike = { ...bday, kind: 'anniversary', reminders: [{ daysBefore: 1, time: '23:30' }] };
     expect(planReminders({ now: istAt('2027-01-01', '12:00'), days: [late], quiet, text })).toEqual([]);

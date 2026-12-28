@@ -32,7 +32,7 @@ beforeEach(async () => {
   await addTask({ title: 'Old task', list: 'work', quadrant: 1, estimate_min: null, due_date: null, steps: [] });
   await addSpecialDay({ kind: 'birthday', title: 'Birthday', date: '2026-12-30' });
   await addPartnerNote('likes', 'Tea');
-  await db.books.add({ ...newRow(), title: 'B', author: null, isbn: null, ol_key: null, cover_url: null, pages_total: 300, status: 'reading', current_page: 40, started_at: null, finished_at: null });
+  await db.books.add({ ...newRow(), title: 'B', author: null, isbn: null, ol_key: null, cover_url: null, pages_total: 300, status: 'reading', current_page: 40, started_at: null, finished_at: null, mood: null, pace: null });
   render(
     <MemoryRouter initialEntries={['/me/settings/about']}>
       <Routes>

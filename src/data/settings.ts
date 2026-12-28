@@ -3,10 +3,11 @@ import type { Who } from '../rules/who';
 import { DEFAULT_APP_ICON, withIconDefaults, type AppIconSettings } from '../rules/appIcon';
 import { RULES } from '../rules/config';
 import type { RestDay } from '../rules/again';
-import type { DayRule, RolloverPast } from '../rules/day';
+import { dayKey, type DayRule, type RolloverPast } from '../rules/day';
 import { bedtimeOf, type MyDay } from '../rules/myDay';
 import type { NowPin, WorkHours } from '../rules/panel';
 import { DEFAULT_PARTNER_NAME } from '../rules/partner';
+import { FORGOT } from '../rules/remote';
 import type { LightMode } from '../rules/sun';
 import { toTheme, type ThemeId } from '../theme/vocabulary';
 
@@ -32,6 +33,8 @@ export interface WatchSettings {
   /** Buzz when it's time to leave, and when a clock ends. */
   leave: boolean;
   clock: boolean;
+  /** Tasks with a time ring there too. */
+  tasks: boolean;
 }
 
 export interface CalendarSettings {
@@ -86,12 +89,22 @@ export interface Settings {
   lunch: string | null;
   /** How much of the free time a day's plan may take, in per cent. */
   planPart: number;
+  /** "Done with the day by", 'HH:MM'; null: when work ends. Read it with `stopOf`. */
+  stop: string | null;
+  /** "Not for me, every time": the series of the event and what it is called (rules/meetings.ts). */
+  notMine: Record<string, string>;
+  /** "Time to get there", in minutes, by the event's series. */
+  travel: Record<string, number>;
+  /** "5 minutes before a meeting", on the watch, else on the phone. */
+  meetingBuzz: boolean;
+  /** The phone rings when the watch can't. */
+  watchFallback: boolean;
   /** "Ask me to close the day", 'HH:MM'. */
   closeAt: string;
   /** "Quiet while I sleep". */
   quietAsleep: boolean;
   /** Which reminders the phone sends. */
-  remind: { bedtime: boolean; plans: boolean; special: boolean; /** What is still open today, at `eveningAt`. */ evening: boolean; eveningAt: string };
+  remind: { bedtime: boolean; plans: boolean; special: boolean; /** What is still open today, at `eveningAt`. */ evening: boolean; eveningAt: string; /** A quiet card on the phone while a clock runs. */ clock: boolean };
   reduceMotion: boolean;
   sounds: boolean;
   treatFactor: number;
@@ -104,14 +117,16 @@ export interface Settings {
   liveEnded: { id: string; day: string } | null;
   /** Lunch, a plan or an event he pressed Done on: the day goes on without it. */
   passed: { day: string; ids: string[] } | null;
-  /** A focus timer you paused: which task, and the minutes that were left. */
-  focusPaused: { taskId: string; leftMin: number } | null;
+  /** The task that waits for him: the minutes left on its clock, where he was (null: the start), and since when. Read it with `waitingOf`. */
+  focusPaused: { taskId: string; leftMin: number; line?: string | null; at?: string } | null;
   /** [42] How long he plays at most, in minutes; 0: no end. The last one he chose. */
   playMin: number;
   /** When the running game timer has its question. */
   playLimit: { session: string; at: string } | null;
-  /** "Read for 20 min": the book, and when it began. */
-  reading: { book: string; started_at: string; min: number } | null;
+  /** "Read for 20 min": the book, and when it began. From the watch the clock runs up (`min` null), and `run` is its name there. */
+  reading: { book: string; started_at: string; min: number | null; run?: string } | null;
+  /** A film or a walk whose clock runs, from the watch: how long it takes, and since when it is paused. Read it with `outingOf`. */
+  outing: Outing | null;
   /** Who he said goes along, the last time for each kind of plan. */
   whoFor: Partial<Record<What, Who>>;
   /** The film they watch each at home: paused since when, and the minutes lost to pauses before. */
@@ -122,6 +137,17 @@ export interface Settings {
   calendar: CalendarSettings;
   /** App icon on the phone: follow the theme, change on special days. */
   appIcon: AppIconSettings;
+}
+
+export interface Outing {
+  k: 'film' | 'walk';
+  run: string;
+  /** The plan or film night, when it is one of his. */
+  id: string | null;
+  title: string;
+  started_at: string;
+  min: number | null;
+  paused?: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -138,7 +164,7 @@ export const DEFAULT_SETTINGS: Settings = {
   sleepFromWatch: false,
   nudgeStyle: 'gentle',
   asks: { on: true, max: 6, from: '09:30', meetings: true, laptop: true, watch: true, phone: false },
-  watch: { world: null, leave: true, clock: false },
+  watch: { world: null, leave: true, clock: false, tasks: true },
   clockMin: null,
   quietHours: { start: '22:30', end: '07:30' },
   focusMin: 25,
@@ -149,10 +175,15 @@ export const DEFAULT_SETTINGS: Settings = {
   myDay: null,
   lunch: '13:30',
   planPart: 70,
+  stop: null,
+  notMine: {},
+  travel: {},
+  meetingBuzz: true,
+  watchFallback: true,
   closeAt: '23:15',
   talkDay: 0,
   quietAsleep: true,
-  remind: { bedtime: true, plans: true, special: true, evening: true, eveningAt: RULES.notifications.evening },
+  remind: { bedtime: true, plans: true, special: true, evening: true, eveningAt: RULES.notifications.evening, clock: true },
   reduceMotion: false,
   sounds: true,
   treatFactor: RULES.treatFactor,
@@ -165,6 +196,7 @@ export const DEFAULT_SETTINGS: Settings = {
   playMin: 60,
   playLimit: null,
   reading: null,
+  outing: null,
   whoFor: {},
   film: null,
   partnerName: DEFAULT_PARTNER_NAME,
@@ -197,6 +229,13 @@ export function ruleOf(s: Pick<Settings, 'rolloverMin' | 'rolloverPast'>): DayRu
   return rule!;
 }
 
+/** The film or walk that runs. One that nobody ended is over after its length and a bit, a walk after two hours. */
+export const outingOf = (s: Pick<Settings, 'outing'>, now: number): (Outing & { ends: number }) | null => {
+  if (!s.outing) return null;
+  const ends = Date.parse(s.outing.started_at) + (s.outing.k === 'film' ? (s.outing.min ?? FORGOT.film) + FORGOT.after : FORGOT.walk) * 60_000;
+  return now < ends ? { ...s.outing, ends } : null;
+};
+
 /** His hours. Until he has answered, what the old quiet and work hours say, every day alike. */
 export function hoursOf(s: Pick<Settings, 'myDay' | 'quietHours' | 'workHours'>): MyDay {
   return s.myDay ?? { wake: s.quietHours.end, sleep: s.quietHours.start, work: s.workHours, workDays: [0, 1, 2, 3, 4, 5, 6], weekend: 'out' };
@@ -210,3 +249,8 @@ export function workOf(s: Settings): WorkHours {
 export const clockOf = (s: Pick<Settings, 'clockMin' | 'focusMin'>): number => s.clockMin ?? (s.focusMin === DEFAULT_SETTINGS.focusMin ? RULES.clockMin : s.focusMin);
 /** When a pause is suggested: after an hour, or his own number. */
 export const breakOf = (s: Pick<Settings, 'breakMin'>): number => (s.breakMin === DEFAULT_SETTINGS.breakMin ? RULES.breakAfterMin : s.breakMin);
+/** The task that waits, on the day he left it: the next day it is an open task like any other. `days`: today, and last night while he is up. */
+export const waitingOf = (s: Pick<Settings, 'focusPaused' | 'rolloverMin' | 'rolloverPast'>, days: readonly string[]): Settings['focusPaused'] =>
+  s.focusPaused && (!s.focusPaused.at || days.includes(dayKey(s.focusPaused.at, ruleOf(s)))) ? s.focusPaused : null;
+/** When he wants to be done with the day. */
+export const stopOf = (s: Pick<Settings, 'stop' | 'myDay' | 'quietHours' | 'workHours'>): string => s.stop ?? hoursOf(s).work.end;

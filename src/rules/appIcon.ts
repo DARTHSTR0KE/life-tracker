@@ -8,7 +8,7 @@ import { THEMES, type ThemeId } from '../theme/vocabulary';
 export const OCCASIONS = ['date', 'movie', 'birthday', 'milestone', 'diwali', 'holi', 'christmas', 'newyear'] as const;
 export type Occasion = (typeof OCCASIONS)[number];
 export type Festival = 'diwali' | 'holi' | 'christmas' | 'newyear';
-/** "vice" on ordinary days, "vice-date" on special ones. Same names as design/icons/phone. */
+/** "vice" on ordinary days, "vice-date" on special ones. Same names as design/round-3/icons/phone. */
 export type IconId = ThemeId | `${ThemeId}-${Occasion}`;
 
 export const iconId = (theme: ThemeId, occasion: Occasion | null = null): IconId => (occasion ? `${theme}-${occasion}` : theme);
@@ -71,6 +71,8 @@ export interface IconInput {
   special?: SpecialDayFlags;
   /** Tomorrow's special days, for the plan Android follows while the app is closed. */
   specialTomorrow?: SpecialDayFlags;
+  /** "Only my own things": nothing on the icon points to the two of them. */
+  onlyMine?: boolean;
 }
 
 export function festivalOn(day: string): Festival | null {
@@ -83,15 +85,15 @@ export function festivalOn(day: string): Festival | null {
 }
 
 /** The occasion for the day, or null. Order: date, movie, partner's birthday, friend's birthday, anniversary, milestone, festival. */
-export function occasionFor(i: Pick<IconInput, 'now' | 'day' | 'streak' | 'special'>): Occasion | null {
-  const sp = i.special ?? {};
+export function occasionFor(i: Pick<IconInput, 'now' | 'day' | 'streak' | 'special' | 'onlyMine'>): Occasion | null {
+  const sp: SpecialDayFlags = i.onlyMine ? { friendBirthday: i.special?.friendBirthday } : (i.special ?? {});
   if (sp.dateDay) return 'date';
   if (sp.movieNight) {
     const c = istClock(i.now);
     if (c.hour * 60 + c.minute >= MOVIE_FROM_MIN) return 'movie';
   }
   if (sp.partnerBirthday || sp.friendBirthday) return 'birthday';
-  if (ANNIVERSARIES.includes(i.day.slice(5))) return 'date';
+  if (!i.onlyMine && ANNIVERSARIES.includes(i.day.slice(5))) return 'date';
   if (STREAK_MILESTONES.includes(i.streak)) return 'milestone';
   return festivalOn(i.day);
 }

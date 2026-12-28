@@ -15,7 +15,8 @@ describe('when the evening reminder comes', () => {
   it('at his time, and the phone knows a week of them', () => {
     const list = eveningDays(input());
     expect(list).toHaveLength(7);
-    expect(list[0]).toEqual({ day: '2026-12-22', at: istAt('2026-12-22', '21:30'), open: [{ id: 't', title: 'Edit the reel' }], before: [], line: 'One is plenty.' });
+    expect(list[0]).toEqual({ day: '2026-12-22', at: istAt('2026-12-22', '21:30'), open: [{ id: 't', title: 'Edit the reel' }], before: [], line: 'One is plenty.', pic: 'plan-night' });
+    expect(eveningDays(input({ light: 'day' }))[0].pic).toBe('plan-day');
     // Not ticked: tomorrow it is one from before.
     expect(list[1]).toMatchObject({ open: [], before: ['t'] });
     expect(eveningDays(input({ time: '20:00' }))[0].at).toBe(istAt('2026-12-22', '20:00'));
@@ -50,19 +51,23 @@ const CASES = [
   { open: [], habits: ['Read'], before: ['a', 'b'], line: '' },
   { open: [], habits: ['Push-ups', 'Plank'], before: [], line: '' },
   { open: [], habits: [], before: ['a'], line: 'One is plenty tonight.' },
+  { open: [...T, ...T, ...T.slice(0, 2)], habits: [], before: [], line: '' },
+  { open: [{ id: 'q', title: 'Done with it?' }], habits: ['Read'], before: [], line: '' },
 ];
 describe('what it says', () => {
   const said = CASES.map((c) => ({ ...c, says: eveningText(c, c.habits) }));
   it('how many, the first names, the habits, and the ones from before last', () => {
-    expect(said.map((c) => c.says && [c.says.title, c.says.body])).toEqual([
-      ['Still open today: 4 tasks', 'Edit the reel, Call the bank, Gym and 1 more. Habits: Push-ups and Read, and 3 from before.\nOne is plenty tonight.'],
-      ['Still open today: 5 tasks', 'Edit the reel, Call the bank, Gym and 2 more.'],
-      ['Still open today: 1 task', 'Edit the reel, and 1 from before.\nOne is plenty tonight.'],
-      ['Still open today: 2 tasks', 'Edit the reel and Call the bank. Habits: Walk, Push-ups and Read.'],
-      ['Still open today: 1 habit', 'Read, and 2 from before.'],
-      ['Still open today: 2 habits', 'Push-ups and Plank.'],
+    expect(said.map((c) => c.says && [c.says.title, c.says.first, c.says.body])).toEqual([
+      ['Four tasks still open', 'Edit the reel, Call the bank, Gym and 1 more', 'Edit the reel, Call the bank, Gym and 1 more. Also Push-ups and Read. 3 older ones can move to tomorrow.\nOne is plenty tonight.'],
+      ['Five tasks still open', 'Edit the reel, Call the bank, Gym and 2 more', 'Edit the reel, Call the bank, Gym and 2 more.'],
+      ['One task still open', 'Edit the reel', 'Edit the reel. An older one can move to tomorrow.\nOne is plenty tonight.'],
+      ['Two tasks still open', 'Edit the reel and Call the bank', 'Edit the reel and Call the bank. Also Walk, Push-ups and Read.'],
+      ['One habit still open', 'Read', 'Read. 2 older ones can move to tomorrow.'],
+      ['Two habits still open', 'Push-ups and Plank', 'Push-ups and Plank.'],
       // Nothing of today: silent.
       null,
+      ['12 tasks still open', 'Edit the reel, Call the bank, Gym and 9 more', 'Edit the reel, Call the bank, Gym and 9 more.'],
+      ['One task still open', 'Done with it?', 'Done with it? Also Read.'],
     ]);
   });
   it('the phone has the same examples', () => {

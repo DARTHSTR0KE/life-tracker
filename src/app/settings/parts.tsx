@@ -5,8 +5,9 @@ import { Icon } from '../../components/Icon';
 import { cx } from '../../components/kit';
 import { Card } from '../../components/Page';
 import { End, Row as BaseRow, SmallBtn, Stepper, Switch } from '../../components/rows';
-import { plainTime, shift } from '../../rules/myDay';
+import { shift } from '../../rules/myDay';
 import css from './settings.module.css';
+import { time12 } from '../../rules/clock12';
 
 
 export const Row = ({ label, hint, children }: { label: ReactNode; hint?: ReactNode; children?: ReactNode }) => (
@@ -139,7 +140,7 @@ export function NumberRow({ label, hint, value, onChange, step = 1, min = 1, max
 
 /** Writes this long after the last change: typing 1 and 1 on a laptop is one 11:00. */
 const TYPE_MS = 700;
-/** A time ("9:00"). Tapping opens the phone's own clock; on a laptop you type it. */
+/** A time ("9:00 am"). Tapping opens the phone's own clock; on a laptop you type it. */
 export function TimeValue({ value, label, onChange }: { value: string; label: string; onChange: (t: string) => void }) {
   const [draft, setDraft] = useState<string | null>(null);
   const wait = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -153,7 +154,7 @@ export function TimeValue({ value, label, onChange }: { value: string; label: st
   };
   return (
     <span className={css.time}>
-      <span aria-hidden>{plainTime(draft ?? value)}</span>
+      <span aria-hidden>{time12(draft ?? value)}</span>
       <input
         type="time"
         aria-label={label}

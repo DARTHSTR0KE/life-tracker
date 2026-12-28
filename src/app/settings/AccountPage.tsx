@@ -2,6 +2,7 @@ import { useId, useState } from 'react';
 import { Row } from '../../components/rows';
 import ui from '../../components/ui.module.css';
 import { updateSettings } from '../../data/base';
+import { useHidden } from '../../data/onlyMine';
 import { useSettings } from '../../data/hooks';
 import { partnerName } from '../../rules/partner';
 import { signOut, syncNow, useSync, type SyncStatus } from '../../data/sync/syncStore';
@@ -20,7 +21,7 @@ export function syncLine(status: SyncStatus, pending: number, lastSyncedAt: stri
     case 'offline':
       return pending ? `Offline, ${waiting}. They go up when you’re back online.` : 'Offline. Changes go up when you’re back online.';
     case 'error':
-      return pending ? `Couldn’t reach the server, ${waiting}. Trying again soon.` : 'Couldn’t reach the server. Trying again soon.';
+      return `Can’t reach your account right now. ${pending ? `Your changes are safe here and go up by themselves, ${waiting}` : 'Your changes are safe here and go up by themselves'}.`;
     case 'signed-out':
       return 'Not signed in';
     default:
@@ -58,9 +59,10 @@ function PartnerRow() {
 export function AccountPage() {
   const { status, email, pending, lastSyncedAt } = useSync();
   const [signingIn, setSigningIn] = useState(false);
+  const hidden = useHidden();
   return (
     <Group label="Account">
-      <PartnerRow />
+      {!hidden && <PartnerRow />}
       {status === 'off' && <ValueRow label="Sync between devices" hint="Sync isn’t set up in this build. Everything stays on this device." value={null} />}
       {status === 'signed-out' && <ButtonRow label="Sync between devices" hint="Sign in to keep phone and laptop the same." action="Sign in" onClick={() => setSigningIn(true)} />}
       {email && (

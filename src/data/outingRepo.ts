@@ -8,6 +8,7 @@ import type { Who } from '../rules/who';
 import { getSettings, updateSettings } from './base';
 import { db, type Plan, type PlanStop, type SpecialDay } from './db';
 import { addPlan, deletePlan, restorePlan, updatePlan } from './plansRepo';
+import { isHidden } from './onlyMine';
 import { addSpecialDay, deleteSpecialDay, restoreSpecialDay, savePlan, updateSpecialDay } from './specialDaysRepo';
 
 export interface OutingDraft {
@@ -58,7 +59,8 @@ export function planFields(d: OutingDraft) {
 export async function saveOuting(said: OutingDraft, old?: Saved & { calendarEvent?: string | null }, calendarEvent: string | null = null): Promise<Saved> {
   const d = { ...said, stops: sortPlan(said.stops) };
   const { whoFor } = await getSettings();
-  if (whoFor[d.what] !== d.who) await updateSettings({ whoFor: { ...whoFor, [d.what]: d.who } });
+  // While only his own things show, "With others" is not what he usually says.
+  if (whoFor[d.what] !== d.who && !isHidden()) await updateSettings({ whoFor: { ...whoFor, [d.what]: d.who } });
   const table = isSpecial(d.what, d.who) ? 'day' : 'plan';
   const same = old?.table === table;
   let id: string;
@@ -72,7 +74,9 @@ export async function saveOuting(said: OutingDraft, old?: Saved & { calendarEven
     const fields = { kind, title: d.title, time: d.time, with_name: d.who === 'friends' ? d.name || FRIENDS : null, film: d.film, reminders: d.reminders, apart: d.apart && d.who === 'both', who: d.who, travel_min: d.travel };
     if (same) {
       const cur = await db.special_days.get((id = old.id));
-      await updateSpecialDay(id, { ...fields, film: d.film?.trim() || null, ...(cur && !cur.repeat_yearly && cur.date !== d.day ? { date: d.day } : {}) });
+      // Hidden, the page didn't ask on which sofa.
+      const apart = isHidden() && d.who === 'both' ? !!cur?.apart : fields.apart;
+      await updateSpecialDay(id, { ...fields, apart, film: d.film?.trim() || null, ...(cur && !cur.repeat_yearly && cur.date !== d.day ? { date: d.day } : {}) });
       await savePlan(id, d.stops);
     } else id = (await addSpecialDay({ ...fields, date: d.day, plan: d.stops })).id;
   }

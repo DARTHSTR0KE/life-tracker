@@ -3,45 +3,93 @@
 //! Two windows from `tauri.conf.json`:
 //! - `main`: the app (same web build as the phone browser). Closing it hides it to the tray.
 //! - `panel`: the pop-up, always on top (`panel.html` → `#/panel`): frameless,
-//!   transparent, not in the taskbar, draggable, remembers its position.
+//!   transparent, not in the taskbar, draggable, remembers its place on each screen (popup.rs),
+//!   never takes the keyboard by itself.
 //!
-//! Plus: tray menu, global shortcut Ctrl+Shift+Space (show the panel, focus brain dump),
-//! start with Windows, Windows toasts (sent from the panel's web code), single instance.
+//! Plus: tray menu, two keys of his (add something, show or hide the pop-up), start with Windows,
+//! Windows toasts (sent from the panel's web code), single instance.
 
-use std::sync::atomic::{AtomicU64, Ordering};
+mod popup;
+
+use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Mutex;
-use std::time::{Duration, Instant};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-use tauri::{AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, WebviewWindow, WindowEvent};
+use tauri::window::Color;
+use tauri::{AppHandle, Emitter, LogicalSize, Manager, Monitor, Theme, WebviewWindow, WindowEvent};
 use tauri_plugin_autostart::MacosLauncher;
-use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
+use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
 use tauri_plugin_window_state::{AppHandleExt, StateFlags};
+
+use popup::{near, place_of, window_at, Area, Places};
 
 /// Passed by the autostart entry, so a start with Windows opens only the panel.
 const AUTOSTART_ARG: &str = "--autostart";
 /// "Pause nudges 1 h" in the tray.
 const PAUSE_NUDGES_MIN: u64 = 60;
-/// Window state the app remembers between runs (never "visible": the panel decides that itself).
+/// What the app remembers of its own window between runs. The pop-up has its own places (popup.rs).
 const STATE_FLAGS: StateFlags = StateFlags::POSITION.union(StateFlags::SIZE).union(StateFlags::MAXIMIZED);
 /// The app window's first size (logical px). Same as src-tauri/tauri.conf.json.
 const MAIN_SIZE: (f64, f64) = (1280.0, 820.0);
-/// The pop-up's open size (logical px). Same as panelBox in src/rules/panel.ts and tauri.conf.json.
-const PANEL_OPEN: (f64, f64) = (390.0, 622.0);
+/// The pop-up's size until the page says it (logical px): the small one. Same as tauri.conf.json.
+const PANEL_FIRST: (f64, f64) = (376.0, 96.0);
+/// Hidden with its key: as long as with ×.
+const HIDE_MIN: u64 = 30;
+/// Where the pop-up stands on each screen, in the app's config folder.
+const PLACES: &str = "pop-up.json";
 
 #[derive(Default)]
 struct PanelState {
     /// Bumped whenever the panel is shown, so a pending "come back after ×" timer knows to stand down.
     hide_generation: AtomicU64,
-    /// Throttles saving the panel position while it is dragged.
-    last_save: Mutex<Option<Instant>>,
-    /// Bumped on every move; a short timer saves the final position once the moves stop.
-    move_generation: AtomicU64,
-    /// Where the pop-up is (y) and how far up it was moved to get there, to fit on the screen or to
-    /// make room above the strip. The next change of size brings it back, unless he moved it since.
-    lifted: Mutex<Option<(f64, f64)>>,
+    /// Where it belongs on each screen, read when the app starts.
+    places: Mutex<Places>,
+    /// How big it is now (logical px).
+    size: Mutex<Option<(f64, f64)>>,
+    /// He is holding it: nothing else moves it.
+    held: AtomicBool,
+    /// Bumped on every change of focus: those that follow each other quickly count once.
+    focus_generation: AtomicU64,
+    seen: Mutex<Seen>,
+    /// His keys: to add something, and to show or hide the pop-up.
+    keys: Mutex<(Option<Shortcut>, Option<Shortcut>)>,
 }
+
+/// Whether the pop-up is on the screen, and why not. Windows itself hides and shows it (appear), so
+/// that it comes back without taking the keyboard from the window he is in.
+#[derive(Default, Clone, Copy)]
+struct Seen {
+    /// The app's own window is in front.
+    front: bool,
+    /// It is tiny or small, not open.
+    small: bool,
+    /// × was pressed.
+    away: bool,
+    /// He asked for it himself while the app is in front: it stays until he goes somewhere else.
+    asked: bool,
+}
+impl Seen {
+    /// While the app is in front, the strip would only say again what is there already. The pop-up he opened stays.
+    fn shows(self) -> bool {
+        !self.away && (self.asked || !(self.front && self.small))
+    }
+    /// `main`, `panel`: which of the two windows is in front now. A tap on the pop-up isn't leaving the app.
+    fn in_front(self, main: bool, panel: bool) -> bool {
+        main || (panel && self.front)
+    }
+}
+/// Changes of focus within this time count once.
+const SETTLED: Duration = Duration::from_millis(300);
+
+/// The app window waits for the page's first colours (title_bar) before it is shown, so that it never
+/// flashes white. False once it was shown, and when Windows itself started the app (only the panel).
+#[derive(Default)]
+struct WaitsForColours(AtomicBool);
+/// Should the page never call: show the window anyway.
+const SHOW_ANYWAY: Duration = Duration::from_secs(4);
 
 fn panel(app: &AppHandle) -> Option<WebviewWindow> {
     app.get_webview_window("panel")
@@ -51,12 +99,94 @@ fn main_window(app: &AppHandle) -> Option<WebviewWindow> {
     app.get_webview_window("main")
 }
 
+/// Changes what is known, and shows or hides the pop-up if that makes a difference.
+fn see(app: &AppHandle, change: impl FnOnce(&mut Seen)) {
+    let state = app.state::<PanelState>();
+    let mut seen = state.seen.lock().unwrap_or_else(|e| e.into_inner());
+    let was = *seen;
+    change(&mut seen);
+    if seen.front != was.front {
+        seen.asked = false;
+    }
+    let now = *seen;
+    drop(seen);
+    if was.front != now.front {
+        // Both pages hear it: whichever is in front asks (src/platform/desktop.ts useFront).
+        let _ = app.emit("app:front", now.front);
+    }
+    if was.shows() != now.shows() {
+        appear(app, now.shows());
+    }
+}
+
+/// Is the app's own window in front? For a page that has just loaded.
+#[tauri::command]
+fn app_front(app: AppHandle) -> bool {
+    app.state::<PanelState>().seen.lock().unwrap_or_else(|e| e.into_inner()).front
+}
+
+fn appear(app: &AppHandle, on: bool) {
+    let Some(p) = panel(app) else { return };
+    #[cfg(windows)]
+    if let Ok(hwnd) = p.hwnd() {
+        use windows::Win32::UI::WindowsAndMessaging::{ShowWindow, SW_HIDE, SW_SHOWNOACTIVATE};
+        // SAFETY: a plain Win32 call on our own live window. Tauri's own show() would take the focus.
+        let _ = unsafe { ShowWindow(hwnd, if on { SW_SHOWNOACTIVATE } else { SW_HIDE }) };
+    }
+    #[cfg(not(windows))]
+    let _ = if on { p.show() } else { p.hide() };
+    let _ = app.emit_to("panel", if on { "panel:shown" } else { "panel:hidden" }, ());
+}
+
+/// The window in front, asked of Windows: the web page inside a window has the focus itself, which
+/// would look like leaving it.
+fn is_front(w: Option<WebviewWindow>) -> bool {
+    let Some(w) = w else { return false };
+    #[cfg(windows)]
+    {
+        // SAFETY: a plain Win32 call without arguments.
+        w.hwnd().is_ok_and(|h| h == unsafe { windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow() })
+    }
+    #[cfg(not(windows))]
+    w.is_focused().unwrap_or(false)
+}
+
+/// Another window came to the front, or the app was minimised or closed: looked at once it has settled.
+fn focus_changed(app: &AppHandle) {
+    let generation = app.state::<PanelState>().focus_generation.fetch_add(1, Ordering::SeqCst) + 1;
+    let handle = app.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(SETTLED);
+        if handle.state::<PanelState>().focus_generation.load(Ordering::SeqCst) != generation {
+            return;
+        }
+        let (main, panel) = (is_front(main_window(&handle)), is_front(panel(&handle)));
+        see(&handle, |x| x.front = x.in_front(main, panel));
+    });
+}
+
+/// × no longer counts.
+fn back_from_away(app: &AppHandle) {
+    app.state::<PanelState>().hide_generation.fetch_add(1, Ordering::SeqCst);
+    see(app, |x| x.away = false);
+}
+
+/// He asked for it himself (tray, Settings, its key): as big as it was, and it stays also while the app is in front.
 fn show_panel_window(app: &AppHandle) {
     app.state::<PanelState>().hide_generation.fetch_add(1, Ordering::SeqCst);
+    see(app, |x| (x.away, x.asked) = (false, true));
     if let Some(p) = panel(app) {
-        let _ = p.show();
         let _ = p.set_always_on_top(true);
-        let _ = app.emit_to("panel", "panel:shown", ());
+    }
+    put_panel(app);
+}
+
+/// Its key: away when it is there, there when it is away.
+fn toggle_panel(app: &AppHandle) {
+    if app.state::<PanelState>().seen.lock().unwrap_or_else(|e| e.into_inner()).shows() {
+        hide_until(app, now_ms() + HIDE_MIN * 60_000);
+    } else {
+        show_panel_window(app);
     }
 }
 
@@ -68,25 +198,204 @@ fn show_main_window(app: &AppHandle) {
     }
 }
 
+/// Shown for the first time, once.
+fn show_if_waiting(app: &AppHandle) {
+    if app.state::<WaitsForColours>().0.swap(false, Ordering::SeqCst) {
+        show_main_window(app);
+    }
+}
+
+/// "#rrggbb" as its three parts.
+fn rgb(hex: &str) -> Option<(u8, u8, u8)> {
+    let n = u32::from_str_radix(hex.strip_prefix('#').filter(|h| h.len() == 6)?, 16).ok()?;
+    Some(((n >> 16) as u8, (n >> 8) as u8, n as u8))
+}
+/// The way Windows counts colours: blue first.
+#[cfg_attr(not(windows), allow(dead_code))]
+fn colorref((r, g, b): (u8, u8, u8)) -> u32 {
+    u32::from(b) << 16 | u32::from(g) << 8 | u32::from(r)
+}
+
+/// The real bar of Windows in the page's colours (src/theme/titleBar.ts). Windows 11 only; Windows 10
+/// answers with an error, which is fine: there the bar is light or dark (set_theme).
+#[cfg(windows)]
+fn colour_bar(w: &WebviewWindow, bg: u32, ink: u32) {
+    use windows::Win32::Graphics::Dwm::{DwmSetWindowAttribute, DWMWA_BORDER_COLOR, DWMWA_CAPTION_COLOR, DWMWA_TEXT_COLOR};
+    let Ok(hwnd) = w.hwnd() else { return };
+    for (what, colour) in [(DWMWA_CAPTION_COLOR, bg), (DWMWA_TEXT_COLOR, ink), (DWMWA_BORDER_COLOR, bg)] {
+        // SAFETY: a plain Win32 call on our own live window with a pointer to a local u32.
+        let _ = unsafe { DwmSetWindowAttribute(hwnd, what, std::ptr::from_ref(&colour).cast(), 4) };
+    }
+}
+
+/// The page says its colours whenever the world, the light or the picture on top changes.
+#[tauri::command]
+fn title_bar(app: AppHandle, bg: String, ink: String, night: bool) -> Result<(), String> {
+    let (Some(back), Some(words)) = (rgb(&bg), rgb(&ink)) else { return Err("not a colour".into()) };
+    let w = main_window(&app).ok_or("no main window")?;
+    // The three buttons of the bar are white or black with this.
+    let _ = w.set_theme(Some(if night { Theme::Dark } else { Theme::Light }));
+    let _ = w.set_background_color(Some(Color(back.0, back.1, back.2, 255)));
+    #[cfg(windows)]
+    colour_bar(&w, colorref(back), colorref(words));
+    #[cfg(not(windows))]
+    let _ = words;
+    show_if_waiting(&app);
+    Ok(())
+}
+
 fn save_state(app: &AppHandle) {
     let _ = app.save_window_state(STATE_FLAGS);
 }
 
-/// First run (nothing remembered yet): put the panel near the top-right corner of the screen.
-fn place_panel_first_time(app: &AppHandle) {
-    let remembered = app
-        .path()
-        .app_config_dir()
-        .map(|d| d.join(tauri_plugin_window_state::DEFAULT_FILENAME).exists())
-        .unwrap_or(false);
-    if remembered {
-        return;
+/* ---- Where the pop-up stands (popup.rs) ---- */
+
+fn places_file(app: &AppHandle) -> Option<PathBuf> {
+    app.path().app_config_dir().ok().map(|d| d.join(PLACES))
+}
+fn read_places(app: &AppHandle) -> Places {
+    places_file(app).and_then(|f| std::fs::read(f).ok()).and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()
+}
+fn save_places(app: &AppHandle, all: &Places) {
+    if let (Some(f), Ok(text)) = (places_file(app), serde_json::to_vec(all)) {
+        let _ = f.parent().map(std::fs::create_dir_all);
+        let _ = std::fs::write(f, text);
     }
-    if let (Some(p), Ok(Some(monitor))) = (panel(app), app.primary_monitor()) {
-        let scale = monitor.scale_factor();
-        let size = monitor.size().to_logical::<f64>(scale);
-        let _ = p.set_position(LogicalPosition::new((size.width - PANEL_OPEN.0 - 24.0).max(0.0), 72.0));
+}
+
+/// The part of a screen that isn't the taskbar.
+fn desk_of(m: &Monitor) -> Area {
+    let a = m.work_area();
+    Area { x: f64::from(a.position.x), y: f64::from(a.position.y), w: f64::from(a.size.width), h: f64::from(a.size.height) }
+}
+fn name_of(m: &Monitor) -> String {
+    m.name().cloned().unwrap_or_default()
+}
+/// The screen it belongs on: the one it was on, or the main one when that is gone.
+fn screen_of(app: &AppHandle, places: &Places) -> Option<Monitor> {
+    let mut all = app.available_monitors().ok()?;
+    if all.is_empty() {
+        return None;
     }
+    let main = app.primary_monitor().ok().flatten().and_then(|m| all.iter().position(|x| x.position() == m.position())).unwrap_or(0);
+    let names: Vec<String> = all.iter().map(name_of).collect();
+    Some(all.swap_remove(places.screen(&names, main)))
+}
+fn window_area(p: &WebviewWindow) -> Option<Area> {
+    let (at, size) = (p.outer_position().ok()?, p.outer_size().ok()?);
+    Some(Area { x: f64::from(at.x), y: f64::from(at.y), w: f64::from(size.width), h: f64::from(size.height) })
+}
+
+/// Its new place and size in one go, so that the corner that stays doesn't move for a moment.
+fn move_to(p: &WebviewWindow, a: Area) {
+    if window_area(p) == Some(a) {
+        return; // A request that changes nothing never makes Windows draw it again.
+    }
+    #[cfg(windows)]
+    if let Ok(hwnd) = p.hwnd() {
+        use windows::Win32::UI::WindowsAndMessaging::{SetWindowPos, SWP_NOACTIVATE, SWP_NOZORDER};
+        // SAFETY: a plain Win32 call on our own live window.
+        let _ = unsafe { SetWindowPos(hwnd, None, a.x as i32, a.y as i32, a.w as i32, a.h as i32, SWP_NOACTIVATE | SWP_NOZORDER) };
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = p.set_position(tauri::PhysicalPosition::new(a.x, a.y));
+        let _ = p.set_size(tauri::PhysicalSize::new(a.w, a.h));
+    }
+}
+
+/// Puts it where it belongs, as big as it is. Answers which corner that is: (at the right, at the bottom).
+fn put_panel(app: &AppHandle) -> (bool, bool) {
+    let state = app.state::<PanelState>();
+    let places = state.places.lock().unwrap_or_else(|e| e.into_inner()).clone();
+    let size = state.size.lock().unwrap_or_else(|e| e.into_inner()).unwrap_or(PANEL_FIRST);
+    let (Some(p), Some(m)) = (panel(app), screen_of(app, &places)) else { return (true, false) };
+    let place = places.place(&name_of(&m));
+    if !state.held.load(Ordering::SeqCst) {
+        let to = window_at(place, size, desk_of(&m), m.scale_factor());
+        // On a screen with other letters Windows changes its size on the way: said once more there.
+        let other = p.scale_factor().is_ok_and(|s| (s - m.scale_factor()).abs() > 0.01);
+        move_to(&p, to);
+        if other {
+            std::thread::spawn(move || {
+                std::thread::sleep(Duration::from_millis(200));
+                move_to(&p, to);
+            });
+        }
+    }
+    (place.right, place.bottom)
+}
+
+/// Is a button of the mouse down? He may have swapped them.
+#[cfg(windows)]
+fn holding() -> bool {
+    use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_LBUTTON, VK_RBUTTON};
+    // SAFETY: a plain Win32 call; it looks at the two buttons of the mouse and at nothing else.
+    unsafe { GetAsyncKeyState(i32::from(VK_LBUTTON.0)) < 0 || GetAsyncKeyState(i32::from(VK_RBUTTON.0)) < 0 }
+}
+
+/// The window goes with the mouse for as long as he holds it. Windows' own way of moving a window only
+/// shows it once he lets go when the window never comes to the front.
+#[cfg(windows)]
+fn follow_mouse(p: &WebviewWindow) {
+    use windows::Win32::Foundation::POINT;
+    use windows::Win32::UI::WindowsAndMessaging::{GetCursorPos, SetWindowPos, SWP_NOACTIVATE, SWP_NOSIZE, SWP_NOZORDER};
+    let (Ok(hwnd), Some(at)) = (p.hwnd(), window_area(p)) else { return };
+    let mouse = || {
+        let mut m = POINT::default();
+        // SAFETY: a plain Win32 call with a pointer to a local struct.
+        unsafe { GetCursorPos(&mut m) }.is_ok().then_some(m)
+    };
+    let Some(from) = mouse() else { return };
+    let mut last = from;
+    while holding() {
+        if let Some(m) = mouse().filter(|m| *m != last) {
+            last = m;
+            // SAFETY: a plain Win32 call on our own live window.
+            let _ = unsafe { SetWindowPos(hwnd, None, at.x as i32 + m.x - from.x, at.y as i32 + m.y - from.y, 0, 0, SWP_NOACTIVATE | SWP_NOZORDER | SWP_NOSIZE) };
+        }
+        std::thread::sleep(Duration::from_millis(8));
+    }
+}
+
+/// He pulls it. Where he lets go is its place on that screen, at the edge when it is close to one.
+#[tauri::command]
+fn panel_drag(app: AppHandle) -> Result<(), String> {
+    let p = panel(&app).ok_or("no panel window")?;
+    app.state::<PanelState>().held.store(true, Ordering::SeqCst);
+    #[cfg(not(windows))]
+    let _ = p.start_dragging();
+    std::thread::spawn(move || {
+        #[cfg(windows)]
+        follow_mouse(&p);
+        let state = app.state::<PanelState>();
+        if let (Some(at), Ok(Some(m))) = (window_area(&p), p.current_monitor()) {
+            let mut places = state.places.lock().unwrap_or_else(|e| e.into_inner());
+            places.put(&name_of(&m), place_of(at, desk_of(&m), m.scale_factor()));
+            save_places(&app, &places);
+        }
+        state.held.store(false, Ordering::SeqCst);
+        let corner = put_panel(&app);
+        let _ = app.emit_to("panel", "panel:placed", corner);
+    });
+    Ok(())
+}
+
+/// A screen that comes or goes, a taskbar that moves, other letters: looked at now and then.
+fn watch_screens(app: AppHandle) {
+    std::thread::spawn(move || {
+        let look = |app: &AppHandle| app.available_monitors().map(|all| all.iter().map(|m| (name_of(m), desk_of(m), m.scale_factor())).collect::<Vec<_>>()).unwrap_or_default();
+        let mut was = look(&app);
+        loop {
+            std::thread::sleep(Duration::from_secs(3));
+            let now = look(&app);
+            if now != was && !now.is_empty() {
+                was = now;
+                let corner = put_panel(&app);
+                let _ = app.emit_to("panel", "panel:placed", corner);
+            }
+        }
+    });
 }
 
 /// The app window opens wide (1280×820, or what fits the screen). Once per machine: older versions
@@ -113,85 +422,131 @@ fn show_panel(app: AppHandle) {
     show_panel_window(&app);
 }
 
-/// Set once per change of what the pop-up shows (panelBox in src/rules/panel.ts says how big), never
-/// while its content changes. `above`: so much of the new height belongs above the strip, which stays
-/// where it is on the screen. Answers whether there was room for that.
+/// Set once per change of what the pop-up shows (measured by src/app/panel/usePanelWindow.tsx), never
+/// while its content changes. Answers which corner it belongs to: (at the right, at the bottom).
+/// `small`: tiny or small, which hides while the app is in front.
 #[tauri::command]
-fn panel_resize(app: AppHandle, width: f64, height: f64, above: f64) -> Result<bool, String> {
-    size_panel(&app, width, height, above)
+fn panel_resize(app: AppHandle, width: f64, height: f64, small: bool) -> (bool, bool) {
+    *app.state::<PanelState>().size.lock().unwrap_or_else(|e| e.into_inner()) = Some((width.clamp(48.0, 640.0), height.clamp(48.0, 1400.0)));
+    let corner = put_panel(&app);
+    see(&app, |x| x.small = small);
+    corner
 }
 
-/// How far up the pop-up goes for its new height, and whether what belongs above the strip is there.
-/// Without room above it grows downwards. It never goes past the edges of the screen.
-fn lift_for(y: f64, height: f64, above: f64, top: f64, bottom: f64) -> (f64, bool) {
-    if above > 0.0 && y - above >= top {
-        return (above, true);
-    }
-    ((y + height - bottom).max(0.0).min((y - top).max(0.0)), false)
+fn now_ms() -> u64 {
+    SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_millis() as u64)
 }
 
-fn size_panel(app: &AppHandle, width: f64, height: f64, above: f64) -> Result<bool, String> {
-    let p = panel(app).ok_or("no panel window")?;
-    let size = LogicalSize::new(width.clamp(200.0, 480.0), height.clamp(56.0, 960.0));
-    let scale = p.scale_factor().map_err(|e| e.to_string())?;
-    let at = p.outer_position().map_err(|e| e.to_string())?.to_logical::<f64>(scale);
-    let current = p.inner_size().map_err(|e| e.to_string())?.to_logical::<f64>(scale);
-    let (top, bottom) = match p.current_monitor() {
-        Ok(Some(m)) => {
-            let area = m.work_area();
-            let top = f64::from(area.position.y) / scale;
-            (top, top + f64::from(area.size.height) / scale)
-        }
-        _ => (f64::MIN, f64::MAX),
-    };
-    let state = app.state::<PanelState>();
-    let mut lifted = state.lifted.lock().unwrap_or_else(|e| e.into_inner());
-    // Where it belongs: back down from the last time, if it is still where that put it.
-    let home = match *lifted {
-        Some((y, by)) if (at.y - y).abs() < 2.0 => at.y + by,
-        _ => at.y,
-    };
-    let (by, over) = lift_for(home, size.height, above, top, bottom);
-    let y = home - by;
-    *lifted = if by > 0.0 { Some((y, by)) } else { None };
-    drop(lifted);
-    if (y - at.y).abs() >= 0.5 {
-        p.set_position(LogicalPosition::new(at.x, y)).map_err(|e| e.to_string())?;
-    }
-    // Skip a no-op resize, so a repeated request never makes Windows redraw.
-    if (current.width - size.width).abs() >= 0.5 || (current.height - size.height).abs() >= 0.5 {
-        p.set_size(size).map_err(|e| e.to_string())?;
-    }
-    Ok(over)
-}
-
-/// × on the panel: hide it, then bring it back as a pill after `minutes` (unless shown before that).
-#[tauri::command]
-fn hide_panel_for(app: AppHandle, minutes: u64) -> Result<(), String> {
-    let p = panel(&app).ok_or("no panel window")?;
-    p.hide().map_err(|e| e.to_string())?;
+/// Gone until then (unless he shows it before). By the clock on the wall, so a laptop that slept in between is fine.
+fn hide_until(app: &AppHandle, till: u64) {
+    see(app, |x| x.away = true);
     let generation = app.state::<PanelState>().hide_generation.fetch_add(1, Ordering::SeqCst) + 1;
     let handle = app.clone();
     std::thread::spawn(move || {
-        std::thread::sleep(Duration::from_secs(minutes.clamp(1, 240) * 60));
-        if handle.state::<PanelState>().hide_generation.load(Ordering::SeqCst) != generation {
-            return;
+        while now_ms() < till {
+            std::thread::sleep(Duration::from_millis((till - now_ms().min(till)).clamp(50, 10_000)));
+            if handle.state::<PanelState>().hide_generation.load(Ordering::SeqCst) != generation {
+                return;
+            }
         }
-        let _ = handle.emit_to("panel", "panel:pill", ());
-        show_panel_window(&handle);
+        back_from_away(&handle);
     });
-    Ok(())
 }
-
-/// Open a route in the main window (the panel's "Break it up" opens the task's steps editor).
+/// "Hide it": 30 minutes, until his call, today. `till`: milliseconds, as JavaScript counts them.
 #[tauri::command]
-fn open_main(app: AppHandle, path: String) -> Result<(), String> {
-    show_main_window(&app);
-    app.emit_to("main", "main:navigate", path).map_err(|e| e.to_string())
+fn hide_panel(app: AppHandle, till: f64) {
+    hide_until(&app, till.max(0.0) as u64);
 }
 
-fn capture_shortcut() -> Shortcut {
-    Shortcut::new(Some(Modifiers::CONTROL | Modifiers::SHIFT), Code::Space)
+/// How long he has neither typed nor clicked, in milliseconds. Windows says when the last input was,
+/// not what it was. A question waits for it (src/rules/popup.ts mayCome).
+#[tauri::command]
+fn idle_ms() -> u32 {
+    #[cfg(windows)]
+    {
+        use windows::Win32::System::SystemInformation::GetTickCount;
+        use windows::Win32::UI::Input::KeyboardAndMouse::{GetLastInputInfo, LASTINPUTINFO};
+        let mut last = LASTINPUTINFO { cbSize: std::mem::size_of::<LASTINPUTINFO>() as u32, dwTime: 0 };
+        // SAFETY: plain Win32 calls with a pointer to a local struct of the size it says.
+        unsafe {
+            if GetLastInputInfo(&mut last).as_bool() {
+                return GetTickCount().wrapping_sub(last.dwTime);
+            }
+        }
+    }
+    u32::MAX
+}
+
+/// Is the mouse close to it? Then it is not see-through.
+#[tauri::command]
+fn panel_near(app: AppHandle) -> bool {
+    let Some(p) = panel(&app) else { return false };
+    let (Some(at), Ok(mouse), Ok(scale)) = (window_area(&p), p.cursor_position(), p.scale_factor()) else { return false };
+    near(at, (mouse.x, mouse.y), scale)
+}
+
+/// "Not seen when I share my screen". False: this Windows can't.
+#[tauri::command]
+fn panel_private(app: AppHandle, on: bool) -> bool {
+    #[cfg(windows)]
+    if let Some(Ok(hwnd)) = panel(&app).map(|p| p.hwnd()) {
+        use windows::Win32::UI::WindowsAndMessaging::{SetWindowDisplayAffinity, WDA_EXCLUDEFROMCAPTURE, WDA_NONE};
+        // What Tauri's set_content_protected does too, but that doesn't say whether it worked.
+        // SAFETY: a plain Win32 call on our own live window.
+        return unsafe { SetWindowDisplayAffinity(hwnd, if on { WDA_EXCLUDEFROMCAPTURE } else { WDA_NONE }) }.is_ok();
+    }
+    #[cfg(not(windows))]
+    let _ = (app, on);
+    false
+}
+
+/// A click never brings it in front; only while he writes in it does it have the keyboard.
+#[tauri::command]
+fn panel_keyboard(app: AppHandle, on: bool) {
+    if let Some(p) = panel(&app) {
+        let _ = p.set_focusable(on);
+        if on {
+            let _ = p.set_focus();
+        }
+    }
+}
+
+/// His two keys ("Ctrl+Shift+Space"), or none. Answers those that don't work: another program has them.
+#[tauri::command]
+fn set_keys(app: AppHandle, add: Option<String>, show: Option<String>) -> Vec<String> {
+    let all = app.global_shortcut();
+    let _ = all.unregister_all();
+    let mut failed = Vec::new();
+    let mut take = |key: Option<String>| {
+        let key = key?;
+        match key.parse::<Shortcut>().ok().filter(|s| all.register(*s).is_ok()) {
+            None => {
+                failed.push(key);
+                None
+            }
+            some => some,
+        }
+    };
+    let keys = (take(add), take(show));
+    *app.state::<PanelState>().keys.lock().unwrap_or_else(|e| e.into_inner()) = keys;
+    failed
+}
+fn key_pressed(app: &AppHandle, key: &Shortcut) {
+    let (add, show) = *app.state::<PanelState>().keys.lock().unwrap_or_else(|e| e.into_inner());
+    if add.as_ref() == Some(key) {
+        show_panel_window(app);
+        panel_keyboard(app.clone(), true);
+        let _ = app.emit_to("panel", "panel:capture", ());
+    } else if show.as_ref() == Some(key) {
+        toggle_panel(app);
+    }
+}
+
+/// Brings the app to the front. Without a path it stays on the page it was on.
+#[tauri::command]
+fn open_main(app: AppHandle, path: Option<String>) -> Result<(), String> {
+    show_main_window(&app);
+    path.map_or(Ok(()), |to| app.emit_to("main", "main:navigate", to)).map_err(|e| e.to_string())
 }
 
 /// Ro's face at the size Windows draws small icons (title bar, tray) on this screen, so it is
@@ -235,7 +590,7 @@ fn set_taskbar_icon(w: &WebviewWindow) -> Result<(), String> {
 }
 
 fn build_tray(app: &AppHandle) -> tauri::Result<()> {
-    let show = MenuItem::with_id(app, "show_panel", "Show panel", true, None::<&str>)?;
+    let show = MenuItem::with_id(app, "show_panel", "Show the pop-up", true, None::<&str>)?;
     let open = MenuItem::with_id(app, "open_app", "Open app", true, None::<&str>)?;
     let pause = MenuItem::with_id(app, "pause_nudges", "Pause nudges 1 h", true, None::<&str>)?;
     let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
@@ -282,45 +637,40 @@ pub fn run() {
         .plugin(tauri_plugin_notification::init())
         // "Open in Calendar": Google Calendar in the browser, and nothing else (capabilities/default.json).
         .plugin(tauri_plugin_opener::init())
-        .plugin(tauri_plugin_window_state::Builder::default().with_state_flags(STATE_FLAGS).build())
+        .plugin(tauri_plugin_window_state::Builder::default().with_state_flags(STATE_FLAGS).with_denylist(&["panel"]).build())
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()
                 .with_handler(|app, shortcut, event| {
-                    if event.state() == ShortcutState::Pressed && shortcut == &capture_shortcut() {
-                        // Open it before showing, so there is no in-between size; the web side
-                        // then draws the open view with the field to jot something down.
-                        let _ = size_panel(app, PANEL_OPEN.0, PANEL_OPEN.1, 0.0);
-                        show_panel_window(app);
-                        if let Some(p) = panel(app) {
-                            let _ = p.set_focus();
-                        }
-                        let _ = app.emit_to("panel", "panel:capture", ());
+                    if event.state() == ShortcutState::Pressed {
+                        key_pressed(app, shortcut);
                     }
                 })
                 .build(),
         )
         .manage(PanelState::default())
-        .invoke_handler(tauri::generate_handler![show_panel, panel_resize, hide_panel_for, open_main])
+        .manage(WaitsForColours::default())
+        .invoke_handler(tauri::generate_handler![show_panel, panel_resize, panel_drag, panel_near, panel_private, panel_keyboard, hide_panel, idle_ms, set_keys, app_front, open_main, title_bar])
         .setup(|app| {
             let handle = app.handle().clone();
-            // Another app may own the shortcut; the panel still works without it.
-            if let Err(e) = handle.global_shortcut().register(capture_shortcut()) {
-                eprintln!("Ctrl+Shift+Space is not available: {e}");
-            }
             build_tray(&handle)?;
             #[cfg(windows)]
             if let Some(Err(e)) = main_window(&handle).map(|w| set_taskbar_icon(&w)) {
                 eprintln!("The taskbar icon could not be set: {e}");
             }
-            place_panel_first_time(&handle);
             widen_main_once(&handle);
-            // Only the position is remembered for the panel; the size is always a fixed one
-            // (the web side shrinks it to the strip once on load if that was the last mode).
-            let _ = size_panel(&handle, PANEL_OPEN.0, PANEL_OPEN.1, 0.0);
-            show_panel_window(&handle);
+            *handle.state::<PanelState>().places.lock().unwrap_or_else(|e| e.into_inner()) = read_places(&handle);
+            put_panel(&handle);
+            watch_screens(handle.clone());
+            if let Some(p) = panel(&handle) {
+                let _ = p.set_always_on_top(true);
+            }
             // Started with Windows: only the panel. Started by hand: the app too.
             if !std::env::args().any(|a| a == AUTOSTART_ARG) {
-                show_main_window(&handle);
+                handle.state::<WaitsForColours>().0.store(true, Ordering::SeqCst);
+                std::thread::spawn(move || {
+                    std::thread::sleep(SHOW_ANYWAY);
+                    show_if_waiting(&handle);
+                });
             }
             Ok(())
         })
@@ -329,26 +679,9 @@ pub fn run() {
             WindowEvent::CloseRequested { api, .. } => {
                 api.prevent_close();
                 let _ = window.hide();
+                focus_changed(window.app_handle());
             }
-            WindowEvent::Moved(_) if window.label() == "panel" => {
-                let app = window.app_handle();
-                let state = app.state::<PanelState>();
-                let mut last = state.last_save.lock().unwrap_or_else(|e| e.into_inner());
-                if last.map_or(true, |t| t.elapsed() > Duration::from_millis(800)) {
-                    *last = Some(Instant::now());
-                    drop(last);
-                    save_state(app);
-                }
-                // Always save where the drag ended (the throttle above can skip the last move).
-                let generation = state.move_generation.fetch_add(1, Ordering::SeqCst) + 1;
-                let handle = app.clone();
-                std::thread::spawn(move || {
-                    std::thread::sleep(Duration::from_millis(600));
-                    if handle.state::<PanelState>().move_generation.load(Ordering::SeqCst) == generation {
-                        save_state(&handle);
-                    }
-                });
-            }
+            WindowEvent::Focused(_) => focus_changed(window.app_handle()),
             _ => {}
         })
         .run(tauri::generate_context!())
@@ -357,20 +690,34 @@ pub fn run() {
 
 #[cfg(test)]
 mod tests {
-    use super::lift_for;
+    use super::{colorref, rgb, Seen};
 
     #[test]
-    fn the_strip_stays_when_something_is_said_above_it() {
-        assert_eq!(lift_for(700.0, 270.0, 156.0, 0.0, 1040.0), (156.0, true));
+    fn the_strip_is_gone_while_the_app_is_in_front() {
+        let strip = Seen { small: true, ..Seen::default() };
+        assert!(strip.shows());
+        assert!(!Seen { front: true, ..strip }.shows());
+        // The pop-up he opened stays.
+        assert!(Seen { front: true, ..Seen::default() }.shows());
+        // And the strip he asked for himself, until he goes somewhere else.
+        assert!(Seen { front: true, asked: true, ..strip }.shows());
+        // × counts whatever is in front.
+        assert!(!Seen { away: true, ..strip }.shows());
+        assert!(!Seen { away: true, ..Seen::default() }.shows());
     }
     #[test]
-    fn at_the_top_of_the_screen_it_grows_downwards() {
-        assert_eq!(lift_for(72.0, 270.0, 156.0, 0.0, 1040.0), (0.0, false));
+    fn a_tap_on_the_pop_up_is_not_leaving_the_app() {
+        let app = Seen { front: true, ..Seen::default() };
+        assert!(app.in_front(false, true));
+        assert!(!app.in_front(false, false));
+        assert!(!Seen::default().in_front(false, true));
+        assert!(Seen::default().in_front(true, false));
     }
+
     #[test]
-    fn opened_at_the_bottom_it_moves_up_as_far_as_it_must() {
-        assert_eq!(lift_for(900.0, 622.0, 0.0, 0.0, 1040.0), (482.0, false));
-        assert_eq!(lift_for(100.0, 622.0, 0.0, 0.0, 500.0), (100.0, false));
-        assert_eq!(lift_for(72.0, 622.0, 0.0, 0.0, 1040.0), (0.0, false));
+    fn colours_as_windows_counts_them() {
+        assert_eq!(rgb("#fdf0e5"), Some((0xfd, 0xf0, 0xe5)));
+        assert_eq!(rgb("#fdf0e5").map(colorref), Some(0x00e5f0fd));
+        assert_eq!([rgb("fdf0e5"), rgb("#fdf"), rgb("#gg0000")], [None, None, None]);
     }
 }

@@ -12,13 +12,14 @@ import { factOf, setFact } from './factsRepo';
 export async function readYear(year: number, world: ThemeId): Promise<Year> {
   const at = now().getTime();
   const { myDay, partnerName } = await getSettings();
-  const [facts, tasks, habitDays, ledger, books, logs, games, sessions, slips, tries, plans, days] = await Promise.all([
+  const [facts, tasks, habitDays, ledger, books, logs, comics, games, sessions, slips, tries, plans, days] = await Promise.all([
     db.day_facts.toArray(),
     db.tasks.toArray(),
     db.habit_days.toArray(),
     db.ledger.toArray(),
     db.books.toArray(),
     db.reading_logs.toArray(),
+    db.series_logs.toArray(),
     db.games.toArray(),
     db.game_sessions.toArray(),
     db.slips.toArray(),
@@ -26,7 +27,7 @@ export async function readYear(year: number, world: ThemeId): Promise<Year> {
     db.plans.toArray(),
     db.special_days.toArray(),
   ]);
-  return yearOf({ year, now: at, today: dayKey(at, 0), myDay, world, partner: partnerName, facts, tasks, habitDays, ledger, books, logs, games, sessions, slips, tries, plans, days });
+  return yearOf({ year, now: at, today: dayKey(at, 0), myDay, world, partner: partnerName, facts, tasks, habitDays, ledger, books, logs, comics, games, sessions, slips, tries, plans, days });
 }
 /** Undefined while it is being read. */
 export const useYear = (year: number | null, world: ThemeId): Year | undefined => useLiveQuery(async () => (year ? readYear(year, world) : undefined), [year, world]);

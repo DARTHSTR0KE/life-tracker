@@ -1,10 +1,11 @@
 // "Your week": where the last seven days went, and what got in the way.
+import { withoutComics } from './comics';
 import { addDays, dayKey, type DayRule } from './day';
 import { planSpan, type TimedPlan } from './planTime';
 import { SLIP_REASONS, type SlipReason } from './slips';
 import { onDate, type SpecialDayData } from './specialDays';
 import { sessionMinutes, type TimedSession } from './time';
-import { whoOfPlan, whoOfSpecial, type Who } from './who';
+import { forBoth, whoOfPlan, whoOfSpecial, type Who } from './who';
 
 /** Only for the bars: how long a page takes, a day out for two, a movie night, and a day of a trip. */
 const PAGE_MIN = 2;
@@ -30,8 +31,10 @@ interface Input {
   sessions: readonly TimedSession[];
   games: readonly { started_at: string; ended_at: string | null; minutes: number | null }[];
   logs: readonly { day: string; pages: number }[];
-  plans: readonly (TimedPlan & { who?: Who | null })[];
-  special: readonly (SpecialDayData & { who?: Who | null })[];
+  /** Chapters of manga and comics: about a minute a page, and not pages of a book. */
+  comics?: readonly { day: string; pages: number }[];
+  plans: readonly (TimedPlan & { who?: Who | null; quiet?: true })[];
+  special: readonly (SpecialDayData & { who?: Who | null; quiet?: true })[];
 }
 
 export function weekHours(i: Input): WeekDay[] {
@@ -45,12 +48,16 @@ export function weekHours(i: Input): WeekDay[] {
     const d = g.minutes && on(dayKey(g.started_at, i.rule));
     if (d) d.play += g.minutes!;
   }
-  for (const l of i.logs) {
+  for (const c of i.comics ?? []) {
+    const d = on(c.day);
+    if (d) d.play += c.pages;
+  }
+  for (const l of withoutComics(i.logs, i.comics ?? [])) {
     const d = on(l.day);
     if (d) d.play += l.pages * PAGE_MIN;
   }
   for (const p of i.plans) {
-    if (p.event || whoOfPlan(p, i.partner) !== 'both') continue;
+    if (p.event || !forBoth(whoOfPlan(p, i.partner), p)) continue;
     const span = planSpan(p, i.rule);
     if (p.time && span.first === span.last) {
       const d = on(span.first);
@@ -59,21 +66,21 @@ export function weekHours(i: Input): WeekDay[] {
   }
   for (const d of days)
     for (const s of onDate(i.special, d.day)) {
-      const min = whoOfSpecial(s, i.partner) !== 'both' ? 0 : s.kind === 'date_day' ? DATE_DAY_MIN : s.kind === 'movie_night' ? MOVIE_MIN : 0;
+      const min = !forBoth(whoOfSpecial(s, i.partner), s) ? 0 : s.kind === 'date_day' ? DATE_DAY_MIN : s.kind === 'movie_night' ? MOVIE_MIN : 0;
       // The plan of a date day is often written down too: that is the same day out.
       if (d.day < i.today) d.together = Math.max(d.together, min);
     }
   return days;
 }
 
-/** "32 hours of work, 11 together" */
-export function weekWords(week: readonly WeekDay[]): string {
+/** "32 hours of work, 11 together"; `word`: "out" while only his own things show. */
+export function weekWords(week: readonly WeekDay[], word = 'together'): string {
   const hours = (of: 'work' | 'together') => Math.round(week.reduce((n, d) => n + d[of], 0) / 60);
   const [work, together] = [hours('work'), hours('together')];
   const said = (n: number) => `${n} ${n === 1 ? 'hour' : 'hours'}`;
   if (!work && !together) return 'A quiet week';
-  if (!work) return `${said(together)} together`;
-  return `${said(work)} of work${together ? `, ${together} together` : ''}`;
+  if (!work) return `${said(together)} ${word}`;
+  return `${said(work)} of work${together ? `, ${together} ${word}` : ''}`;
 }
 
 /** How often each reason was tapped on these days. */

@@ -11,9 +11,9 @@ name: Android app
 # A watch problem never stops the phone app: its steps may fail, the phone app is still built and
 # published, and the last step turns the check red.
 #
-# Signing uses one fixed keystore committed to this private repo (android/keystore/release.jks),
+# Signing uses one fixed keystore committed to this repository (android/keystore/release.jks),
 # so every new APK installs over the old one and your data stays. Never delete or replace it:
-# see docs/ANDROID-KEYSTORE.md. The watch faces have their own key (watchface.jks). The passwords are below on purpose (private repo, personal app).
+# see docs/ANDROID-KEYSTORE.md. The watch faces have their own key (watchface.jks). The passwords are below on purpose; what that means in a public repository is written there.
 # Repository secrets used: only VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY, for sync.
 
 on:
@@ -27,7 +27,7 @@ on:
       - '!design/**'
       - '!**/*.md'
       - 'docs/messages.json'
-      - 'design/icons/**'
+      - 'design/round-3/icons/**'
       - 'art/watch/**'
   pull_request:
     # Only with the label `build` (see the job's `if`): put it on when a part is ready for his phone.
@@ -40,7 +40,7 @@ on:
       - '!design/**'
       - '!**/*.md'
       - 'docs/messages.json'
-      - 'design/icons/**'
+      - 'design/round-3/icons/**'
       - 'art/watch/**'
   workflow_dispatch:
 

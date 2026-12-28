@@ -6,20 +6,19 @@ import { useNavigate } from 'react-router-dom';
 import { Btn, Heading, IconBtn, TextLink } from '../components/kit';
 import { Card, CardPage, ListPage } from '../components/Page';
 import { said, SAY, type Lesson } from '../content/mentor';
-import { now, updateSettings } from '../data/base';
+import { now } from '../data/base';
 import { db, type Slip, type Task } from '../data/db';
-import { factOf, noteAsleep, setHeart } from '../data/factsRepo';
+import { factOf, setHeart } from '../data/factsRepo';
+import { giveTimes, sayGoodnight, slipToAsk, type Moved } from '../data/nightRepo';
+import { useHidden } from '../data/onlyMine';
 import { useHabitDay, useStreakInfo, useTargets } from '../data/hooks';
-import { takeBack } from '../data/mentorRepo';
 import { merge, NOTHING } from '../data/outcome';
 import { ruleOf } from '../data/settings';
-import { closeDay, eveningSlip, mayAskWhy, noteWhy } from '../data/slipsRepo';
-import { BoxFullError, completeTask, planTask } from '../data/tasksRepo';
+import { noteWhy } from '../data/slipsRepo';
+import { completeTask } from '../data/tasksRepo';
 import { addDays, dayKey, istClock } from '../rules/day';
 import { habitsDoneCount } from '../rules/habits';
-import { order, real } from '../rules/mentor';
-import { plainTime } from '../rules/myDay';
-import { minutesLeft, todayTasks } from '../rules/route';
+import { todayTasks } from '../rules/route';
 import { count } from '../rules/words';
 import { worldArt } from '../scenes/pictures';
 import { useWide } from '../theme/useWide';
@@ -30,15 +29,10 @@ import { useMentor, type Mentor } from './mentor/useMentor';
 import { WhyCards, lessonFor } from './WhySlipped';
 import { whenBack } from './taskLabels';
 import { shortDay } from './useDay';
-import { useWhen } from './useWhen';
 import { WhenSheet } from './WhenSheet';
 import css from './mentor/mentor.module.css';
+import { say12, time12 } from '../rules/clock12';
 
-interface Moved {
-  title: string;
-  day: string;
-  time: string | null;
-}
 interface Closed {
   done: number;
   of: number;
@@ -49,7 +43,6 @@ interface Closed {
 function useClosing(m: Mentor) {
   const { d } = m;
   const eve = d.evening;
-  const when = useWhen();
   const report = useFeedback((s) => s.report);
   const opened = useRef(now().toISOString());
   // Ticked here, and only counted when he presses the button or leaves: a wrong tap is taken back.
@@ -68,34 +61,12 @@ function useClosing(m: Mentor) {
     if (ticked.size) report(all);
     setTicked(new Set());
   };
-  /** A time for what is left: the first free gaps of tomorrow; work waits for a work day. */
-  const giveTimes = async (left: Task[]): Promise<Moved[]> => {
-    const dayOf = (t: Task) => m.nextDay(t.list);
-    const rows = order(left.map((t) => m.task(t)), m.past).map((x) => left.find((t) => t.id === x.id)!);
-    const moved: Moved[] = [];
-    for (const day of [...new Set(rows.map(dayOf))]) {
-      const of = rows.filter((t) => dayOf(t) === day);
-      const times = when.gaps(day, of.map((t) => (minutesLeft(t, d.steps) ? real(m.task(t), m.past) : null)));
-      for (const [i, t] of of.entries())
-        try {
-          await planTask(t.id, day, times[i]);
-          await takeBack(t.id);
-          moved.push({ title: t.title, day, time: times[i] });
-        } catch (e) {
-          // Its box is full that day: it stays where it is, and comes up under "From before".
-          if (!(e instanceof BoxFullError)) throw e;
-        }
-    }
-    return moved;
-  };
   const close = async (): Promise<{ closed: Closed; slip: Slip | null }> => {
     const left = open.filter((t) => !ticked.has(t.id));
     const closed = { done: done.length + ticked.size, of: done.length + open.length, moved: [] as Moved[] };
     await countTicks();
-    closed.moved = await giveTimes(left);
-    await closeDay(eve);
-    const slip = await eveningSlip(eve, opened.current);
-    const ask = slip && (await mayAskWhy(eve, true)) ? slip : null;
+    closed.moved = await giveTimes(left, eve);
+    const ask = await slipToAsk(eve, opened.current);
     if (ask) await noteWhy(eve, 'asked');
     return { closed, slip: ask };
   };
@@ -148,8 +119,7 @@ export function GoodnightScreen() {
     setStep({ ...(await c.close()), lesson: null });
   };
   const night = async () => {
-    await noteAsleep(now(), 'goodnight');
-    await updateSettings({ goodnightDay: c.eve });
+    await sayGoodnight(c.eve);
     navigate('/', { replace: true });
   };
   if (step?.slip) {
@@ -168,7 +138,7 @@ export function GoodnightScreen() {
   const sheet = other && <WhenSheet task={other} onClose={() => setOther(null)} />;
   if (wide)
     return (
-      <ListPage title="Close the day" sub={`${clock.hour}:${String(clock.minute).padStart(2, '0')}`} picture="chai" cols="minmax(0, 1fr) minmax(0, 1fr)">
+      <ListPage title="Close the day" sub={say12(clock.hour * 60 + clock.minute)} picture="chai" cols="minmax(0, 1fr) minmax(0, 1fr)">
         <Card label="The mentor" className={css.closeCard}>
           <div className={css.close}>
             <img src={worldArt('mentor', m.world, '-calm')} alt="" />
@@ -215,6 +185,7 @@ function Last({ m, closed, lesson, onNight, onBack }: { m: Mentor; closed: Close
   const row = useHabitDay(eve);
   const targets = useTargets(eve);
   const { streak } = useStreakInfo(d.day);
+  const hidden = useHidden();
   const pts = useLiveQuery(async () => (await db.ledger.where('day').equals(eve).toArray()).reduce((n, r) => n + r.pts_delta, 0), [eve], 0);
   const heart = useLiveQuery(async () => (await factOf(eve, 'heart')) === '1', [eve], false);
   const habits = d.dateDay || !row ? 0 : habitsDoneCount(row, targets);
@@ -222,7 +193,7 @@ function Last({ m, closed, lesson, onNight, onBack }: { m: Mentor; closed: Close
   const first = moved[0];
   const where = (x: Moved) => {
     const day = x.day === addDays(eve, 1) ? 'tomorrow' : shortDay(x.day);
-    return `${said(x.title)}: ${day}${x.time ? `, ${plainTime(x.time)}` : ''}.`;
+    return `${said(x.title)}: ${day}${x.time ? `, ${time12(x.time)}` : ''}.`;
   };
   return (
     <CardPage picture="chai" say={lesson?.say ?? asHeading(done, habits)} sub={lesson?.sub ?? dayWords(done, row?.steps ?? 0, row?.pages_read ?? 0)} back={onBack}>
@@ -247,11 +218,13 @@ function Last({ m, closed, lesson, onNight, onBack }: { m: Mentor; closed: Close
       <Btn block size="lg" className={css.button} onClick={onNight}>
         Good night
       </Btn>
-      <div className={css.links}>
-        <TextLink icon="us" quiet={!heart} onClick={() => void setHeart(eve, !heart)} pressed={heart}>
-          {heart ? 'You will remember this day' : 'Remember this day'}
-        </TextLink>
-      </div>
+      {!hidden && (
+        <div className={css.links}>
+          <TextLink icon="us" quiet={!heart} onClick={() => void setHeart(eve, !heart)} pressed={heart}>
+            {heart ? 'You will remember this day' : 'Remember this day'}
+          </TextLink>
+        </div>
+      )}
     </CardPage>
   );
 }

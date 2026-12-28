@@ -44,7 +44,7 @@ it('back in it: nothing is held any more; the finish line stays for the day, not
   await startFocus(t.id, 20, 'rough');
   await holdTask(t.id, new Date('2026-12-22T17:10:00+05:30'), 'x');
   await startFocus(t.id, 20);
-  expect(await get(t.id)).toMatchObject({ hold_at: null, hold_line: 'x', enough: 'rough' });
+  expect(await get(t.id)).toMatchObject({ hold_at: null, hold_line: null, enough: 'rough' });
   at('2026-12-23T11:00');
   await startFocus(t.id, 20);
   expect((await get(t.id)).enough).toBeNull();

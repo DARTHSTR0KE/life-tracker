@@ -72,17 +72,50 @@
         ]
       }
     ],
+    "now": [
+      {
+        "from": 0,
+        "n": 15,
+        "night": false
+      },
+      {
+        "from": 1797924600000,
+        "n": 8,
+        "night": false
+      },
+      {
+        "from": 1797942900000,
+        "n": 25,
+        "night": true
+      },
+      {
+        "from": 1797971400000,
+        "n": 13,
+        "night": true
+      },
+      {
+        "from": 1797996600000,
+        "n": 23,
+        "night": false
+      },
+      {
+        "from": 1798025400000,
+        "n": 1,
+        "night": false
+      }
+    ],
+    "nowTo": 1798048800000,
     "faces": [
       {
-        "from": 1797915240000,
+        "from": 0,
         "kind": ""
       },
       {
         "from": 1798025400000,
-        "kind": "date"
+        "kind": "special"
       },
       {
-        "from": 1798057800000,
+        "from": 1798048800000,
         "kind": ""
       }
     ],
@@ -101,16 +134,19 @@
           "mail",
           "lunch"
         ],
+        "meets": [],
         "done": true
       },
       {
         "from": 1797964200000,
         "open": [],
+        "meets": [],
         "done": false
       },
       {
         "from": 1798050600000,
         "open": [],
+        "meets": [],
         "done": false
       }
     ],
@@ -127,7 +163,225 @@
     },
     "asks": [],
     "clock": null,
-    "round": 20
+    "round": 20,
+    "remote": {
+      "guess": [
+        {
+          "from": 0,
+          "k": "day"
+        },
+        {
+          "from": 1797954000000,
+          "k": "film"
+        },
+        {
+          "from": 1797955200000,
+          "k": "keep"
+        },
+        {
+          "from": 1797963300000,
+          "k": "game"
+        },
+        {
+          "from": 1797964200000,
+          "k": "move"
+        },
+        {
+          "from": 1797967800000,
+          "k": "night"
+        },
+        {
+          "from": 1797996600000,
+          "k": "day"
+        },
+        {
+          "from": 1798047000000,
+          "k": "game"
+        },
+        {
+          "from": 1798050600000,
+          "k": "move"
+        },
+        {
+          "from": 1798054200000,
+          "k": "night"
+        }
+      ],
+      "to": 1798070400000,
+      "tasks": [
+        {
+          "id": "cut",
+          "t": "Send the cut list",
+          "at": 1797939000000,
+          "min": 15
+        },
+        {
+          "id": "printer",
+          "t": "Reply to the printer",
+          "at": null,
+          "min": 10
+        },
+        {
+          "id": "present",
+          "t": "Order the present",
+          "at": null,
+          "min": 5,
+          "line": "the red one"
+        }
+      ],
+      "events": [
+        {
+          "id": "call",
+          "t": "Client call",
+          "as": "Get ready for the client call",
+          "at": 1797930000000,
+          "to": 1797932700000
+        },
+        {
+          "id": "review",
+          "t": "Colours for the website",
+          "as": "Colours for the website",
+          "at": 1797935400000,
+          "to": 1797938100000
+        }
+      ],
+      "free": [
+        {
+          "from": 1797928500000,
+          "to": 1797930000000,
+          "next": "the client call"
+        },
+        {
+          "from": 1797932700000,
+          "to": 1797935400000,
+          "next": "Colours for the website"
+        },
+        {
+          "from": 1797938100000,
+          "to": 1797939000000,
+          "next": "Send the cut list"
+        },
+        {
+          "from": 1797939900000,
+          "to": 1797960600000
+        },
+        {
+          "from": 1797959700000,
+          "to": 1797971400000,
+          "eve": true
+        },
+        {
+          "from": 1798003800000,
+          "to": 1798047000000
+        }
+      ],
+      "first": "printer",
+      "games": [
+        {
+          "id": "g",
+          "t": "Harbour Lights"
+        },
+        {
+          "id": "g2",
+          "t": "Paper Moons"
+        }
+      ],
+      "book": {
+        "id": "b",
+        "t": "The Blue Door",
+        "page": 84,
+        "of": 320
+      },
+      "films": [
+        {
+          "id": "film",
+          "t": "The night film",
+          "at": 1797955200000,
+          "min": 134
+        }
+      ],
+      "ar": [
+        {
+          "from": 1797955200000,
+          "to": 1797963240000
+        }
+      ],
+      "goal": {
+        "ups": 20,
+        "plank": 60,
+        "pages": 10
+      },
+      "have": {
+        "day": "2026-12-22",
+        "ups": 0,
+        "pages": 3
+      },
+      "usual": {
+        "game": 75,
+        "read": 30,
+        "walk": 30
+      },
+      "came": [
+        {
+          "k": "stop",
+          "at": 1797958800000
+        },
+        {
+          "k": "morning",
+          "at": 1798003800000
+        },
+        {
+          "k": "lunch",
+          "at": 1798013700000
+        },
+        {
+          "k": "stop",
+          "at": 1798045200000
+        },
+        {
+          "k": "morning",
+          "at": 1798090200000
+        },
+        {
+          "k": "lunch",
+          "at": 1798100100000
+        },
+        {
+          "k": "stop",
+          "at": 1798131600000
+        }
+      ],
+      "clock": {
+        "k": "work",
+        "run": "f1",
+        "id": "printer",
+        "t": "Reply to the printer",
+        "from": 1797928260000,
+        "min": 20
+      },
+      "closed": null,
+      "sleep": [
+        {
+          "from": 1797971400000,
+          "to": 1797996600000
+        },
+        {
+          "from": 1798057800000,
+          "to": 1798083000000
+        }
+      ],
+      "plain": false,
+      "pics": {
+        "game": 17,
+        "read": 18,
+        "film": 27,
+        "walk": 24,
+        "work": 15,
+        "five": 15,
+        "night": 13
+      },
+      "got": []
+    }
   },
   "angles": [
     [

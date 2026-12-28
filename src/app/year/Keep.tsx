@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { create } from 'zustand';
 import { Icon } from '../../components/Icon';
 import { cx } from '../../components/kit';
+import { useHidden } from '../../data/onlyMine';
 import { posterForAr, posterOf, type PosterWords } from '../../content/year';
 import type { Year } from '../../rules/year';
 import { savePicture, type FileSaved } from '../../platform/saveFile';
@@ -17,7 +18,8 @@ const useWhose = create<{ hers: boolean }>()(() => ({ hers: false }));
 const wordsOf = (y: Year, hers: boolean): PosterWords => (hers ? posterForAr(y) : posterOf(y));
 
 export function Poster({ y, held, still }: { y: Year; held: boolean; still: boolean }) {
-  const hers = useWhose((s) => s.hers);
+  const hidden = useHidden();
+  const hers = useWhose((s) => s.hers) && !hidden;
   const over = useRef<HTMLCanvasElement>(null);
   const words = wordsOf(y, hers);
   useEffect(() => {
@@ -36,7 +38,8 @@ export function Poster({ y, held, still }: { y: Year; held: boolean; still: bool
 const SAVED: Record<FileSaved, string> = { saved: isAndroid() ? 'It is in your pictures now' : 'Saved', asked: 'It is in your downloads', no: '' };
 
 export function Keep({ y, held, still, wide }: { y: Year; held: boolean; still: boolean; wide: boolean }) {
-  const hers = useWhose((s) => s.hers);
+  const hidden = useHidden();
+  const hers = useWhose((s) => s.hers) && !hidden;
   const [busy, setBusy] = useState(false);
   const [line, setLine] = useState('');
   useEffect(() => () => useWhose.setState({ hers: false }), []);
@@ -58,11 +61,13 @@ export function Keep({ y, held, still, wide }: { y: Year; held: boolean; still: 
           <Icon name="save" size={22} bold />
           {hers ? 'Save this one for Ar' : 'Save this picture'}
         </button>
-        <button className={cx(css.go, css.alt)} onClick={other} aria-pressed={hers}>
-          {!hers && <Icon name="us" size={22} bold />}
-          {hers ? 'Back to yours' : 'Make one for Ar'}
-        </button>
-        <p role="status">{line || 'Only your days together go on hers'}</p>
+        {!hidden && (
+          <button className={cx(css.go, css.alt)} onClick={other} aria-pressed={hers}>
+            {!hers && <Icon name="us" size={22} bold />}
+            {hers ? 'Back to yours' : 'Make one for Ar'}
+          </button>
+        )}
+        <p role="status">{line || (hidden ? '' : 'Only your days together go on hers')}</p>
       </div>
     </div>
   );

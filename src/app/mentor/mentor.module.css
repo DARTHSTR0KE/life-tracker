@@ -13,6 +13,7 @@
 .chips { margin-top: 12px; }
 .button { margin-top: 18px; }
 .link { display: flex; width: fit-content; margin: 8px auto -10px; }
+.more { margin-top: 18px; }
 .links { margin: 8px -8px -10px; display: flex; flex-wrap: wrap; justify-content: center; gap: 0 14px; }
 .links > * { margin: 0; }
 .apartLinks { justify-content: space-between; }
@@ -90,3 +91,6 @@
 .floorCard { display: flex; flex-direction: column; }
 .floorCard .ticks { flex: 1; margin: 0; overflow-y: auto; }
 @media (prefers-reduced-motion: reduce) { .arc { transition: none; } }
+.own { display: grid; gap: 9px; margin: 9px 0 4px; padding-top: 11px; border-top: 1.3px solid var(--ln); }
+.own > div > * { padding: 0 13px; }
+.ownTime { justify-content: flex-start; }

@@ -14,7 +14,7 @@ import { answerSlip, mayAskWhy, noteWhy, slipSince } from '../data/slipsRepo';
 import { addDays, istClock } from '../rules/day';
 import { partOfDay } from '../rules/deck';
 import { dur, MENTOR, real } from '../rules/mentor';
-import { asksEasier, MORE, SLIP_EASIER, SLIP_REASONS, type SlipEasier, type SlipReason } from '../rules/slips';
+import { ASK_FROM, asksEasier, MORE, SLIP_EASIER, SLIP_REASONS, type SlipEasier, type SlipReason } from '../rules/slips';
 import { askFirst } from './askFirst';
 import { useFeedback } from './feedback';
 import { useMentor, type Mentor } from './mentor/useMentor';
@@ -106,7 +106,7 @@ export function WhyCards({ slip, onDone }: { slip: Slip; onDone: (a: Answer | nu
 export function lessonFor(m: Mentor, slip: Slip, a: Answer): Lesson {
   const t = m.d.tasks.find((x) => x.id === slip.task_id);
   const base = t ? { ...m.task(t), more: 1 } : { est: slip.est_min ?? MENTOR.unknown, kind: slip.list, more: 1 };
-  return lessonOf(a, { t: said(slip.title), was: dur(real(base, m.past)), now: dur(real({ ...base, more: MORE }, m.past)) });
+  return lessonOf(m.world, a, { t: said(slip.title), was: dur(real(base, m.past)), now: dur(real({ ...base, more: MORE }, m.past)) });
 }
 
 /** The one he is asked about, over any screen. */
@@ -121,7 +121,8 @@ async function whichDay(): Promise<{ day: string; evening: boolean }> {
 /** Right after a move of his: is there something to ask? `since`: the moment before the move. */
 export async function askWhy(taskId: string, since: string): Promise<void> {
   const slip = await slipSince(taskId, since);
-  if (!slip) return;
+  // The first time is only counted.
+  if (!slip || slip.nth < ASK_FROM) return;
   const { day, evening } = await whichDay();
   if (!(await mayAskWhy(day, evening))) return;
   if (evening) await noteWhy(day, 'asked');

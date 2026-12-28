@@ -11,6 +11,7 @@
 .done { color: var(--soft); text-decoration: line-through; }
 .star { flex: none; display: flex; color: var(--acc); }
 .noTick { width: 30px; flex: none; }
+.list li > [data-row] { padding-left: 0; padding-right: 0; }
 .empty { padding: 14px 0; font-size: 16.5px; line-height: 1.4; color: var(--soft); }
 .sort { padding: 0 18px; }
 .foot { min-height: 50px; padding: 0 6px 0 8px; display: flex; align-items: center; justify-content: space-between; }
@@ -39,12 +40,15 @@
 .read { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 8px; }
 .read button { min-height: 44px; padding: 0 13px; display: inline-flex; align-items: center; gap: 7px; border: none; border-radius: var(--rb); background: color-mix(in srgb, var(--acc) 13%, transparent); color: var(--acc); font-size: 16px; font-weight: 700; cursor: pointer; }
 .save { margin-top: 18px; }
+.spans { margin-top: 12px; display: flex; gap: 8px; }
+.spans > * { flex: 1 1 auto; padding: 0 6px; font-size: 16px; white-space: nowrap; }
+.ends { margin: 12px 0 0; font-size: 15px; font-weight: 600; color: var(--soft); }
 .links { margin: 6px 0 -8px; display: flex; justify-content: center; gap: 28px; }
 .links > * { margin: 0; }
 .day { margin-top: 12px; }
 .hour { min-height: 47px; display: flex; align-items: center; gap: 8px; border-bottom: 1.3px solid var(--ln); font-size: 17px; }
 .day > :last-child, .day > :last-child > .hour { border-bottom: 0; }
-.hour > span { min-width: 52px; flex: none; font-variant-numeric: tabular-nums; }
+.hour > span { min-width: 74px; flex: none; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .hour > b { flex: 1; min-width: 0; font-weight: 700; }
 .hour > small { flex: none; font-size: 15px; font-weight: 600; color: var(--soft); }
 .mine { margin: 0 -10px; padding: 0 10px; border-bottom: 0; border-radius: calc(var(--r) * 0.5); background: color-mix(in srgb, var(--acc) 13%, transparent); touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; transition: transform 0.18s var(--spring), box-shadow 0.18s; }
@@ -59,3 +63,8 @@
 .fold summary::-webkit-details-marker { display: none; }
 .fold > :not(summary) { text-align: left; }
 .jot { margin-top: 14px; }
+.typed { display: grid; grid-template-columns: 62px 1fr 62px; gap: 9px; margin: 12px 0 2px; }
+.typed > button { justify-content: center; padding: 0; min-height: 52px; font-variant-numeric: tabular-nums; }
+
+/* ---- "3 came here this week" ---- */
+.came { margin: 0; min-height: 48px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; border-bottom: 1px solid var(--ln); font-size: 16px; font-weight: 600; color: var(--soft); }

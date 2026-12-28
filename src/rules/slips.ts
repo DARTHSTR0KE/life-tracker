@@ -58,9 +58,11 @@ interface SlipRow {
   deleted_at?: string | null;
 }
 
-/** The one to ask about in the evening: the biggest of those that have no reason yet. */
+/** "What got in the way?" is asked the second time the same task slips; the first is only counted. */
+export const ASK_FROM = 2;
+/** The one to ask about in the evening: the biggest of those that slipped before and have no reason yet. */
 export function biggest<T extends Pick<SlipRow, 'est_min' | 'nth' | 'reason' | 'deleted_at'>>(slips: readonly T[]): T | null {
-  return slips.filter((s) => !s.deleted_at && !s.reason).sort((a, b) => (b.est_min ?? 0) - (a.est_min ?? 0) || b.nth - a.nth)[0] ?? null;
+  return slips.filter((s) => !s.deleted_at && !s.reason && s.nth >= ASK_FROM).sort((a, b) => (b.est_min ?? 0) - (a.est_min ?? 0) || b.nth - a.nth)[0] ?? null;
 }
 
 /** What the last answer about a task changes the next time it comes up. */
@@ -94,4 +96,4 @@ export function dayAfter(slips: readonly (Answered & Pick<SlipRow, 'deleted_at'>
 }
 
 /** From the second time on there is one more question. */
-export const asksEasier = (s: { nth: number; easier: string | null }): boolean => s.nth >= 2 && !s.easier;
+export const asksEasier = (s: { nth: number; easier: string | null }): boolean => s.nth >= ASK_FROM && !s.easier;

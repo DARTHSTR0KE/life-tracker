@@ -2,6 +2,8 @@
 // shows it, so going to another screen fades from one picture to the next.
 import { useLayoutEffect, useRef } from 'react';
 import { create } from 'zustand';
+import { useHidden } from '../data/onlyMine';
+import { soloOf } from '../rules/onlyMine';
 import type { Light } from '../rules/sun';
 import { litAs, type PictureName } from './pictures';
 import type { SecretsOut } from './SecretLayer';
@@ -44,4 +46,8 @@ export function usePageLight(light: Light): Light {
   const b = useBackdrop();
   return b && !b.blur ? litAs(b.name, b.light ?? light) : light;
 }
-export const useBackdrop = (): Backdrop | null => useBackdrops((s) => s.all.at(-1) ?? s.last);
+export function useBackdrop(): Backdrop | null {
+  const b = useBackdrops((s) => s.all.at(-1) ?? s.last);
+  // While only his own things show: only him in it, also in one that stayed from before.
+  return useHidden() && b ? { ...b, name: soloOf(b.name) } : b;
+}

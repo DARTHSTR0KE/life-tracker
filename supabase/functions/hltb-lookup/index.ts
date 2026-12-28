@@ -1,8 +1,9 @@
-// hltb-lookup: HowLongToBeat main-story hours for a game title.
+// hltb-lookup: HowLongToBeat's three lengths for a game title: the story, with extras, everything.
 // HowLongToBeat has no official API: this uses the same search the website uses (Dec 2026:
 // GET /api/search/site/init for a short-lived token, then POST /api/search/site with it). It
 // changes from time to time, so any failure answers { hours: null, reason } with status 200 and
-// the app simply asks for the hours by hand. Body: { q: string }. Answer: { hours, title, reason? }.
+// the app simply asks for the hours by hand. Body: { q: string }. Answer: { hours, plus, all, title, reason? }
+// (`hours`: the story; an older app reads only that).
 import { cors, json, readQuery } from '../_shared/http.ts';
 
 const BASE = 'https://howlongtobeat.com';
@@ -82,9 +83,11 @@ Deno.serve(async (req) => {
     const rows = ((await r.json())?.data ?? []) as Array<Record<string, any>>;
     const want = norm(q);
     const best = rows.find((g) => norm(g.game_name ?? '') === want) ?? rows[0];
-    const seconds = best?.comp_main || best?.comp_plus || 0; // seconds
-    if (!best || !seconds) return json({ hours: null, title: best?.game_name ?? null, reason: 'not_found' });
-    return json({ hours: Math.round((seconds / 3600) * 2) / 2, title: best.game_name });
+    // In seconds; 0: nobody has said it.
+    const half = (seconds: unknown) => (Number(seconds) > 0 ? Math.round((Number(seconds) / 3600) * 2) / 2 : null);
+    const [main, plus, all] = [half(best?.comp_main), half(best?.comp_plus), half(best?.comp_100)];
+    if (!best || !(main || plus)) return json({ hours: null, title: best?.game_name ?? null, reason: 'not_found' });
+    return json({ hours: main ?? plus, plus, all, title: best.game_name });
   } catch (e) {
     return json({ hours: null, title: null, reason: 'failed', detail: String(e).slice(0, 200) });
   }

@@ -1,10 +1,13 @@
 import { useState } from 'react';
 import { Navigate, useParams } from 'react-router-dom';
 import { Icon } from '../../components/Icon';
-import { IconBtn, Tick } from '../../components/kit';
+import { Btn, IconBtn, Tick } from '../../components/kit';
 import { CardPage } from '../../components/Page';
 import ui from '../../components/ui.module.css';
-import { addToBag, dropFromBag, tickBag } from '../../data/plansRepo';
+import { usePlans } from '../../data/hooks';
+import { kindOf } from '../../rules/planKinds';
+import { lastBagOf, sameBag } from '../../rules/bag';
+import { addToBag, dropFromBag, fillBag, tickBag } from '../../data/plansRepo';
 import { useBack } from './PlanPage';
 import { useOuting } from './useOuting';
 import css from './plan.module.css';
@@ -15,9 +18,11 @@ export function BagPage() {
   const o = useOuting(id);
   const back = useBack(`/us/plan/${id}`);
   const [text, setText] = useState('');
+  const plans = usePlans();
   if (o === undefined) return null;
   if (!o?.plan) return <Navigate to="/us/plans" replace />;
   const bag = o.bag ?? [];
+  const last = lastBagOf(plans, kindOf(o.plan), o.id);
   const left = bag.filter((b) => !b.done).length;
   const add = () => {
     const t = text.trim();
@@ -36,6 +41,11 @@ export function BagPage() {
             </li>
           ))}
         </ul>
+      )}
+      {!bag.length && last && (
+        <Btn block onClick={() => void fillBag(o.id, sameBag(last))}>
+          Same bag as last time
+        </Btn>
       )}
       <form
         className={css.write}

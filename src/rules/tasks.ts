@@ -19,12 +19,18 @@ export interface TaskLike {
   deleted_at?: string | null;
 }
 
-export function taskAward(task: Pick<TaskLike, 'id' | 'quadrant'>, day: string): AwardSlot {
-  return { kind: 'task', refType: 'task', refId: task.id, day, ...RULES.tasks.byQuadrant[task.quadrant] };
+/** What a task gives. In "Also today" a longer one gives more. */
+export function taskPoints(t: { quadrant: Quadrant; estimate_min?: number | null }): number {
+  const { byQuadrant, also } = RULES.tasks;
+  return t.quadrant === 3 && (t.estimate_min ?? 0) > also.shortMin ? also.longer : byQuadrant[t.quadrant];
+}
+
+export function taskAward(task: Pick<TaskLike, 'id' | 'quadrant'> & { estimate_min?: number | null }, day: string): AwardSlot {
+  return { kind: 'task', refType: 'task', refId: task.id, day, pts: taskPoints(task) };
 }
 
 export function stepAward(stepId: string, day: string): AwardSlot {
-  return { kind: 'step', refType: 'task_step', refId: stepId, day, xp: RULES.tasks.stepXp, pts: 0 };
+  return { kind: 'step', refType: 'task_step', refId: stepId, day, pts: RULES.tasks.step };
 }
 
 const live = (t: { deleted_at?: string | null }) => !t.deleted_at;
@@ -51,16 +57,6 @@ export const isLeftover = (t: Parameters<typeof leftoverSince>[0], today: string
 export function leftovers<T extends TaskLike>(tasks: readonly T[], today: string): T[] {
   const since = (t: T) => leftoverSince(t, today)!;
   return tasks.filter((t) => isLeftover(t, today)).sort((a, b) => since(a).localeCompare(since(b)) || a.sort_order - b.sort_order);
-}
-
-/** The open tasks that take a place in a box. With `today`, leftovers take none. */
-export function openInBox<T extends Omit<TaskLike, 'completed_day'>>(tasks: readonly T[], list: TaskList, quadrant: Quadrant, today?: string): T[] {
-  return tasks.filter((t) => live(t) && t.list === list && t.quadrant === quadrant && t.status === 'open' && !(today && isLeftover(t, today)));
-}
-
-/** Max 7 open tasks per box per list. */
-export function canAddToBox(tasks: readonly TaskLike[], list: TaskList, quadrant: Quadrant, ignoreId?: string, today?: string): boolean {
-  return openInBox(tasks, list, quadrant, today).filter((t) => t.id !== ignoreId).length < RULES.tasks.capPerBox;
 }
 
 /** Overdue and due-soon first (never penalised, just on top), then manual order. */

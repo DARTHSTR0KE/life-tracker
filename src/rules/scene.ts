@@ -1,5 +1,6 @@
 // What Ro is doing right now: one pure function, used by every screen, the widgets, the panel and
 // the notifications (docs/DESIGN.md "Ro and Ar"). The first match wins.
+import type { Lunch } from './lunch';
 import { addDays, dayKey, istClock, type DayRule } from './day';
 import { asleepAt, dayPart, eveningOf, mins, MY_DAY, until, type MyDay } from './myDay';
 import type { SpecialKind } from './notify';
@@ -99,6 +100,8 @@ export interface PictureInput {
   /** His hours, once he has said them: when he sleeps and what he does when nothing else is on. */
   myDay?: MyDay | null;
   gameRunning: boolean;
+  /** The clock of a book, a film or a walk: its picture (remote.ts `clockScene`). */
+  onClock?: Picture | null;
   /** When pages were last logged. */
   lastPagesAt: string | null;
   specialDays: readonly (LiveDay & { who?: Who | null; with_name?: string | null })[];
@@ -113,14 +116,14 @@ export interface PictureInput {
   /** A work day and nothing is chosen yet. */
   unplanned?: boolean;
   /** 'HH:MM', or null: none. */
-  lunch?: string | null;
+  lunch?: Lunch | null;
   /** There was something to do today, and all of it is done. */
   allDone?: boolean;
   stepsMissing?: boolean;
   /** What he did last at home. */
   lastFun?: 'game' | 'read' | null;
 }
-/** "Lunch", "Lunch with Vicky", "Team lunch": then his usual lunch is not on the day a second time. */
+/** "Lunch", "Lunch with Kabir", "Team lunch": then his usual lunch is not on the day a second time. */
 export const isLunch = (title: string): boolean => /^(team |office |family |birthday )?lunch\b/i.test(title.trim());
 export const LUNCH_MIN = 45;
 /** Packing begins at this hour on the day before. */
@@ -133,6 +136,7 @@ export function pictureNow(i: PictureInput): Picture {
   const t = typeof i.now === 'number' ? i.now : i.now.getTime();
   const my = i.myDay ?? null;
   const live = liveDay(i.specialDays, t, i.rolloverMin, my);
+  if (i.onClock && NIGHT_ONLY.includes(i.onClock) && live?.kind !== 'movie_night') return i.onClock;
   if (live?.kind === 'date_day') return 'date';
   if (live) return whoOfSpecial(live, i.partner) === 'both' ? (live.apart ? 'apart' : 'movie') : 'movie_1';
 
@@ -151,6 +155,7 @@ export function pictureNow(i: PictureInput): Picture {
   if (i.focusOn !== null) return clockPicture(i.focusOn);
   if (i.mentor) return i.mentor === 'morning' ? 'mentor' : 'chai';
   if (i.gameRunning) return 'game';
+  if (i.onClock) return i.onClock;
   if (i.lastPagesAt) {
     const ago = t - Date.parse(i.lastPagesAt);
     if (ago >= 0 && ago < READING_MIN * 60_000) return 'read';
@@ -161,7 +166,7 @@ export function pictureNow(i: PictureInput): Picture {
   if (clock.hour >= PACK_FROM && near.some(({ plan, phase }) => phase === 'eve' && !plan.event && kindOf(plan) === 'trip' && !(plan.bag?.length && plan.bag.every((b) => b.done)))) return 'pack';
   if (i.unplanned) return 'plan';
   const m = clock.hour * 60 + clock.minute;
-  if (i.lunch && until(mins(i.lunch), m) < LUNCH_MIN) return 'eat';
+  if (i.lunch && until(mins(i.lunch.at), m) < i.lunch.min) return 'eat';
   if (i.allDone) return 'rest';
   const hours = my ?? MY_DAY;
   const part = dayPart(t, hours);

@@ -31,10 +31,11 @@ export const SECRETS: readonly SecretInfo[] = [
   { code: 'dressed_up', theme: 'firstlight', name: 'Dressed up', done: 'Saw him dressed up', found: 'After eight, the tie comes loose.', hint: 'See him after eight' },
   { code: 'getaway_car', theme: 'firstlight', name: 'The getaway car', done: 'Found the getaway car', found: 'Hardest thing first. Your car is here.', hint: 'Start with what matters' },
 ];
+/** The one about the two of them is not there while only his own things show. */
+export const secretsShown = (onlyMine: boolean): readonly SecretInfo[] => (onlyMine ? SECRETS.filter((s) => s.code !== 'two_of_them') : SECRETS);
 export const secretInfo = (code: string): SecretInfo | undefined => SECRETS.find((s) => s.code === code);
-const CODES = new Set(SECRETS.map((s) => s.code));
 /** How many of the known ones are found (codes from a newer version are left out). */
-export const secretsFound = (codes: Iterable<string>): number => [...codes].filter((c) => CODES.has(c)).length;
+export const secretsFound = (codes: Iterable<string>, of: readonly SecretInfo[] = SECRETS): number => [...codes].filter((c) => of.some((s) => s.code === c)).length;
 
 /** The same small number for the same text, always. */
 export function hash(text: string): number {
@@ -86,12 +87,29 @@ export function secretsOut(f: SecretFacts): Set<string> {
   return out;
 }
 
+// One find a month (docs/FEATURE-ROUND-4.md § 16): the same in all three worlds, no points, never announced.
+const NAMES = ['The kite', 'The balloon', 'The colours', 'The mango', 'The ice gola', 'The umbrella', 'The paper boat', 'The spinning top', 'The modak', 'The marigold', 'The diya', 'The star lantern'];
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+export interface Find {
+  /** `find-01` to `find-12`: the month. */
+  code: string;
+  name: string;
+  month: string;
+}
+export const FINDS: readonly Find[] = NAMES.map((name, i) => ({ code: `find-${String(i + 1).padStart(2, '0')}`, name, month: MONTHS[i] }));
+export const findOf = (code: string): Find | undefined => FINDS.find((f) => f.code === code);
+export const findOfDay = (day: string): string => `find-${day.slice(5, 7)}`;
+
 /** The one day of the week the briefcase turns up. */
 export function briefcaseDay(weekStart: string): string {
   const d = new Date(`${weekStart}T00:00:00Z`);
   d.setUTCDate(d.getUTCDate() + (hash(`case ${weekStart}`) % 7));
   return d.toISOString().slice(0, 10);
 }
-export const briefcaseSpot = (weekStart: string): number => hash(`spot ${weekStart}`) % 4;
+const weekNo = (weekStart: string): number => Math.round(Date.parse(`${weekStart}T00:00:00Z`) / (7 * 86_400_000));
+/** Which of a picture's `n` places the find of the month has this week: the next one each week, not the same one in all pictures; null where there is no other for the briefcase. */
+export const findPlace = (weekStart: string, n: number, picture = ''): number | null => (n < 2 ? null : (weekNo(weekStart) + hash(picture)) % n);
+/** Which one the briefcase has: never the same as the find. */
+export const briefcasePlace = (weekStart: string, n: number, picture = ''): number => (n < 2 ? 0 : (findPlace(weekStart, n, picture)! + 1 + (hash(`spot ${weekStart}`) % (n - 1))) % n);
 /** A different hat from last week's, always. */
-export const hatOfWeek = (weekStart: string): number => Math.round(Date.parse(`${weekStart}T00:00:00Z`) / (7 * 86_400_000)) % 5;
+export const hatOfWeek = (weekStart: string): number => weekNo(weekStart) % 5;

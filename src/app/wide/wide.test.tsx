@@ -57,16 +57,14 @@ describe('Tasks on the laptop', () => {
     key('ArrowDown');
     key('w');
     await waitFor(async () => expect((await db.tasks.get(id))!.quadrant).toBe(2));
-    // It was for today: one question, and Skip is really the end of it.
-    const why = await screen.findByRole('dialog');
-    fireEvent.click(within(why).getByRole('button', { name: 'Back' }));
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    // The first time it slips is only written down.
+    expect(screen.queryByRole('dialog')).toBeNull();
     await within(screen.getByRole('region', { name: 'This week' })).findByText('Call the bank');
     key('s');
     await waitFor(async () => expect((await db.tasks.get(id))!.quadrant).toBe(4));
     await within(screen.getByRole('region', { name: 'Someday' })).findByText('Call the bank');
     key('t');
-    await waitFor(async () => expect((await db.tasks.get(id))!.quadrant).toBe(1));
+    await waitFor(async () => expect((await db.tasks.get(id))!.quadrant).toBe(3));
   });
   it('Space does it, and gives its points once', async () => {
     const { id } = await addTask({ ...base, title: 'Water the plants', quadrant: 3 });
@@ -137,7 +135,7 @@ describe('Plan the day', () => {
 });
 
 it('every place has a laptop screen', async () => {
-  for (const [path, name] of [['/shelf', 'Shelf'], ['/us', 'Us'], ['/me', 'You'], ['/tasks', 'Tasks']]) {
+  for (const [path, name] of [['/shelf', 'Shelf'], ['/us', 'Plans'], ['/me', 'You'], ['/tasks', 'Tasks']]) {
     const r = renderAt(path);
     expect(await screen.findByRole('heading', { level: 1, name })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Add a task' })).toBeTruthy();

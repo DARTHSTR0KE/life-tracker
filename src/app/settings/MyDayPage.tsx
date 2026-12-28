@@ -4,11 +4,12 @@ import ui from '../../components/ui.module.css';
 import { updateSettings } from '../../data/base';
 import { useSettings } from '../../data/hooks';
 import { saveMyDay } from '../../data/myDayRepo';
-import { DEFAULT_SETTINGS } from '../../data/settings';
+import { DEFAULT_SETTINGS, stopOf } from '../../data/settings';
 import { BAR_STEP, barAt, handleTime, moveHandle, type BarHandle } from '../../rules/dayBar';
-import { fitDay, MY_DAY, plainTime, WEEKEND_LABEL, workDaysText, type MyDay, type Weekend } from '../../rules/myDay';
+import { fitDay, MY_DAY, WEEKEND_LABEL, workDaysText, type MyDay, type Weekend } from '../../rules/myDay';
 import { Group, More, NumberRow, PickRow, SwitchRow, TimeRow, TimeValue } from './parts';
 import css from './settings.module.css';
+import { time12 } from '../../rules/clock12';
 
 const DAY = 1440;
 const pct = (m: number) => `${(m / DAY) * 100}%`;
@@ -37,7 +38,7 @@ export function DayBar({ my, ends, labels, onChange, strong }: { my: MyDay; ends
           aria-valuemin={0}
           aria-valuemax={DAY - BAR_STEP}
           aria-valuenow={barAt(handleTime(shown, h))}
-          aria-valuetext={plainTime(handleTime(shown, h))}
+          aria-valuetext={time12(handleTime(shown, h))}
           onPointerDown={(e) => {
             e.currentTarget.setPointerCapture(e.pointerId);
             setDraft(my);
@@ -62,7 +63,7 @@ export function DayBar({ my, ends, labels, onChange, strong }: { my: MyDay; ends
       ))}
       {draft && (
         <span className={css.dragging} aria-hidden>
-          {ends.map((h) => plainTime(handleTime(draft, h))).join(' to ')}
+          {ends.map((h) => time12(handleTime(draft, h))).join(' to ')}
         </span>
       )}
     </div>
@@ -89,7 +90,7 @@ export function HoursCard({ my, onChange }: { my: MyDay; onChange: (my: MyDay) =
       </div>
       <DayBar my={my} ends={['start', 'end']} labels={['Work starts', 'Work ends']} onChange={onChange} strong />
       <div className={css.scale} aria-hidden>
-        {['6', '12', '18', '0', '6'].map((h, i) => (
+        {['6 am', '12 pm', '6 pm', '12 am', '6 am'].map((h, i) => (
           <span key={i}>{h}</span>
         ))}
       </div>
@@ -125,6 +126,7 @@ export function MyDayPage() {
         {s.lunch && <TimeRow label="Lunch" value={s.lunch} onChange={(lunch) => updateSettings({ lunch })} />}
         <SwitchRow label="Weekends" hint="Later start, no work unless you add it" on={weekendOff} onChange={(off) => workDays(off ? my.workDays.filter((d) => WEEKDAYS.includes(d)) : [...new Set([...my.workDays, 6, 0])])} />
         <NumberRow label="Plan at most" hint="Of the free time. The rest is for life" value={s.planPart} step={5} min={50} max={90} text={(n) => `${n}%`} onChange={(planPart) => updateSettings({ planPart })} />
+        <TimeRow label="Done with the day by" value={stopOf(s)} onChange={(stop) => updateSettings({ stop })} />
         <TimeRow label="Ask me to close the day" value={s.closeAt} onChange={(closeAt) => updateSettings({ closeAt })} />
         <More>
           <div className={css.weekRow}>

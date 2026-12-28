@@ -19,12 +19,12 @@ writeFileSync('src/theme/fonts.css', `/* Made by scripts/base-art.mjs. */\n${fac
 const ICONS = {
   today: 'sun-horizon', tasks: 'list-checks', shelf: 'books', us: 'heart', me: 'smiley', plus: 'plus*', minus: 'minus*', tick: 'check*', close: 'x*',
   play: 'play', pause: 'pause!', dice: 'shuffle', search: 'magnifying-glass', clock: 'clock', watch: 'watch', pad: 'game-controller', gift: 'gift', film: 'film-slate',
-  pin: 'push-pin', moon: 'moon', gear: 'gear-six', inbox: 'tray', chev: 'caret-right*', left: 'caret-left*', down: 'caret-down*', up: 'caret-up*', back: 'arrow-left*', forward: 'arrow-right*',
+  pin: 'push-pin', moon: 'moon', gear: 'gear-six', inbox: 'tray', chev: 'caret-right*', left: 'caret-left*', down: 'caret-down*', up: 'caret-up*', back: 'arrow-left*', undo: 'arrow-counter-clockwise*', forward: 'arrow-right*',
   more: 'dots-three*', flame: 'fire', star: 'star!', points_vice: 'star!', points_skyline: 'lightning!', points_firstlight: 'diamond!', cake: 'cake', edit: 'pencil-simple', bin: 'trash', lock: 'lock-simple',
   scan: 'barcode', grip: 'dots-six-vertical*', note: 'note-pencil', sun: 'sun', bell: 'bell', bell_off: 'bell-slash', steps: 'sneaker-move', phone: 'device-mobile', laptop: 'laptop', brush: 'palette', cal: 'calendar-blank', cal_ok: 'calendar-check',
   bag: 'backpack', work: 'briefcase', music: 'microphone-stage', food: 'fork-knife', party: 'confetti', plane: 'airplane-tilt', train: 'train', bus: 'bus', car: 'car', ferry: 'boat', bike: 'motorcycle', gym: 'barbell', rings: 'flower-lotus', mask: 'mask-happy',
   again: 'arrow-counter-clockwise*', swap: 'arrows-clockwise*', bed: 'bed', book: 'book-open', chart: 'chart-bar', chat: 'chat-circle', ok: 'check-circle', cloud: 'cloud', coins: 'coins', save: 'download-simple', eye: 'eye', eye_off: 'eye-slash',
-  hand: 'hand', stop: 'hand-palm', glass: 'hourglass-medium', ice: 'ice-cream', idea: 'lightbulb', medal: 'medal', send: 'paper-plane-tilt', way: 'path', popcorn: 'popcorn', ask: 'question', cut: 'scissors', meh: 'smiley-meh', stack: 'stack', stairs: 'stairs',
+  hand: 'hand', stop: 'stop!', glass: 'hourglass-medium', ice: 'ice-cream', idea: 'lightbulb', medal: 'medal', send: 'paper-plane-tilt', way: 'path', popcorn: 'popcorn', ask: 'question', cut: 'scissors', meh: 'smiley-meh', stack: 'stack', stairs: 'stairs',
   good: 'thumbs-up', ticket: 'ticket', timer: 'timer', friends: 'users-three', no: 'x-circle', camera: 'camera', plant: 'plant', bulb: 'lamp', cup: 'coffee', sofa: 'couch', house: 'house', map: 'map-pin', snow: 'snowflake', wrench: 'wrench', bolt: 'lightning', link: 'link', mail: 'envelope-simple', out: 'sign-out', warn: 'warning-circle', info: 'info', copy: 'copy', list: 'list-bullets', drop: 'drop', leaf: 'leaf', trophy: 'trophy', target: 'target', walk: 'person-simple-walk', keyboard: 'keyboard', speaker: 'speaker-high', battery: 'battery-high',
 };
 const FILLED = new Set(['today', 'tasks', 'shelf', 'us']);

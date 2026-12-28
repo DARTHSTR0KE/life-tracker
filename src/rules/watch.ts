@@ -1,18 +1,21 @@
-// What the watch needs (docs/FEATURE-WATCH-FACE.md): today's and tomorrow's timed plans, and when
-// the face changes for a date day or a film. Everything carries its time, so the watch can go on
+// What the watch needs (docs/FEATURE-WATCH-FACE.md): today's and tomorrow's timed plans, and what
+// Ro does by day or at night (watchNow.ts). Everything carries its time, so the watch can go on
 // by itself for as long as the phone is away. The phone's 15-minute job puts new calendar events in
 // by itself (WidgetModel.withEvents), so what an event looks like here is the same there.
 import { addDays, dayKey, dayStart, type DayRule } from './day';
-import type { CalEvent } from './calendar';
+import type { CalEvent, EventPlan } from './calendar';
 import { eveningOf, lateUntil, settlesAt, type MyDay } from './myDay';
 import type { WatchAsk, WatchClock } from './notes';
 import { occurrences } from './notify';
 import { kindOf, namelessPlan } from './planKinds';
 import { dayOff, manyDays, plansOfDay, planSpan, shortName, type TimedPlan } from './planTime';
+import type { RemotePart } from './remote';
 import { todayTasks, type RouteTask } from './route';
 import { MOVIE_MAX_MIN } from './scene';
 import { daysTogether, fillPartner, MOVIE_PAUSE_MIN, sortPlan, type SpecialDayData } from './specialDays';
 import { ROAD, SCENES, type WatchKind } from './watchHours';
+import type { WatchNow } from './watchNow';
+import { faceOf } from './watchPictures';
 import type { ThemeId } from '../theme/vocabulary';
 
 export interface WatchPlan {
@@ -39,13 +42,18 @@ export interface WatchDay {
 export interface WatchCount {
   from: number;
   open: string[];
+  /** Its meetings that he hasn't ticked (meetings.ts). */
+  meets: string[];
   /** Something was done. */
   done: boolean;
 }
 export interface WatchPart {
   theme: ThemeId;
   days: WatchDay[];
-  /** Which face, from when on. The first one is now. */
+  /** The phone's picture and its light, from when on, known until `nowTo`. */
+  now: WatchNow[];
+  nowTo: number;
+  /** Which of the two faces, from when on. */
   faces: { from: number; kind: WatchKind }[];
   /** Hours: where the road starts and ends, and when he sleeps. */
   road: { from: number; to: number; angle: number; sweep: number; sleep: number; wake: number };
@@ -59,14 +67,16 @@ export interface WatchPart {
   clock: WatchClock | null;
   /** How long his short clock is, in minutes: "Good" on the watch starts one there. */
   round: number;
+  /** The watch as a remote (remote.ts). */
+  remote: RemotePart | null;
 }
 
-/** How far ahead the changes of face are sent. */
-export const FACE_DAYS = 30;
 const MIN = 60_000;
 /** No name in a title: what it is, and once it is on, that they are at it. */
+type SpecialKind = 'date' | 'movie' | 'apart';
 const CALLED = { date: 'Date day', movie: 'Movie night', apart: 'Movie night' } as const;
-function saidOf(kind: Exclude<WatchKind, ''>, together: number | null): string {
+const CALLED_PLAIN = { date: 'Day out', movie: 'Film', apart: 'Film' } as const;
+function saidOf(kind: SpecialKind, together: number | null): string {
   if (kind === 'apart') return 'Each at home';
   return kind === 'date' && together ? `Day ${together.toLocaleString('en-IN')} together` : 'Together';
 }
@@ -87,6 +97,8 @@ export interface Ended {
 }
 export interface WatchInput {
   now: Date;
+  /** What the phone shows from now on (watchNow.ts). */
+  pictures?: { list: readonly WatchNow[]; to: number };
   day: string;
   rolloverMin?: DayRule;
   myDay?: MyDay | null;
@@ -96,31 +108,35 @@ export interface WatchInput {
   specialDays: readonly WatchSpecial[];
   /** From the calendars he shows, without the ones that are his plans or tasks. */
   events?: readonly CalEvent[];
+  /** The timed events still to come or not ticked yet: the second number of a day. */
+  meetings?: readonly EventPlan[];
   /** "Hide titles on the lock screen". */
   hideTitles?: boolean;
   ended?: Ended | null;
   partner: string;
+  /** "Only my own things": a day out and a film are just that. */
+  onlyMine?: boolean;
   asks?: readonly WatchAsk[];
   clock?: WatchClock | null;
   round?: number;
+  remote?: RemotePart | null;
 }
 
 interface Special {
   d: WatchSpecial;
   day: string;
-  kind: Exclude<WatchKind, ''>;
+  kind: SpecialKind;
   from: number;
   to: number;
 }
 /** Date days and films with their times: when he started them, else when they are planned. */
 function specials(i: WatchInput): Special[] {
-  const last = addDays(i.day, FACE_DAYS);
   const my = i.myDay ?? null;
   // A date day that is still on at 00:30 is last night's.
   const tonight = eveningOf(i.now, i.rolloverMin ?? 0, my);
   return i.specialDays
     .filter((d) => !d.deleted_at && (d.kind === 'date_day' || d.kind === 'movie_night'))
-    .flatMap((d) => occurrences(d, tonight, last).map((day) => ({ d, day })))
+    .flatMap((d) => occurrences(d, tonight, addDays(i.day, 2)).map((day) => ({ d, day })))
     .flatMap(({ d, day }): Special[] => {
       // Ended after midnight, it is still the one from the evening before.
       if (i.ended?.id === d.id && (i.ended.day === day || i.ended.day === addDays(day, 1))) return [];
@@ -140,16 +156,10 @@ function specials(i: WatchInput): Special[] {
     });
 }
 
-/** Which face from when on; a date day goes before a film. */
-export function watchFaces(i: WatchInput): WatchPart['faces'] {
-  const list = specials(i);
-  const now = i.now.getTime();
-  const times = [now, ...new Set(list.flatMap((s) => [s.from, s.to]).filter((t) => t > now))].sort((a, b) => a - b);
-  const kindAt = (t: number): WatchKind => {
-    const on = list.filter((s) => s.from <= t && t < s.to);
-    return (on.find((s) => s.kind === 'date') ?? on[0])?.kind ?? '';
-  };
-  return times.map((from) => ({ from, kind: kindAt(from) })).filter((f, n, all) => n === 0 || f.kind !== all[n - 1].kind);
+/** Which of the two faces from when on: the one that can move the picture. Nothing known: every day's. */
+export function watchFaces(now: readonly WatchNow[], to: number): WatchPart['faces'] {
+  const all = [...now.map((m) => ({ from: m.from, kind: faceOf(m.n) })), { from: to, kind: '' as const }];
+  return all.filter((f, n) => (n === 0 ? now.length > 0 : f.kind !== all[n - 1].kind));
 }
 
 /** On a date day or away, open tasks wait. */
@@ -175,7 +185,7 @@ function plansOf(i: WatchInput, day: string): WatchPlan[] {
     if (stops.length) {
       const at = stops.map((p) => thatNight(day, p.time!, my));
       stops.forEach((p, n) => out.push({ id: `${s.d.id}:${p.id}`, title: stopTitle(p.title), at: at[n], doneAt: at[n + 1] ?? s.to, until: at[n + 1] ?? s.to, route }));
-    } else if (s.d.time || s.kind !== 'date') out.push({ id: s.d.id, title: CALLED[s.kind], on: saidOf(s.kind, daysTogether(i.specialDays, day)), at: s.d.time ? (s.kind === 'date' ? thatNight(day, s.d.time, my) : atTime(day, s.d.time)) : s.from, doneAt: s.to, until: s.to, route });
+    } else if (s.d.time || s.kind !== 'date') out.push({ id: s.d.id, ...(i.onlyMine ? { title: CALLED_PLAIN[s.kind] } : { title: CALLED[s.kind], on: saidOf(s.kind, daysTogether(i.specialDays, day)) }), at: s.d.time ? (s.kind === 'date' ? thatNight(day, s.d.time, my) : atTime(day, s.d.time)) : s.from, doneAt: s.to, until: s.to, route });
   }
   for (const p of plansOfDay(i.plans, day, i.rolloverMin)) {
     const s = planSpan(p, i.rolloverMin);
@@ -210,6 +220,7 @@ function countOf(i: WatchInput, day: string): WatchCount {
   return {
     from: dayStart(day, i.rolloverMin).getTime(),
     open: waitsOn(i, day) ? [] : todayTasks(i.tasks, day).map((t) => t.id),
+    meets: waitsOn(i, day) ? [] : plansOfDay(i.meetings ?? [], day, i.rolloverMin).filter((p) => planSpan(p, i.rolloverMin).first === day).map((p) => p.id),
     done: i.tasks.some((t) => !t.deleted_at && t.status === 'done' && !!t.completed_at && dayKey(t.completed_at, i.rolloverMin) === day),
   };
 }
@@ -219,7 +230,9 @@ export function buildWatchPart(i: WatchInput): WatchPart {
   return {
     theme: i.theme,
     days: [roadDay(i, tonight), roadDay(i, addDays(tonight, 1))],
-    faces: watchFaces(i),
+    now: [...(i.pictures?.list ?? [])],
+    nowTo: i.pictures?.to ?? 0,
+    faces: watchFaces(i.pictures?.list ?? [], i.pictures?.to ?? 0),
     road: { ...ROAD, sleep: SCENES.sleep.from, wake: SCENES.sleep.to },
     counts: [0, 1, 2].map((n) => countOf(i, addDays(i.day, n))),
     say: { todo: '{n} to do', left: '{n} left', done: 'All done', free: 'Free day' },
@@ -227,5 +240,6 @@ export function buildWatchPart(i: WatchInput): WatchPart {
     asks: [...(i.asks ?? [])],
     clock: i.clock ?? null,
     round: i.round ?? 20,
+    remote: i.remote ?? null,
   };
 }

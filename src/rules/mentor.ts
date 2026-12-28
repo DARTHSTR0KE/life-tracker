@@ -16,6 +16,8 @@ export const MENTOR = {
   careful: 1.25,
   /** "Two minutes: do it right away", the short clock, and when a break is offered first. */
   quick: 2,
+  /** "+15 min", at the end of a clock. */
+  more: 15,
   round: 20,
   restAfter: 60,
   /** What a task without a guess counts as. */
@@ -68,6 +70,7 @@ export interface MDay {
   /** How much of the free time gets planned: 0.7. */
   share: number;
   lunch: number | null;
+  lunchMin?: number;
   events: readonly MEvent[];
 }
 
@@ -78,11 +81,6 @@ const ends = (e: MEvent) => e.to + (e.after ?? MENTOR.breathe);
 
 /** "45 min", "6 h 50" */
 export const dur = (m: number): string => (m < 60 ? `${m}\u00a0min` : `${Math.floor(m / 60)}\u00a0h${m % 60 ? `\u00a0${String(m % 60).padStart(2, '0')}` : ''}`);
-/** Minutes of the day as a clock time: 1500 is "1:00". */
-export const clockOfDay = (m: number): string => {
-  const x = ((m % 1440) + 1440) % 1440;
-  return `${Math.floor(x / 60)}:${String(x % 60).padStart(2, '0')}`;
-};
 
 /** How long finished things of a list really took against the guess. */
 export function pastOf(done: readonly { kind: string; est: number | null; took: number | null }[]): Past {
@@ -100,7 +98,7 @@ export function real(t: Pick<MTask, 'est' | 'kind' | 'more'>, past: Past): numbe
 /** What a day can hold from a minute on: its gaps, all the free time, and how much of it gets planned. */
 export function room(day: MDay, from: number): { gaps: [number, number][]; free: number; plan: number } {
   const blocks = day.events.map((e) => ({ a: starts(e), b: ends(e) }));
-  if (day.lunch !== null && from < day.lunch + 15) blocks.push({ a: day.lunch, b: day.lunch + MENTOR.lunch });
+  if (day.lunch !== null && from < day.lunch + 15) blocks.push({ a: day.lunch, b: day.lunch + (day.lunchMin ?? MENTOR.lunch) });
   blocks.sort((x, y) => x.a - y.a);
   const gaps: [number, number][] = [];
   let at = from;

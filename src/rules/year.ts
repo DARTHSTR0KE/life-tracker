@@ -1,11 +1,14 @@
 // The yearly wrap in numbers (docs/FEATURE-YEARLY-WRAP.md § 2 to 4). Counting only: the same rows give
 // the same numbers on every device. The sentences are in src/content/year.ts.
+import { withoutComics } from './comics';
 import type { ThemeId } from '../theme/vocabulary';
 import { RULES } from './config';
 import { addDays, dayKey, dayStart, daysBetween, istClock } from './day';
 import type { FactKind } from './dayFacts';
 import type { HabitState } from './habits';
 import { MY_DAY, mins, type MyDay } from './myDay';
+import { asAr } from './onlyMine';
+import { listOf, type Moment } from './remoteAnswer';
 import type { SpecialKind } from './notify';
 import { manyDays, spellOut, type TimedPlan } from './planTime';
 import { planPicture, type Picture } from './scene';
@@ -44,9 +47,11 @@ export interface YearInput {
   tasks: readonly (Gone & { status: string; completed_at: string | null })[];
   habitDays: readonly (Gone & HabitState & { day: string; status: string })[];
   /** What a habit gave says that it was done: his target may have been another one then. */
-  ledger: readonly { kind: string; day: string; xp_delta: number }[];
+  ledger: readonly { kind: string; day: string; pts_delta: number }[];
   books: readonly (Gone & { id: string; title: string; status: string; finished_at: string | null })[];
   logs: readonly (Gone & { book_id: string | null; day: string; pages: number; created_at: string })[];
+  /** Chapters of manga and comics: not pages of books. */
+  comics?: readonly (Gone & { day: string; chapters: number; pages: number })[];
   games: readonly (Gone & { id: string; title: string; cover_url: string | null; status: string; finished_at: string | null })[];
   sessions: readonly (Gone & { game_id: string; started_at: string; minutes: number | null })[];
   slips: readonly (Gone & { day: string; reason: SlipReason | null })[];
@@ -96,10 +101,17 @@ export interface Year {
   play: { min: number; games: Played[]; month: number | null };
   /** The first one he finished first; while there is none, what he reads. */
   books: { titles: string[]; n: number; pages: number; hour: number | null };
-  out: { days: number; kinds: DayTogether[]; movies: number; apart: number; together: number | null };
+  /** Of manga and comics, on a line of their own. */
+  chapters: number;
+  out: { days: number; kinds: DayTogether[]; movies: number; apart: number; together: number | null; moments: { n: number; list: { day: string; words: string }[] } };
   day: BigDay | null;
   doneDays: number;
   ideas: number;
+}
+/** The minutes he kept with Ar ("Keep this" on the watch): the newest with words, and how many there are. */
+function momentsOf(facts: readonly { day: string; value: string }[], partner: string): Year['out']['moments'] {
+  const all = facts.flatMap((f) => listOf<Moment>(f.value).map((m) => ({ day: f.day, at: m.at, words: asAr(m.w?.trim() ?? '', partner) })));
+  return { n: all.length, list: all.filter((m) => m.words).sort((a, b) => b.at - a.at).slice(0, W.moments).map(({ day, words }) => ({ day, words })) };
 }
 
 export function yearOf(i: YearInput): Year {
@@ -112,16 +124,17 @@ export function yearOf(i: YearInput): Year {
   const of = (kind: FactKind) => facts.filter((f) => f.kind === kind);
   const habitDays = alive(i.habitDays).filter((h) => inYear(h.day));
   const books = alive(i.books).filter((b) => b.status === 'finished' && inYear(at(b.finished_at)));
-  const logs = alive(i.logs).filter((l) => l.pages > 0 && inYear(l.day));
+  const comics = alive(i.comics ?? []).filter((c) => inYear(c.day));
+  const logs = withoutComics(alive(i.logs).filter((l) => inYear(l.day)), comics).filter((l) => l.pages > 0);
   const tasks = alive(i.tasks).filter((t) => t.status === 'done' && inYear(at(t.completed_at)));
   const worlds = worldsOf(of('world'));
 
   // Every day with something finished.
   const habits = new Map<string, number>();
-  for (const l of i.ledger) if (l.kind === 'habit' && inYear(l.day)) habits.set(l.day, (habits.get(l.day) ?? 0) + l.xp_delta);
+  for (const l of i.ledger) if (l.kind === 'habit' && inYear(l.day)) habits.set(l.day, (habits.get(l.day) ?? 0) + l.pts_delta);
   const days = new Set<string>([
     ...tasks.map((t) => at(t.completed_at)),
-    ...[...habits].filter(([, xp]) => xp > 0).map(([day]) => day),
+    ...[...habits].filter(([, pts]) => pts > 0).map(([day]) => day),
     ...habitDays.filter((h) => h.pushups_done || h.plank_done || h.pages_read > 0).map((h) => h.day),
     ...logs.map((l) => l.day),
     ...books.map((b) => at(b.finished_at)),
@@ -153,7 +166,8 @@ export function yearOf(i: YearInput): Year {
       pages: sum(logs.map((l) => l.pages)),
       hour: readingHour(logs),
     },
-    ...together(i, from, upTo, new Set(of('heart').filter((f) => f.value === '1').map((f) => f.day)), tasks.map((t) => at(t.completed_at))),
+    chapters: sum(comics.map((c) => c.chapters)),
+    ...together(i, from, upTo, momentsOf(of('moment'), i.partner), new Set(of('heart').filter((f) => f.value === '1').map((f) => f.day)), tasks.map((t) => at(t.completed_at))),
     doneDays: habitDays.filter((h) => h.status === 'done' || h.status === 'full').length,
     ideas: new Set(alive(i.tries).filter((t) => inYear(t.started_on)).map((t) => (t.idea === 'own' ? `own:${(t.own_words ?? '').trim().toLowerCase()}` : t.idea))).size,
   };
@@ -235,7 +249,7 @@ function readingHour(logs: readonly { pages: number; created_at: string }[]): nu
 }
 
 /** The days for both of them: how many, what kind, and the one to remember. */
-function together(i: YearInput, from: string, to: string, hearts: ReadonlySet<string>, done: readonly string[]): Pick<Year, 'out' | 'day'> {
+function together(i: YearInput, from: string, to: string, moments: Year['out']['moments'], hearts: ReadonlySet<string>, done: readonly string[]): Pick<Year, 'out' | 'day'> {
   interface Out { days: string[]; picture: Picture; stops: string[]; film?: boolean }
   const outs: Out[] = [];
   for (const p of spellOut(alive(i.plans), from, to)) {
@@ -269,7 +283,7 @@ function together(i: YearInput, from: string, to: string, hearts: ReadonlySet<st
   const alone = [...hearts].sort((a, b) => doneOn(b) - doneOn(a) || b.localeCompare(a))[0];
   const most = best(real.filter((o) => o.stops.length > 1));
   return {
-    out: { days: new Set(real.flatMap((o) => o.days)).size, kinds, movies: films.length, apart: films.filter((d) => d.apart).length, together: daysTogether(i.days, to) },
+    out: { days: new Set(real.flatMap((o) => o.days)).size, kinds, movies: films.length, apart: films.filter((d) => d.apart).length, together: daysTogether(i.days, to), moments },
     day: loved ? big(loved, loved.days.find((d) => hearts.has(d))!, true) : alone ? { day: alone, heart: true, picture: 'walk', stops: [], done: doneOn(alone) } : most ? big(most, most.days[0], false) : null,
   };
 }
@@ -299,6 +313,8 @@ export const partOf = (id: WrapCard): string => WRAP_CARDS.find((c) => c.id === 
 
 export const litDays = (y: Pick<Year, 'lit'>): number => sum(y.lit.map((m) => m.length));
 export const kmOf = (steps: number): number => Math.round(steps / W.stepsPerKm);
+/** A year without what they did together ("Only my own things"): its two cards, its name and its number go. */
+export const onlyMineYear = (y: Year): Year => ({ ...y, out: { days: 0, kinds: [], movies: 0, apart: 0, together: null, moments: { n: 0, list: [] } }, day: null });
 /** What there is something to tell about. */
 export function cardsOf(y: Year): WrapCard[] {
   const has: Partial<Record<WrapCard, boolean>> = {
@@ -313,7 +329,7 @@ export function cardsOf(y: Year): WrapCard[] {
     sleep: y.sleep.known >= W.least.nights && y.sleep.byOne > 0,
     game: y.play.min >= W.least.playMin,
     books: y.books.n > 0 || y.books.pages >= W.least.pages,
-    out: y.out.days + y.out.movies > 0,
+    out: y.out.days + y.out.movies + y.out.moments.n > 0,
     day: !!y.day,
   };
   return WRAP_CARDS.map((c) => c.id).filter((id) => has[id] ?? true);

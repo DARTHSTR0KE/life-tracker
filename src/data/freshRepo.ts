@@ -1,4 +1,4 @@
-import { ensureSeeded, now } from './base';
+import { ensureSeeded, getSettings, now, updateSettings } from './base';
 import { db } from './db';
 import { afterFresh, freshTables, keepFresh, knownFresh, type FreshAlso } from './sync/fresh';
 import { freshOnline, signedIn } from './sync/syncStore';
@@ -14,6 +14,14 @@ export async function startFresh(also: readonly FreshAlso[]): Promise<void> {
   if (signedIn()) await freshOnline(also);
   else await freshHere(also);
   await finishRestart();
+  await endClocks();
+}
+
+/** Clocks that are only in his settings, and what he passed on today: the server's side doesn't know these. */
+export async function endClocks(): Promise<void> {
+  const none = { passed: null, playLimit: null, reading: null, outing: null };
+  const s = await getSettings();
+  if (Object.keys(none).some((k) => s[k as keyof typeof none] !== null)) await updateSettings(none);
 }
 
 /** Signed out: only this device. */

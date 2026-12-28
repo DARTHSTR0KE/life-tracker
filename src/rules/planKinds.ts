@@ -118,7 +118,7 @@ export function parsePlan(text: string, now: Date | number, partner: string, rul
   return { ...words, date, title: q.title, day: q.day, time: q.time, endDay: endDay && (!q.day || endDay > q.day) ? endDay : null, endTime: end?.time ?? null, with_name: named, sure: !!q.day && words.kind !== 'gym' };
 }
 
-/** No title has a name in it: "Dinner with Vicky" of earlier versions reads "Dinner". Who comes along
+/** No title has a name in it: "Dinner with Kabir" of earlier versions reads "Dinner". Who comes along
  *  is kept next to it (`with_name`). What is saved stays as it is. */
 export function namelessPlan<T extends { title: string; with_name?: string | null }>(p: T): T {
   if (!p.with_name) return p;

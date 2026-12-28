@@ -19,7 +19,7 @@ function ago(iso: string | null | undefined, now: Date): string {
 /** The same, written out. */
 export const agoWords = (iso: string | null | undefined, now: Date) => ago(iso, now).replace(/^1 min /, '1 minute ').replace(' min ', ' minutes ').replace(' h ', ' hours ');
 
-const TIME = new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false });
+const TIME = new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true });
 
 /** A moment in words, or null if it isn't one: formatting an invalid date throws and takes the screen with it. */
 function moment(v: string | number | null | undefined): { iso: string; text: string } | null {
@@ -93,7 +93,7 @@ export function StepsCard() {
     ['Permission', permissionLine(status)],
     ['Last read', when(check.readAt, now)],
     ['Last try', when(check.attemptAt, now)],
-    ['Health Connect today (from 00:00)', check.noRecords ? 'No step records' : check.raw === null ? '—' : check.raw.toLocaleString('en-IN')],
+    ['Health Connect today (from midnight)', check.noRecords ? 'No step records' : check.raw === null ? '—' : check.raw.toLocaleString('en-IN')],
     ['Apps that wrote steps today', sourcesLine(sources)],
     ['Newest step record ended', newestLine(sources, now)],
     ['Range read', rangeLine(check.range)],
@@ -128,7 +128,7 @@ export function StepsCard() {
       {open && (
         <>
           <NoStepsNotice />
-          <p className={ui.faint}>If steps stay still: in Health Connect, let Samsung Health write steps and let this app read them, also in the background.</p>
+          <p className={ui.faint}>Steps not moving? In Health Connect, let Samsung Health write steps and Life Tracker read them.</p>
           <Btn size="mid" ghost onClick={() => void openHealthConnectSettings()}>
             Open Health Connect
           </Btn>

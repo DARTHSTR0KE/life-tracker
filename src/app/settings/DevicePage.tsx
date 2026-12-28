@@ -5,15 +5,16 @@ import { Sheet } from '../../components/Sheet';
 import { updateSettings } from '../../data/base';
 import { useNow, useSettings } from '../../data/hooks';
 import { signOut, useSync } from '../../data/sync/syncStore';
-import { isDesktop, showPanel } from '../../platform/desktop';
+import { isDesktop } from '../../platform/desktop';
 import { openHealthConnectSettings, requestHealthAccess } from '../../platform/health';
 import { isAndroid } from '../../platform/native';
 import { requestNotificationPermission } from '../../platform/notifications';
-import { addWidget, openAppSettings, type PinWidget } from '../../platform/phone';
+import { addWidget, openAppSettings, openBackground, type PinWidget } from '../../platform/phone';
 import { AccountSheet } from '../AccountSheet';
 import { useSaveCopy } from './BottomPages';
 import { StartsWithWindows } from './LookPage';
 import { pageTo } from './pages';
+import { PopupRows } from './PopupRows';
 import { ButtonRow, Group, More, Say, SwitchRow, ValueRow } from './parts';
 import { agoWords } from './StepsCard';
 import { usePhoneState } from './usePhoneState';
@@ -21,14 +22,14 @@ import css from './settings.module.css';
 
 const WIDGETS: { kind: PinWidget; name: string; hint: string }[] = [
   { kind: 'now', name: 'Now', hint: 'What is on, with a tick' },
-  { kind: 'plan', name: 'Next plan', hint: 'Or your days together' },
+  { kind: 'plan', name: 'Next plan', hint: 'What you have planned next' },
   { kind: 'habits', name: 'Your four habits', hint: 'Tick push-ups and the plank there' },
   { kind: 'note', name: 'Quick note', hint: 'Jot something down' },
 ];
 
 /** What Android allows: a switch asks for it; once it is on, only Android itself can take it back. */
 function MayUse() {
-  const { health, setHealth, notify, setNotify } = usePhoneState();
+  const { health, setHealth, notify, setNotify, background } = usePhoneState();
   const steps = health?.kind === 'granted';
   return (
     <>
@@ -47,6 +48,12 @@ function MayUse() {
           // Android asks only once: after a no, and to switch them off, its own page is the way.
           if (!on || now === 'denied') void openAppSettings();
         }}
+      />
+      <SwitchRow
+        label="Let it run in the background"
+        hint={background?.blocked ? 'Android stops it now. Tap Battery there, then Unrestricted' : background?.free ? 'So it hears the laptop while it is closed' : 'Android may let it wait. Then the laptop reaches it later'}
+        on={!!background?.free}
+        onChange={() => void openBackground()}
       />
     </>
   );
@@ -99,8 +106,9 @@ export function DevicePage() {
   return (
     <Group label="This device">
       {isAndroid() && <MayUse />}
+      {isAndroid() && <GoRow title="Make sure it reaches me" small="What a reminder needs, and a test" to={pageTo('reach')} line />}
       {isDesktop() && <StartsWithWindows />}
-      {isDesktop() && <ButtonRow label="The pop-up" hint="Ctrl Shift Space opens it, ready to type. × hides it for 30 minutes" action="Show" say="Show the pop-up" onClick={() => void showPanel()} />}
+      {isDesktop() && <PopupRows />}
       <ValueRow label="Use it without internet" hint="It catches up when you are back" value="Always" />
       <ValueRow label="Everything saved" hint={status === 'error' ? 'It can’t reach the server right now, and tries again by itself' : undefined} value={saved} />
       <ButtonRow label="Save a copy" hint={note ?? 'A file you can keep'} action="Save" say="Save a copy" onClick={() => void save()} />

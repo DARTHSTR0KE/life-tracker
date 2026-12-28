@@ -47,14 +47,30 @@ export function freezeSlots(unlocked: ReadonlySet<string>): number {
 }
 
 /**
- * A repair can be bought for yesterday, once it is settled as missed and until today is over,
- * if there was a streak to restore.
+ * A streak comes back (docs/FEATURE-ROUND-4.md § 15): yesterday was missed without a freeze and ended
+ * a streak, and today can still be a good day. Then the streak goes on, and yesterday is marked. Once
+ * in 14 days. How many days are waiting, or null.
  */
-export function repairableDay(records: readonly DayRecord[], today: string): string | null {
+export function comesBack(records: readonly DayRecord[], today: string): { day: string; days: number } | null {
   const yesterday = addDays(today, -1);
   if (byDay(records).get(yesterday) !== 'missed') return null;
-  return streakBefore(records, yesterday) > 0 ? yesterday : null;
+  if (records.some((r) => r.status === 'repaired' && r.day < yesterday && r.day > addDays(yesterday, -RULES.streak.backAgainDays))) return null;
+  const days = streakBefore(records, yesterday);
+  return days > 0 ? { day: yesterday, days } : null;
 }
+/** The missed day, marked: today is a good one. */
+const mended = (records: readonly DayRecord[], today: string, todayCount: number): readonly DayRecord[] => {
+  const back = isGood(todayCount) ? comesBack(records, today) : null;
+  return back ? records.map((r) => (r.day === back.day ? { ...r, status: 'repaired' as const } : r)) : records;
+};
+
+/** Good days from Monday to Sunday: does that week earn a freeze? `sunday` is its last day. */
+export function earnsFreeze(records: readonly DayRecord[], sunday: string): boolean {
+  const from = addDays(sunday, -6);
+  return records.filter((r) => r.day >= from && r.day <= sunday && (r.status === 'done' || r.status === 'full')).length >= RULES.streak.weekGood;
+}
+/** The Sunday that ends the week of `day`. */
+export const sundayOf = (day: string): string => addDays(day, (7 - new Date(`${day}T00:00:00Z`).getUTCDay()) % 7);
 
 /** First done day right after a broken (not frozen, not repaired) day. */
 export function isComeback(records: readonly DayRecord[], today: string, todayDoneCount: number): boolean {
@@ -84,16 +100,18 @@ const isGood = (count: number) => count >= RULES.streak.doneThreshold;
  */
 export function streakView(all: readonly DayRecord[], today: string, todayCount: number, night: OpenNight | null) {
   const over = all.filter((r) => r.status !== 'open' && r.day < (night?.day ?? today));
-  const good: DayRecord[] = night && isGood(night.count) ? [...over, { day: night.day, status: statusFor(night.count) }] : over;
+  const [now, count] = night ? [night.day, night.count] : [today, todayCount];
+  const kept = mended(over, now, count);
+  const good: readonly DayRecord[] = night && isGood(night.count) ? [...kept, { day: night.day, status: statusFor(night.count) }] : kept;
   // As with a freeze: it neither adds nor ends anything yet.
-  const shown: DayRecord[] = night && !isGood(night.count) ? [...over, { day: night.day, status: 'frozen' }] : good;
+  const shown: readonly DayRecord[] = night && !isGood(night.count) ? [...kept, { day: night.day, status: 'frozen' }] : good;
   const streak = currentStreak(shown, today, todayCount);
   return {
     streak,
     best: bestStreak(shown, streak),
-    // While he is up it is still the evening after: a full day to think about it.
-    repairable: repairableDay(over, night?.day ?? today),
-    comeback: isComeback(good, today, todayCount),
+    /** Do three of four and that many days are back. Null once they are. */
+    back: isGood(count) ? null : comesBack(over, now),
+    comeback: isComeback(over, now, count),
     /** For badges. */
     sure: currentStreak(good, today, todayCount),
     fullRun: fullDayRun(good, today, todayCount),

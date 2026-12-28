@@ -5,6 +5,7 @@ import { AppRoutes, MOVED } from './App';
 import { useThemeStore } from '../theme/themeStore';
 import { THEMES } from '../theme/vocabulary';
 import { getSettings, updateSettings } from '../data/base';
+import { addTask } from '../data/tasksRepo';
 import { db } from '../data/db';
 import { addGame, runningSession } from '../data/gamesRepo';
 
@@ -22,7 +23,7 @@ describe('app shell', () => {
   it('shows the four places and the plus, and switches screens', async () => {
     renderAt('/');
     const nav = screen.getByRole('navigation', { name: 'Main' });
-    expect([...nav.querySelectorAll('a')].map((a) => a.textContent)).toEqual(['Today', 'Tasks', 'Us', 'Shelf']);
+    expect([...nav.querySelectorAll('a')].map((a) => a.textContent)).toEqual(['Today', 'Tasks', 'Plans', 'Shelf']);
     expect(screen.getByRole('link', { name: /Open your page$/ }).getAttribute('href')).toBe('/me');
     fireEvent.click(screen.getByRole('link', { name: 'Tasks' }));
     // Screens other than Today load on first open (lazy routes).
@@ -48,7 +49,7 @@ describe('app shell', () => {
 describe('old links', () => {
   // Widgets, notifications and saved shortcuts from older versions point at these.
   const places: Record<string, string> = {
-    books: 'On the shelf', games: 'On the shelf', special: 'Special days', plans: 'Coming up', partner: 'Things about Ar', shop: 'Treats',
+    books: 'On the shelf', games: 'On the shelf', special: 'Birthdays', plans: 'Everything ahead', partner: 'Things about Ar', shop: 'Treats',
     achievements: 'Badges', settings: 'Settings', time: 'Your week', more: 'You',
   };
   it('covers every moved screen', () => expect([...Object.keys(places), 'capture'].sort()).toEqual(Object.keys(MOVED).sort()));
@@ -58,7 +59,7 @@ describe('old links', () => {
   });
   it.each(['/live/gone', '/focus/gone'])('%s, for something deleted, opens Today', async (path) => {
     renderAt(path);
-    expect(await screen.findByRole('button', { name: /^See the whole day/ })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: /^Open my day/ })).toBeTruthy();
   });
   it('/capture opens Add a task', async () => {
     renderAt('/capture');
@@ -66,7 +67,7 @@ describe('old links', () => {
   });
   it('an unknown link opens Today', () => {
     renderAt('/nowhere');
-    expect(screen.getByRole('button', { name: /^See the whole day/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Open my day/ })).toBeTruthy();
   });
 });
 
@@ -77,17 +78,18 @@ describe('adding things', () => {
     await db.open();
   });
 
-  it('under More the four boxes are in the order of time', async () => {
-    renderAt('/tasks/new');
+  it('the four boxes of a task are a graph: up matters more, right comes sooner', async () => {
+    const t = await addTask({ title: 'Call the bank', list: 'personal', quadrant: 2, estimate_min: null, due_date: null, steps: [] });
+    renderAt(`/tasks/${t.id}`);
     fireEvent.click(await screen.findByRole('button', { name: 'More' }));
     const group = await screen.findByRole('radiogroup', { name: 'Where does it go?' });
-    expect([...group.querySelectorAll('[role="radio"]')].map((r) => r.getAttribute('aria-label'))).toEqual(['Matters today', 'Quick ones', 'This week', 'Someday']);
+    expect([...group.querySelectorAll('[role="radio"]')].map((r) => r.getAttribute('aria-label'))).toEqual(['This week', 'Matters today', 'Someday', 'Also today']);
   });
 
   it('adds a book by hand and shows it on the shelf', async () => {
     renderAt('/shelf');
     fireEvent.click(await screen.findByRole('link', { name: 'Add a game or a book' }));
-    fireEvent.change(await screen.findByLabelText('A game or a book'), { target: { value: 'Malgudi Days' } });
+    fireEvent.change(await screen.findByLabelText('A game, a book or a comic'), { target: { value: 'Malgudi Days' } });
     fireEvent.click(await screen.findByRole('radio', { name: 'A book' }));
     fireEvent.change(screen.getByLabelText('Pages'), { target: { value: '240' } });
     fireEvent.click(screen.getByRole('button', { name: 'Put it on the shelf' }));
@@ -97,10 +99,24 @@ describe('adding things', () => {
     expect(await screen.findByText('Page 5 of 240')).toBeTruthy();
   });
 
+  it('adds a comic by hand: which kind, where he is, its day; then +1 and Undo', async () => {
+    renderAt('/shelf/add');
+    fireEvent.change(await screen.findByLabelText('A game, a book or a comic'), { target: { value: 'Kite School' } });
+    fireEvent.click(await screen.findByRole('radio', { name: 'Manga or comic' }));
+    fireEvent.click(await screen.findByRole('radio', { name: 'Comic' }));
+    fireEvent.change(screen.getByLabelText('Where are you in it?'), { target: { value: '12' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Put it on the shelf' }));
+    expect(await screen.findByText('Issue 13 is next')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Issue 13 of Kite School read' }));
+    expect(await screen.findByText('Issue 14 is next')).toBeTruthy();
+    fireEvent.click(await screen.findByRole('button', { name: 'Undo' }));
+    expect(await screen.findByText('Issue 13 is next')).toBeTruthy();
+  });
+
   it('adds a game by hand with its hours, and one more hour with a tap', async () => {
     renderAt('/shelf');
     fireEvent.click(await screen.findByRole('link', { name: 'Add a game or a book' }));
-    fireEvent.change(await screen.findByLabelText('A game or a book'), { target: { value: 'Harbour Lights' } });
+    fireEvent.change(await screen.findByLabelText('A game, a book or a comic'), { target: { value: 'Harbour Lights' } });
     fireEvent.click(await screen.findByRole('radio', { name: 'A game' }));
     fireEvent.change(screen.getByLabelText('Hours it takes'), { target: { value: '25' } });
     fireEvent.click(screen.getByRole('button', { name: 'Put it on the shelf' }));

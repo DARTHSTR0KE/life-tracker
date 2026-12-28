@@ -39,7 +39,7 @@ object Faces {
     fun mayShow(c: Context) = c.checkSelfPermission(SHOW) == PackageManager.PERMISSION_GRANTED
 
     /** Safe to call at any time: changes the face only when it should be another one, and tells the phone. */
-    suspend fun apply(c: Context): Now = lock.withLock {
+    suspend fun apply(c: Context, looked: Boolean = false): Now = lock.withLock {
         val now = try {
             if (!WatchFacePushManagerFactory.isSupported()) Now(false, null, false)
             // The watch can get stuck in the middle of it. Then it is tried again a little later (alarm).
@@ -52,7 +52,7 @@ object Faces {
             failed(c, e)
         }
         alarm(c)
-        tellPhone(c, now)
+        tellPhone(c, now, looked)
         now
     }
 
@@ -131,7 +131,7 @@ object Faces {
         }
     }
 
-    /** Wake up when the next date day or film starts or ends; after a change that failed in 2 minutes, then 4, 8, up to about 4 hours. */
+    /** Wake up when the other face is needed (a day out or a film for two starts or ends); after a change that failed in 2 minutes, then 4, 8, up to about 4 hours. */
     private fun alarm(c: Context) {
         val intent = PendingIntent.getBroadcast(c, 1, Intent(c, ChangeReceiver::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val alarms = c.getSystemService(AlarmManager::class.java)
@@ -141,15 +141,16 @@ object Faces {
         if (at == null) alarms.cancel(intent) else alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at + 1_000, intent)
     }
 
-    /** The plans on the face: ask the watch to read them again. */
+    /** The picture and the plans on the face: ask the watch to read them again. */
     fun refresh(c: Context) {
-        for (source in listOf(NextPlanSource::class.java, DotsSource::class.java)) ComplicationDataSourceUpdateRequester.create(c, ComponentName(c, source)).requestUpdateAll()
+        for (source in listOf(PictureSource::class.java, NextPlanSource::class.java, DotsSource::class.java)) ComplicationDataSourceUpdateRequester.create(c, ComponentName(c, source)).requestUpdateAll()
     }
 
-    private suspend fun tellPhone(c: Context, now: Now) {
+    /** looked: the phone asked, so it hears it also when nothing is different. */
+    private suspend fun tellPhone(c: Context, now: Now, looked: Boolean) {
         val version = c.packageManager.getPackageInfo(c.packageName, 0).longVersionCode.toInt()
         val hash = Store.on(c)?.takeIf { it.first == now.name }?.second ?: first(c)?.takeIf { it.name == now.name }?.hash
-        val state = WatchModel.State(now.name, hash, now.active, Store.kept(c).associate { it.name to it.hash }, version, if (now.supported) c.problem else "unsupported")
+        val state = WatchModel.State(now.name, hash, now.active, Store.kept(c).associate { it.name to it.hash }, version, if (now.supported) c.problem else "unsupported", quiet = Buzzer.whyNot(c), at = if (looked) System.currentTimeMillis() else 0)
         try {
             val item = PutDataMapRequest.create(WatchModel.STATE).apply { dataMap.putString("json", WatchModel.stateJson(state)) }.asPutDataRequest().setUrgent()
             withTimeoutOrNull(10_000) { Wearable.getDataClient(c).putDataItem(item).await() }

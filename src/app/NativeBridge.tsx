@@ -15,6 +15,8 @@ import { createStepsReader } from '../platform/stepsReader';
 import { dropOldNotifications } from '../platform/notifications';
 import { useFeedback } from './feedback';
 import { useAppLinks } from './useAppLinks';
+import { useLivePhone } from './useLivePhone';
+import { useReachOnce } from './settings/reach';
 import { useFirstRunPermissions } from './useFirstRunPermissions';
 import { useSleep } from './useSleep';
 import { useWidgets } from './useWidgets';
@@ -39,10 +41,12 @@ function AndroidBridge() {
   const navigate = useNavigate();
   useAppLinks(navigate);
   useFirstRunPermissions();
+  useReachOnce();
   useHealthSteps();
   useSleep();
   useEffect(() => void dropOldNotifications().catch(() => undefined), []);
   useWidgets();
+  useLivePhone();
   usePhoneCalendar();
   return null;
 }

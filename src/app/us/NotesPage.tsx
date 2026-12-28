@@ -9,6 +9,7 @@ import { Sheet } from '../../components/Sheet';
 import ui from '../../components/ui.module.css';
 import type { PartnerNote } from '../../data/db';
 import { usePartnerNotes } from '../../data/hooks';
+import { useHidden } from '../../data/onlyMine';
 import { NOTHING } from '../../data/outcome';
 import { addPartnerNote, deletePartnerNote, restorePartnerNote, updatePartnerNote } from '../../data/partnerRepo';
 import { groupFor, noteWord, PARTNER_GROUP_LABELS, PARTNER_GROUPS, type PartnerGroup, type PartnerNoteLike } from '../../rules/partner';
@@ -60,10 +61,12 @@ function Write({ label, onAdd }: { label: string; onAdd: (text: string) => Promi
 export function NotesPage() {
   const back = useBack('/us');
   const [params] = useSearchParams();
+  const hidden = useHidden();
   const { about, word } = ideasFrom(usePartnerNotes());
   const [all, setAll] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
   const note = about.find((n) => n.id === open);
+  if (hidden) return <Navigate to="/us" replace />;
   if (params.get('group') === 'ideas') return <Navigate to="/us/ideas" replace />;
   const shown = all ? about : about.slice(0, FIRST);
   return (
@@ -135,7 +138,9 @@ export function IdeasPage() {
   const { forDays, toEat, presents } = ideasFrom(notes);
   const [lucky, setLucky] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
+  const hidden = useHidden();
   const note = notes.find((n) => n.id === open);
+  if (hidden) return <Navigate to="/us" replace />;
   const roll = () => {
     const rest = forDays.filter((i) => i.id !== lucky);
     setLucky((rest[Math.floor(Math.random() * rest.length)] ?? forDays[0])?.id ?? null);

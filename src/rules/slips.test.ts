@@ -40,7 +40,7 @@ describe('what slips', () => {
 });
 
 describe('what comes of the answer', () => {
-  const s = (o: object) => ({ day: D, reason: null, easier: null, est_min: null, nth: 1, deleted_at: null, ...o });
+  const s = (o: object) => ({ day: D, reason: null, easier: null, est_min: null, nth: 2, deleted_at: null, ...o });
   it('one question an evening, and Skip ends it for the day', () => {
     expect([mayAsk(null, true), mayAsk('asked', true), mayAsk('asked', false), mayAsk('skip', false), mayAsk('skip', true)]).toEqual([true, false, true, false, false]);
   });
@@ -48,8 +48,10 @@ describe('what comes of the answer', () => {
     const [a, b, c] = [s({ est_min: 30 }), s({ est_min: 90, reason: 'longer' }), s({ est_min: 45 })];
     expect(biggest([a, b, c])).toBe(c);
     expect(biggest([s({ est_min: 45, deleted_at: 'x' }), b])).toBeNull();
-    const twice = s({ nth: 2 });
-    expect(biggest([s({}), twice])).toBe(twice);
+    const often = s({ nth: 3 });
+    expect(biggest([s({}), often])).toBe(often);
+    // The first time is never asked about.
+    expect(biggest([s({ nth: 1, est_min: 200 })])).toBeNull();
   });
   it('the last answer decides about the next time', () => {
     expect(nextTime([])).toEqual({ piece: false, ten: false, more: 1 });

@@ -18,12 +18,20 @@
 .many .row { min-height: 82px; }
 .many .sub { margin-bottom: 6px; }
 .wideRows .row { min-height: 128px; gap: 20px; }
-.wideRows.many .row { min-height: 86px; }
+/* As high as the card has room for three, whatever the cover's shape. */
+.wideRows.many .row { height: 82px; min-height: 0; padding: 3px 0; }
+.wideRows.many .cover { height: 76px !important; }
 .wideRows.many .sub { margin: 1px 0 6px; }
 .wideRows .main { gap: 20px; }
 .wideRows .name { font-size: 22px; }
 .wideRows .sub { margin: 4px 0 12px; font-size: 16.5px; }
 .wideRows .quick { min-height: 48px; padding: 0 20px; font-size: 17px; }
+
+/* Manga, manhwa and comics: no bar under the line. */
+.comics .sub { margin-bottom: 0; }
+/* On the laptop three of them fit next to "On the go". */
+.head:not(.headPhone) + .comics { margin-top: -6px; }
+.source { margin: 6px 0 0 -8px; }
 
 /* Up next */
 .next { min-height: 86px; margin-top: 4px; display: flex; align-items: center; gap: 14px; color: inherit; text-decoration: none; }
@@ -70,10 +78,18 @@
 .hit .cover, .small .cover { border-radius: 5px; }
 .hitName { font-size: 17.5px; }
 .size input { margin-top: 8px; }
+.where + .size { margin-top: 6px; }
+.days { flex: 1 0 100%; }
+/* In a column of its own, not next to the cover. */
+:not(.aboutText, .about) > .size:not(:first-child), :not(.about) > .days { margin-top: 18px; }
+.about:has(> .days) { flex-wrap: wrap; }
 
 /* The whole shelf */
 .filter { padding: 6px 0; display: grid; gap: 10px; }
 .filter > :first-child { margin-top: 0; }
+/* Four of them in one row. */
+.four [role='radiogroup'] { gap: 6px; }
+.four [role='radio'] { padding: 0 14px; }
 .listed + .listed { border-top: 1.3px solid var(--ln); }
 .small { min-height: 72px; gap: 14px; }
 .mood { margin-top: 18px; }
@@ -81,8 +97,14 @@
 .wideMood > * + p { margin-top: 14px; }
 .wideMood [role='radiogroup'] { margin-top: 8px; }
 .head h2 { font-size: 23px; }
+.headPhone h2 { font-size: 19px; }
 /* While something is looked up in First Light. */
 .lasers { position: relative; width: 100%; height: 84px; margin-top: 12px; padding: 0; overflow: hidden; border: none; border-radius: var(--rs); background: #17323a; cursor: pointer; }
 .lasers img:first-child { position: absolute; inset: 0; width: 100%; height: 64px; }
 .lasers img:last-child { position: absolute; left: 50%; bottom: -14px; width: 52px; transform: translateX(-50%) rotate(8deg); animation: under 2.4s linear; }
 @keyframes under { from { left: -8%; } to { left: 108%; } }
+
+/* How it was, and what he plays for */
+.felt { margin: 4px 0 14px; }
+.lengths { margin-top: 14px; }
+.lengths small { margin-left: 3px; font-size: 14px; font-weight: 600; opacity: 0.75; }

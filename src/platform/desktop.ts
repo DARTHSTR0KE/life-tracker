@@ -1,7 +1,7 @@
 import { invoke, isTauri } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
+import { useSyncExternalStore } from 'react';
 import { getCurrentWebview } from '@tauri-apps/api/webview';
-import { getCurrentWindow } from '@tauri-apps/api/window';
 
 /**
  * Adapter for the Windows app (Tauri v2, src-tauri/). Everything here is a no-op, or falls back to
@@ -11,9 +11,11 @@ import { getCurrentWindow } from '@tauri-apps/api/window';
 
 /** Events sent by the Rust side (tray, global shortcut, timers) to the web windows. */
 export type DesktopEvent =
-  | 'panel:capture' // Ctrl+Shift+Space: show the pop-up with the field to jot something down
-  | 'panel:pill' // the pop-up came back after × (30 min): show it as a strip
+  | 'panel:capture' // his key to add something: show the pop-up with the field for it
+  | 'panel:placed' // it stands at another corner (payload: at the right, at the bottom)
+  | 'app:front' // the app's own window came to the front or left it (payload: true or false)
   | 'panel:shown' // the pop-up is on the screen again
+  | 'panel:hidden' // it isn't: ×, or it is small and the app itself is in front
   | 'nudges:pause' // tray "Pause nudges 1 h"
   | 'main:navigate'; // open a route in the main window (payload: hash path)
 
@@ -21,9 +23,15 @@ export function isDesktop(): boolean {
   return isTauri();
 }
 
-/** "Bigger words": everything in this window a little bigger. */
+/** "Bigger words": everything in this window so much bigger. The pop-up's window grows with it (usePanelWindow.tsx). */
+export const BIGGER = 1.15;
 export async function zoomWindow(by: number): Promise<void> {
-  if (isTauri() && !isPanelWindow()) await getCurrentWebview().setZoom(by).catch(() => undefined);
+  if (isTauri()) await getCurrentWebview().setZoom(by).catch(() => undefined);
+}
+
+/** The colours of the main window's title bar. The first call also shows the window (src-tauri/src/lib.rs). */
+export async function setTitleBar(bar: { bg: string; ink: string; night: boolean }): Promise<void> {
+  if (isTauri() && !isPanelWindow()) await invoke('title_bar', { ...bar }).catch(() => undefined);
 }
 
 /** True inside the floating panel window (served from panel.html). */
@@ -45,21 +53,29 @@ export function onDesktopEvent<T = unknown>(name: DesktopEvent, cb: (payload: T)
   };
 }
 
+/** The corner of the screen the pop-up belongs to: it opens away from it. */
+export interface Corner { right: boolean; bottom: boolean }
+const corner = ([right, bottom]: [boolean, boolean]): Corner => ({ right, bottom });
+
 /**
- * Make the pop-up's window as big as what it shows (panelBox in rules/panel.ts). Called once per
- * change, never from a size observer: following the content made Windows loop. True when what belongs
- * above the strip has room there.
+ * Make the pop-up's window as big as what it shows. Called once per change, never from a size
+ * observer: following the content made Windows loop. `small`: it hides while the app itself is in front.
  */
-export async function setPanelWindowSize(box: { width: number; height: number; above: number }): Promise<boolean> {
-  return isTauri() ? invoke<boolean>('panel_resize', { ...box }) : box.above > 0;
+export async function setPanelWindowSize(box: { width: number; height: number }, small: boolean): Promise<Corner> {
+  return corner(isTauri() ? await invoke<[boolean, boolean]>('panel_resize', { ...box, small }) : [true, false]);
 }
+export const onPlaced = (cb: (c: Corner) => void): (() => void) => onDesktopEvent<[boolean, boolean]>('panel:placed', (c) => cb(corner(c)));
+
+/** He holds the pop-up: nothing comes up on it meanwhile. */
+let pulled = 0;
+export const isPulled = (): boolean => pulled > 0 && Date.now() - pulled < 60_000;
+if (typeof window !== 'undefined') onDesktopEvent('panel:placed', () => (pulled = 0));
 
 /**
  * Drag the frameless pop-up by its picture, the strip or a card. Pressing alone does nothing, so taps
  * and the buttons keep working (also on something with `data-drag`, which can be tapped and dragged);
- * once the pointer moves a few px with the button held, Windows takes over the move. We call the window API ourselves rather than
- * rely on `data-tauri-drag-region`, which did not move the unfocused, always-on-top panel. The
- * position is remembered by the Rust side (window-state plugin, saved after each move).
+ * once the pointer moves a few px with the button held, the Rust side takes over the move, and puts it
+ * at the edge when he lets go close to one.
  */
 export function startPanelDrag(e: { button: number; clientX: number; clientY: number; target: EventTarget | null }): void {
   if (!isTauri() || e.button !== 0) return;
@@ -74,25 +90,51 @@ export function startPanelDrag(e: { button: number; clientX: number; clientY: nu
   const move = (m: PointerEvent) => {
     if (Math.abs(m.clientX - x0) + Math.abs(m.clientY - y0) < 4) return;
     stop();
-    void getCurrentWindow().startDragging().catch(() => {});
+    pulled = Date.now();
+    void invoke('panel_drag').catch(() => (pulled = 0));
   };
   window.addEventListener('pointermove', move);
   window.addEventListener('pointerup', stop);
   window.addEventListener('pointercancel', stop);
 }
 
-/** × on the pop-up: hide it; the strip comes back after `minutes` (Rust timer, survives a sleeping webview). */
-export async function hidePanelFor(minutes: number): Promise<void> {
-  if (isTauri()) await invoke('hide_panel_for', { minutes });
+/** Hide the pop-up until then (Rust timer, survives a sleeping webview). */
+export async function hidePanel(till: number): Promise<void> {
+  if (isTauri()) await invoke('hide_panel', { till });
 }
+/** How long he has neither typed nor clicked anywhere, in ms: only the time, never what. */
+export const idleMs = async (): Promise<number> => (isTauri() ? invoke<number>('idle_ms').catch(() => Infinity) : Infinity);
+/** Is the mouse close to the pop-up? */
+export const panelNear = async (): Promise<boolean> => (isTauri() ? invoke<boolean>('panel_near').catch(() => true) : false);
+/** "Not seen when I share my screen". False: this Windows can't. */
+export const panelPrivate = async (on: boolean): Promise<boolean> => (isTauri() ? invoke<boolean>('panel_private', { on }).catch(() => false) : false);
+/** The pop-up has the keyboard only while he writes in it. */
+export const panelKeyboard = async (on: boolean): Promise<void> => void (isTauri() && (await invoke('panel_keyboard', { on }).catch(() => undefined)));
+/** His two keys. Answers those that don't work, because another program has them. */
+export const setKeys = async (add: string | null, show: string | null): Promise<string[]> => (isTauri() ? invoke<string[]>('set_keys', { add, show }).catch(() => []) : []);
+
+/* Is the app's own window in front? In a browser each page is on its own: the app is, the pop-up's page isn't. */
+let front = !isTauri() && !(typeof location !== 'undefined' && location.hash.startsWith('#/panel'));
+const told = new Set<() => void>();
+const setFront = (is: boolean) => {
+  if (is === front) return;
+  front = is;
+  told.forEach((f) => f());
+};
+if (isTauri()) {
+  void invoke<boolean>('app_front').then(setFront, () => undefined);
+  onDesktopEvent<boolean>('app:front', setFront);
+}
+const onFront = (f: () => void) => (told.add(f), () => void told.delete(f));
+export const useFront = (): boolean => useSyncExternalStore(onFront, () => front);
 
 /**
  * Open a route of the main app. On the desktop this shows the main window and navigates it; in
- * the browser it navigates this tab.
+ * the browser it navigates this tab. Without a route the window comes as he left it.
  */
-export async function openInMain(hashPath: string): Promise<void> {
-  if (isTauri()) await invoke('open_main', { path: hashPath });
-  else location.hash = hashPath;
+export async function openInMain(hashPath?: string): Promise<void> {
+  if (isTauri()) await invoke('open_main', { path: hashPath ?? null });
+  else location.hash = hashPath ?? '/';
 }
 
 /** Break it up: the task's steps editor, in the main window. */

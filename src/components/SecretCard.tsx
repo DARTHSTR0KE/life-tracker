@@ -2,8 +2,9 @@ import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useFeedback } from '../app/feedback';
 import { useSecrets } from '../data/hooks';
-import { secretInfo, SECRETS, secretsFound } from '../rules/secrets';
-import { worldArt } from '../scenes/pictures';
+import { useHidden } from '../data/onlyMine';
+import { findOf, secretInfo, secretsFound, secretsShown } from '../rules/secrets';
+import { art, worldArt } from '../scenes/pictures';
 import { useThemeStore } from '../theme/themeStore';
 import { TOAST_MS } from '../rules/moments';
 import { Heading } from './kit';
@@ -14,6 +15,7 @@ import css from './Overlays.module.css';
 export function SecretCard() {
   const theme = useThemeStore((s) => s.theme);
   const found = useSecrets();
+  const secrets = secretsShown(useHidden());
   const secret = useFeedback((s) => s.secret);
   const dismiss = useFeedback((s) => s.dismissSecret);
   useEffect(() => {
@@ -21,18 +23,19 @@ export function SecretCard() {
     const t = setTimeout(dismiss, TOAST_MS + 2000);
     return () => clearTimeout(t);
   }, [secret, dismiss]);
-  const info = secret && secretInfo(secret.code);
-  if (!info) return null;
+  const find = secret && findOf(secret.code);
+  const info = find ? { name: find.name, found: `${find.month}’s find.` } : secret && secretInfo(secret.code);
+  if (!secret || !info) return null;
   return (
     <section className={css.toast} role="status" onClick={dismiss}>
-      <img src={worldArt('head', theme, '-ro')} alt="" />
+      <img src={find ? art(`ui/secret-${find.code}.webp`) : worldArt('head', theme, '-ro')} alt="" />
       <span className={css.toastText}>
         <Heading as="p" className={css.toastTitle}>
           {info.name}
         </Heading>
         <span className={ui.faint}>
           {info.found}
-          {secret.first && ` ${secretsFound(found)} of ${SECRETS.length} found.`}
+          {secret.first && !find && ` ${secretsFound(found, secrets)} of ${secrets.length} found.`}
         </span>
       </span>
       {secret.first && (

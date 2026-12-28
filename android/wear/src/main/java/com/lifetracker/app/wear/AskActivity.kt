@@ -1,12 +1,13 @@
 package com.lifetracker.app.wear
 
 import android.app.Activity
+import android.content.Intent
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.view.ViewGroup
 
-/** The clock, the question or "Leave now", whatever it is right now. It closes when there is nothing to say. */
+/** The question or "Leave now", whatever it is right now. It closes when there is nothing to say. */
 class AskActivity : Activity() {
     private val hands = Handler(Looper.getMainLooper())
     private lateinit var view: AskView
@@ -27,13 +28,15 @@ class AskActivity : Activity() {
 
     private fun answer(act: String) {
         (view.screen as? Asks.Screen.Ask)?.let { Asks.answer(this, it.ask.key, act) }
-        // "Again" and "Later" need nothing more from him.
-        if (act == "again" || act == "later" || act == "ok" || act == "stuck") finish() else look()
+        // The next round has begun: its clock.
+        if (act in setOf("good", "start", "more") && Remote.with(this) { it.running } != null) startActivity(Intent(this, RemoteActivity::class.java))
+        // On his way he sees how long he has; the rest needs nothing more from him.
+        if (act == "left") look() else finish()
     }
 
     private fun look() {
         val now = Asks.screen(this) ?: return finish()
-        if (now != view.screen || now is Asks.Screen.Ring) view.screen = now else view.invalidate()
+        if (now != view.screen) view.screen = now else view.invalidate()
     }
 
     override fun onResume() {

@@ -1,14 +1,14 @@
+import { lunches } from './lunch';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { THEMES, vocabulary, type ThemeId } from '../theme/vocabulary';
 import { widgetPalette } from '../theme/widgetPalette';
 import { buildWidgetSnapshot } from './widgets';
-import { seedRows } from './specialDays';
+import { MADE_UP_DAYS } from './days.fixture';
 import { MY_DAY } from './myDay';
-import seed from '../../seed/special-days.json';
 
 const SPECIAL = [
-  ...seedRows(seed as never).map((r, i) => ({ ...r, id: `s${i}` })),
+  ...MADE_UP_DAYS,
   { id: 'mn', kind: 'movie_night' as const, group: null, date: '2026-12-18', month: null, day: null, since_year: null, repeat_yearly: false, title: 'Movie night with {partner}', reminders: null, time: '21:00', film: 'Past Lives', started_at: null },
   { id: 'dd', kind: 'date_day' as const, group: null, date: '2026-12-20', month: null, day: null, since_year: null, repeat_yearly: false, title: 'Date day with {partner}', time: '17:00', reminders: null, started_at: null, plan: [], plan_final: false },
 ];
@@ -41,7 +41,7 @@ function fixture(theme: ThemeId): string {
       { ...TASK, id: 't3', title: 'Buy the cake', list: 'personal', quadrant: 2, due_date: '2026-12-19' },
     ],
     steps: [{ id: 's1', task_id: 't1', title: 'open last month’s proposal', done: false, sort_order: 0, est_min: 2 }],
-    lunch: '13:00',
+    lunch: lunches('13:00'),
     myDay: MY_DAY,
     rolloverMin: 0,
     focus: { id: 'f1', task_id: 't1', started_at: '2026-12-18T05:20:00Z', planned_min: 25 },

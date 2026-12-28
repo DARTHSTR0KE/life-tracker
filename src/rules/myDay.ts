@@ -1,7 +1,7 @@
 // "My day": when he wakes, works and sleeps. The one place that knows his hours; reminders, Ro, the
 // route, the widgets and the watch ask here. Every time may cross midnight, so nothing outside this
 // file (and day.ts) compares clock times.
-import { addDays, dayKey, dayStart, istClock, minuteOfDay, type DayRule } from './day';
+import { addDays, dayKey, dayStart, istClock, type DayRule } from './day';
 
 export type Weekend = 'game' | 'out' | 'read';
 export interface MyDay {
@@ -33,8 +33,6 @@ export const shift = (time: string, by: number): string => {
   const m = until(0, mins(time) + by);
   return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 };
-/** "9:00", "23:00": how times read in My day. */
-export const plainTime = (time: string): string => time.replace(/^0(?=\d)/, '');
 
 const clockMin = (ts: Date | number) => {
   const c = istClock(ts);
@@ -95,12 +93,6 @@ export function closesAt(day: string, my: Hours, closeAt: string | null = null):
   return dayStart(mins(hm) < 12 * 60 ? addDays(day, 1) : day, 0).getTime() + mins(hm) * 60_000;
 }
 export const bedtimeOf = (my: Pick<MyDay, 'sleep'>): string => shift(my.sleep, -BEDTIME_BEFORE);
-
-/** Hours drawn on the laptop's day line, as hours after midnight: 9 and 26 for 9:00 to 2:00. */
-export function lineHours(my: Pick<MyDay, 'wake' | 'sleep'>): [number, number] {
-  const from = mins(my.wake);
-  return [Math.floor(from / 60), Math.ceil(minuteOfDay(my.sleep, from) / 60)];
-}
 
 /** "Mon to Fri", "Mon, Wed, Fri", "Every day", "None" (weeks start on Monday). */
 export function workDaysText(days: readonly number[]): string {

@@ -8,6 +8,7 @@ import { Ask, Chips } from '../components/rows';
 import ui from '../components/ui.module.css';
 import { ensureSeeded } from '../data/base';
 import { addPartnerNote } from '../data/partnerRepo';
+import { useHidden } from '../data/onlyMine';
 import { addNote } from '../data/tasksRepo';
 import { leaveApp } from '../platform/native';
 import { cleanCapture } from '../rules/capture';
@@ -24,6 +25,7 @@ const PLACES = [
 export function QuickNoteScreen() {
   const navigate = useNavigate();
   const [text, setText] = useState('');
+  const hidden = useHidden();
   const [place, setPlace] = useState<Place>('sort');
   const [group, setGroup] = useState<PartnerGroup>('likes');
   const [kept, setKept] = useState<string | null>(null);
@@ -67,7 +69,7 @@ export function QuickNoteScreen() {
       >
         <input ref={field} className={`${ui.input} ${css.jot}`} autoFocus value={text} onChange={(e) => setText(e.target.value)} placeholder="Anything" aria-label="Quick note" enterKeyHint="done" autoComplete="off" />
         <Ask>Where does it go?</Ask>
-        <Chips label="Where does it go?" value={place} options={PLACES} onChange={setPlace} />
+        <Chips label="Where does it go?" value={place} options={hidden ? PLACES.filter((p) => p.value !== 'about') : PLACES} onChange={setPlace} />
         {place === 'about' && (
           <>
             <Ask>What about Ar?</Ask>

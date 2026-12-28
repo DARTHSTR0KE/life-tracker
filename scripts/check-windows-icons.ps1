@@ -10,6 +10,7 @@ $ico = (Resolve-Path 'src-tauri/icons/icon.ico').Path
 $dir = "$env:LOCALAPPDATA\Life Tracker"
 $desktop = "$([Environment]::GetFolderPath('Desktop'))\Life Tracker.lnk"
 $start = "$([Environment]::GetFolderPath('Programs'))\Life Tracker.lnk"
+$bar = "$env:APPDATA\Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar"
 
 Add-Type -AssemblyName System.Drawing
 Add-Type -ReferencedAssemblies System.Drawing @'
@@ -64,15 +65,17 @@ function Same([IntPtr]$icon, [int]$size, [string]$what) {
   "ok  $what is Ro's face at $size px (difference $([math]::Round($d, 1)))"
 }
 
-function Check-Installed([string]$when) {
+function Shortcut([string]$lnk) { (New-Object -ComObject WScript.Shell).CreateShortcut($lnk) }
+
+function Check-Installed([string]$when, [string[]]$pinned = @()) {
   "--- $when"
   $file = @(Get-ChildItem "$dir\ro-face-*.ico")
   if ($file.Count -ne 1) { throw "Expected one ro-face-*.ico in $dir, found $($file.Count)" }
   if ((Get-FileHash $file[0]).Hash -ne (Get-FileHash $ico).Hash) { throw 'The installed icon file is not icons/icon.ico' }
   "ok  $($file[0].Name) is icons/icon.ico"
-  foreach ($lnk in $desktop, $start) {
+  foreach ($lnk in @($desktop, $start) + $pinned) {
     if (-not (Test-Path $lnk)) { throw "No shortcut at $lnk" }
-    $s = (New-Object -ComObject WScript.Shell).CreateShortcut($lnk)
+    $s = Shortcut $lnk
     if ($s.IconLocation -ne "$($file[0].FullName),0") { throw "$lnk uses $($s.IconLocation)" }
     if ($s.TargetPath -ne "$dir\life-tracker.exe") { throw "$lnk opens $($s.TargetPath)" }
     "ok  $lnk uses $($file[0].Name)"
@@ -104,9 +107,16 @@ Start-Sleep 2
 foreach ($gone in "$dir\life-tracker.exe", $desktop, $start) { if (Test-Path $gone) { throw "$gone is still there after uninstalling" } }
 'ok  uninstalled, shortcuts gone'
 
-# 3. Install again.
+# 3. Install again, with two shortcuts pinned to the taskbar: ours under another name, with an old icon, and another program's.
+New-Item -ItemType Directory -Force $bar | Out-Null
+$mine = "$bar\My tracker.lnk"; $other = "$bar\Notepad.lnk"
+$s = Shortcut $mine; $s.TargetPath = "$dir\life-tracker.exe"; $s.IconLocation = "$dir\ro-face-00000000.ico,0"; $s.Save()
+$s = Shortcut $other; $s.TargetPath = "$env:WINDIR\notepad.exe"; $s.IconLocation = "$env:WINDIR\notepad.exe,0"; $s.Save()
 Start-Process $Setup '/S' -Wait
-Check-Installed 'installed again after uninstalling'
+Check-Installed 'installed again after uninstalling' @($mine)
+if ((Shortcut $other).IconLocation -ne "$env:WINDIR\notepad.exe,0") { throw "The installer changed another program's shortcut: $((Shortcut $other).IconLocation)" }
+"ok  the pinned shortcut of another program is as it was"
+Remove-Item $mine, $other
 
 $app = Start-Process "$dir\life-tracker.exe" -PassThru
 $w = [IntPtr]::Zero
@@ -124,9 +134,9 @@ try {
   $shot = New-Object System.Drawing.Bitmap $b.Width, $b.Height
   [System.Drawing.Graphics]::FromImage($shot).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
   $shot.Save("$PWD\windows-desktop.png")
-  $bar = [Win]::FindWindow('Shell_TrayWnd', $null)
+  $tray = [Win]::FindWindow('Shell_TrayWnd', $null)
   $r = New-Object Win+RECT
-  if ($bar -ne [IntPtr]::Zero -and [Win]::GetWindowRect($bar, [ref]$r)) {
+  if ($tray -ne [IntPtr]::Zero -and [Win]::GetWindowRect($tray, [ref]$r)) {
     "taskbar at $($r.L),$($r.T) to $($r.R),$($r.B) on a $($b.Width)x$($b.Height) screen"
     $part = $shot.Clone([System.Drawing.Rectangle]::FromLTRB([math]::Max(0, $r.L), [math]::Max(0, $r.T), [math]::Min($b.Width, $r.R), [math]::Min($b.Height, $r.B)), $shot.PixelFormat)
     $part.Save("$PWD\windows-taskbar.png")

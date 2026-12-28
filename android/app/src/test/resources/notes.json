@@ -12,29 +12,14 @@
         "min": 1
       }
     ],
-    "streak": 0,
+    "room": 45,
     "says": {
       "title": "Two habits left",
-      "body": "Push-ups and plank. Four minutes for both."
-    }
-  },
-  {
-    "habits": [
-      {
-        "id": "pushups",
-        "label": "Push-ups",
-        "min": 3
-      },
-      {
-        "id": "plank",
-        "label": "Plank",
-        "min": 1
-      }
-    ],
-    "streak": 12,
-    "says": {
-      "title": "Two habits left",
-      "body": "Push-ups and plank. Four minutes for both. Day 12 of your streak is safe."
+      "body": "Plank and push-ups. Four minutes for both.",
+      "start": [
+        "plank",
+        "pushups"
+      ]
     }
   },
   {
@@ -45,24 +30,13 @@
         "min": 30
       }
     ],
-    "streak": 0,
+    "room": 45,
     "says": {
       "title": "One habit left",
-      "body": "Walk. 30 minutes."
-    }
-  },
-  {
-    "habits": [
-      {
-        "id": "walk",
-        "label": "Walk",
-        "min": 30
-      }
-    ],
-    "streak": 12,
-    "says": {
-      "title": "One habit left",
-      "body": "Walk. 30 minutes. Day 12 of your streak is safe."
+      "body": "Walk. Thirty minutes.",
+      "start": [
+        "walk"
+      ]
     }
   },
   {
@@ -78,29 +52,14 @@
         "min": 30
       }
     ],
-    "streak": 0,
+    "room": 45,
     "says": {
       "title": "Two habits left",
-      "body": "Read and walk. 42 minutes for both."
-    }
-  },
-  {
-    "habits": [
-      {
-        "id": "read",
-        "label": "Read",
-        "min": 12
-      },
-      {
-        "id": "walk",
-        "label": "Walk",
-        "min": 30
-      }
-    ],
-    "streak": 12,
-    "says": {
-      "title": "Two habits left",
-      "body": "Read and walk. 42 minutes for both. Day 12 of your streak is safe."
+      "body": "Read and walk. Forty-two minutes for both.",
+      "start": [
+        "read",
+        "walk"
+      ]
     }
   },
   {
@@ -111,34 +70,18 @@
         "min": 1
       }
     ],
-    "streak": 0,
+    "room": 45,
     "says": {
       "title": "One habit left",
-      "body": "Plank. One minute."
-    }
-  },
-  {
-    "habits": [
-      {
-        "id": "plank",
-        "label": "Plank",
-        "min": 1
-      }
-    ],
-    "streak": 12,
-    "says": {
-      "title": "One habit left",
-      "body": "Plank. One minute. Day 12 of your streak is safe."
+      "body": "Plank. One minute.",
+      "start": [
+        "plank"
+      ]
     }
   },
   {
     "habits": [],
-    "streak": 0,
-    "says": null
-  },
-  {
-    "habits": [],
-    "streak": 12,
+    "room": 45,
     "says": null
   },
   {
@@ -159,7 +102,47 @@
         "min": 12
       }
     ],
-    "streak": 0,
+    "room": 45,
+    "says": {
+      "title": "Two habits still fit",
+      "body": "Plank and push-ups. Four minutes for both. The rest can wait until tomorrow.",
+      "start": [
+        "plank",
+        "pushups"
+      ]
+    }
+  },
+  {
+    "habits": [
+      {
+        "id": "read",
+        "label": "Read",
+        "min": 12
+      },
+      {
+        "id": "walk",
+        "label": "Walk",
+        "min": 60
+      }
+    ],
+    "room": 45,
+    "says": {
+      "title": "One habit still fits",
+      "body": "Read. Twelve minutes. The rest can wait until tomorrow.",
+      "start": [
+        "read"
+      ]
+    }
+  },
+  {
+    "habits": [
+      {
+        "id": "walk",
+        "label": "Walk",
+        "min": 60
+      }
+    ],
+    "room": 45,
     "says": null
   },
   {
@@ -170,18 +153,35 @@
         "min": 3
       },
       {
-        "id": "plank",
-        "label": "Plank",
-        "min": 1
-      },
-      {
         "id": "read",
         "label": "Read",
         "min": 12
       }
     ],
-    "streak": 12,
-    "says": null
+    "room": 10,
+    "says": {
+      "title": "One habit still fits",
+      "body": "Push-ups. Three minutes. The rest can wait until tomorrow.",
+      "start": [
+        "pushups"
+      ]
+    }
+  },
+  {
+    "of": "read",
+    "pic": "read"
+  },
+  {
+    "of": "pushups",
+    "pic": "pushups"
+  },
+  {
+    "of": "plank",
+    "pic": "home"
+  },
+  {
+    "of": "walk",
+    "pic": "steps"
   },
   {
     "left": 500,

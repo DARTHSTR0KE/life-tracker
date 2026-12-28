@@ -9,18 +9,18 @@ import { useNow, useSettings, useSpecialDays, useTodayKey } from '../../data/hoo
 import { saveStops, tickStop } from '../../data/outingRepo';
 import { hoursOf } from '../../data/settings';
 import { endLive, startLive } from '../../data/specialDaysRepo';
-import { istClock } from '../../rules/day';
 import { daysTogether } from '../../rules/specialDays';
-import { minToHm } from '../../rules/route';
 import { useThemeStore } from '../../theme/themeStore';
 import { worldArt } from '../../scenes/pictures';
 import { useWide } from '../../theme/useWide';
 import { backToWork, type Outing } from './outings';
 import { weekday } from './planText';
 import { useBack } from './PlanPage';
+import { fullDay } from '../useDay';
 import { stopNote } from './Stops';
 import { useOuting } from './useOuting';
 import css from './plan.module.css';
+import { at12, time12 } from '../../rules/clock12';
 
 /** A film takes about this long; nobody asks how long it really is. */
 const FILM_MIN = 120;
@@ -61,7 +61,7 @@ function DayOn({ o }: { o: Outing }) {
   const wide = useWide();
   const head = (
     <>
-      <p className={css.nextWhen}>{next ? (next.time ? `Next, at ${next.time}` : 'Next') : o.stops.length ? 'That was everything' : 'Nothing to follow today'}</p>
+      <p className={css.nextWhen}>{next ? (next.time ? `Next, at ${time12(next.time)}` : 'Next') : o.stops.length ? 'That was everything' : 'Nothing to follow today'}</p>
       <h2 className={css.nextTitle}>{next?.title ?? 'Take your time'}</h2>
     </>
   );
@@ -72,7 +72,7 @@ function DayOn({ o }: { o: Outing }) {
           <Tick done={!!s.done} label={s.title} onChange={() => void tickStop(o, s.id)} />
           <span className={css.words}>
             <span className={s.done ? css.did : undefined}>{s.title}</span>
-            <small>{[s.time, stopNote(s, o.date)].filter(Boolean).join(', ')}</small>
+            <small>{[s.time && time12(s.time), stopNote(s, o.date)].filter(Boolean).join(', ')}</small>
           </span>
         </li>
       ))}
@@ -108,7 +108,7 @@ function DayOn({ o }: { o: Outing }) {
     </>
   );
   return (
-    <ListPage title={together ? `Day ${together.toLocaleString('en-IN')}` : o.title} sub={`${o.title}, just the two of you`} picture="date" cols="minmax(0, 880px)">
+    <ListPage title={together ? `Day ${together.toLocaleString('en-IN')}` : o.title} sub={o.quiet ? fullDay(o.date) : `${o.title}, just the two of you`} picture="date" cols="minmax(0, 880px)">
       <Card label="The day" className={css.next}>
         {wide ? (
           <div className={css.liveWide}>
@@ -187,10 +187,6 @@ function CountIn({ o, again, onDone }: { o: Outing; /** After a pause. */ again?
   );
 }
 
-const hm = (ms: number) => {
-  const c = istClock(ms);
-  return minToHm(c.hour * 60 + c.minute);
-};
 
 /** The film runs: how far in, a pause for both, and the end. */
 function Playing({ o }: { o: Outing }) {
@@ -220,7 +216,7 @@ function Playing({ o }: { o: Outing }) {
       picture={o.picture}
       back="/"
       say={o.film ?? (paused ? 'On pause' : o.who === 'both' ? 'Playing for both of you' : 'The film is on')}
-      sub={paused ? `${inMin} min in, on pause` : left ? `${inMin < 1 ? 'Just started' : `${inMin} min in`}, until about ${hm(now + left * 60_000)}` : `${Math.floor(inMin / 60)} hr ${inMin % 60} min in`}
+      sub={paused ? `${inMin} min in, on pause` : left ? `${inMin < 1 ? 'Just started' : `${inMin} min in`}, until about ${at12(now + left * 60_000)}` : `${Math.floor(inMin / 60)} hr ${inMin % 60} min in`}
     >
       <div className={css.meter}>
         <Bar value={inMin / FILM_MIN} label="How far in" />

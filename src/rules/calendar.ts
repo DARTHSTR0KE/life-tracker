@@ -1,5 +1,6 @@
 // The phone's calendars and their events, as the app shows them. Pure: the phone reads
 // (android CalendarPlugin), this names, picks and tidies. Never guests, notes or links.
+import { leaveFor } from './outing';
 import { stableId } from '../data/sync/ids';
 import { istClock } from './day';
 import { planWords } from './planKinds';
@@ -200,9 +201,11 @@ export interface EventPlan extends TimedPlan {
   cal: CalEvent;
 }
 /** An event as the day sees it: its own time, and the scene its title asks for (when he wants that). */
-export function eventPlan(e: CalEvent, scenes: boolean): EventPlan {
+/** `way`: minutes he needs to get there ("Time to get there"); he leaves so long before. */
+export function eventPlan(e: CalEvent, scenes: boolean, way = 0): EventPlan {
   const words = scenes ? planWords(e.title) : null;
-  return { id: `cal:${e.id}`, title: e.title, place: e.place, ...whenOf(Date.parse(e.starts_at), Date.parse(e.ends_at), e.all_day), kind: words?.kind ?? 'other', going_by: words?.going_by ?? null, event: true, cal: e };
+  const when = whenOf(Date.parse(e.starts_at), Date.parse(e.ends_at), e.all_day);
+  return { id: `cal:${e.id}`, title: e.title, place: e.place, ...when, ...(way && when.time ? { leave_at: leaveFor(when.time, way) } : {}), kind: words?.kind ?? 'other', going_by: words?.going_by ?? null, event: true, cal: e };
 }
 
 /** From a work account, as far as the name says: its address, or "Work" from an earlier version. */

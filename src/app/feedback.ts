@@ -12,7 +12,6 @@ export interface Scene {
 
 export interface Toast {
   id: number;
-  xp: number;
   pts: number;
   undo?: () => Promise<unknown>;
   /** A plain message instead of points. */
@@ -27,7 +26,7 @@ interface FeedbackState {
   toast: Toast | null;
   unlockQueue: string[];
   report: (o: Outcome, opts?: { undo?: () => Promise<unknown>; text?: string }) => void;
-  /** A short plain message from Ro. */
+  /** A short plain message. */
   say: (text: string) => void;
   dismissToast: () => void;
   nextUnlock: () => void;
@@ -47,11 +46,13 @@ export const useFeedback = create<FeedbackState>()((set) => ({
   unlockQueue: [],
   report: (o, opts) => {
     set((s) => ({
-      toast: o.xp !== 0 || o.pts !== 0 || opts?.undo ? { id: ++seq, xp: o.xp, pts: o.pts, undo: opts?.undo, text: opts?.text } : s.toast,
+      toast: o.pts !== 0 || opts?.undo ? { id: ++seq, pts: o.pts, undo: opts?.undo, text: opts?.text } : s.toast,
+      // Plain words are newer than the card that may still be there.
+      scene: opts?.text ? null : s.scene,
       unlockQueue: [...s.unlockQueue, ...o.unlocked],
     }));
   },
-  say: (text) => set({ toast: { id: ++seq, xp: 0, pts: 0, text }, scene: null }),
+  say: (text) => set({ toast: { id: ++seq, pts: 0, text }, scene: null }),
   dismissToast: () => set({ toast: null }),
   nextUnlock: () => set((s) => ({ unlockQueue: s.unlockQueue.slice(1) })),
   scene: null,

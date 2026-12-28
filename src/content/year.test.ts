@@ -20,7 +20,7 @@ it('the example says what the pages say', () => {
     '143 nights asleep by one. In January it was 4 nights. In November it was 21.',
     '186 hours of play. Low Orbit is finished. You played it most in March.',
     '11 books, and 3,240 pages. You read most between eleven and midnight.',
-    '41 days out together. And 23 movie nights, 9 of them each at home.',
+    '41 days out together. And 23 movie nights, 9 of them each at home. 6 December: The dog stole Ar’s ice cream. 14 November: The ferry left without us. 17 October: Rain, and one umbrella. And 9 more moments.',
     'Saturday 14 August. You gave this day a heart. The ferry, lunch by the water, the beach until seven.',
     'Every year gets a name. Yours is The one who comes back. For the 23 times.',
     'More of what next year?',
@@ -46,10 +46,20 @@ describe('other numbers', () => {
     expect(one({ play: { min: 600, games: [g('A', true), g('B', true)], month: null } }, 'game')!.small).toBe('A and B are finished.');
     expect(one({ books: { titles: ['X'], n: 0, pages: 140, hour: null } }, 'books')!.all).toBe('140 pages.');
     expect(one({ books: { titles: ['X'], n: 1, pages: 0, hour: null } }, 'books')!.all).toBe('1 book.');
-    const out = exampleYear('vice').out;
+    const out = { ...exampleYear('vice').out, moments: { n: 0, list: [] } };
     expect(one({ out: { ...out, days: 0, movies: 3, apart: 3 } }, 'out')!.all).toBe('3 movie nights together. All of them each at home.');
     expect(one({ out: { ...out, days: 1, movies: 1, apart: 1 } }, 'out')!.all).toBe('1 day out together. And 1 movie night, each at home.');
     expect(one({ out: { ...out, days: 2, movies: 0, apart: 0 } }, 'out')!.small).toBeUndefined();
+  });
+  it('the moments he kept with Ar, with their words or only how many', () => {
+    const { out } = exampleYear('vice');
+    const kept = (n: number, words: string[], more: object = {}) => one({ out: { ...out, days: 2, movies: 0, apart: 0, moments: { n, list: words.map((w) => ({ day: '2027-05-02', words: w })) }, ...more } }, 'out')!;
+    expect(kept(1, ['Rain'])).toMatchObject({ kept: [{ day: '2 May', words: 'Rain' }] });
+    expect(kept(1, ['Rain']).more).toBeUndefined();
+    expect(kept(2, ['Rain']).more).toBe('And 1 more moment');
+    expect(kept(4, []).all).toBe('2 days out together. And 4 moments you kept.');
+    expect(kept(3, ['Rain'], { days: 0 }).all).toBe('3 moments you kept. 2 May: Rain. And 2 more moments.');
+    expect(kept(3, [], { days: 0 }).all).toBe('3 moments you kept.');
   });
   it('the day: a name in the middle of the sentence keeps its capital', () => {
     const day = exampleYear('vice').day!;
@@ -83,4 +93,9 @@ it('the line until then, and the one on 1 January', () => {
   expect(yearLine(2027, exampleYear('vice'), 212)).toBe('212 days in, 268 with something finished. Opens on 31 December.');
   expect(yearLine(2027, null, 0)).toBe('Until then nothing counts for it. The first wrap opens on 31 December 2027.');
   expect(wishLine('more days out')).toBe('A new year. You wanted more days out');
+});
+
+it('chapters have a line of their own on the card with the books', () => {
+  expect(one({ books: { titles: ['X'], n: 1, pages: 300, hour: 23 }, chapters: 31 }, 'books')!.small).toBe('You read most between eleven and midnight.\nAnd 31 chapters.');
+  expect(one({ books: { titles: ['X'], n: 1, pages: 300, hour: null }, chapters: 1 }, 'books')!.small).toBe('And 1 chapter.');
 });

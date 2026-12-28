@@ -40,3 +40,9 @@ describe('Your week', () => {
     expect(slipCounts([s('longer'), s('came_up'), s('came_up'), s(null), s('longer', '2026-12-10')], lastSevenDays('2026-12-24'))).toEqual([{ code: 'came_up', words: 'Something came up', n: 2 }, { code: 'longer', words: 'It took longer', n: 1 }]);
   });
 });
+
+it('chapters: a minute a page, and not a second time as pages of a book', () => {
+  // 15 pages that evening, 5 of them a chapter: 10 pages of the book are 20 minutes, the chapter 5.
+  const day = '2026-12-23';
+  expect(weekHours({ ...base, logs: [{ day, pages: 15 }], comics: [{ day, pages: 5 }] })[5].play).toBe(25);
+});

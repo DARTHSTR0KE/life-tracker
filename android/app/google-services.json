@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "675201879543",
+    "project_id": "life-tracker-1fb5d",
+    "storage_bucket": "life-tracker-1fb5d.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:675201879543:android:c7b2f7688c4b5cae0df2f2",
+        "android_client_info": {
+          "package_name": "com.lifetracker.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBorAZ_MY7xXUisBFh61K6WCXNSdBGxpUI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

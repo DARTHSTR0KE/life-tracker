@@ -8,6 +8,8 @@ export const SYNCED_TABLES = [
   'focus_sessions',
   'books',
   'reading_logs',
+  'series',
+  'series_logs',
   'games',
   'game_sessions',
   'ledger',
@@ -41,6 +43,8 @@ export const TIMESTAMP_COLUMNS: Record<SyncedTable, readonly string[]> = {
   focus_sessions: [...BASE_TS, 'started_at'],
   books: [...BASE_TS, 'started_at', 'finished_at'],
   reading_logs: BASE_TS,
+  series: [...BASE_TS, 'checked_at', 'finished_at'],
+  series_logs: BASE_TS,
   games: [...BASE_TS, 'finished_at'],
   game_sessions: [...BASE_TS, 'started_at', 'ended_at'],
   ledger: [...BASE_TS, 'ts'],
@@ -59,7 +63,9 @@ export const TIMESTAMP_COLUMNS: Record<SyncedTable, readonly string[]> = {
 
 /** numeric columns PostgREST may send as strings. */
 export const NUMERIC_COLUMNS: Partial<Record<SyncedTable, readonly string[]>> = {
-  games: ['hltb_main_hours', 'est_hours', 'hours_logged'],
+  games: ['hltb_main_hours', 'plus_hours', 'all_hours', 'est_hours', 'hours_logged'],
+  series: ['chapter', 'chapters_out', 'source_out'],
+  series_logs: ['chapters'],
 };
 
 /** Habit fields merged one by one (see merge.ts and the lt_habit_merge trigger). */

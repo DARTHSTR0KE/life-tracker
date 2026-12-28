@@ -3,4 +3,6 @@
 .acts { margin: -6px 0 4px 40px; display: flex; flex-wrap: wrap; gap: 0 4px; }
 .acts > * { margin: 0; padding-left: 0; padding-right: 14px; }
 
-@media (max-width: 379px) { .acts { gap: 0; } .acts > * { padding-right: 11px; font-size: 16px; } }
+/* Four in one row, on a narrow phone from the tick on. */
+@media (max-width: 440px) { .acts { margin-left: 4px; justify-content: space-between; gap: 0 6px; } .acts > * { padding: 0; min-width: 52px; justify-content: center; font-size: 16px; } }
+@media (max-width: 379px) { .acts { margin-left: 0; gap: 0 6px; } .acts > * { font-size: 14.5px; } }

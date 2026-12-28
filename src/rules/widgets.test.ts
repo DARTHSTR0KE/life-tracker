@@ -51,7 +51,7 @@ describe('widget snapshot', () => {
 
   it('a task with a time turns into "Now" by itself', () => {
     const [today, tomorrow] = buildWidgetSnapshot(input({ steps: [], tasks: [task('a', { plan_day: '2026-12-18', plan_time: '14:00', estimate_min: 30 }), task('b', { estimate_min: 20 })] })).days;
-    expect(today.tasks.find((t) => t.id === 'a')).toMatchObject({ line: 'Next, at 14:00', from: Date.parse('2026-12-18T08:30:00Z'), until: Date.parse('2026-12-18T09:00:00Z') });
+    expect(today.tasks.find((t) => t.id === 'a')).toMatchObject({ line: 'Next, at 2:00 pm', from: Date.parse('2026-12-18T08:30:00Z'), until: Date.parse('2026-12-18T09:00:00Z') });
     expect(today.tasks.find((t) => t.id === 'b')).toMatchObject({ line: 'Next, about 20 min', from: null });
     expect(tomorrow.day).toBe('2026-12-19');
   });

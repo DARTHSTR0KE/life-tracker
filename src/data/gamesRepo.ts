@@ -1,9 +1,9 @@
 import { grantOnce } from '../rules/ledger';
-import { xpMultiplier } from '../rules/levels';
 import { RULES } from '../rules/config';
-import { addedSessionTimes, addPlayHours, gameFinishAward, hoursToBeat, isQuickPlay, removePlayHours, sessionMinutes } from '../rules/media';
+import { addedSessionTimes, addPlayHours, aimHours, type Aim, gameFinishAward, hoursToBeat, isQuickPlay, removePlayHours, sessionMinutes } from '../rules/media';
 import { checkAchievements } from './achievementsRepo';
-import { appendLedger, getInventory, getSettings, newRow, now, today, touched, updateSettings } from './base';
+import { appendLedger, getSettings, newRow, now, today, touched, updateSettings } from './base';
+import { endClock, takeTurn } from './clocksRepo';
 import { db, type Game, type GameSession } from './db';
 import { NOTHING, type Outcome } from './outcome';
 import { byAdded } from '../rules/order';
@@ -15,6 +15,8 @@ export interface NewGame {
   platform?: string;
   /** HowLongToBeat main story, when the lookup found it. */
   hltb_main_hours?: number | null;
+  plus_hours?: number | null;
+  all_hours?: number | null;
   /** The user's own estimate, used when HowLongToBeat has nothing. */
   est_hours?: number | null;
 }
@@ -28,10 +30,10 @@ export async function playingGames(): Promise<Game[]> {
   return (await db.games.where('status').equals('playing').filter(live).toArray()).sort(byAdded);
 }
 
-/** Hours-to-beat for a game: HowLongToBeat main story, else the user's estimate (0 = unknown). */
-export function gameHours(g: Pick<Game, 'hltb_main_hours' | 'est_hours'>): number {
-  return hoursToBeat(g.hltb_main_hours, g.est_hours);
-}
+/** The hours of what he plays it for, else his own number (0: unknown). What is left and the finish date go by it. */
+export const gameHours = (g: Pick<Game, 'hltb_main_hours' | 'plus_hours' | 'all_hours' | 'est_hours' | 'aim'>): number => aimHours(g) ?? g.est_hours ?? 0;
+/** What finishing it is paid by: the story, whatever he plays it for (docs/RULES.md "Games"). */
+export const paidHours = (g: Pick<Game, 'hltb_main_hours' | 'est_hours'>): number => hoursToBeat(g.hltb_main_hours, g.est_hours);
 
 /** Add a game. It is Playing while fewer than 3 are, otherwise it joins Up next. */
 export async function addGame(input: NewGame): Promise<Game> {
@@ -48,6 +50,11 @@ export async function addGame(input: NewGame): Promise<Game> {
       status: playing ? 'backlog' : 'playing',
       hours_logged: 0,
       finished_at: null,
+      plus_hours: hours(input.plus_hours),
+      all_hours: hours(input.all_hours),
+      aim: null,
+      mood: null,
+      pace: null,
     };
     await db.games.add(game);
     return game;
@@ -82,9 +89,11 @@ export async function setGameHours(id: string, estimate: number | null): Promise
 }
 
 /** HowLongToBeat answered after the game was added. */
-export async function setHltbHours(id: string, main: number | null): Promise<void> {
-  await db.games.update(id, touched({ hltb_main_hours: hours(main) }));
+export async function setLengths(id: string, l: Pick<Game, 'plus_hours' | 'all_hours'> & { hltb_main_hours: number }): Promise<void> {
+  await db.games.update(id, touched({ hltb_main_hours: hours(l.hltb_main_hours), plus_hours: hours(l.plus_hours), all_hours: hours(l.all_hours) }));
 }
+/** What he plays it for. */
+export const setAim = async (id: string, aim: Aim): Promise<void> => void (await db.games.update(id, touched({ aim })));
 
 export async function removeGame(id: string): Promise<void> {
   await db.transaction('rw', db.games, db.game_sessions, async () => {
@@ -107,18 +116,18 @@ export async function runningSession(): Promise<GameSession | undefined> {
   return db.game_sessions.filter((s) => live(s) && !s.ended_at).first();
 }
 
-/** Start the session timer (one at a time). Feeds the bedtime nudge and Night owl reformed. */
-export async function startSession(gameId: string): Promise<GameSession> {
-  return db.transaction('rw', db.game_sessions, db.games, async () => {
-    const open = await runningSession();
-    if (open) {
-      if (open.game_id === gameId) return open;
-      await endSession(open);
-    }
-    const s: GameSession = { ...newRow(), game_id: gameId, started_at: now().toISOString(), ended_at: null, minutes: null };
-    await db.game_sessions.add(s);
-    return s;
-  });
+/**
+ * Start the session timer (one clock at a time). Feeds the bedtime nudge and Night owl reformed. `at`, `id`:
+ * when it began, for one that was started on the watch, and what it is called there.
+ */
+export async function startSession(gameId: string, at: Date = now(), id?: string): Promise<GameSession> {
+  const open = id ? await db.game_sessions.get(id) : await runningSession();
+  if (open && (id || open.game_id === gameId)) return open;
+  const end = await takeTurn(at, id);
+  const s: GameSession = { ...newRow(), ...(id ? { id } : {}), game_id: gameId, started_at: at.toISOString(), ended_at: null, minutes: null };
+  await db.game_sessions.add(s);
+  if (end) await endClock('game', s.id, end);
+  return s;
 }
 
 async function endSession(s: GameSession, ended = now().toISOString()): Promise<number> {
@@ -205,7 +214,7 @@ export async function deletePlayTime(sessionId: string): Promise<void> {
   });
 }
 
-/** Finished: hours-to-beat × 40 points and XP (300–2,500), once per game, then badge checks. */
+/** Finished: hours-to-beat × 40 points (300–2,500), once per game, then badge checks. */
 export async function finishGame(id: string): Promise<Outcome> {
   return db.transaction('rw', [db.games, db.game_sessions, db.ledger, db.inventory, db.achievements, db.habit_days, db.profiles, db.tasks, db.books], async () => {
     const g = await db.games.get(id);
@@ -216,9 +225,8 @@ export async function finishGame(id: string): Promise<Outcome> {
     await db.games.update(id, touched({ status: 'finished' as const, finished_at: ts }));
     const day = await today();
     const existing = await db.ledger.where('kind').equals('game_finished').toArray();
-    const inv = await getInventory();
-    const delta = await appendLedger([grantOnce(gameFinishAward(id, gameHours(g), day), existing, ts, xpMultiplier(now(), inv.double_xp_until))]);
+    const delta = await appendLedger([grantOnce(gameFinishAward(id, paidHours(g), day), existing, ts)]);
     const ach = await checkAchievements();
-    return { xp: delta.xp, pts: delta.pts + ach.pts, unlocked: ach.unlocked };
+    return { pts: delta.pts + ach.pts, unlocked: ach.unlocked };
   });
 }

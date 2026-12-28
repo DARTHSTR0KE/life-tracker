@@ -10,11 +10,16 @@ import type { Note, WatchAsk, WatchClock } from './notes';
 import { partOfDay, spell } from './deck';
 import { dayRoute, minutesLeft, type RouteTask } from './route';
 import { officialDay } from './specialDays';
+import { isMeeting } from './meetings';
+import type { Lunches } from './lunch';
 import { isLunch } from './scene';
+import type { RemotePart } from './remote';
 import { orderedSteps, type StepLike } from './steps';
 import type { LightMode } from './sun';
 import { BUSY, buildWatchPart, type Ended, type WatchPart } from './watch';
+import { watchNow } from './watchNow';
 import { nextPlanMoments, sceneMoments, type NextPlanMoment, type SceneAhead, type SceneMoment, type WidgetDay } from './widgetMoments';
+import { time12 } from './clock12';
 
 /**
  * The Android home-screen widgets (docs/DESIGN.md "Widgets") are drawn from one JSON snapshot
@@ -78,6 +83,10 @@ export interface WidgetSnapshot {
   /** For the 15-minute job, which reads the calendar by itself. busy: the word instead of every title, or null. */
   calendar: { busy: string | null; skip: string[] };
   words: { stale: string; staleLine: string; noSince: string; noSinceLine: string };
+  /** Made with "Only my own things" on: with the app closed the phone asks for the same kind (live/Live.kt). */
+  onlyMine: boolean;
+  /** "Show the running clock": the quiet card on the phone (ClockCard.kt), from `watch.clock`. */
+  clockCard: boolean;
 }
 
 export interface NotePart {
@@ -110,11 +119,13 @@ export interface WidgetInput {
   /** From the phone's calendar: only their scene, while they are on. */
   events?: readonly EventPlan[];
   hideTitles?: boolean;
+  /** "I was there". */
+  there?: (e: CalEvent) => boolean;
   /** What he said is over (plans, events, lunch): not on the widgets any more. */
   gone?: ReadonlySet<string>;
   light?: LightMode;
   /** What else decides the picture: his lunch, nothing chosen yet, all of it done, a game or a book last. */
-  lunch?: string | null;
+  lunch?: Lunches;
   unplanned?: boolean;
   allDone?: boolean;
   lastFun?: 'game' | 'read' | null;
@@ -127,10 +138,17 @@ export interface WidgetInput {
   watchWorld?: ThemeId | null;
   watchAsks?: readonly WatchAsk[];
   watchClock?: WatchClock | null;
+  /** What the watch needs to be a remote (remote.ts). */
+  remote?: RemotePart | null;
+  /** The clock of a book, a film or a walk: its picture and its end. */
+  clock?: SceneAhead['clock'];
   round?: number;
   /** A date day or film ended by hand. */
   ended?: Ended | null;
   partner: string;
+  /** "Only my own things" is on (rules/onlyMine.ts): the rows come without the two of them already. */
+  onlyMine?: boolean;
+  clockCard?: boolean;
 }
 
 const clamp01 = (x: number) => (Number.isFinite(x) ? Math.max(0, Math.min(1, x)) : 0);
@@ -164,10 +182,10 @@ function tasksOf(i: WidgetInput, day: string): WidgetTasks {
       const len = t.estimate_min ?? minutesLeft(t, i.steps);
       const at = t.plan_day === day && t.plan_time ? start + (minuteOfDay(t.plan_time, from) - from) * 60_000 : null;
       const open = steps.find((s) => !s.done);
-      const line = at !== null ? `Next, at ${t.plan_time}` : open ? `Step ${done + 1} of ${steps.length}, ${open.title}` : steps.length ? 'All steps done' : len ? `Next, about ${spell(len)}` : 'Next';
+      const line = at !== null ? `Next, at ${time12(t.plan_time!)}` : open ? `Step ${done + 1} of ${steps.length}, ${open.title}` : steps.length ? 'All steps done' : len ? `Next, about ${spell(len)}` : 'Next';
       return { id: t.id, title: t.title, line, from: at, until: at !== null && len ? at + len * 60_000 : null };
     }),
-    empty: today && i.allDone ? { title: `Free ${partOfDay(istClock(i.now).hour)}`, line: 'Everything for today is done' } : { title: 'One small thing is enough', line: 'Nothing planned yet' },
+    empty: today && i.allDone ? { title: `Free ${partOfDay(istClock(i.now).hour)}`, line: 'All done for today' } : { title: 'One small thing is enough', line: 'Nothing planned yet' },
   };
 }
 
@@ -176,9 +194,26 @@ export function buildWidgetSnapshot(i: WidgetInput): WidgetSnapshot {
   const part: Record<HabitId, number> = { walk: i.habits.steps / i.targets.steps, pushups: 0, plank: 0, read: i.habits.pages_read / i.targets.pages };
   const official = officialDay(i.specialDays);
   const now = i.now.getTime();
-  const shared = { now, rolloverMin: i.rolloverMin, myDay: i.myDay, specialDays: i.specialDays, partner: i.partner, light: i.light };
+  const shared = { now, rolloverMin: i.rolloverMin, myDay: i.myDay, specialDays: i.specialDays, partner: i.partner, light: i.light, onlyMine: i.onlyMine };
   const on = (p: object) => !('id' in p) || !i.gone?.has(p.id as string);
   const running = i.focus?.task_id ? (i.tasks.find((t) => t.id === i.focus!.task_id)?.title ?? '') : 'Reading';
+  const ahead: SceneAhead = {
+    ...shared,
+    plans: [...(i.plans ?? []), ...(i.events ?? [])].filter(on),
+    hideTitles: i.hideTitles,
+    quiet: i.quietHours,
+    goodnightDay: i.goodnightDay,
+    clock: i.clock,
+    focus: i.focus ? { title: running, ends: Date.parse(i.focus.started_at) + i.focus.planned_min * 60_000 } : null,
+    gameRunning: i.gameRunning,
+    lastPagesAt: i.lastPagesAt,
+    lunch: i.lunch,
+    lunchDays: new Set(i.tasks.filter((t) => t.plan_day && isLunch(t.title)).map((t) => t.plan_day!)),
+    unplanned: i.unplanned,
+    allDone: i.allDone,
+    stepsMissing: !done.walk,
+    lastFun: i.lastFun,
+  };
   return {
     v: WIDGET_SNAPSHOT_VERSION,
     updatedAt: i.now.toISOString(),
@@ -189,28 +224,15 @@ export function buildWidgetSnapshot(i: WidgetInput): WidgetSnapshot {
     steps: i.habits.steps,
     stepsTarget: i.targets.steps,
     days: [tasksOf(i, i.day), tasksOf(i, addDays(i.day, 1))],
-    scene: sceneMoments({
-      ...shared,
-      plans: [...(i.plans ?? []), ...(i.events ?? [])].filter(on),
-      hideTitles: i.hideTitles,
-      quiet: i.quietHours,
-      goodnightDay: i.goodnightDay,
-      focus: i.focus ? { title: running, ends: Date.parse(i.focus.started_at) + i.focus.planned_min * 60_000 } : null,
-      gameRunning: i.gameRunning,
-      lastPagesAt: i.lastPagesAt,
-      lunch: i.lunch,
-      lunchDays: new Set(i.tasks.filter((t) => t.plan_day && isLunch(t.title)).map((t) => t.plan_day!)),
-      unplanned: i.unplanned,
-      allDone: i.allDone,
-      stepsMissing: !done.walk,
-      lastFun: i.lastFun,
-    }),
+    scene: sceneMoments(ahead),
     next: nextPlanMoments({ ...shared, plans: (i.plans ?? []).filter(on) }),
     since: official ? `${official.since_year}-${String(official.month).padStart(2, '0')}-${String(official.day).padStart(2, '0')}` : null,
-    watch: buildWatchPart({ now: i.now, day: i.day, rolloverMin: i.rolloverMin, myDay: i.myDay, theme: i.watchWorld ?? i.theme, asks: i.watchAsks, clock: i.watchClock, round: i.round, tasks: i.tasks, plans: i.plans ?? [], specialDays: i.specialDays, events: i.calendar, hideTitles: i.hideTitles, ended: i.ended, partner: i.partner }),
+    watch: buildWatchPart({ now: i.now, pictures: watchNow(ahead), day: i.day, rolloverMin: i.rolloverMin, myDay: i.myDay, theme: i.watchWorld ?? i.theme, asks: i.watchAsks, clock: i.watchClock, round: i.round, remote: i.remote, tasks: i.tasks, plans: i.plans ?? [], specialDays: i.specialDays, events: i.calendar, meetings: (i.events ?? []).filter((p) => on(p) && isMeeting(p.cal) && !i.there?.(p.cal)), hideTitles: i.hideTitles, ended: i.ended, partner: i.partner, onlyMine: i.onlyMine }),
     evening: [...(i.evening ?? [])],
     notes: i.notes ?? { max: 0, asked: 0, list: [] },
     calendar: { busy: i.hideTitles ? BUSY : null, skip: [...(i.calendarSkip ?? [])] },
-    words: { stale: 'A new day', staleLine: 'Open the app to plan it', noSince: 'The two of you', noSinceLine: 'Add a plan' },
+    words: { stale: 'A new day', staleLine: 'Open the app to plan it', noSince: i.onlyMine ? 'Nothing planned yet' : 'The two of you', noSinceLine: 'Add a plan' },
+    onlyMine: !!i.onlyMine,
+    clockCard: i.clockCard ?? true,
   };
 }

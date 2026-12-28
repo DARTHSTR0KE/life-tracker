@@ -38,10 +38,10 @@ export function playSound(sound: Sound, on: boolean): void {
 }
 
 /** Which sound a change in the feedback store calls for (pure, tested). */
-export function soundFor(prev: { toastId: number | null; unlocks: number }, next: { toastId: number | null; xp: number; pts: number; unlocks: number }): Sound | null {
+export function soundFor(prev: { toastId: number | null; unlocks: number }, next: { toastId: number | null; pts: number; unlocks: number }): Sound | null {
   if (next.unlocks > prev.unlocks) return 'unlock';
   if (next.toastId !== null && next.toastId !== prev.toastId) {
-    if (next.xp > 0 || next.pts > 0) return next.pts >= 50 ? 'reward' : 'tick';
+    if (next.pts > 0) return next.pts >= 50 ? 'reward' : 'tick';
   }
   return null;
 }

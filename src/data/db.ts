@@ -1,3 +1,5 @@
+import type { Aim } from '../rules/media';
+import type { Mood, Pace } from '../rules/liked';
 import Dexie, { type EntityTable } from 'dexie';
 import type { Quadrant } from '../rules/config';
 import type { DayStatus } from '../rules/streak';
@@ -5,6 +7,7 @@ import type { TaskList, TaskStatus } from '../rules/tasks';
 import type { LedgerEntry } from '../rules/types';
 import type { PartnerGroup } from '../rules/partner';
 import type { CalEvent } from '../rules/calendar';
+import type { SeriesKind, SeriesStatus } from '../rules/comics';
 import type { FactKind } from '../rules/dayFacts';
 import type { Enough, Wait } from '../rules/mentor';
 import type { GoingBy, PlanKind } from '../rules/planKinds';
@@ -72,6 +75,8 @@ export interface Task extends Row {
   /** "Something came up": when it comes back (ISO), and the line where he was. */
   hold_at: string | null;
   hold_line: string | null;
+  /** "Keep reminding me": three times, ten minutes apart, when nothing is answered. */
+  remind_again: boolean;
 }
 
 export interface TaskStep extends Row {
@@ -199,11 +204,49 @@ export interface Book extends Row {
   current_page: number;
   started_at: string | null;
   finished_at: string | null;
+  /** How it was, said when it is finished (rules/liked.ts); null: not said. */
+  mood: Mood | null;
+  pace: Pace | null;
 }
 
 export interface ReadingLog extends Row {
   book_id: string | null;
   day: string;
+  pages: number;
+}
+
+/** A manga, manhwa or comic he follows (rules/comics.ts). Not a book: it goes on, and he follows many. */
+export interface Series extends Row {
+  title: string;
+  author: string | null;
+  kind: SeriesKind;
+  /** Where it was looked up ('mangaupdates', 'anilist', 'comicvine') and its number there; null: typed in. */
+  source: string | null;
+  source_id: string | null;
+  cover_url: string | null;
+  /** Read up to here. */
+  chapter: number;
+  /** The newest one out, as far as anybody knows; he can change it. */
+  chapters_out: number | null;
+  /** The newest one the look-up has named. */
+  source_out: number | null;
+  out_day: string | null;
+  /** 1 Monday to 7 Sunday; null: no fixed day. */
+  weekday: number | null;
+  ended: boolean;
+  status: SeriesStatus;
+  /** Where he reads it: his own address, https only. */
+  link: string | null;
+  tell: boolean;
+  checked_at: string | null;
+  finished_at: string | null;
+}
+
+/** Chapters read here: one row for each tap. */
+export interface SeriesLog extends Row {
+  series_id: string;
+  day: string;
+  chapters: number;
   pages: number;
 }
 
@@ -213,10 +256,17 @@ export interface Game extends Row {
   cover_url: string | null;
   platform: string;
   hltb_main_hours: number | null;
+  /** The story and extras, and everything there is. */
+  plus_hours: number | null;
+  all_hours: number | null;
+  /** What he plays for; null: the story. */
+  aim: Aim | null;
   est_hours: number | null;
   status: 'backlog' | 'playing' | 'finished';
   hours_logged: number;
   finished_at: string | null;
+  mood: Mood | null;
+  pace: Pace | null;
 }
 
 export interface GameSession extends Row {
@@ -306,7 +356,10 @@ export function fillNewFields(table: string, row: object): void {
   const r = row as Record<string, unknown>;
   if (table === 'tasks') {
     for (const f of ['plan_day', 'plan_time', 'calendar_event', 'calendar_event_at', 'wait', 'wait_who', 'enough', 'hold_at', 'hold_line']) r[f] ??= null;
+    r.remind_again ??= false;
   }
+  if (table === 'books') for (const f of ['mood', 'pace']) r[f] ??= null;
+  if (table === 'games') for (const f of ['plus_hours', 'all_hours', 'aim', 'mood', 'pace']) r[f] ??= null;
   if (table === 'special_days') {
     r.apart ??= false;
     r.who ??= null;
@@ -327,6 +380,8 @@ export class LifeDb extends Dexie {
   focus_sessions!: EntityTable<FocusSession, 'id'>;
   books!: EntityTable<Book, 'id'>;
   reading_logs!: EntityTable<ReadingLog, 'id'>;
+  series!: EntityTable<Series, 'id'>;
+  series_logs!: EntityTable<SeriesLog, 'id'>;
   games!: EntityTable<Game, 'id'>;
   game_sessions!: EntityTable<GameSession, 'id'>;
   ledger!: EntityTable<LedgerRow, 'id'>;
@@ -476,6 +531,15 @@ export class LifeDb extends Dexie {
       .upgrade(async (tx) => {
         markRemote(tx);
         for (const name of ['tasks', 'plans'] as const) await tx.table(name).toCollection().modify((r: Row) => fillNewFields(name, r));
+      });
+    // v13 (Round 3): manga, manhwa and comics.
+    this.version(13).stores({ series: 'id, status, _dirty', series_logs: 'id, series_id, day, _dirty' });
+    // v14 (Round 4): keep reminding me, three lengths of a game, and how a book or game was.
+    this.version(14)
+      .stores({})
+      .upgrade(async (tx) => {
+        markRemote(tx);
+        for (const name of ['tasks', 'books', 'games'] as const) await tx.table(name).toCollection().modify((r: Row) => fillNewFields(name, r));
       });
     installTracking(this);
   }

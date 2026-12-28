@@ -30,10 +30,18 @@ export function parseGameHits(json: unknown): GameHit[] {
     }));
 }
 
-/** Hours from hltb-lookup, or null for anything else (not found, site changed, bad answer). */
-export function parseHltb(json: unknown): number | null {
-  const h = (json as { hours?: unknown })?.hours;
-  return typeof h === 'number' && h > 0 && h < 1000 ? h : null;
+/** The story, with extras, everything: hours, null where nobody has said. */
+export interface Lengths {
+  hltb_main_hours: number;
+  plus_hours: number | null;
+  all_hours: number | null;
+}
+/** From hltb-lookup, or null for anything else (not found, site changed, bad answer). */
+export function parseHltb(json: unknown): Lengths | null {
+  const r = (json ?? {}) as { hours?: unknown; plus?: unknown; all?: unknown };
+  const h = (x: unknown) => (typeof x === 'number' && x > 0 && x < 10_000 ? x : null);
+  const main = h(r.hours);
+  return main ? { hltb_main_hours: main, plus_hours: h(r.plus), all_hours: h(r.all) } : null;
 }
 
 async function signedIn(): Promise<boolean> {
@@ -60,8 +68,8 @@ export async function searchGames(q: string, platform: 'ps5' | 'any' = 'ps5'): P
   }
 }
 
-/** HowLongToBeat main-story hours, or null. Never throws and never blocks adding a game. */
-export async function lookupHours(title: string): Promise<number | null> {
+/** HowLongToBeat's lengths, or null. Never throws and never blocks adding a game. */
+export async function lookupHours(title: string): Promise<Lengths | null> {
   const sb = getSupabase();
   if (!sb || !(await signedIn())) return null;
   try {

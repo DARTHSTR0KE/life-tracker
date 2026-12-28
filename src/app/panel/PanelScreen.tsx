@@ -1,182 +1,138 @@
-// The pop-up of the Windows app, always on top: open [85], or the small strip [86], and the mentor when
-// there is something to ask or to hold ([87], [88]). Also works in a browser at #/panel.
-import { useEffect, useRef, useState } from 'react';
+// The pop-up of the Windows app, always on top (docs/FEATURE-ROUND-4.md § 7): tiny, small or open, and
+// under it the mentor's card, its own menu, and what was just done. Also works in a browser at
+// #/panel, and #/panel?add with the line to add something.
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useJustNow } from '../../components/Toast';
 import { ensureSeeded } from '../../data/base';
-import { noteAsk, takeBreak } from '../../data/mentorRepo';
-import { useFocusSessions, useSpecialDays } from '../../data/hooks';
-import { breakOf } from '../../data/settings';
-import { onDesktopEvent } from '../../platform/desktop';
-import { pausedUntil, pauseNudges } from '../../platform/nudgeLog';
+import { useDayFact } from '../../data/hooks';
+import { hidePanel, onDesktopEvent, panelKeyboard, panelNear, panelPrivate, setKeys, startPanelDrag } from '../../platform/desktop';
+import { pauseNudges } from '../../platform/nudgeLog';
+import { setPopup, setPopupCan, usePopup } from '../../platform/popupPrefs';
 import { RULES } from '../../rules/config';
-import { MENTOR } from '../../rules/mentor';
-import { TOAST_MS } from '../../rules/moments';
-import { continuousFocusMin, focusRunStart, type PanelShow } from '../../rules/panel';
+import { at12 } from '../../rules/clock12';
+import { COME, type PopupSize } from '../../rules/popup';
 import { orderedSteps } from '../../rules/steps';
-import { movieNightPause } from '../../rules/specialDays';
-import { ACT_LABEL } from '../../rules/deck';
-import { money, useVocab } from '../../theme/themeStore';
-import { useFeedback } from '../feedback';
-import { whenBack } from '../taskLabels';
+import { useThemeStore } from '../../theme/themeStore';
+import { AskCard } from '../mentor/AskCard';
+import { useClockLine } from '../mentor/useClockLine';
+import { openTalk, useTalkState } from '../mentor/talk';
+import { useMentor } from '../mentor/useMentor';
+import { useQuestion } from '../mentor/useQuestion';
 import { useDeck } from '../useDeck';
 import { usePictureNow } from '../usePictureNow';
-import { doingOf } from '../mentor/run';
-import { useMentorPage } from '../mentor/tell';
-import { useAsking } from '../mentor/useAsking';
-import { useMentor } from '../mentor/useMentor';
-import { mentorCard, rowsOf, type CardAct } from './card';
-import { MentorBox } from './MentorBox';
-import { OpenPanel, type PanelView } from './OpenPanel';
-import { Strip, type StripProps } from './Strip';
+import { AddView, Just, Menu, Open, Strip, Tiny, type On } from './views';
 import { useEveningToast } from './useEveningToast';
 import { usePanelActions } from './usePanelActions';
 import { usePanelWindow } from './usePanelWindow';
 import s from './panel.module.css';
 
-const OPEN_KEY = 'lt-panel-mode';
-/** "pill" is what the strip was called before. */
-const wasOpen = (): boolean => {
-  try {
-    return localStorage.getItem(OPEN_KEY) !== 'pill';
-  } catch {
-    return true;
-  }
-};
-
 export function PanelScreen() {
   useEffect(() => void ensureSeeded(), []);
-  const v = useVocab();
+  const theme = useThemeStore((x) => x.theme);
+  const big = useThemeStore((x) => x.big);
   const m = useMentor();
   const { d } = m;
-  const { cards, rows } = useDeck(d);
+  const { cards } = useDeck(d);
   const card = cards[0];
   const picture = usePictureNow(d);
-  const sessions = useFocusSessions();
-  const page = useMentorPage();
-  const special = useSpecialDays();
-
-  const [open, setOpen] = useState(wasOpen);
-  const [view, setView] = useState<PanelView>('now');
+  const prefs = usePopup();
+  const { size } = prefs;
+  const [view, setView] = useState<'now' | 'menu' | 'add'>(() => (location.hash.endsWith('?add') ? 'add' : 'now'));
   const [hidden, setHidden] = useState(false);
-  const small = (to: boolean) => {
-    setOpen(!to);
-    setView('now');
-    try {
-      localStorage.setItem(OPEN_KEY, to ? 'pill' : 'expanded');
-    } catch {
-      /* fine */
-    }
-  };
+  const act = usePanelActions(m, () => setView('add'));
+  const resize = (to: PopupSize) => (setPopup({ size: to }), setView('now'));
+
   useEffect(() => {
     const offs = [
-      onDesktopEvent('panel:capture', () => (setHidden(false), small(false), setView('jot'))),
-      onDesktopEvent('panel:pill', () => (setHidden(false), small(true))),
+      onDesktopEvent('panel:capture', () => setView('add')),
       onDesktopEvent('panel:shown', () => setHidden(false)),
+      onDesktopEvent('panel:hidden', () => (setHidden(true), setView('now'))),
       onDesktopEvent<number>('nudges:pause', (min) => pauseNudges(min || RULES.panel.pauseNudgesMin, new Date())),
     ];
+    // He hid it, and the app was started again since.
+    const { till } = usePopup.getState();
+    if (till && till > Date.now()) void hidePanel(till);
     return () => offs.forEach((off) => off());
   }, []);
+  useEffect(() => void panelPrivate(prefs.private).then((ok) => setPopupCan({ private: ok || !prefs.private })), [prefs.private]);
+  useEffect(() => void setKeys(prefs.add, prefs.show).then((taken) => setPopupCan({ taken })), [prefs.add, prefs.show]);
   useEveningToast(d.now, d.night ?? d.day);
 
-  const act = usePanelActions(m, () => (small(false), setView('jot')));
-  const t = d.now.getTime();
-  // A longer clock is over when his day says so; the question waits as long as the clock is open.
-  const focus = d.focus?.task_id ? d.focus : null;
-  const task = focus ? d.tasks.find((x) => x.id === focus.task_id) : null;
-  const run = continuousFocusMin(sessions, d.now);
-  const breakMin = breakOf(d.settings);
-  const long = breakMin > 0 && run >= breakMin ? run : null;
-
-  const asking = useAsking(m, Math.max(pausedUntil() ?? 0, movieNightPause(special, t) ?? 0) || null);
-  // Asked here: written down once, so that no other device asks the same.
-  const { due, stands, note } = asking;
-  const mayAsk = d.settings.asks.laptop && !hidden;
-  const roundAsked = useRef('');
-  useEffect(() => {
-    if (!mayAsk || !due || !stands) return;
-    // What makes it a new question: another round, another time he wanted to be brought back, an hour later.
-    const of = stands.why === 'round' ? focus?.started_at : stands.why === 'held' ? m.held.find((x) => x.id === stands.id)?.hold_at : note.at;
-    const key = `${stands.why} ${stands.id ?? ''} ${of}`;
-    if (roundAsked.current === key) return;
-    roundAsked.current = key;
-    void noteAsk(stands.why, stands.id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mayAsk, due, stands?.why, stands?.id, focus?.started_at]);
-
-  const held = m.held[0];
-  const shown = mentorCard({
-    stands: mayAsk ? stands : null,
-    titleOf: (id) => d.tasks.find((x) => x.id === id)?.title ?? null,
-    clock: focus && task ? { id: task.id, planned: focus.planned_min, long, doing: doingOf(focus.id), enough: task.enough ?? null, quick: focus.planned_min <= MENTOR.quick } : null,
-    held: held ? { id: held.id, back: whenBack(held.hold_at!, d.day), line: held.hold_line, today: Date.parse(held.hold_at!) - t < 24 * 60 * 60_000 && whenBack(held.hold_at!, d.day).length <= 5 } : null,
-    page,
-    closed: d.settings.goodnightDay === d.evening && !focus ? `Tomorrow, ${m.holdTimes.at(-1)!.clock}` : null,
-    busy: !!d.running || (card.id !== held?.id && ['done', 'leave', 'live'].includes(card.act ?? '')),
-  });
-  const answer = (a: CardAct) => act.answer(a, (stands && shown?.asks ? stands.id : (focus?.task_id ?? null)) ?? null);
-
-  // After an hour in one go, once for each run. "Keep going" is an answer too.
-  const runStart = focus ? focusRunStart(sessions) : null;
-  const [kept, setKept] = useState<number | null>(null);
-  const talk: StripProps['talk'] =
-    long !== null && runStart !== null && kept !== runStart && mayAsk && d.settings.asks.on && !shown?.asks
-      ? {
-          text: `You have been at it for ${long < 90 ? 'an hour' : `${Math.floor(long / 60)} hours`}. Water, and a stretch?`,
-          yes: { label: 'Ten minutes off', run: () => void takeBreak(10) },
-          no: { label: 'Keep going', run: () => setKept(runStart) },
-        }
-      : null;
-
-  const just = useJustNow(!open, v);
-  const show: PanelShow = open ? { kind: 'open' } : shown && !(talk && !shown.asks) && !just ? { kind: 'card', rows: rowsOf(shown) } : { kind: 'strip', talk: !!talk };
-  const { view: drawn, above } = usePanelWindow(show);
-
-  const clock = focus ? { startedAt: focus.started_at, planned: focus.planned_min } : null;
-  const steps = card.kind === 'task' ? orderedSteps(d.steps, card.id) : [];
-  const strip: Omit<StripProps, 'talk' | 'below' | 'onOpen'> = {
-    sub: just ?? card.sub.replace(/^Now, /, ''),
-    title: card.title,
-    f: card.f,
-    act: card.act
-      ? { label: `${card.act === 'done' && steps.some((x) => !x.done) ? 'Step done' : ACT_LABEL[card.act]}: ${card.title}`, icon: card.act === 'done' || card.act === 'yes' ? 'tick' : card.act === 'start' || card.act === 'live' ? 'play' : card.act === 'leave' ? 'way' : card.act === 'add' ? 'plus' : 'chev', run: () => void act.run(card) }
-      : null,
+  const { card: q, glow } = useQuestion(m, 'panel', { ask: d.settings.asks.laptop, quiet: true, show: !hidden && view !== 'add' });
+  const just = useJustNow();
+  const task = card.kind === 'task' ? (d.tasks.find((t) => t.id === card.id) ?? null) : null;
+  const f = d.focus?.task_id ? d.focus : null;
+  const rest = useDayFact(d.day, 'rest');
+  const off = !f && rest && Date.parse(rest) > d.now.getTime() ? rest : null;
+  const closed = d.settings.goodnightDay === d.evening && !f;
+  const steps = task ? orderedSteps(d.steps, task.id) : [];
+  const step = steps.find((x) => !x.done);
+  const about = f?.task_id ?? task?.id ?? null;
+  const line = useClockLine(d);
+  const on: On = {
+    card,
+    task,
+    running: task && f?.task_id === task.id ? f : null,
+    sub: off ? `Until ${at12(off)}` : closed ? `Tomorrow, ${m.holdTimes.at(-1)!.clock}` : card.sub.replace(/^Now, /, ''),
+    title: off ? 'Ten minutes off' : closed ? 'That was the day' : card.title,
+    line,
+    picture,
+    steps: steps.length,
+    step: step ? { n: steps.indexOf(step) + 1, title: step.title } : null,
+    quiet: !!off || closed,
+    glow,
+    waits: glow || !!d.waiting,
+    call: () => openTalk('call', 'panel', { id: about }),
+    drag: startPanelDrag,
   };
 
-  return (
-    <div className={s.stage} data-kind={drawn.kind}>
-      {drawn.kind === 'open' ? (
-        <OpenPanel m={m} act={act} card={card} then={rows[0]?.title ?? null} picture={picture} view={view} go={setView} run={run} onSmall={() => small(true)}>
-          {(shown?.asks || talk) && view !== 'jot' && (
-            <div className={s.over}>
-              {shown?.asks ? (
-                <MentorBox card={shown} clock={clock} onAct={(a) => void answer(a)} inside />
-              ) : (
-                <MentorBox card={{ asks: true, face: 'talk', title: 'Water, and a stretch?', small: talk!.text.split('. ')[0], buttons: [{ act: 'break', label: 'Ten minutes off' }, { act: 'notToday', label: 'Keep going' }] }} clock={clock} onAct={(a) => (a === 'break' ? talk!.yes.run() : talk!.no.run())} inside />
-              )}
-            </div>
-          )}
-        </OpenPanel>
-      ) : drawn.kind === 'card' && shown ? (
-        <div className={s.small}>
-          <MentorBox card={shown} clock={clock} onAct={(a) => void answer(a)} onOpen={() => small(false)} />
-        </div>
-      ) : (
-        <Strip {...strip} talk={drawn.kind === 'strip' && drawn.talk ? talk : null} below={!above} onOpen={() => small(false)} />
-      )}
-    </div>
+  const menu = view === 'menu';
+  const under = q ? <AskCard m={m} q={q} where="panel" className={s.paper} /> : menu ? <Menu m={m} onSize={resize} onClose={() => setView('now')} /> : null;
+  // With a card under it, it is always the strip: enough to see what it is about.
+  const shows = view === 'add' ? 'add' : under ? 'small' : size;
+  const node: ReactNode = (
+    <Stage glow={glow} calm={shows === 'open' || shows === 'add' || !!under || glow || !!just || !prefs.fade}>
+      {shows === 'add' && <AddView picture={picture} onBack={() => setView('now')} onSmall={() => resize('small')} />}
+      {shows === 'tiny' && <Tiny on={on} onOpen={() => resize('small')} />}
+      {shows === 'small' && <Strip on={on} act={act} menu={menu} onOpen={() => resize('open')} onMenu={() => setView(menu ? 'now' : 'menu')} />}
+      {shows === 'open' && <Open on={on} m={m} act={act} onSmall={() => resize('small')} onMenu={() => setView('menu')} />}
+      {under}
+      {just && <Just just={just} />}
+    </Stage>
   );
+  // Everything its size depends on. The steps and rows of a card count, the minutes don't.
+  const talk = useTalkState();
+  const own = [talk.skip.length, talk.first, talk.way];
+  const rows = shows === 'open' ? [d.waiting?.taskId, d.tasks.map((t) => `${t.id}${t.status}${t.plan_time}${t.plan_day}`).join()] : [];
+  const key = [shows, q?.key, menu, theme, on.title, !!on.running, card.act, step?.id, steps.length, just?.id, ...own, ...rows].join('|');
+  return usePanelWindow({ small: shows === 'tiny' || shows === 'small', key, node }, big);
 }
 
-/** "+20 pts", for a moment on the strip after Done; the open pop-up has the note with Undo. */
-function useJustNow(on: boolean, v: ReturnType<typeof useVocab>): string | null {
-  const { toast, scene, dismissScene, dismissToast } = useFeedback();
-  const id = scene?.id ?? toast?.id;
+/** Everything the pop-up shows. See-through after a while without the mouse, and there at once when it comes near. */
+function Stage({ calm, glow, children }: { /** Not now. */ calm: boolean; glow: boolean; children: ReactNode }) {
+  const [faded, setFaded] = useState(false);
+  const last = useRef(0);
   useEffect(() => {
-    if (!on || id === undefined) return;
-    const timer = setTimeout(() => (dismissScene(), dismissToast()), TOAST_MS);
-    return () => clearTimeout(timer);
-  }, [on, id, dismissScene, dismissToast]);
-  if (!on || id === undefined) return null;
-  const pts = Number(scene?.vars.pts ?? toast?.pts) || 0;
-  const xp = Number(scene?.vars.xp ?? toast?.xp) || 0;
-  return pts > 0 ? `Done, +${money(v, pts)}` : xp > 0 ? `Done, +${xp} XP` : (toast?.text ?? null);
+    setFaded(false);
+    if (calm) return;
+    last.current = Date.now();
+    const id = setInterval(async () => {
+      if (await panelNear()) last.current = Date.now();
+      setFaded(Date.now() - last.current >= COME.fade);
+    }, 400);
+    return () => clearInterval(id);
+  }, [calm]);
+  return (
+    <main
+      className={s.all}
+      aria-label="Pop-up"
+      data-faded={faded || undefined}
+      data-glow={glow || undefined}
+      onPointerMove={() => ((last.current = Date.now()), faded && setFaded(false))}
+      onPointerDownCapture={(e) => e.target instanceof HTMLInputElement && void panelKeyboard(true)}
+      onBlur={(e) => e.target instanceof HTMLInputElement && !(e.relatedTarget instanceof HTMLInputElement) && void panelKeyboard(false)}
+    >
+      {children}
+    </main>
+  );
 }

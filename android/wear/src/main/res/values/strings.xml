@@ -3,8 +3,9 @@
     <string name="app_name">Life Tracker</string>
     <string name="next_plan">Next plan</string>
     <string name="plans">Plans on the road</string>
-    <!-- Our own twelve faces: the watch doesn't ask before showing them the plans. -->
-    <string name="faces" translatable="false">com.lifetracker.app.watchfacepush.vice,com.lifetracker.app.watchfacepush.vicedate,com.lifetracker.app.watchfacepush.vicemovie,com.lifetracker.app.watchfacepush.viceapart,com.lifetracker.app.watchfacepush.skyline,com.lifetracker.app.watchfacepush.skylinedate,com.lifetracker.app.watchfacepush.skylinemovie,com.lifetracker.app.watchfacepush.skylineapart,com.lifetracker.app.watchfacepush.firstlight,com.lifetracker.app.watchfacepush.firstlightdate,com.lifetracker.app.watchfacepush.firstlightmovie,com.lifetracker.app.watchfacepush.firstlightapart</string>
+    <string name="picture">What you are doing</string>
+    <!-- Our own six faces: the watch doesn't ask before showing them the plans. -->
+    <string name="faces" translatable="false">com.lifetracker.app.watchfacepush.vice,com.lifetracker.app.watchfacepush.vicespecial,com.lifetracker.app.watchfacepush.skyline,com.lifetracker.app.watchfacepush.skylinespecial,com.lifetracker.app.watchfacepush.firstlight,com.lifetracker.app.watchfacepush.firstlightspecial</string>
 
     <string name="title">Round trip</string>
     <string name="ask">Show Round trip on your watch now? Your watch asks this only once.</string>
@@ -17,23 +18,38 @@
     <string name="no_plans">Open Life Tracker on your phone once, and your plans show up here.</string>
     <string name="unsupported">This needs Wear OS 6. Check for a software update on your watch.</string>
     <string name="problem">The face did not go on. Restart your watch and open this again.</string>
-    <string name="may_buzz">May it buzz when I ask how it is going, or when it is time to leave?</string>
+    <string name="may_buzz">May it buzz when I ask how it is going, for a task or a meeting, and when you should leave?</string>
     <string name="buzz_yes">Yes, buzz</string>
-    <string name="asks">Questions and leaving</string>
-    <string name="how">How’s it going?</string>
-    <string name="back_into">Back into %1$s?</string>
-    <string name="holding">Holding %1$s</string>
+    <string name="asks">Questions, tasks and meetings</string>
+    <!-- The mentors, each in their own words (docs/COPY.md § 3). -->
+    <string name="how">How’s it going, Ro?</string>
+    <string name="how_skyline">Progress check. How is it going?</string>
+    <string name="how_firstlight">How are we getting on?</string>
+    <string name="test">Only a test. Your watch can buzz.</string>
+    <string name="runs">What runs now</string>
+    <string name="say">What is on your mind?</string>
+    <string name="tile">What now, in one tap</string>
+    <string name="open_it">Open</string>
     <string name="leave_now">Leave now</string>
-    <string name="clock_over">That’s your time</string>
     <string name="on_way">On the way.</string>
     <string name="min_to">%1$d min to %2$s</string>
     <string name="good">Good</string>
     <string name="stuck">Stuck</string>
-    <string name="two">Two minutes</string>
-    <string name="later">Later</string>
     <string name="my_way">On my way</string>
     <string name="again">In 5 minutes</string>
-    <string name="ok">All right</string>
+    <string name="start">Start</string>
+    <string name="in_hour">In 1 hour</string>
+    <string name="now">now</string>
+    <string name="from">from %1$s</string>
+    <string name="there">I’m there</string>
+    <string name="got_it">Got it</string>
+    <string name="more">+15 min</string>
+    <string name="done">Done</string>
+    <string name="ask_again">Ask in 5 min</string>
+    <plurals name="in_min">
+        <item quantity="one">in %1$d minute</item>
+        <item quantity="other">in %1$d minutes</item>
+    </plurals>
     <string name="on_phone">Open on your phone</string>
     <string name="no_phone">Your phone is not near</string>
 </resources>

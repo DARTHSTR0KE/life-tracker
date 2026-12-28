@@ -4,7 +4,9 @@ import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { Icon } from '../../components/Icon';
 import { Btn, TextLink } from '../../components/kit';
 import { Card, ListPage } from '../../components/Page';
+import { Resting } from '../../components/Resting';
 import { useEventPlans, useNow, usePlans, useSettings, useSpecialDays } from '../../data/hooks';
+import { useHidden } from '../../data/onlyMine';
 import { ruleOf } from '../../data/settings';
 import { nextOfEach, type EventPlan } from '../../rules/calendar';
 import { daysBetween } from '../../rules/day';
@@ -19,6 +21,7 @@ import { briefDay, fullDay } from '../useDay';
 import { Month, type Dot } from './Month';
 import { useUs } from './useUs';
 import css from '../plans/plan.module.css';
+import { time12 } from '../../rules/clock12';
 
 interface Line {
   id: string;
@@ -89,7 +92,7 @@ export function ComingUp() {
   const pick = (day: string) => setParams(day === picked ? {} : { day }, { replace: true });
 
   return (
-    <ListPage title="Coming up" sub={coming.length ? count(coming.length, 'plan') : 'Nothing planned yet'} back={wide ? '/us' : undefined} points picture="date" blur cols="1fr 1fr">
+    <ListPage title="Everything ahead" sub={coming.length ? count(coming.length, 'plan') : 'Nothing planned yet'} back={wide ? '/us' : undefined} points picture="date" blur cols="1fr 1fr">
       <Card label="The month">
         <Month month={month} onMonth={setMonth} today={today} picked={picked} onPick={pick} dot={dot} />
       </Card>
@@ -97,7 +100,7 @@ export function ComingUp() {
         {lines.length > 0 ? (
           <Lines lines={lines.slice(0, most)} today={today} noDay={!!picked} />
         ) : (
-          <p className={css.none}>{picked ? 'Nothing on this day.' : 'A trip, a film, a dinner: anything to look forward to.'}</p>
+          picked ? <p className={css.none}>Nothing on this day.</p> : <Resting>A trip, a film, a dinner: anything to look forward to.</Resting>
         )}
         <Btn block icon="plus" className={css.add} to={`/us/plans/new${picked && picked >= today ? `?day=${picked}` : ''}`}>
           Add a plan
@@ -121,10 +124,10 @@ function Lines({ lines, today, noDay }: { lines: Line[]; today: string; noDay?: 
     <ul className={css.list}>
       {lines.map((l) => (
         <li key={`${l.id}:${l.day}`}>
-          <button type="button" className={css.come} onClick={l.open} aria-label={`${l.title}, ${fullDay(l.day)}${l.time ? `, ${l.time}` : ''}${l.both ? ', both of you' : ''}${l.cal ? ', from your calendar' : ''}`}>
+          <button type="button" className={css.come} onClick={l.open} aria-label={`${l.title}, ${fullDay(l.day)}${l.time ? `, ${time12(l.time)}` : ''}${l.both ? ', both of you' : ''}${l.cal ? ', from your calendar' : ''}`}>
             {!noDay && <span className={css.date}>{short(l.day, today)}</span>}
             <span className={css.words}>{l.title}</span>
-            <span className={css.at}>{l.time ?? 'all day'}</span>
+            <span className={css.at}>{l.time ? time12(l.time) : 'all day'}</span>
             {l.both && (
               <span className={css.heart}>
                 <Icon name="us" size={18} filled />
@@ -145,6 +148,7 @@ function Lines({ lines, today, noDay }: { lines: Line[]; today: string; noDay?: 
 /** What has been, newest first. */
 export function BeenAndDone() {
   const { been, today } = useUs();
+  const hidden = useHidden();
   const navigate = useNavigate();
   const back = useBack('/us/plans');
   const [most, setMost] = useState(20);
@@ -157,7 +161,7 @@ export function BeenAndDone() {
             lines={been.slice(0, most).map((o) => ({ id: o.id, day: o.date, time: nights(o) ? count(nights(o) + 1, 'day') : startOf(o), title: [o.title, o.film].filter(Boolean).join(', '), both: o.who === 'both', open: () => navigate(`/us/plan/${o.id}`) }))}
           />
         ) : (
-          <p className={css.none}>What you two and your friends did ends up here.</p>
+          <p className={css.none}>{hidden ? 'What you did ends up here.' : 'What you two and your friends did ends up here.'}</p>
         )}
         {been.length > most && (
           <TextLink className={css.quiet} onClick={() => setMost(most + 40)}>

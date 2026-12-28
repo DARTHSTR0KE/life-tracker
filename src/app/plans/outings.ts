@@ -3,6 +3,7 @@
 import type { Plan, PlanStop, SpecialDay } from '../../data/db';
 import { addDays, type DayRule } from '../../rules/day';
 import { leaveFor, whatOfPlan, whatOfSpecial, type What } from '../../rules/outing';
+import type { Quiet } from '../../rules/onlyMine';
 import { FRIENDS, PARTNER, wayOf, type GoingBy } from '../../rules/planKinds';
 import { comingPlans, planSpan } from '../../rules/planTime';
 import { planPicture, type Picture } from '../../rules/scene';
@@ -15,7 +16,9 @@ export interface Outing {
   what: What;
   title: string;
   who: Who;
-  /** A name he typed himself ("Vicky"), never in the title. */
+  /** For the two of them, while nothing may say so (rules/onlyMine.ts): the pages leave out who goes. */
+  quiet: boolean;
+  /** A name he typed himself ("Kabir"), never in the title. */
   name: string | null;
   date: string;
   endDate: string | null;
@@ -58,22 +61,22 @@ export const pictureFor = (what: What, who: Who, o: { apart?: boolean; goingBy?:
       : 'movie_1'
     : (planPicture({ id: '', title: '', start_date: '', end_date: null, time: null, place: null, kind: what === 'cinema' ? 'movie' : what, who, going_by: o.goingBy ?? null }, '') ?? OUT[who]);
 
-export function ofPlan(p: Plan, partner: string): Outing {
+export function ofPlan(p: Plan & Quiet, partner: string): Outing {
   const what = whatOfPlan(p);
   const who = whoOfPlan(p, partner);
   const stops = p.stops ?? [];
   const goingBy = what === 'trip' ? wayOf(p) : null;
   return {
-    id: p.id, table: 'plan', what, title: p.title, who, name: ownName(p.with_name), date: p.start_date, endDate: p.end_date, time: p.time, endTime: p.end_time,
+    id: p.id, table: 'plan', what, title: p.title, who, quiet: !!p.quiet, name: ownName(p.with_name), date: p.start_date, endDate: p.end_date, time: p.time, endTime: p.end_time,
     place: p.place?.trim() || null, film: null, apart: false, stops, travel: p.travel_min, leave: p.leave_at ?? leaving(p.time ?? stops.find((s) => s.time)?.time ?? null, p.travel_min), leaveSaid: !!p.leave_at && !p.travel_min,
     tickets: p.tickets, bag: p.bag, goingBy, weekly: p.repeat_weekly, settled: true, started: null, left: p.left_at, picture: pictureFor(what, who, { goingBy }), plan: p, day: null,
   };
 }
-export function ofDay(d: SpecialDay, partner: string, date = d.date ?? ''): Outing {
+export function ofDay(d: SpecialDay & Quiet, partner: string, date = d.date ?? ''): Outing {
   const what = whatOfSpecial(d.kind);
   const who = whoOfSpecial(d, partner);
   return {
-    id: d.id, table: 'day', what, title: titleOn(d, date, partner), who, name: ownName(d.with_name), date, endDate: null, time: d.time, endTime: null,
+    id: d.id, table: 'day', what, title: titleOn(d, date, partner), who, quiet: !!d.quiet, name: ownName(d.with_name), date, endDate: null, time: d.time, endTime: null,
     place: null, film: d.film, apart: d.apart, stops: d.plan, travel: d.travel_min, leave: leaving(d.time ?? d.plan.find((s) => s.time)?.time ?? null, d.travel_min), leaveSaid: false,
     tickets: null, bag: null, goingBy: null, weekly: false, settled: d.plan_final, started: d.started_at, left: null, picture: pictureFor(what, who, d), plan: null, day: d,
   };

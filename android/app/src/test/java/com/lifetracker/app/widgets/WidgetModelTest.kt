@@ -27,7 +27,7 @@ class WidgetModelTest {
             assertEquals(theme, s.theme)
             assertEquals(listOf("walk", "pushups", "plank", "read"), s.habits.map { it.id })
             assertEquals("6.4k", s.habits[0].text)
-            assertEquals("2026-05-17", s.since)
+            assertEquals("2026-03-05", s.since)
             assertEquals(2, s.days.size)
             assertTrue(s.palette != WidgetModel.DEFAULT_PALETTE || theme == "vice")
         }
@@ -51,13 +51,13 @@ class WidgetModelTest {
         assertEquals("Now, 1 min left", WidgetModel.nowView(s, day, ms("2026-12-18T11:14") + 20_000).line)
         assertEquals("Now", WidgetModel.nowView(s, day, ms("2026-12-18T11:15")).line)
         // Lunch takes its place for a while, without a tick.
-        assertEquals(NowView("Lunch", "Now, until 13:45", null, "today"), WidgetModel.nowView(s, day, ms("2026-12-18T13:10")))
+        assertEquals(NowView("Lunch", "Now, until 1:45 pm", null, "today"), WidgetModel.nowView(s, day, ms("2026-12-18T13:10")))
     }
 
     @Test fun aTaskWithATimeTurnsIntoNowByItself() {
-        val t = Task("t9", "Annual report", "Next, at 14:00", ms("2026-12-18T14:00"), ms("2026-12-18T15:30"))
+        val t = Task("t9", "Annual report", "Next, at 2:00 pm", ms("2026-12-18T14:00"), ms("2026-12-18T15:30"))
         val s = WidgetModel.parse(json())!!.let { it.copy(scene = emptyList(), next = emptyList(), days = listOf(it.days[0].copy(tasks = listOf(t)))) }
-        assertEquals("Next, at 14:00", WidgetModel.nowView(s, day, ms("2026-12-18T13:59")).line)
+        assertEquals("Next, at 2:00 pm", WidgetModel.nowView(s, day, ms("2026-12-18T13:59")).line)
         assertEquals("Now, 1 hr 30 left", WidgetModel.nowView(s, day, ms("2026-12-18T14:00")).line)
         // Drawn again when it begins, and then every minute until it is over.
         assertEquals(ms("2026-12-18T14:00"), WidgetModel.nextChange(s, day, now))
@@ -119,15 +119,15 @@ class WidgetModelTest {
     @Test fun theNextPlanMovesOnByItself() {
         val s = WidgetModel.parse(json())!!
         fun at(t: String) = WidgetModel.planView(s, t.take(10), ms(t))
-        assertEquals(PlanView("movie-night", "Movie night", "Today, 21:00", "us/plan/mn"), at("2026-12-18T11:00"))
+        assertEquals(PlanView("movie-night", "Movie night", "Today, 9:00 pm", "us/plan/mn"), at("2026-12-18T11:00"))
         assertEquals("Tomorrow", at("2026-12-19T08:00").line)
-        assertEquals(PlanView("date-day", "Day out", "Today, 17:00", "us/plan/dd"), at("2026-12-20T08:00"))
+        assertEquals(PlanView("date-day", "Day out", "Today, 5:00 pm", "us/plan/dd"), at("2026-12-20T08:00"))
     }
 
     @Test fun withNothingPlannedItCountsTheDaysTogether() {
         val s = WidgetModel.parse(json())!!.copy(next = listOf(NextMoment(0, "date-day", "{days}", "Together", "us")))
-        assertEquals(PlanView("date-day", "215 days", "Together", "us"), WidgetModel.planView(s, day, now))
-        assertEquals("216 days", WidgetModel.planView(s, "2026-12-19", ms("2026-12-19T08:00")).title)
+        assertEquals(PlanView("date-day", "288 days", "Together", "us"), WidgetModel.planView(s, day, now))
+        assertEquals("289 days", WidgetModel.planView(s, "2026-12-19", ms("2026-12-19T08:00")).title)
         // Before "made it official" is added there is no number to show.
         assertEquals("Add a plan", WidgetModel.planView(s.copy(since = null), day, now).title)
     }

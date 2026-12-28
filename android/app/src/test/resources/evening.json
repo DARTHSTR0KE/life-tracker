@@ -29,8 +29,9 @@
     ],
     "line": "One is plenty tonight.",
     "says": {
-      "title": "Still open today: 4 tasks",
-      "body": "Edit the reel, Call the bank, Gym and 1 more. Habits: Push-ups and Read, and 3 from before.\nOne is plenty tonight."
+      "title": "Four tasks still open",
+      "first": "Edit the reel, Call the bank, Gym and 1 more",
+      "body": "Edit the reel, Call the bank, Gym and 1 more. Also Push-ups and Read. 3 older ones can move to tomorrow.\nOne is plenty tonight."
     }
   },
   {
@@ -60,7 +61,8 @@
     "before": [],
     "line": "",
     "says": {
-      "title": "Still open today: 5 tasks",
+      "title": "Five tasks still open",
+      "first": "Edit the reel, Call the bank, Gym and 2 more",
       "body": "Edit the reel, Call the bank, Gym and 2 more."
     }
   },
@@ -77,8 +79,9 @@
     ],
     "line": "One is plenty tonight.",
     "says": {
-      "title": "Still open today: 1 task",
-      "body": "Edit the reel, and 1 from before.\nOne is plenty tonight."
+      "title": "One task still open",
+      "first": "Edit the reel",
+      "body": "Edit the reel. An older one can move to tomorrow.\nOne is plenty tonight."
     }
   },
   {
@@ -100,8 +103,9 @@
     "before": [],
     "line": "",
     "says": {
-      "title": "Still open today: 2 tasks",
-      "body": "Edit the reel and Call the bank. Habits: Walk, Push-ups and Read."
+      "title": "Two tasks still open",
+      "first": "Edit the reel and Call the bank",
+      "body": "Edit the reel and Call the bank. Also Walk, Push-ups and Read."
     }
   },
   {
@@ -115,8 +119,9 @@
     ],
     "line": "",
     "says": {
-      "title": "Still open today: 1 habit",
-      "body": "Read, and 2 from before."
+      "title": "One habit still open",
+      "first": "Read",
+      "body": "Read. 2 older ones can move to tomorrow."
     }
   },
   {
@@ -128,7 +133,8 @@
     "before": [],
     "line": "",
     "says": {
-      "title": "Still open today: 2 habits",
+      "title": "Two habits still open",
+      "first": "Push-ups and Plank",
       "body": "Push-ups and Plank."
     }
   },
@@ -140,5 +146,83 @@
     ],
     "line": "One is plenty tonight.",
     "says": null
+  },
+  {
+    "open": [
+      {
+        "id": "t0",
+        "title": "Edit the reel"
+      },
+      {
+        "id": "t1",
+        "title": "Call the bank"
+      },
+      {
+        "id": "t2",
+        "title": "Gym"
+      },
+      {
+        "id": "t3",
+        "title": "Post it"
+      },
+      {
+        "id": "t4",
+        "title": "Pay rent"
+      },
+      {
+        "id": "t0",
+        "title": "Edit the reel"
+      },
+      {
+        "id": "t1",
+        "title": "Call the bank"
+      },
+      {
+        "id": "t2",
+        "title": "Gym"
+      },
+      {
+        "id": "t3",
+        "title": "Post it"
+      },
+      {
+        "id": "t4",
+        "title": "Pay rent"
+      },
+      {
+        "id": "t0",
+        "title": "Edit the reel"
+      },
+      {
+        "id": "t1",
+        "title": "Call the bank"
+      }
+    ],
+    "habits": [],
+    "before": [],
+    "line": "",
+    "says": {
+      "title": "12 tasks still open",
+      "first": "Edit the reel, Call the bank, Gym and 9 more",
+      "body": "Edit the reel, Call the bank, Gym and 9 more."
+    }
+  },
+  {
+    "open": [
+      {
+        "id": "q",
+        "title": "Done with it?"
+      }
+    ],
+    "habits": [
+      "Read"
+    ],
+    "before": [],
+    "line": "",
+    "says": {
+      "title": "One task still open",
+      "first": "Done with it?",
+      "body": "Done with it? Also Read."
+    }
   }
 ]

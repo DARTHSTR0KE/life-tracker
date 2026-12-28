@@ -1,6 +1,5 @@
 import { RULES } from '../rules/config';
-import { canAfford, canBuyFreeze, doubleXpUntil, type PowerUp } from '../rules/shop';
-import { streakNow } from './achievementsRepo';
+import { canAfford } from '../rules/shop';
 import { appendLedger, getInventory, newRow, now, pointsBalance, today, touched, uuid } from './base';
 import { db, ME } from './db';
 
@@ -13,24 +12,15 @@ async function spend(kind: string, refType: string, refId: string, cost: number,
   await appendLedger([{ ts: now().toISOString(), kind, xp_delta: 0, pts_delta: -cost, ref_type: refType, ref_id: refId, day: await today(), note }]);
 }
 
-export async function buyPowerUp(p: PowerUp): Promise<void> {
+/** Double-XP hours are gone (docs/FEATURE-ROUND-4.md § 15): one that still runs comes back as its price, once. */
+export async function payBackDoubleXp(): Promise<void> {
   await db.transaction('rw', TABLES, async () => {
-    const inv = await getInventory();
-    const cost = RULES.shop[p];
-    if (p === 'freeze') {
-      if (!canBuyFreeze(await pointsBalance(), inv.freezes_held, inv.freeze_slots)) throw new NotEnoughPointsError('freeze');
-      await spend('purchase', 'shop', `freeze:${uuid()}`, cost, 'Streak freeze');
-      await db.inventory.update(ME, touched({ freezes_held: inv.freezes_held + 1 }));
-    } else if (p === 'repair') {
-      const day = (await streakNow()).repairable;
-      if (!day) throw new Error('nothing to repair');
-      await spend('purchase', 'shop', `repair:${day}`, cost, 'Streak repair');
-      const row = await db.habit_days.where('day').equals(day).first();
-      if (row) await db.habit_days.update(row.id, touched({ status: 'repaired' as const }));
-    } else {
-      await spend('purchase', 'shop', `double_xp:${uuid()}`, cost, 'Double-XP hour');
-      await db.inventory.update(ME, touched({ double_xp_until: doubleXpUntil(now(), inv.double_xp_until) }));
-    }
+    const until = (await getInventory()).double_xp_until;
+    if (!until) return;
+    await db.inventory.update(ME, touched({ double_xp_until: null }));
+    if (Date.parse(until) <= now().getTime()) return;
+    const row = { ts: now().toISOString(), kind: 'refund', xp_delta: 0, pts_delta: RULES.doubleXpPaid, ref_type: 'shop', ref_id: `double_xp:${until}`, day: await today(), note: 'Double-XP hour' };
+    if (!(await db.ledger.where('kind').equals('refund').toArray()).some((r) => r.ref_id === row.ref_id)) await appendLedger([row]);
   });
 }
 

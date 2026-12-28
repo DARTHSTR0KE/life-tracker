@@ -1,0 +1,1034 @@
+diff --git a/src/app/App.tsx b/src/app/App.tsx
+index 30ea459..dbe1821 100644
+--- a/src/app/App.tsx
++++ b/src/app/App.tsx
+@@ -39,6 +39,7 @@ const BeenAndDone = screen(() => import('./us/ComingUp').then((m) => ({ default:
+ const ComingUp = screen(() => import('./us/ComingUp').then((m) => ({ default: m.ComingUp })));
+ const DayPage = screen(() => import('./us/DaysPage').then((m) => ({ default: m.DayPage })));
+ const DaysPage = screen(() => import('./us/DaysPage').then((m) => ({ default: m.DaysPage })));
++const TwoPage = screen(() => import('./us/DaysPage').then((m) => ({ default: m.TwoPage })));
+ const EditPlanScreen = screen(() => import('./plans/AddPlanScreen').then((m) => ({ default: m.EditPlanScreen })));
+ const EveningScreen = screen(() => import('./EveningScreen').then((m) => ({ default: m.EveningScreen })));
+ const BookClock = screen(() => import('./mentor/BookClock').then((m) => ({ default: m.BookClock })));
+@@ -140,6 +141,7 @@ export function AppRoutes() {
+             <Route path="us/plan/:id/edit" element={<EditPlanScreen />} />
+             <Route path="us/plan/:id/bag" element={<BagPage />} />
+             <Route path="us/days" element={<DaysPage />} />
++            <Route path="us/two" element={<TwoPage />} />
+             <Route path="us/days/:id" element={<DayPage />} />
+             <Route path="us/days/:id/plan" element={<OldPlan />} />
+             <Route path="us/notes" element={<NotesPage />} />
+diff --git a/src/app/SettingsScreen.tsx b/src/app/SettingsScreen.tsx
+index 2ef8238..dc30c16 100644
+--- a/src/app/SettingsScreen.tsx
++++ b/src/app/SettingsScreen.tsx
+@@ -35,6 +35,9 @@ import { BEHIND, MENU, OLD_GROUPS, pageTo, type PageId } from './settings/pages'
+ import { RemindersPage } from './settings/RemindersPage';
+ import { usePhoneState } from './settings/usePhoneState';
+ import { useWatchStatus, WatchPage } from './settings/WatchPage';
++import { PickRow } from './settings/parts';
++import { useOnlyMine } from './onlyMine';
++import type { OnlyMine } from '../rules/onlyMine';
+ import css from './settings/settings.module.css';
+ 
+ const PAGES: Record<PageId, () => ReactNode> = { account: AccountPage, look: LookPage, day: MyDayPage, habits: HabitsPage, reminders: RemindersPage, calendar: CalendarPage, device: DevicePage, watch: WatchPage, backup: BackupPage, problem: ProblemPage, about: AboutPage, fresh: FreshPage };
+@@ -122,6 +125,19 @@ function NeedsYou() {
+ 
+ const Fresh = ({ current }: { current?: boolean }) => <GoRow icon="again" title="Start fresh" to={pageTo('fresh')} current={current} />;
+ 
++const MINE: { value: OnlyMine; label: string }[] = [
++  { value: 'off', label: 'Off' },
++  { value: 'half', label: 'For 30 minutes' },
++  { value: 'hour', label: 'For 1 hour' },
++  { value: 'tomorrow', label: 'Until tomorrow' },
++];
++/** For showing the app to someone: everything about the two of them is out of sight, on this device. */
++function Mine() {
++  const { until, set } = useOnlyMine();
++  const on = { value: 'on' as OnlyMine, label: until ? `Until ${new Date(until).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: false })}` : '' };
++  return <PickRow label="Only my own things" hint={until ? undefined : 'For when you show the app to someone'} value={until ? on.value : 'off'} options={until ? [on, ...MINE] : MINE} onChange={set} />;
++}
++
+ /** The eight pages, each with what it is set to now. */
+ function Menu() {
+   const values = useValues();
+@@ -132,6 +148,7 @@ function Menu() {
+           <GoRow key={m.id} tall icon={m.id === 'device' && !isAndroid() ? 'laptop' : m.icon} title={menuName(m.id)} note={values[m.id]} to={pageTo(m.id)} />
+         ))}
+         <hr className={css.rule} />
++        <Mine />
+         <Fresh />
+         <p className={css.under}>Keeps your books, games and special days. Asks twice.</p>
+       </nav>
+diff --git a/src/app/mentor/cards.tsx b/src/app/mentor/cards.tsx
+index 7c10ba9..3726880 100644
+--- a/src/app/mentor/cards.tsx
++++ b/src/app/mentor/cards.tsx
+@@ -20,6 +20,8 @@ import type { Mentor } from './useMentor';
+ export function CameUp({ m, task, quiet, onHeld, back }: { m: Mentor; task: Task; /** Nothing was going on yet ("Not now"). */ quiet?: boolean; onHeld: () => void; back?: () => void }) {
+   useTell('came', task.id);
+   const [when, setWhen] = useState<string | null>(null);
++  const [ownDay, setOwnDay] = useState('Today');
++  const [ownTime, setOwnTime] = useState('16:45');
+   const [line, setLine] = useState(quiet ? '' : (task.hold_line ?? ''));
+   const chosen = m.holdTimes.find((h) => h.key === when);
+   return (
+@@ -31,7 +33,25 @@ export function CameUp({ m, task, quiet, onHeld, back }: { m: Mentor; task: Task
+             {h.label}, {h.clock}
+           </button>
+         ))}
++        <button type="button" role="radio" aria-checked={when === 'own'} className={cx(ui.chip, when === 'own' && ui.chipOn)} onClick={() => setWhen('own')}>
++          My own time
++        </button>
+       </div>
++      {when === 'own' && (
++        <div className={css.own}>
++          <div className={ui.chips} role="radiogroup" aria-label="Which day">
++            {['Today', 'Tomorrow', 'Pick a day'].map((x) => (
++              <button key={x} type="button" role="radio" aria-checked={x === ownDay} className={cx(ui.chip, x === ownDay && ui.chipOn)} onClick={() => setOwnDay(x)}>
++                {x}
++              </button>
++            ))}
++          </div>
++          <label className={ui.input}>
++            <span>At</span>
++            <input type="text" inputMode="numeric" size={5} value={ownTime} onChange={(e) => setOwnTime(e.target.value)} aria-label="What time" />
++          </label>
++        </div>
++      )}
+       {!quiet && (
+         <>
+           <Ask htmlFor="hold-line">Where are you right now?</Ask>
+@@ -42,13 +62,13 @@ export function CameUp({ m, task, quiet, onHeld, back }: { m: Mentor; task: Task
+         block
+         size="lg"
+         className={css.button}
+-        disabled={!chosen}
++        disabled={!chosen && when !== 'own'}
+         onClick={async () => {
+           await holdTask(task.id, chosen!.moment, line);
+           onHeld();
+         }}
+       >
+-        {chosen ? 'Hold it for me' : 'Pick a time'}
++        {chosen || when === 'own' ? 'Hold it for me' : 'Pick a time'}
+       </Btn>
+     </CardPage>
+   );
+diff --git a/src/app/mentor/mentor.module.css b/src/app/mentor/mentor.module.css
+index 1eb3f6b..9519cb9 100644
+--- a/src/app/mentor/mentor.module.css
++++ b/src/app/mentor/mentor.module.css
+@@ -90,3 +90,8 @@
+ .floorCard { display: flex; flex-direction: column; }
+ .floorCard .ticks { flex: 1; margin: 0; overflow-y: auto; }
+ @media (prefers-reduced-motion: reduce) { .arc { transition: none; } }
++.own { display: grid; gap: 9px; margin: 9px 0 4px; padding-top: 11px; border-top: 1.3px solid var(--ln); }
++.own button { padding: 0 13px; }
++.own label { display: flex; align-items: center; gap: 9px; font-weight: 700; }
++.own label span { font-weight: 600; color: var(--soft); }
++.own input { border: none; background: none; color: inherit; font: inherit; font-size: 20px; outline: none; }
+diff --git a/src/app/moments.ts b/src/app/moments.ts
+index e423538..aa0c281 100644
+--- a/src/app/moments.ts
++++ b/src/app/moments.ts
+@@ -29,7 +29,7 @@ export async function celebrateHabits(before: HabitState, after: HabitState, out
+ }
+ 
+ /** Task completed → slide-up card with the time spent and what's next. */
+-export async function celebrateTask(taskId: string, title: string, out: Outcome): Promise<void> {
++export async function celebrateTask(taskId: string, title: string, out: Outcome, undo?: () => Promise<unknown>): Promise<void> {
+   const day = await today();
+   const [sessions, tasks, steps, settings] = await Promise.all([
+     db.focus_sessions.filter((f) => !f.deleted_at).toArray(),
+@@ -45,7 +45,7 @@ export async function celebrateTask(taskId: string, title: string, out: Outcome)
+     pts: out.pts,
+     xp: out.xp,
+     next: next && next.task.id !== taskId ? next.task.title : '',
+-  });
++  }, undo);
+ }
+ 
+ /** Pages logged → companion with a book, a line and the XP badge (unless the read habit just completed). */
+diff --git a/src/app/onlyMine.ts b/src/app/onlyMine.ts
+new file mode 100644
+index 0000000..ccc7793
+--- /dev/null
++++ b/src/app/onlyMine.ts
+@@ -0,0 +1,22 @@
++import { create } from 'zustand';
++import { endsAt, stillHidden, type OnlyMine } from '../rules/onlyMine';
++
++const KEY = 'lt-only-mine';
++const read = (): number | null => {
++  const until = Number(localStorage.getItem(KEY));
++  return until && stillHidden(until, Date.now(), Date.now()) ? until : null;
++};
++/** On this device only; it is never synced. Prototype: "tomorrow" is nine in the morning. */
++export const useOnlyMine = create<{ until: number | null; set: (m: OnlyMine) => void }>()((set) => ({
++  until: read(),
++  set: (mode) => {
++    const nine = new Date();
++    nine.setDate(nine.getDate() + 1);
++    nine.setHours(9, 0, 0, 0);
++    const until = endsAt(mode, Date.now(), nine.getTime());
++    if (until) localStorage.setItem(KEY, String(until));
++    else localStorage.removeItem(KEY);
++    set({ until });
++  },
++}));
++export const useHidden = (): boolean => useOnlyMine((s) => s.until !== null);
+diff --git a/src/app/panel/PanelScreen.tsx b/src/app/panel/PanelScreen.tsx
+index 1e51588..2ad2c7d 100644
+--- a/src/app/panel/PanelScreen.tsx
++++ b/src/app/panel/PanelScreen.tsx
+@@ -16,6 +16,7 @@ import { movieNightPause } from '../../rules/specialDays';
+ import { ACT_LABEL } from '../../rules/deck';
+ import { money, useVocab } from '../../theme/themeStore';
+ import { useFeedback } from '../feedback';
++import { useLight } from '../../theme/light';
+ import { whenBack } from '../taskLabels';
+ import { useDeck } from '../useDeck';
+ import { usePictureNow } from '../usePictureNow';
+@@ -50,6 +51,7 @@ export function PanelScreen() {
+   const { cards, rows } = useDeck(d);
+   const card = cards[0];
+   const picture = usePictureNow(d);
++  const light = useLight();
+   const sessions = useFocusSessions();
+   const page = useMentorPage();
+   const special = useSpecialDays();
+@@ -135,6 +137,8 @@ export function PanelScreen() {
+   const strip: Omit<StripProps, 'talk' | 'below' | 'onOpen'> = {
+     sub: just ?? card.sub.replace(/^Now, /, ''),
+     title: card.title,
++    picture: typeof picture === 'string' ? picture : 'home',
++    light,
+     f: card.f,
+     act: card.act
+       ? { label: `${card.act === 'done' && steps.some((x) => !x.done) ? 'Step done' : ACT_LABEL[card.act]}: ${card.title}`, icon: card.act === 'done' || card.act === 'yes' ? 'tick' : card.act === 'start' || card.act === 'live' ? 'play' : card.act === 'leave' ? 'way' : card.act === 'add' ? 'plus' : 'chev', run: () => void act.run(card) }
+diff --git a/src/app/panel/Strip.tsx b/src/app/panel/Strip.tsx
+index 2490285..73ce49b 100644
+--- a/src/app/panel/Strip.tsx
++++ b/src/app/panel/Strip.tsx
+@@ -4,7 +4,6 @@ import { Icon, type IconName } from '../../components/Icon';
+ import { Btn, cx } from '../../components/kit';
+ import ui from '../../components/ui.module.css';
+ import { startPanelDrag } from '../../platform/desktop';
+-import { worldArt } from '../../scenes/pictures';
+ import { useThemeStore } from '../../theme/themeStore';
+ import s from './panel.module.css';
+ 
+@@ -18,8 +17,11 @@ export interface StripProps {
+   talk: { text: string; yes: { label: string; run: () => void }; no: { label: string; run: () => void } } | null;
+   /** There was no room above it: then he says it below. */
+   below: boolean;
++  /** What he is doing now, small and round. */
++  picture: string;
++  light: 'day' | 'night';
+ }
+-export function Strip({ sub, title, f, act, onOpen, talk, below }: StripProps) {
++export function Strip({ sub, title, f, act, onOpen, talk, below, picture, light }: StripProps) {
+   const theme = useThemeStore((x) => x.theme);
+   const says = talk && (
+     <section className={cx(s.talk, below && s.talkBelow)} data-preview={theme} data-light="day" role="status">
+@@ -38,22 +40,23 @@ export function Strip({ sub, title, f, act, onOpen, talk, below }: StripProps) {
+   return (
+     <div className={s.small}>
+       {!below && says}
+-      <div className={s.strip} data-preview={theme} data-light="night" onPointerDown={startPanelDrag}>
++      <div className={s.strip} data-preview={theme} data-light={light} onPointerDown={startPanelDrag}>
+         <button type="button" className={s.stripOpen} data-drag onClick={onOpen} aria-label={`${title}. ${sub}. Open the pop-up`}>
+           <span className={s.stripSub}>{sub}</span>
+           <span className={cx(s.stripTitle, ui.cut)}>{title}</span>
+-          {f !== null && (
+-            <span className={s.stripLine} aria-hidden>
+-              <i style={{ transform: `scaleX(${f})` }} />
+-            </span>
+-          )}
+         </button>
+         {act && (
+           <button type="button" className={cx(ui.btn, ui.primary, s.stripAct)} onClick={act.run} aria-label={act.label}>
+             <Icon name={act.icon} size={22} />
+           </button>
+         )}
+-        <img src={worldArt('head', theme, '-ro')} alt="" className={s.head} />
++        <span className={s.seen} aria-hidden>
++          <img src={`/proto/${theme}-${picture}-${light}.webp`} alt="" />
++          <svg viewBox="0 0 66 66">
++            <circle cx="33" cy="33" r="31" fill="none" stroke="var(--ln)" strokeWidth="3" />
++            {f !== null && <circle cx="33" cy="33" r="31" fill="none" stroke="var(--acc)" strokeWidth="3.6" strokeLinecap="round" pathLength={1} strokeDasharray={`${f} 1`} />}
++          </svg>
++        </span>
+       </div>
+       {below && says}
+     </div>
+diff --git a/src/app/panel/card.ts b/src/app/panel/card.ts
+index d19c003..c7078bb 100644
+--- a/src/app/panel/card.ts
++++ b/src/app/panel/card.ts
+@@ -35,10 +35,10 @@ export function mentorCard(i: CardInput): MentorCard | null {
+   if (stands?.why === 'round' && clock)
+     return ask('How’s it going?', clock.long ? `${dur(clock.long)} in one go. Water, and a stretch?` : `${dur(clock.planned)}${on ? ` on ${said(on)}` : ''}`, [
+       ...(clock.long ? [{ act: 'break', label: 'Ten minutes off' } as const] : []),
+-      { act: 'good', label: 'Good' },
+-      { act: 'stuck', label: 'Stuck' },
+-      { act: 'done', label: 'Done' },
+-      { act: 'came', label: 'Came up' },
++      { act: 'good', label: 'Keep going' },
++      { act: 'done', label: 'It’s done' },
++      { act: 'stuck', label: 'I’m stuck' },
++      { act: 'came', label: 'Something came up' },
+     ]);
+   if (stands?.why === 'held' && on)
+     return ask(`Back into ${said(on)}?`, held?.id === stands.id && held.line ? `You were at: ${held.line}` : 'It is time, as you said', [
+@@ -61,4 +61,4 @@ export function mentorCard(i: CardInput): MentorCard | null {
+   return null;
+ }
+ /** Two rows of buttons only when there are five of them. */
+-export const rowsOf = (c: Pick<MentorCard, 'buttons'>): 0 | 1 | 2 => (c.buttons.length > 4 ? 2 : c.buttons.length ? 1 : 0);
++export const rowsOf = (c: Pick<MentorCard, 'buttons'>): 0 | 1 | 2 | 3 => Math.ceil(c.buttons.length / 2) as 0 | 1 | 2 | 3;
+diff --git a/src/app/panel/panel.module.css b/src/app/panel/panel.module.css
+index ad6f959..cc9b2c0 100644
+--- a/src/app/panel/panel.module.css
++++ b/src/app/panel/panel.module.css
+@@ -66,15 +66,17 @@
+ 
+ /* ---- Small: the strip ---- */
+ .small { position: relative; width: 390px; }
+-.strip { position: relative; width: 360px; height: 98px; margin: 0 15px 16px; color: var(--ink); font-family: var(--font-body); cursor: grab; }
+-.strip::before { content: ''; position: absolute; inset: 26px 0 0; border-radius: var(--r); background: var(--ground); box-shadow: 0 5px 12px #1a0f2a4d, inset 0 0 0 1.5px #ffffff2b; }
+-.head { position: absolute; left: 8px; bottom: 0; height: 92px; pointer-events: none; }
+-.stripOpen { position: absolute; left: 0; right: 62px; bottom: 0; height: 72px; padding: 9px 8px 0 104px; display: flex; flex-direction: column; justify-content: flex-start; align-items: stretch; border: none; background: none; color: inherit; font-family: inherit; text-align: left; cursor: pointer; }
++.strip { position: relative; width: 360px; height: 76px; margin: 0 15px 16px; color: var(--ink); font-family: var(--font-body); cursor: grab; }
++.strip::before { content: ''; position: absolute; inset: 0; border-radius: var(--r); background: var(--ground); box-shadow: 0 5px 12px #1a0f2a4d, inset 0 0 0 1.5px var(--ln); }
++.seen { position: absolute; left: 9px; top: 9px; width: 58px; height: 58px; border-radius: 50%; pointer-events: none; }
++.seen img { width: 100%; height: 100%; display: block; border-radius: 50%; object-fit: cover; }
++.seen svg { position: absolute; inset: -4px; width: 66px; height: 66px; transform: rotate(-90deg); }
++.stripOpen { position: absolute; left: 0; right: 62px; bottom: 0; height: 76px; padding: 13px 8px 0 82px; display: flex; flex-direction: column; justify-content: flex-start; align-items: stretch; border: none; background: none; color: inherit; font-family: inherit; text-align: left; cursor: pointer; }
+ .stripSub { display: block; overflow: hidden; font-size: 14.4px; font-weight: 600; line-height: 1.25; color: var(--soft); text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
+ .stripTitle { margin-top: 1px; display: block; font-size: 18.8px; font-weight: 700; line-height: 1.25; }
+ .stripLine { position: absolute; left: 104px; right: 8px; bottom: 9px; height: 4px; display: block; overflow: hidden; border-radius: 9px; background: #ffffff33; }
+ .stripLine i { display: block; width: 100%; height: 100%; border-radius: 9px; background: var(--acc); transform-origin: 0 50%; transition: transform 0.6s var(--out); }
+-.stripAct { position: absolute; right: 12px; bottom: 14px; width: 44px; min-width: 44px; height: 44px; min-height: 44px; padding: 0; }
++.stripAct { position: absolute; right: 14px; bottom: 16px; width: 44px; min-width: 44px; height: 44px; min-height: 44px; padding: 0; }
+ 
+ /* ---- What Ro says above the strip ---- */
+ .talk { position: relative; width: 360px; height: 134px; margin: 0 15px 22px; padding: 15px 18px 0; border-radius: var(--r); background: #fffaf3; color: #241433; box-shadow: 0 5px 14px #1a0f2a40; font-family: var(--font-body); animation: come 0.24s var(--out); }
+@@ -98,7 +100,13 @@ button.mentorRow { cursor: pointer; }
+ .mentorWords { flex: 1; min-width: 0; display: block; }
+ .mentorWords b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 18px; font-weight: 700; line-height: 1.2; }
+ .mentorWords small { margin-top: 2px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 15.5px; font-weight: 500; line-height: 1.3; color: var(--soft); }
+-.answers { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 8px; }
+-.answer { height: 44px; padding: 0 16px; border: none; border-radius: var(--rb); background: color-mix(in srgb, var(--ink) 9%, transparent); color: var(--ink); font-family: inherit; font-size: 16px; font-weight: 700; cursor: pointer; transition: transform 0.16s var(--spring); }
++.answers { margin-top: 14px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
++.answer { height: 44px; padding: 0 8px; white-space: nowrap; border: none; border-radius: var(--rb); background: color-mix(in srgb, var(--ink) 9%, transparent); color: var(--ink); font-family: inherit; font-size: 16px; font-weight: 700; cursor: pointer; transition: transform 0.16s var(--spring); }
+ .answer:active { transform: scale(0.96); }
+ .answerOn { background: var(--ink); color: var(--pg); }
++
++.strip[data-light='day']::before { background: #fff6ee; }
++.strip[data-light='day'][data-preview='skyline']::before { background: #f7fafd; }
++.strip[data-light='day'][data-preview='firstlight']::before { background: #fbf5e6; }
++/* Five answers: the first one, a break, goes across. */
++.answer:first-child:nth-last-child(odd) { grid-column: 1 / -1; }
+diff --git a/src/app/tasks/AddTask.tsx b/src/app/tasks/AddTask.tsx
+index 2dda506..6086373 100644
+--- a/src/app/tasks/AddTask.tsx
++++ b/src/app/tasks/AddTask.tsx
+@@ -272,7 +272,7 @@ function Fit({ title, minutes, onPut, onOther, back }: { title: string; minutes:
+     },
+   };
+   return (
+-    <CardPage picture={isCallTask(title) ? 'call' : 'plan'} back={back} say={moved ? time : `It fits at ${time}`} sub={`${fitLine(stops, mine)} Hold and drag to move it.`} label={`${title}: when today?`}>
++    <CardPage picture={isCallTask(title) ? 'call' : 'plan'} back={back} say={moved ? time : `It fits at ${time}`} sub={`${fitLine(stops, mine)} Drag it, or type a time.`} label={`${title}: when today?`}>
+       <ul className={css.day}>
+         {fitRows(stops, mine).map((s) =>
+           s.id === mine.id ? (
+@@ -292,11 +292,19 @@ function Fit({ title, minutes, onPut, onOther, back }: { title: string; minutes:
+           ),
+         )}
+       </ul>
++      <div className={css.typed}>
++        <button type="button" className={ui.chip} aria-label="Five minutes earlier" onClick={() => setMoved(nudge(time, -5, d.clockMin))}>−5</button>
++        <label className={ui.input}>
++          <span>At</span>
++          <input type="text" inputMode="numeric" size={5} value={time} onChange={(e) => /^\d\d:\d\d$/.test(e.target.value) && setMoved(e.target.value)} aria-label="The time, typed" />
++        </label>
++        <button type="button" className={ui.chip} aria-label="Five minutes later" onClick={() => setMoved(nudge(time, 5, d.clockMin))}>+5</button>
++      </div>
+       <Btn block size="lg" className={css.save} onClick={() => onPut(time)}>
+-        Put it there
++        {`Add at ${time}`}
+       </Btn>
+       <div className={css.links}>
+-        <TextLink onClick={onOther}>Not today</TextLink>
++        <TextLink onClick={onOther}>Pick another day</TextLink>
+       </div>
+     </CardPage>
+   );
+diff --git a/src/app/tasks/TaskRow.tsx b/src/app/tasks/TaskRow.tsx
+index ea8167f..f9bfe15 100644
+--- a/src/app/tasks/TaskRow.tsx
++++ b/src/app/tasks/TaskRow.tsx
+@@ -38,7 +38,7 @@ export function TaskRow({ t, steps, today, note, onOpen }: { t: Task; steps: rea
+   const small = done ? '' : t.status === 'parked' ? 'Put away for now' : (note ?? taskNote(t, steps, today));
+   return (
+     <li className={css.row}>
+-      {t.status === 'parked' ? <span className={css.noTick} /> : <Tick done={done} label={t.title} disabled={done} onChange={() => void act.done(t)} />}
++      {t.status === 'parked' ? <span className={css.noTick} /> : <Tick done={done} label={t.title} onChange={() => void (done ? act.reopen(t.id) : act.done(t))} />}
+       <button type="button" className={cx(css.open, done && css.done)} onClick={onOpen} aria-label={`Open ${t.title}`}>
+         <span className={cx(ui.grow, css.name)}>{t.title}</span>
+         {small && <small>{small}</small>}
+diff --git a/src/app/tasks/tasks.module.css b/src/app/tasks/tasks.module.css
+index a21968e..67fcf53 100644
+--- a/src/app/tasks/tasks.module.css
++++ b/src/app/tasks/tasks.module.css
+@@ -59,3 +59,9 @@
+ .fold summary::-webkit-details-marker { display: none; }
+ .fold > :not(summary) { text-align: left; }
+ .jot { margin-top: 14px; }
++.typed { display: grid; grid-template-columns: 62px 1fr 62px; gap: 9px; margin: 12px 0 2px; }
++.typed > button { justify-content: center; padding: 0; min-height: 52px; font-variant-numeric: tabular-nums; }
++.typed label { display: flex; align-items: center; justify-content: center; gap: 9px; min-height: 52px; font-weight: 700; }
++.typed label span { font-weight: 600; color: var(--soft); }
++.typed input { width: 5.2ch; padding: 0; border: none; background: none; color: inherit; font: inherit; font-size: 21px; font-variant-numeric: tabular-nums; outline: none; }
++.typed input::-webkit-calendar-picker-indicator { display: none; }
+diff --git a/src/app/us/DaysPage.tsx b/src/app/us/DaysPage.tsx
+index 6becb46..d743e85 100644
+--- a/src/app/us/DaysPage.tsx
++++ b/src/app/us/DaysPage.tsx
+@@ -37,9 +37,10 @@ const FIRST = 3;
+ const ahead = (n: number) => (n === 0 ? 'today' : n === 1 ? 'tomorrow' : n < 0 ? `${(-n).toLocaleString('en-IN')} days ago` : `in ${n} days`);
+ 
+ /** What is next, by date, and at the end the day it began. */
+-export function dayRows({ days, since, today, partner, together }: Pick<Us, 'days' | 'since' | 'today' | 'partner' | 'together'>): DayRow[] {
++export function dayRows({ days, since, today, partner, together }: Pick<Us, 'days' | 'since' | 'today' | 'partner' | 'together'>, only?: 'friends' | 'two'): DayRow[] {
++  const theirs = (d: SpecialDay) => d.group === 'partner' || d.group === 'anniversary';
+   const off = officialDay(days);
+-  const rows = upcoming(days.filter((d) => !isOuting(d)), today, partner).map(({ day, date, inDays, title }): DayRow => {
++  const rows = upcoming(days.filter((d) => !isOuting(d) && (!only || (only === 'two') === theirs(d))), today, partner).map(({ day, date, inDays, title }): DayRow => {
+     const years = yearsOn(day, date);
+     const hers = day.kind === 'birthday' && day.group === 'partner';
+     return {
+@@ -52,16 +53,20 @@ export function dayRows({ days, since, today, partner, together }: Pick<Us, 'day
+       to: `/us/days/${day.id}`,
+     };
+   });
+-  if (since && together !== null) {
++  if (only !== 'friends' && since && together !== null) {
+     const round = nextRoundDay(since, today);
+     rows.push({ key: 'round', title: `Day ${round.n.toLocaleString('en-IN')}`, date: round.date, small: fullDay(round.date), end: ahead(round.inDays), inDays: round.inDays });
+   }
+   rows.sort((a, b) => a.inDays - b.inDays || a.title.localeCompare(b.title));
+-  if (since && together) rows.push({ key: 'first', title: 'Day 1', date: since, small: `${fullDay(since)} ${since.slice(0, 4)}`, end: ahead(-together), inDays: -together, to: off ? `/us/days/${off.id}` : undefined });
++  if (only !== 'friends' && since && together) rows.push({ key: 'first', title: 'Day 1', date: since, small: `${fullDay(since)} ${since.slice(0, 4)}`, end: ahead(-together), inDays: -together, to: off ? `/us/days/${off.id}` : undefined });
+   return rows;
+ }
+ 
+-export function DaysPage() {
++export const DaysPage = () => <Days only="friends" />;
++/** Everything about the two of them, in one place: hidden as one row while "Only my own things" is on. */
++export const TwoPage = () => <Days only="two" />;
++
++function Days({ only }: { only: 'friends' | 'two' }) {
+   const us = useUs();
+   const back = useBack('/us');
+   const [all, setAll] = useState(false);
+@@ -71,12 +76,13 @@ export function DaysPage() {
+   // "Free on Sunday?" on the widget, and links of older versions to one day.
+   if (params.get('add') === 'date') return <Navigate to={`/us/plans/new?what=day_out${us.free ? `&day=${us.free}` : ''}`} replace />;
+   if (day) return <Navigate to={isOuting(day) ? `/us/plan/${day.id}` : `/us/days/${day.id}`} replace />;
+-  const rows = dayRows(us);
++  const rows = dayRows(us, only);
++  const two = only === 'two';
+   const next = rows.filter((r) => r.inDays >= 0);
+   const was = rows.filter((r) => r.inDays < 0);
+   const shown = all ? next : next.slice(0, FIRST);
+   return (
+-    <CardPage picture="date" back={back} say="Special days">
++    <CardPage picture={two ? 'date' : 'friends'} back={back} say={two ? (us.together !== null ? `Day ${us.together.toLocaleString('en-IN')} together` : 'The two of you') : 'Birthdays'}>
+       <div className={css.facts}>
+         {[...shown, ...was].map((r, i) =>
+           r.to ? (
+@@ -90,8 +96,13 @@ export function DaysPage() {
+       </div>
+       {rows.length === 0 && <p className={css.none}>Birthdays, the day it began, anything you want to be told about in time.</p>}
+       <Btn block size="lg" className={css.save} to="/us/days/new">
+-        Add a day
++        {two ? 'Add a day' : 'Add a birthday'}
+       </Btn>
++      {two && (
++        <div className={css.links}>
++          <TextLink to="/us/notes">Things about Ar</TextLink>
++        </div>
++      )}
+       {next.length > shown.length && (
+         <div className={css.links}>
+           <TextLink onClick={() => setAll(true)}>{count(next.length - shown.length, 'more', 'more')}</TextLink>
+diff --git a/src/app/us/UsScreen.tsx b/src/app/us/UsScreen.tsx
+index bf700d4..187171d 100644
+--- a/src/app/us/UsScreen.tsx
++++ b/src/app/us/UsScreen.tsx
+@@ -6,7 +6,6 @@ import { Card, ListPage } from '../../components/Page';
+ import { GoRow } from '../../components/rows';
+ import ui from '../../components/ui.module.css';
+ import { usePartnerNotes } from '../../data/hooks';
+-import { nextRoundDay } from '../../rules/outing';
+ import { daysBetween } from '../../rules/day';
+ import { count } from '../../rules/words';
+ import { useWide } from '../../theme/useWide';
+@@ -14,7 +13,8 @@ import { startOf } from '../plans/outings';
+ import { weekday } from '../plans/planText';
+ import { fullDay, shortDay } from '../useDay';
+ import { useDots } from './ComingUp';
+-import { dayRows } from './DaysPage';
++import { dayRows, type DayRow } from './DaysPage';
++import { useHidden } from '../onlyMine';
+ import { Month } from './Month';
+ import { ideasFrom } from './NotesPage';
+ import { useUs, type Us } from './useUs';
+@@ -25,19 +25,20 @@ export function UsScreen() {
+   const wide = useWide();
+   const notes = usePartnerNotes();
+   const { forDays, about } = ideasFrom(notes);
+-  const sub = us.together !== null ? `Day ${us.together.toLocaleString('en-IN')} together` : 'The two of you';
+-  if (wide) return <WideUs us={us} sub={sub} about={about} />;
+-  const round = us.since ? nextRoundDay(us.since, us.today) : null;
++  const hidden = useHidden();
++  const sub = us.coming.length ? `${count(us.coming.length, 'plan')} ahead` : 'Nothing ahead yet';
++  if (wide) return <WideUs us={us} sub={sub} about={about} hidden={hidden} />;
++  const bday = dayRows(us, 'friends').find((r) => r.inDays >= 0);
+   return (
+-    <ListPage title="Us" sub={sub} points picture="date">
++    <ListPage title="Plans" sub={sub} points picture={hidden ? 'plan' : 'date'}>
+       <Card label="What’s next" className={css.next}>
+         <Next us={us} />
+       </Card>
+-      <Card label="The two of you">
+-        <GoRow icon="cal" title="Coming up" note={us.coming.length ? count(us.coming.length, 'plan') : undefined} to="/us/plans" />
+-        <GoRow icon="us" title="Special days" note={round ? `Day ${round.n.toLocaleString('en-IN')} is ${round.inDays ? 'next' : 'today'}` : undefined} to="/us/days" />
+-        <GoRow icon="note" title="Things about Ar" note={about.length || undefined} to="/us/notes" />
+-        <GoRow icon="idea" title="Ideas for a day out" note={forDays.length || undefined} to="/us/ideas" />
++      <Card label="Plans">
++        <GoRow icon="cal" title="Everything ahead" note={us.coming.length || undefined} to="/us/plans" />
++        <GoRow icon="gift" title="Birthdays" note={bday ? `${bday.title.split(/['’]s /)[0]}, ${bday.inDays > 1 ? count(bday.inDays, 'day') : bday.end}` : undefined} to="/us/days" />
++        {!hidden && <GoRow icon="idea" title="Ideas for a day out" note={forDays.length || undefined} to="/us/ideas" />}
++        {!hidden && <GoRow icon="us" title="The two of you" note={us.together !== null ? `Day ${us.together.toLocaleString('en-IN')}` : undefined} to="/us/two" />}
+       </Card>
+     </ListPage>
+   );
+@@ -53,9 +54,9 @@ function Next({ us, wide }: { us: Us; wide?: boolean }) {
+     const free = us.free;
+     return (
+       <div className={wide ? css.wideNext : undefined}>
+-        <p className={css.nextWhen}>Nothing for the two of you yet</p>
++        <p className={css.nextWhen}>Nothing planned yet</p>
+         <Heading as="h2" className={cx(css.nextTitle, wide && css.wideTitle)}>
+-          {free === us.today ? 'Free today?' : free ? `Free on ${weekday(free)}?` : 'A day for you two?'}
++          {free === us.today ? 'Free today?' : free ? `Free on ${weekday(free)}?` : 'A day out?'}
+         </Heading>
+         <p className={css.nextStops}>Something small counts too</p>
+         <div className={css.buttons}>
+@@ -113,13 +114,14 @@ function Next({ us, wide }: { us: Us; wide?: boolean }) {
+   );
+ }
+ 
+-function WideUs({ us, sub, about }: { us: Us; sub: string; about: { id: string; text: string }[] }) {
++function WideUs({ us, sub, about, hidden }: { us: Us; sub: string; about: { id: string; text: string }[]; hidden: boolean }) {
+   const navigate = useNavigate();
+   const [month, setMonth] = useState(us.today.slice(0, 7));
+   const dot = useDots();
+-  const rows = dayRows(us).filter((r) => r.inDays >= 0).slice(0, 2);
++  const rows = dayRows(us, 'two').filter((r) => r.inDays >= 0).slice(0, 2);
++  const friends = dayRows(us, 'friends').filter((r) => r.inDays >= 0).slice(0, hidden ? 4 : 2);
+   return (
+-    <ListPage title="Us" sub={sub} picture="date">
++    <ListPage title="Plans" sub={sub} picture={hidden ? 'plan' : 'date'}>
+       <Card label="What’s next">
+         <Next us={us} wide />
+       </Card>
+@@ -129,31 +131,37 @@ function WideUs({ us, sub, about }: { us: Us; sub: string; about: { id: string;
+           {us.coming.length ? `All ${count(us.coming.length, 'plan')}` : 'Coming up'}
+         </TextLink>
+       </Card>
+-      <Card label="The two of you">
+-        <div className={css.wideHead}>
+-          <Link to="/us/days">
+-            <Heading>Special days</Heading>
+-          </Link>
+-        </div>
+-        {rows.map((r) => (
+-          <Link key={r.key} to={r.to ?? '/us/days'} className={css.wideRow}>
+-            <span className={ui.cut}>{r.title}</span>
+-            <span>{r.inDays <= 60 ? r.end : fullDay(r.date).replace(/^\w+ /, '')}</span>
+-          </Link>
+-        ))}
+-        <div className={css.wideHead}>
+-          <Link to="/us/notes">
+-            <Heading>Things about Ar</Heading>
+-          </Link>
+-          <span className={css.wideCount}>{about.length || ''}</span>
+-        </div>
+-        {about.slice(0, 2).map((n) => (
+-          <Link key={n.id} to="/us/notes" className={css.wideRow}>
+-            <span className={ui.cut}>{n.text}</span>
+-          </Link>
+-        ))}
+-        <TextLink to="/us/ideas">Ideas for a day out</TextLink>
++      <Card label={hidden ? 'Birthdays' : 'Birthdays and the two of you'}>
++        <DayList title="Birthdays" to="/us/days" rows={friends} />
++        {!hidden && (
++          <>
++            <DayList title={us.together !== null ? `The two of you, day ${us.together.toLocaleString('en-IN')}` : 'The two of you'} to="/us/two" rows={rows} />
++            <Link to="/us/notes" className={css.wideRow}>
++              <span className={ui.cut}>Things about Ar</span>
++              <span>{about.length || ''}</span>
++            </Link>
++          </>
++        )}
++        {!hidden && <TextLink to="/us/ideas">Ideas for a day out</TextLink>}
+       </Card>
+     </ListPage>
+   );
+ }
++
++function DayList({ title, to, rows }: { title: string; to: string; rows: DayRow[] }) {
++  return (
++    <>
++      <div className={css.wideHead}>
++        <Link to={to}>
++          <Heading>{title}</Heading>
++        </Link>
++      </div>
++      {rows.map((r) => (
++        <Link key={r.key} to={r.to ?? to} className={css.wideRow}>
++          <span className={ui.cut}>{r.title}</span>
++          <span>{r.inDays <= 60 ? r.end : fullDay(r.date).replace(/^\w+ /, '')}</span>
++        </Link>
++      ))}
++    </>
++  );
++}
+diff --git a/src/app/us/useUs.ts b/src/app/us/useUs.ts
+index a6147fe..a439a16 100644
+--- a/src/app/us/useUs.ts
++++ b/src/app/us/useUs.ts
+@@ -6,7 +6,9 @@ import { partnerName } from '../../rules/partner';
+ import { nextDateDayCard } from '../../rules/plans';
+ import { liveDay } from '../../rules/scene';
+ import { daysTogether, officialDay } from '../../rules/specialDays';
+-import { comingOutings, pastOutings } from '../plans/outings';
++import { plainTitle, soloOf } from '../../rules/onlyMine';
++import { useHidden } from '../onlyMine';
++import { comingOutings, pastOutings, type Outing } from '../plans/outings';
+ 
+ export function useUs() {
+   const today = useTodayKey();
+@@ -16,8 +18,10 @@ export function useUs() {
+   const days = useSpecialDays();
+   const plans = usePlans();
+   const rule = ruleOf(settings);
++  const hidden = useHidden();
+   return useMemo(() => {
+-    const coming = comingOutings(plans, days, now, today, partner, rule);
++    const plain = (o: Outing): Outing => (hidden ? { ...o, title: plainTitle(o.title, partner, o.what), picture: soloOf(o.picture), apart: false } : o);
++    const coming = comingOutings(plans, days, now, today, partner, rule).map(plain);
+     const card = nextDateDayCard(days, today, partner);
+     const live = liveDay(days, now, rule, settings.myDay);
+     const off = officialDay(days);
+@@ -31,9 +35,9 @@ export function useUs() {
+       free: card.kind === 'suggest' ? card.date : null,
+       live,
+       coming,
+-      next: (live && coming.find((o) => o.id === live.id)) || coming.find((o) => o.who === 'both') || null,
+-      been: pastOutings(plans, days, now.getTime(), today, partner, rule),
++      next: (live && coming.find((o) => o.id === live.id)) || (hidden ? coming[0] : coming.find((o) => o.who === 'both') ?? coming[0]) || null,
++      been: pastOutings(plans, days, now.getTime(), today, partner, rule).map(plain),
+     };
+-  }, [days, plans, today, partner, now, rule, settings.myDay]);
++  }, [days, plans, today, partner, now, rule, settings.myDay, hidden]);
+ }
+ export type Us = ReturnType<typeof useUs>;
+diff --git a/src/app/usePictureNow.ts b/src/app/usePictureNow.ts
+index 8565172..e69463b 100644
+--- a/src/app/usePictureNow.ts
++++ b/src/app/usePictureNow.ts
+@@ -5,6 +5,8 @@ import { db } from '../data/db';
+ import { useHabitDay, useLastPagesAt, useRunningSession, useSpecialDays, useTargets } from '../data/hooks';
+ import { ruleOf } from '../data/settings';
+ import { pictureNow, type Picture } from '../rules/scene';
++import { soloOf } from '../rules/onlyMine';
++import { useHidden } from './onlyMine';
+ import type { Day } from './useDay';
+ 
+ /** Push-ups or the plank are open just now. */
+@@ -33,7 +35,8 @@ export function usePictureNow(d: Day): Picture {
+   const targets = useTargets(d.day);
+   const lastFun = useLastFun();
+   const exercising = useExercising((x) => x.on);
+-  return pictureNow({
++  const hidden = useHidden();
++  const p = pictureNow({
+     now: d.now,
+     rolloverMin: ruleOf(s),
+     specialDays,
+@@ -52,4 +55,5 @@ export function usePictureNow(d: Day): Picture {
+     stepsMissing: (habits?.steps ?? 0) < targets.steps,
+     lastFun,
+   });
++  return hidden ? soloOf(p) : p;
+ }
+diff --git a/src/app/useTaskActions.ts b/src/app/useTaskActions.ts
+index 4d3a47b..0acc4cb 100644
+--- a/src/app/useTaskActions.ts
++++ b/src/app/useTaskActions.ts
+@@ -2,7 +2,7 @@ import { useMemo } from 'react';
+ import { useNavigate } from 'react-router-dom';
+ import type { Task } from '../data/db';
+ import { NOTHING } from '../data/outcome';
+-import { allToSomeday, allToToday, BoxFullError, completeTask, pauseFocus, placeTask, placeHasRoom, planTask, sortNote, toggleStep, type BoxPlace, type PickUp, type Place } from '../data/tasksRepo';
++import { allToSomeday, allToToday, BoxFullError, completeTask, pauseFocus, placeTask, placeHasRoom, planTask, reopenTask, sortNote, toggleStep, type BoxPlace, type PickUp, type Place } from '../data/tasksRepo';
+ import { useSettings } from '../data/hooks';
+ import { startOn } from '../data/mentorRepo';
+ import { clockOf } from '../data/settings';
+@@ -64,10 +64,13 @@ export function useTaskActions() {
+       },
+       done: async (t: Pick<Task, 'id' | 'title'>) => {
+         const out = await completeTask(t.id);
+-        report(out);
+-        void celebrateTask(t.id, t.title, out);
++        const undo = () => reopenTask(t.id);
++        report(out, { undo });
++        void celebrateTask(t.id, t.title, out, undo);
+         void offerTreat(t.id);
+       },
++      /** Tapped the tick of something done: it is open again. */
++      reopen: async (id: string) => report(await reopenTask(id), { text: 'Open again.', undo: () => completeTask(id) }),
+       tickStep: async (id: string) => report(await toggleStep(id)),
+       /** Start (or go on with) the timer and open Focus. */
+       start: async (t: Pick<Task, 'id' | 'estimate_min'>) => navigate((await startOn(t, clock)) ?? `/focus/${t.id}`),
+diff --git a/src/components/BottomNav.tsx b/src/components/BottomNav.tsx
+index 0c3d347..5cd89fe 100644
+--- a/src/components/BottomNav.tsx
++++ b/src/components/BottomNav.tsx
+@@ -40,7 +40,7 @@ export function BottomNav() {
+     <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => cx(css.tab, isActive && css.on)}>
+       {({ isActive }) => (
+         <>
+-          <Icon name={key} size={25} filled={isActive} />
++          <Icon name={key === 'us' ? 'cal' : key} size={25} filled={isActive} />
+           <span>{v.nav[key]}</span>
+         </>
+       )}
+diff --git a/src/components/BoxPicker.module.css b/src/components/BoxPicker.module.css
+index c14083a..08d5847 100644
+--- a/src/components/BoxPicker.module.css
++++ b/src/components/BoxPicker.module.css
+@@ -1,6 +1,7 @@
+ .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+ .tile { min-height: 58px; padding: 7px 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px; border: none; border-radius: calc(var(--r) * 0.8); background: color-mix(in srgb, var(--ink) 7%, transparent); box-shadow: inset 0 0 0 1.4px var(--ln); color: var(--ink); font-size: 16.5px; font-weight: 700; line-height: 1.2; text-align: left; cursor: pointer; transition: transform 0.16s var(--spring); }
+ .tile:active { transform: scale(0.97); }
++.top { box-shadow: inset 0 0 0 2px var(--acc); }
+ .on { background: var(--ink); color: var(--pg); box-shadow: none; }
+ .extra { display: block; margin-top: 1px; font-size: 14.5px; font-weight: 600; color: var(--soft); }
+ .on .extra { color: inherit; opacity: 0.8; }
+diff --git a/src/components/BoxPicker.tsx b/src/components/BoxPicker.tsx
+index 72ef3b9..adbb18a 100644
+--- a/src/components/BoxPicker.tsx
++++ b/src/components/BoxPicker.tsx
+@@ -4,8 +4,9 @@ import { Icon } from './Icon';
+ import { cx } from './kit';
+ import css from './BoxPicker.module.css';
+ 
+-/** The four boxes in the order of time. */
+-export const BOXES_BY_TIME: readonly Quadrant[] = [1, 3, 2, 4];
++/** The four boxes like a graph: up is what matters more, right is what comes sooner. */
++export const BOXES_BY_TIME: readonly Quadrant[] = [2, 1, 4, 3];
++const WHY: Record<Quadrant, string> = { 1: 'Do these first', 2: 'Plan a time', 3: 'Small and soon', 4: 'No rush' };
+ 
+ /** Which box a task goes in: today (matters or quick), this week, or someday. */
+ export function BoxPicker({ value, onChange, label, detail }: { value: Quadrant | null; onChange: (q: Quadrant) => void; label: string; /** A small second line ("2 of 5"). */ detail?: (q: Quadrant) => string | null }) {
+@@ -13,9 +14,9 @@ export function BoxPicker({ value, onChange, label, detail }: { value: Quadrant
+   return (
+     <div className={css.grid} role="radiogroup" aria-label={label}>
+       {BOXES_BY_TIME.map((q) => {
+-        const extra = detail?.(q);
++        const extra = detail?.(q) ?? WHY[q];
+         return (
+-          <button key={q} type="button" role="radio" aria-checked={value === q} aria-label={v.boxes[q - 1]} className={cx(css.tile, value === q && css.on)} onClick={() => onChange(q)}>
++          <button key={q} type="button" role="radio" aria-checked={value === q} aria-label={v.boxes[q - 1]} className={cx(css.tile, q === 1 && css.top, value === q && css.on)} onClick={() => onChange(q)}>
+             <span>
+               {v.boxes[q - 1]}
+               {extra && <span className={css.extra}>{extra}</span>}
+diff --git a/src/components/Deck.tsx b/src/components/Deck.tsx
+index 2945a14..4c9349e 100644
+--- a/src/components/Deck.tsx
++++ b/src/components/Deck.tsx
+@@ -36,9 +36,8 @@ export function Deck({ cards, big, onAct, onOpen, pointsOf }: Props) {
+     setBadge(true);
+   };
+   const rest = cards.filter((c) => c.id !== gone?.card.id);
+-  const shown = [...(gone ? [{ c: gone.card, k: -1 }] : []), ...rest.map((c, k) => ({ c, k }))];
+-  // There is always the look of a stack, also when nothing comes next.
+-  const behind = Math.max(0, 3 - rest.length);
++  const shown = [...(gone ? [{ c: gone.card, k: -1 }] : []), ...rest.slice(0, 1).map((c, k) => ({ c, k }))];
++  const behind = 0;
+   return (
+     <div className={cx(css.deck, big && css.big)}>
+       {shown.map(({ c, k }) => (
+diff --git a/src/components/Overlays.module.css b/src/components/Overlays.module.css
+index 7ade07c..4a50080 100644
+--- a/src/components/Overlays.module.css
++++ b/src/components/Overlays.module.css
+@@ -20,7 +20,7 @@
+ .toast img { flex: none; width: 46px; height: 46px; object-fit: contain; }
+ .toastText { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; font-size: 15px; font-weight: 500; line-height: 1.3; color: var(--soft); }
+ .toastTitle { font-size: 17px; font-weight: 700; color: var(--ink); }
+-.undo { flex: none; min-width: 60px; min-height: 48px; padding: 0 12px; display: grid; place-items: center; text-decoration: none; border: none; background: none; color: var(--acc); font-size: 16px; font-weight: 700; cursor: pointer; }
++.undo { flex: none; min-width: 60px; min-height: 48px; padding: 0 12px; display: grid; place-items: center; text-decoration: none; border: 1.6px solid var(--acc); border-radius: var(--rb); background: none; color: var(--acc); font-size: 16px; font-weight: 700; cursor: pointer; }
+ @keyframes rise { from { opacity: 0; transform: translate(-50%, 16px); } }
+ 
+ .chips {
+diff --git a/src/components/Toast.tsx b/src/components/Toast.tsx
+index 2d78483..c14799c 100644
+--- a/src/components/Toast.tsx
++++ b/src/components/Toast.tsx
+@@ -1,7 +1,7 @@
+ import { useEffect, useMemo } from 'react';
+ import { useFeedback } from '../app/feedback';
+ import { linesFor, pickLine } from '../content/messages';
+-import { TOAST_MS } from '../rules/moments';
++import { TOAST_MS, UNDO_MS } from '../rules/moments';
+ import { worldArt } from '../scenes/pictures';
+ import { money, useThemeStore, useVocab } from '../theme/themeStore';
+ import { fill } from '../theme/vocabulary';
+@@ -24,7 +24,7 @@ export function Toast() {
+   };
+   useEffect(() => {
+     if (id === undefined) return;
+-    const t = setTimeout(close, TOAST_MS);
++    const t = setTimeout(close, scene?.undo ?? toast?.undo ? UNDO_MS : TOAST_MS);
+     return () => clearTimeout(t);
+     // eslint-disable-next-line react-hooks/exhaustive-deps
+   }, [id]);
+@@ -38,17 +38,18 @@ export function Toast() {
+   const pts = Number(scene?.vars.pts ?? toast?.pts) || 0;
+   const reward = [pts ? signed(pts, money(v, Math.abs(pts))) : '', xp ? signed(xp, `${Math.abs(xp)} XP`) : ''].filter(Boolean).join(', ');
+   const habit = scene?.kind === 'habit_done' ? (v.habitShort[scene.vars.habit as keyof typeof v.habitShort] ?? '') : '';
+-  const title = habit ? fill(v.moments.habitDone, { x: habit }) : line || toast?.text || (xp || pts ? reward : 'Saved');
++  const task = scene?.kind === 'task_cleared' ? String(scene.vars.task ?? '') : '';
++  // What it was, plainly; the mentor's line and the points go under it.
++  const title = habit ? `${habit}, done` : task ? `${task}, done` : line || toast?.text || (xp || pts ? reward : 'Saved');
+   const sub = [
+-    title === reward ? '' : reward,
++    habit || task ? line.replace(/\.$/, '') : '',
+     habit ? fill(v.moments.ofFour, { n: scene!.vars.count }) : '',
+-    scene?.vars.t ? fill(v.moments.timeSpent, { t: scene.vars.t }) : '',
+-    scene?.vars.next ? fill(v.moments.whatsNext, { x: scene.vars.next }) : '',
++    title === reward ? '' : reward,
+   ].filter(Boolean);
+   const undo = scene?.undo ?? toast?.undo;
+   return (
+     <section className={css.toast} role="status" key={id} onClick={close}>
+-      <img src={worldArt('head', theme, '-ro')} alt="" />
++      <img src={worldArt('mentor', theme, '-calm')} alt="" />
+       <span className={css.toastText}>
+         <span className={css.toastTitle}>{title}</span>
+         {sub.length > 0 && <span>{sub.join('. ')}</span>}
+diff --git a/src/data/reopen.test.ts b/src/data/reopen.test.ts
+new file mode 100644
+index 0000000..0d48d9c
+--- /dev/null
++++ b/src/data/reopen.test.ts
+@@ -0,0 +1,37 @@
++import 'fake-indexeddb/auto';
++import { beforeEach, expect, it } from 'vitest';
++import { balances } from '../rules/ledger';
++import { ensureSeeded } from './base';
++import { db } from './db';
++import { addTask, completeTask, reopenTask } from './tasksRepo';
++
++beforeEach(async () => {
++  await Promise.all(db.tables.map((t) => t.clear()));
++  await ensureSeeded();
++});
++const sum = async () => balances(await db.ledger.toArray());
++
++it('Undo after Done: open again, points back to where they were, nothing deleted', async () => {
++  const t = await addTask({ title: 'Call the framer', list: 'work', quadrant: 1, estimate_min: null, due_date: null, steps: [] } as never);
++  const before = await sum();
++  const got = await completeTask(t.id);
++  expect(got.pts).toBeGreaterThan(0);
++  const rows = await db.ledger.count();
++  await reopenTask(t.id);
++  expect((await db.tasks.get(t.id))?.status).toBe('open');
++  expect((await db.tasks.get(t.id))?.completed_at).toBeNull();
++  const after = await sum();
++  expect(after.xp).toBe(before.xp);
++  expect(await db.ledger.count()).toBeGreaterThan(rows);
++  // Done again: paid once more, not twice.
++  const again = await completeTask(t.id);
++  expect(again.xp).toBe(got.xp);
++});
++it('Undo twice changes nothing more', async () => {
++  const t = await addTask({ title: 'A', list: 'personal', quadrant: 3, estimate_min: null, due_date: null, steps: [] } as never);
++  await completeTask(t.id);
++  await reopenTask(t.id);
++  const x = await sum();
++  await reopenTask(t.id);
++  expect(await sum()).toEqual(x);
++});
+diff --git a/src/data/tasksRepo.ts b/src/data/tasksRepo.ts
+index ec4ccee..d229842 100644
+--- a/src/data/tasksRepo.ts
++++ b/src/data/tasksRepo.ts
+@@ -294,6 +294,27 @@ export async function completeTask(id: string): Promise<Outcome> {
+   });
+ }
+ 
++/**
++ * Undo for completeTask, also later the same day from Tasks: open again, and the ledger back in line
++ * (reversal rows; nothing is deleted). Badges stay. Points already spent stay spent.
++ */
++export async function reopenTask(id: string): Promise<Outcome> {
++  return db.transaction('rw', TABLES, async () => {
++    const t = await db.tasks.get(id);
++    if (!t || t.status !== 'done') return NOTHING;
++    const day = await today();
++    const award = taskAward(t, day);
++    const clear = deskClearAward(await asLike(), t.list, day);
++    await db.tasks.update(id, touched({ status: 'open' as const, completed_at: null }));
++    const all = await db.ledger.where('day').equals(day).toArray();
++    const mine = [award, clear].filter((x) => x !== null);
++    const existing = all.filter((e) => mine.some((m) => m.refType === e.ref_type && m.refId === baseRefId(e.ref_id)));
++    const drafts = reconcileAwards({ desired: [], existing, managedKinds: mine.map((m) => m.kind), day, ts: now().toISOString() });
++    const delta = await appendLedger(drafts);
++    return { xp: delta.xp, pts: delta.pts, unlocked: [] };
++  });
++}
++
+ async function liveSteps(taskId: string) {
+   return orderedSteps((await db.task_steps.where('task_id').equals(taskId).toArray()) as StepLike[], taskId);
+ }
+diff --git a/src/rules/moments.ts b/src/rules/moments.ts
+index 1b21fe3..b96b647 100644
+--- a/src/rules/moments.ts
++++ b/src/rules/moments.ts
+@@ -5,6 +5,8 @@ export type CharacterMoment = 'habit_done' | 'task_cleared' | 'pages' | 'achieve
+ 
+ /** The card for what just happened closes itself after this long. */
+ export const TOAST_MS = 6000;
++/** With an Undo on it, a little longer. */
++export const UNDO_MS = 10_000;
+ 
+ /** Habits that became done with this change (they fire the celebration sheet). */
+ export function newlyDone(before: HabitState, after: HabitState, targets: HabitTargets): HabitId[] {
+diff --git a/src/rules/onlyMine.test.ts b/src/rules/onlyMine.test.ts
+new file mode 100644
+index 0000000..8df0d90
+--- /dev/null
++++ b/src/rules/onlyMine.test.ts
+@@ -0,0 +1,29 @@
++import { expect, it } from 'vitest';
++import { endsAt, plainTitle, soloOf, stillHidden } from './onlyMine';
++import { PICTURES } from './scene';
++
++it('no picture with the two of them is left', () => {
++  const both = ['date', 'movie', 'apart', 'dinner', 'wedding_2'];
++  for (const p of PICTURES.map(soloOf)) expect(both.includes(p) || p.endsWith('_2')).toBe(false);
++});
++it('titles', () => {
++  expect(plainTitle('Date day', 'Asha')).toBe('Day out');
++  expect(plainTitle('Movie night', 'Asha')).toBe('Film');
++  expect(plainTitle('Dinner with Asha', 'Asha')).toBe('Dinner');
++  expect(plainTitle('Asha’s cousin’s wedding', 'Asha')).toBe('Cousin’s wedding');
++  expect(plainTitle('Present for Ar', 'Asha')).toBe('Present');
++  expect(plainTitle('Art class', 'Asha')).toBe('Art class');
++  expect(plainTitle('Dinner with Vicky', 'Asha')).toBe('Dinner with Vicky');
++});
++it('half an hour, an hour, until tomorrow; and never back while someone looks', () => {
++  const t = 1_000_000_000;
++  expect(endsAt('off', t, 0)).toBeNull();
++  expect(endsAt('half', t, 0)).toBe(t + 1_800_000);
++  expect(endsAt('hour', t, 0)).toBe(t + 3_600_000);
++  expect(endsAt('tomorrow', t, 77)).toBe(77);
++  const until = t + 1_800_000;
++  expect(stillHidden(null, t, t)).toBe(false);
++  expect(stillHidden(until, t + 60_000, t)).toBe(true);
++  expect(stillHidden(until, until + 60_000, t)).toBe(true); // still open since before
++  expect(stillHidden(until, until + 60_000, until + 30_000)).toBe(false); // opened again
++});
+diff --git a/src/rules/onlyMine.ts b/src/rules/onlyMine.ts
+new file mode 100644
+index 0000000..f1dc1ea
+--- /dev/null
++++ b/src/rules/onlyMine.ts
+@@ -0,0 +1,33 @@
++// "Only my own things": what the app says and shows while everything about the two of them is hidden
++// (docs/FEATURE-ROUND-3.md § 9). Nothing is deleted or changed; only what is on the screen.
++import type { Picture } from './scene';
++
++export type OnlyMine = 'off' | 'half' | 'hour' | 'tomorrow';
++
++/** Until when, in ms. `wake`: when he gets up next. */
++export const endsAt = (m: OnlyMine, now: number, wake: number): number | null => (m === 'off' ? null : m === 'half' ? now + 30 * 60_000 : m === 'hour' ? now + 60 * 60_000 : wake);
++/**
++ * Still hidden? The time being over is not enough: it comes back when the app is opened again (or was
++ * out of sight), never while someone is looking at it.
++ */
++export const stillHidden = (until: number | null, now: number, openedAt: number): boolean => until !== null && (now < until || openedAt < until);
++
++/** The same moment with only him in the picture. */
++const SOLO: Partial<Record<Picture, Picture>> = {
++  date: 'walk', movie: 'movie_1', apart: 'movie_1', wedding_2: 'wedding_1', dinner: 'eat', cinema_2: 'cinema_1', show_2: 'show', comic_2: 'comic',
++  flight_2: 'flight', train_2: 'train', bus_2: 'bus', car_2: 'car', ferry_2: 'ferry', bike_2: 'bike',
++};
++export const soloOf = (p: Picture): Picture => SOLO[p] ?? p;
++
++const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
++/**
++ * A title without the two of them: "Date day" is a day out, "Movie night" a film, and the name he
++ * keeps for his partner goes, with the "with" before it. What is left of nothing: the plain word.
++ */
++export function plainTitle(title: string, partner: string, what?: string): string {
++  if (/^(date day|date night|date)$/i.test(title.trim())) return 'Day out';
++  if (/^movie night\b/i.test(title.trim())) return 'Film';
++  const names = [partner.trim(), 'Ar'].filter(Boolean).map(esc).join('|');
++  const t = title.replace(new RegExp(`\\s*[,&+]?\\s*\\b(with|and|for)\\s+(${names})\\b(’s|'s)?`, 'gi'), '').replace(new RegExp(`\\b(${names})(’s|'s)?\\b\\s*`, 'gi'), '').replace(/\s{2,}/g, ' ').trim();
++  return t ? t.charAt(0).toUpperCase() + t.slice(1) : what === 'movie_night' ? 'Film' : 'Plan';
++}
+diff --git a/src/rules/panel.ts b/src/rules/panel.ts
+index e16fd34..346c598 100644
+--- a/src/rules/panel.ts
++++ b/src/rules/panel.ts
+@@ -193,7 +193,7 @@ export function switchChoices<T extends TaskLike & { title: string }, S extends
+ /* ---- The window of the pop-up, [85] to [88] ---- */
+ 
+ /** What the window shows: all of it, the strip (with something Ro says), or the mentor's card with so many rows of buttons. */
+-export type PanelShow = { kind: 'open' } | { kind: 'strip'; talk: boolean } | { kind: 'card'; rows: 0 | 1 | 2 };
++export type PanelShow = { kind: 'open' } | { kind: 'strip'; talk: boolean } | { kind: 'card'; rows: 0 | 1 | 2 | 3 };
+ 
+ export interface PanelBox {
+   width: number;
+@@ -212,7 +212,7 @@ export function panelBox(s: PanelShow): PanelBox {
+   const box = (height: number, above = 0): PanelBox => ({ width: 390, height, above });
+   if (s.kind === 'open') return box(622);
+   if (s.kind === 'strip') return s.talk ? box(98 + SHADOW + TALK, TALK) : box(98 + SHADOW);
+-  return box([98, 156, 208][s.rows] + SHADOW);
++  return box([98, 156, 208, 260][s.rows] + SHADOW);
+ }
+ export const sameBox = (a: PanelBox, b: PanelBox): boolean => a.height === b.height && a.width === b.width;
+ 
+diff --git a/src/theme/vocabulary.ts b/src/theme/vocabulary.ts
+index 51df190..19abfe4 100644
+--- a/src/theme/vocabulary.ts
++++ b/src/theme/vocabulary.ts
+@@ -81,7 +81,7 @@ type ThemeWords = 'themeName' | 'themeSays' | 'mentor' | 'pointsLong' | 'pointsA
+ 
+ /** Words that are the same in every theme: navigation, titles, buttons and labels. */
+ const plain = {
+-  nav: { today: 'Today', tasks: 'Tasks', shelf: 'Shelf', us: 'Us', me: 'Me' },
++  nav: { today: 'Today', tasks: 'Tasks', shelf: 'Shelf', us: 'Plans', me: 'Me' },
+   habits: 'Every day',
+   ruleLine: 'Three keep the streak, four add a bonus',
+   newTask: 'New task',

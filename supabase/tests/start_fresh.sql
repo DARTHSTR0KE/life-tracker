@@ -32,12 +32,14 @@ begin
   insert into plans (id, user_id, title, start_date, created_at, updated_at) values (md5(n || 'pl')::uuid, me, 'Goa', '2027-01-02', at, at);
   insert into day_facts (id, user_id, day, kind, value, created_at, updated_at) values (md5(n || 'df')::uuid, me, '2026-12-20', 'world', 'skyline', at, at);
   insert into slips (id, user_id, task_id, day, title, list, created_at, updated_at) values (md5(n || 'sl')::uuid, me, md5(n || 't')::uuid, '2026-12-20', 'Old', 'work', at, at);
+  insert into series (id, user_id, title, kind, source, source_id, chapter, chapters_out, source_out, weekday, created_at, updated_at) values (md5(n || 'c')::uuid, me, 'Kite School', 'manga', 'mangaupdates', '7', 86.5, 89, 89, 7, at, at);
+  insert into series_logs (id, user_id, series_id, day, chapters, pages, created_at, updated_at) values (md5(n || 'cl')::uuid, me, md5(n || 'c')::uuid, '2026-12-20', 1, 5, at, at);
   insert into tries (id, user_id, idea, reason, started_on, ends_on, created_at, updated_at) values (md5(n || 'tr')::uuid, me, 'Two minutes', 'no_start', '2026-12-20', '2027-01-03', at, at);
 end $$;
 create function pg_temp.counts(me uuid) returns jsonb language plpgsql as $$
 declare t text; n int; out jsonb := '{}';
 begin
-  foreach t in array array['profiles','habit_days','tasks','task_steps','brain_dump','focus_sessions','books','reading_logs','games','game_sessions','ledger','inventory','rewards','redemptions','achievements','partner_notes','special_days','plans','secrets','day_facts','slips','tries'] loop
+  foreach t in array array['profiles','habit_days','tasks','task_steps','brain_dump','focus_sessions','books','reading_logs','games','game_sessions','ledger','inventory','rewards','redemptions','achievements','partner_notes','special_days','plans','secrets','day_facts','slips','tries','series','series_logs'] loop
     execute format('select count(*) from public.%I where user_id = $1', t) into n using me;
     if n > 0 then out := out || jsonb_build_object(t, n); end if;
   end loop;
@@ -53,12 +55,13 @@ select set_config('request.jwt.claim.sub', '11111111-1111-4111-8111-111111111111
 select count(*) as fresh_tables from lt_start_fresh();
 reset role;
 select pg_temp.ok('everything done is gone, the rest stays', pg_temp.counts('11111111-1111-4111-8111-111111111111')
-  = '{"profiles":1,"books":1,"games":1,"inventory":1,"rewards":1,"partner_notes":1,"special_days":1}');
+  = '{"profiles":1,"books":1,"games":1,"series":1,"inventory":1,"rewards":1,"partner_notes":1,"special_days":1}');
+select pg_temp.ok('a series keeps its chapter', (select (chapter, chapters_out, status) = (86.5, 89, 'following') from series where id = md5('onec')::uuid));
 select pg_temp.ok('books and games start again', (select (status, current_page, started_at is null) = ('want', 0, true) from books where id = md5('oneb')::uuid)
   and (select (status, hours_logged) = ('backlog', 0::numeric) from games where id = md5('oneg')::uuid));
 select pg_temp.ok('settings stay, without what points at a gone task', (select settings @> '{"theme":"skyline","targets":{"steps":8000},"nowPin":null}' from profiles where id = '11111111-1111-4111-8111-111111111111'));
 select pg_temp.ok('no freezes left', (select (freezes_held, freeze_slots) = (0, 2) from inventory where id = '11111111-1111-4111-8111-111111111111'));
-select pg_temp.ok('the other person is untouched', pg_temp.counts('22222222-2222-4222-8222-222222222222') = (select jsonb_object_agg(t, 1) from unnest(array['profiles','habit_days','tasks','task_steps','brain_dump','focus_sessions','books','reading_logs','games','game_sessions','ledger','inventory','rewards','redemptions','achievements','partner_notes','special_days','plans','secrets','day_facts','slips','tries']) t));
+select pg_temp.ok('the other person is untouched', pg_temp.counts('22222222-2222-4222-8222-222222222222') = (select jsonb_object_agg(t, 1) from unnest(array['profiles','habit_days','tasks','task_steps','brain_dump','focus_sessions','books','reading_logs','games','game_sessions','ledger','inventory','rewards','redemptions','achievements','partner_notes','special_days','plans','secrets','day_facts','slips','tries','series','series_logs']) t));
 
 -- A device that was off sends what it still has. No error, and nothing comes back.
 set role authenticated;
@@ -70,6 +73,10 @@ insert into books (id, user_id, title, status, current_page, created_at, updated
   on conflict (id) do update set status = excluded.status, current_page = excluded.current_page, created_at = excluded.created_at, updated_at = excluded.updated_at;
 insert into ledger (id, user_id, ts, kind, pts_delta, ref_type, ref_id, day, created_at, updated_at) values (md5('onel')::uuid, '11111111-1111-4111-8111-111111111111', '2026-12-20 10:00+00', 'habit', 30, 'habit', 'walk', '2026-12-20', '2026-12-20 10:00+00', '2026-12-20 10:00+00') on conflict (id) do update set ts = excluded.ts;
 insert into special_days (id, user_id, kind, title, created_at, updated_at) values (md5('late')::uuid, '11111111-1111-4111-8111-111111111111', 'birthday', 'Kept kind, made offline before', '2026-12-20 10:00+00', '2026-12-20 10:00+00');
+insert into series (id, user_id, title, chapter, created_at, updated_at) values (md5('onec')::uuid, '11111111-1111-4111-8111-111111111111', 'Kite School', 87, '2026-12-20 10:00+00', now() + interval '1 minute')
+  on conflict (id) do update set chapter = excluded.chapter, created_at = excluded.created_at, updated_at = excluded.updated_at;
+insert into series_logs (id, user_id, series_id, day, created_at, updated_at) values (md5('onecl')::uuid, '11111111-1111-4111-8111-111111111111', md5('onec')::uuid, '2026-12-20', '2026-12-20 10:00+00', now() + interval '1 minute');
+select pg_temp.ok('a chapter read offline before still counts for the series, its old log does not come back', (select chapter = 87 from series) and (select count(*) = 0 from series_logs));
 select pg_temp.ok('old rows are refused, new ones taken', (select array_agg(title) = array['New'] from tasks) and (select count(*) = 0 from ledger) and (select current_page = 0 from books));
 select pg_temp.ok('what he kept still takes older rows', (select count(*) = 2 from special_days));
 select pg_temp.ok('he sees only his own', (select count(*) = 1 from profiles) and (select count(distinct user_id) = 1 from fresh_starts));
@@ -105,6 +112,7 @@ select pg_temp.ok('an older app keeps syncing', (select who is null and travel_m
 select count(*) as fresh_tables from lt_start_fresh(array['settings', 'special', 'notes', 'shelf', 'treats']);
 reset role;
 select pg_temp.ok('with all switches only the empty shell is left', pg_temp.counts('11111111-1111-4111-8111-111111111111') = '{"profiles":1,"inventory":1}');
+select pg_temp.ok('with the shelf the series go too, and old ones are refused', exists (select 1 from fresh_starts where user_id = '11111111-1111-4111-8111-111111111111' and table_name = 'series'));
 select pg_temp.ok('settings as they came, the look stays', (select settings = '{"theme":"skyline"}' from profiles where id = '11111111-1111-4111-8111-111111111111'));
 
 -- Refused: not signed in, or a choice it doesn't know.

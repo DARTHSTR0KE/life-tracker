@@ -1,9 +1,0 @@
-.chips { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 8px; }
-.read, .pick { min-height: 44px; padding: 0 12px; display: inline-flex; align-items: center; gap: 6px; border: none; font-size: 14px; cursor: pointer; }
-.read { background: var(--done); color: var(--on); font-weight: 600; }
-.pick { background: var(--fill); color: var(--ink); font-weight: 500; }
-.on { background: var(--acc); color: var(--on); font-weight: 600; }
-.foot { display: flex; align-items: center; gap: 4px; margin: 2px -8px 0; }
-.lists { flex: 1; display: flex; }
-.word { min-height: 44px; padding: 0 8px; border: none; background: none; color: var(--soft); font-size: 14px; font-weight: 500; cursor: pointer; }
-.wordOn { color: var(--acc); font-weight: 600; }

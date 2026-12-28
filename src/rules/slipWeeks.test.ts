@@ -206,7 +206,7 @@ describe('when they have something on together', () => {
     expect(forTwo(SUN, [], [special({ kind: 'movie_night', time: '21:00' })], 'Ar')).toEqual([{ from: at(SUN, '21:00'), to: at(SUN, '21:00') + 3 * 3600_000 }]);
   });
   it('friends, his own plans, other days and birthdays don’t count', () => {
-    expect(forTwo(SUN, [plan({ with_name: 'Vicky' }), plan({ with_name: null, who: 'me' }), plan({ start_date: '2026-12-28' }), plan({ deleted_at: 'x' })], [special({ kind: 'birthday' }), special({ date: '2026-12-26' })], 'Ar')).toEqual([]);
+    expect(forTwo(SUN, [plan({ with_name: 'Kabir' }), plan({ with_name: null, who: 'me' }), plan({ start_date: '2026-12-28' }), plan({ deleted_at: 'x' })], [special({ kind: 'birthday' }), special({ date: '2026-12-26' })], 'Ar')).toEqual([]);
   });
 });
 

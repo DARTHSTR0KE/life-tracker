@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { addDays, dayStart } from './day';
 import type { SlipReason } from './slips';
-import { backs, cardsOf, daysIn, daysOfMonth, kmOf, litDays, nameOf, readWrapNote, walkTo, wrapOpens, wrapYear, yearOf, type Year, type YearInput } from './year';
+import { backs, cardsOf, daysIn, daysOfMonth, kmOf, litDays, nameOf, onlyMineYear, readWrapNote, walkTo, wrapOpens, wrapYear, yearOf, type Year, type YearInput } from './year';
 
 /** A moment of a day in India. */
 const at = (day: string, time: string) => new Date(`${day}T${time}:00+05:30`).toISOString();
@@ -148,7 +148,7 @@ describe('a pretend year of 365 days', () => {
   it('the days for both of them', () => {
     // 1 dinner, 2 films in a cinema, 4 days of a trip, 2 of the one from before, 1 day out.
     expect(y.out).toEqual({
-      days: 10, movies: 3, apart: 2, together: 593,
+      days: 10, movies: 3, apart: 2, together: 593, moments: { n: 0, list: [] },
       kinds: [{ picture: 'cinema_2', n: 2 }, { picture: 'bike_2', n: 1 }, { picture: 'date', n: 1 }, { picture: 'dinner', n: 1 }],
     });
     expect(y.day).toEqual({ day: '2027-08-14', heart: true, picture: 'date', stops: ['The ferry', 'Lunch by the water', 'The beach'], done: 1 });
@@ -172,12 +172,24 @@ describe('a pretend year of 365 days', () => {
   });
 });
 
+it('the moments he kept: the newest three with words, and how many there are; she is always Ar', () => {
+  const fact = (day: string, list: object[]) => ({ day, kind: 'moment' as const, value: JSON.stringify(list), deleted_at: null });
+  const facts = [
+    fact('2027-03-01', [{ id: 'a', at: 1, w: 'The first one' }]),
+    fact('2027-05-01', [{ id: 'b', at: 2 }, { id: 'c', at: 3, w: 'Coony laughed at the goat' }]),
+    fact('2027-06-01', [{ id: 'd', at: 4, w: 'Rain' }, { id: 'e', at: 5, w: 'One umbrella' }]),
+  ];
+  const { out } = look({ facts: facts as never });
+  expect(out.moments).toEqual({ n: 5, list: [{ day: '2027-06-01', words: 'One umbrella' }, { day: '2027-06-01', words: 'Rain' }, { day: '2027-05-01', words: 'Ar laughed at the goat' }] });
+  expect(onlyMineYear(look({ facts: facts as never })).out.moments.n).toBe(0);
+});
+
 it('nothing from before 1 January 2027 is in it', () => {
   const d = '2026-12-31';
   const y = look({
     facts: [fact(d, 'world', 'vice'), fact(d, 'pushups', '20'), fact(d, 'asleep', at('2027-01-01', '00:30')), fact(d, 'heart', '1')],
     tasks: [task(d, '23:59')], logs: [{ book_id: 'b', day: d, pages: 300, created_at: at('2027-01-01', '00:10') }],
-    ledger: [{ kind: 'habit', day: d, xp_delta: 50 }], habitDays: [{ day: d, steps: 20_000, pushups_done: true, plank_done: true, pages_read: 30, status: 'full' }],
+    ledger: [{ kind: 'habit', day: d, pts_delta: 50 }], habitDays: [{ day: d, steps: 20_000, pushups_done: true, plank_done: true, pages_read: 30, status: 'full' }],
     books: [{ id: 'b', title: 'Old', status: 'finished', finished_at: at(d, '23:50') }], slips: [slip(d, 'forgot')], sessions: [{ game_id: 'g', started_at: at(d, '22:00'), minutes: 300 }],
     plans: [plan({ start_date: d, kind: 'dinner' })], days: [special({ date: d })], tries: [tried('cut', '2026-12-20')],
   });
@@ -186,12 +198,12 @@ it('nothing from before 1 January 2027 is in it', () => {
 });
 
 it('a year with one day', () => {
-  const y = look({ facts: [fact('2027-06-06', 'world', 'firstlight')], tasks: [task('2027-06-06')], ledger: [{ kind: 'habit', day: '2027-06-06', xp_delta: 50 }] });
+  const y = look({ facts: [fact('2027-06-06', 'world', 'firstlight')], tasks: [task('2027-06-06')], ledger: [{ kind: 'habit', day: '2027-06-06', pts_delta: 50 }] });
   expect(litDays(y)).toBe(1);
   expect(y.world).toBe('firstlight');
   expect(cardsOf(y)).toEqual(['open', 'world', 'name', 'next', 'keep']);
   // What was taken back counts for nothing.
-  expect(litDays(look({ ledger: [{ kind: 'habit', day: '2027-06-06', xp_delta: 50 }, { kind: 'habit', day: '2027-06-06', xp_delta: -50 }] }))).toBe(0);
+  expect(litDays(look({ ledger: [{ kind: 'habit', day: '2027-06-06', pts_delta: 50 }, { kind: 'habit', day: '2027-06-06', pts_delta: -50 }] }))).toBe(0);
 });
 
 it('a year that starts in November: no month is called empty that was not there', () => {
@@ -282,5 +294,19 @@ describe('when it opens', () => {
   it('what he said about next year is read back, and nonsense is nothing', () => {
     expect(readWrapNote('{"opened":"x","more":"out"}')).toEqual({ opened: 'x', more: 'out' });
     expect([readWrapNote('nope'), readWrapNote(null), readWrapNote('3')]).toEqual([{}, {}, {}]);
+  });
+});
+
+describe('chapters of manga and comics', () => {
+  const read = (day: string, pages: number, time = '21:10') => ({ book_id: null, day, pages, created_at: at(day, time) });
+  const chapter = (day: string, pages = 5) => ({ day, chapters: 1, pages });
+  it('have a number of their own, and are no pages of books', () => {
+    const y = look({ logs: [read('2027-03-01', 25), read('2027-03-02', 5, '08:10')], comics: [chapter('2027-03-01'), chapter('2027-03-02'), chapter('2026-12-31')] });
+    expect([y.chapters, y.books.pages, y.books.hour]).toEqual([2, 20, 21]);
+  });
+  it('someone who only reads comics has the year he had before: no books, no pages', () => {
+    const y = look({ logs: [read('2027-03-01', 15)], comics: [chapter('2027-03-01'), chapter('2027-03-01', 10)] });
+    expect([y.chapters, y.books]).toEqual([2, { titles: [], n: 0, pages: 0, hour: null }]);
+    expect(cardsOf(y)).not.toContain('books');
   });
 });
