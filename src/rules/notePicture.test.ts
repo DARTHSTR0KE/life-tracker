@@ -44,6 +44,11 @@ describe('the round picture of a note', () => {
     const habits = (ids: string) => pic({ kind: 'habits', buttons: [{ act: 'open', label: 'Start', route: `/?habits=${ids}` }] }, { light: () => 'night' });
     expect(['read', 'pushups,read', 'walk', 'plank,pushups', ''].map(habits)).toEqual(['read-night', 'pushups-night', 'steps-night', 'home-night', 'home-night']);
   });
+  it('new chapters, and a chapter for a free half hour: he reads', () => {
+    expect(pic({ kind: 'chapters', route: '/shelf/comic/x' }, { light: () => 'night' })).toBe('read-night');
+    expect(pic({ kind: 'gap', target: null, route: '/shelf/comic/x' })).toBe('read-day');
+    expect(pic({ kind: 'chapters', route: '/shelf/comic/x' }, { hidden: true })).toBe('read-day');
+  });
   it('while only his own things are shown: never the two of them, and nothing that gives it away', () => {
     const hidden = { hidden: true };
     expect(pic({ kind: 'leave', target: 'trip' }, hidden)).toBe('ferry-day');
