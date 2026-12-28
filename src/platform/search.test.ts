@@ -62,7 +62,8 @@ describe('game search answers', () => {
   });
 
   it('takes HowLongToBeat hours only when they look real', () => {
-    expect(parseHltb({ hours: 24.5, title: 'x' })).toBe(24.5);
+    expect(parseHltb({ hours: 24.5, title: 'x' })).toEqual({ hltb_main_hours: 24.5, plus_hours: null, all_hours: null });
+    expect(parseHltb({ hours: 24.5, plus: 40, all: 95.5 })).toEqual({ hltb_main_hours: 24.5, plus_hours: 40, all_hours: 95.5 });
     expect(parseHltb({ hours: null, reason: 'failed' })).toBeNull();
     expect(parseHltb({ hours: 0 })).toBeNull();
     expect(parseHltb('nonsense')).toBeNull();

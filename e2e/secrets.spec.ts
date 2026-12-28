@@ -54,6 +54,8 @@ const CASES: Case[] = [
       await page.getByRole('button', { name: 'Ro goes under the lasers' }).click();
     },
   },
+  { theme: 'vice', code: 'find-12', at: '2026-12-22T10:00' },
+  { theme: 'skyline', code: 'find-01', at: '2027-01-05T10:00' },
   { theme: 'firstlight', code: 'dressed_up', at: '2026-12-27T20:30' },
   { theme: 'firstlight', code: 'getaway_car', at: '2026-12-22T10:00', setup: async (page) => void (await repo(page, `for (const t of (await db.tasks.toArray()).filter((x) => x.status === 'done')) await db.tasks.update(t.id, t.quadrant === 1 ? {} : { completed_at: '2026-12-21T05:00:00.000Z' });`)) },
 ];

@@ -155,14 +155,14 @@ export async function placeTask(id: string, place: Place): Promise<() => Promise
 }
 
 /** Pick it up on this day (at this time). Returns Undo. */
-export async function planTask(id: string, plan_day: string | null, plan_time: string | null): Promise<() => Promise<void>> {
+export async function planTask(id: string, plan_day: string | null, plan_time: string | null, counts = true): Promise<() => Promise<void>> {
   return db.transaction('rw', TASK_TABLES, async () => {
     const t = await db.tasks.get(id);
     if (!t) return async () => {};
     const day = await today();
     const patch = { plan_day, plan_time: plan_day ? plan_time : null, ...dueAlong(t, day, plan_day) };
     await db.tasks.update(id, touched(patch));
-    const unslip = await noteMove(t, { ...t, ...patch });
+    const unslip = counts ? await noteMove(t, { ...t, ...patch }) : async () => {};
     return async () => {
       await db.tasks.update(id, touched({ plan_day: t.plan_day, plan_time: t.plan_time, due_date: t.due_date }));
       await unslip();

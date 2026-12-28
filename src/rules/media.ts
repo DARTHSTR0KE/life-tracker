@@ -1,5 +1,5 @@
 import { RULES } from './config';
-import { dayKey, dayStart } from './day';
+import { addDays, dayKey, dayStart } from './day';
 import { asleepAt, mins as clockMinutes, until, wakingDay } from './myDay';
 import type { AwardSlot } from './types';
 
@@ -110,4 +110,13 @@ export function aimHours(g: { hltb_main_hours: number | null; plus_hours: number
   const by = [g.hltb_main_hours, g.plus_hours, g.all_hours];
   for (let i = AIMS.indexOf(g.aim ?? 'story'); i >= 0; i--) if (by[i]) return by[i];
   return null;
+}
+
+/** At the pace of the last two weeks, the day he is through with `left` hours; null without a pace, or more than a year away. */
+export function gameFinishDay(left: number, sessions: readonly { started_at: string; minutes: number | null }[], today: string): string | null {
+  const from = addDays(today, -13);
+  const hours = sessions.filter((s) => dayKey(s.started_at) >= from).reduce((n, s) => n + (s.minutes ?? 0), 0) / 60;
+  if (left <= 0 || hours <= 0) return null;
+  const days = Math.ceil(left / (hours / 14));
+  return days > 365 ? null : addDays(today, days);
 }

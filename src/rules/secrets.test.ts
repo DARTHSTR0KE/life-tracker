@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { addDays } from './day';
-import { briefcaseDay, briefcaseSpot, hatOfWeek, SECRETS, secretsFound, secretsOut, type SecretFacts } from './secrets';
+import { briefcaseDay, briefcasePlace, findOf, findOfDay, findPlace, FINDS, hatOfWeek, SECRETS, secretsFound, secretsOut, type SecretFacts } from './secrets';
 
 const facts: SecretFacts = { theme: 'vice', day: '2026-12-22', weekStart: '2026-12-21', clockMin: 15 * 60, clearedBySix: false, doneOnLastDay: false, bestToday: false, dateDay: false, hardestFirst: false };
 const out = (p: Partial<SecretFacts>) => [...secretsOut({ ...facts, ...p })];
@@ -30,9 +30,22 @@ describe('little secrets', () => {
       const weekStart = addDays('2026-12-21', w * 7);
       const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
       expect(days.filter((day) => secretsOut({ ...facts, theme: 'firstlight', day, weekStart }).has('briefcase'))).toEqual([briefcaseDay(weekStart)]);
-      expect(briefcaseSpot(weekStart)).toBeLessThan(4);
       expect(hatOfWeek(weekStart)).not.toBe(hatOfWeek(addDays(weekStart, 7)));
     }
+  });
+  it('one find a month: its own code, and never where the briefcase stands', () => {
+    expect(new Set(FINDS.map((f) => f.code)).size).toBe(12);
+    expect(findOf(findOfDay('2027-01-03'))).toMatchObject({ name: 'The kite', month: 'January' });
+    expect(findOf(findOfDay('2026-12-31'))?.name).toBe('The star lantern');
+    for (let w = 0; w < 10; w++)
+      for (const n of [2, 3]) {
+        const week = addDays('2026-12-21', w * 7);
+        expect(findPlace(week, n)).toBeLessThan(n);
+        expect(briefcasePlace(week, n)).toBeLessThan(n);
+        expect(findPlace(week, n)).not.toBe(briefcasePlace(week, n));
+        expect(findPlace(week, n)).not.toBe(findPlace(addDays(week, 7), n));
+      }
+    expect(findPlace('2026-12-21', 1)).toBeNull();
   });
   it('counts only secrets it knows', () => expect(secretsFound(['painted_egg', 'briefcase', 'from_the_future'])).toBe(2));
 });

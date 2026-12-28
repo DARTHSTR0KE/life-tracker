@@ -2,7 +2,7 @@
 // flags, "days together", the seed import and clearing a date day. Special days change no
 // points, streaks or caps.
 import { addDays, daysBetween, minuteOfDay } from './day';
-import { occurrences, remindersFromSeed, type ReminderSpec, type SpecialDayLike, type SpecialKind } from './notify';
+import { occurrences, type SpecialDayLike, type SpecialKind } from './notify';
 import type { SpecialDayFlags } from './appIcon';
 
 export type SpecialGroup = 'partner' | 'family' | 'friend' | 'anniversary';
@@ -37,7 +37,7 @@ export function yearsOn(d: Pick<SpecialDayData, 'since_year'>, date: string): nu
 
 /**
  * The title shown for one occurrence. Anniversaries count the years:
- * "Anniversary: made it official" on 17 May 2027 → "1 year since we made it official".
+ * "Anniversary: made it official" on 5 March 2027 → "1 year since we made it official".
  */
 export function titleOn(d: SpecialDayData, date: string, partner: string): string {
   const own = OWN[d.kind];
@@ -109,7 +109,7 @@ export function officialDay<T extends SpecialDayData>(days: readonly T[]): T | n
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
-/** Days since the "made it official" anniversary (17 May 2026 → 224 on 27 Dec 2026), or null. */
+/** Days since the "made it official" anniversary (5 March 2026 → 297 on 27 Dec 2026), or null. */
 export function daysTogether(days: readonly SpecialDayData[], today: string): number | null {
   const d = officialDay(days);
   if (!d) return null;
@@ -156,72 +156,6 @@ export function jobsDueOn<T extends DueTask>(tasks: readonly T[], date: string):
 /** Where cleared jobs go: the next day ("Move all to Monday" for a Sunday date day). */
 export const clearedTo = (date: string) => addDays(date, 1);
 
-// ---------------------------------------------------------------------------------------------
-// The seed (seed/special-days.json), imported once on first run.
-
-export interface SeedDay {
-  id: string;
-  kind: string;
-  group?: string | null;
-  month?: number | null;
-  day?: number | null;
-  date?: string | null;
-  since_year?: number | null;
-  repeat_yearly?: boolean;
-  title: string;
-  reminders?: Parameters<typeof remindersFromSeed>[0];
-}
-
-export interface SeedRowFields {
-  seedKey: string;
-  kind: SpecialKind;
-  group: SpecialGroup | null;
-  date: string | null;
-  month: number | null;
-  day: number | null;
-  since_year: number | null;
-  repeat_yearly: boolean;
-  all_day: boolean;
-  time: string | null;
-  title: string;
-  with_name: string | null;
-  film: string | null;
-  reminders: ReminderSpec[] | null;
-  plan: [];
-  plan_final: false;
-  started_at: null;
-  apart: false;
-  who: null;
-  travel_min: null;
-}
-
-const GROUPS: readonly string[] = ['partner', 'family', 'friend', 'anniversary'];
-
-/** Rows for the seed's days (stable ids are made from `seedKey`). Unknown kinds become "other". */
-export function seedRows(seed: { days: readonly SeedDay[] }): SeedRowFields[] {
-  return seed.days.map((s) => ({
-    seedKey: s.id,
-    kind: (SPECIAL_KINDS as readonly string[]).includes(s.kind) ? (s.kind as SpecialKind) : 'other',
-    group: s.group && GROUPS.includes(s.group) ? (s.group as SpecialGroup) : null,
-    date: s.date ?? null,
-    month: s.month ?? null,
-    day: s.day ?? null,
-    since_year: s.since_year ?? null,
-    repeat_yearly: s.repeat_yearly ?? !s.date,
-    all_day: true,
-    time: null,
-    title: s.title,
-    with_name: null,
-    film: null,
-    reminders: remindersFromSeed(s.reminders),
-    plan: [],
-    plan_final: false,
-    started_at: null,
-    apart: false,
-    who: null,
-    travel_min: null,
-  }));
-}
 
 /** The plan a new date day starts with (from the mockup); every stop can be changed. */
 export function defaultPlan(newId: () => string) {

@@ -7,12 +7,9 @@ import {
   addSpecialDay,
   addStop,
   clearTheDay,
-  deleteSpecialDay,
   endLive,
   
-  seedSpecialDays,
   setPlanFinal,
-  specialDayId,
   startLive,
   updateSpecialDay,
 } from './specialDaysRepo';
@@ -27,23 +24,7 @@ beforeEach(async () => {
 });
 
 describe('special days', () => {
-  it('imports the seed once, with stable ids and old timestamps', async () => {
-    expect(await seedSpecialDays()).toBe(20);
-    expect(await seedSpecialDays()).toBe(0);
-    const row = await db.special_days.get(specialDayId('partner_birthday'));
-    expect(row).toMatchObject({ title: "{partner}'s birthday", group: 'partner', updated_at: '1970-01-01T00:00:00.000Z' });
-    expect(await db.special_days.count()).toBe(20);
-  });
-
-  it('does not re-import after the days were deleted, or when sync brought days first', async () => {
-    await seedSpecialDays();
-    for (const d of await db.special_days.toArray()) await deleteSpecialDay(d.id);
-    expect(await seedSpecialDays()).toBe(0);
-    await db.special_days.clear();
-    await db.meta.delete('specialDaysSeeded');
-    await addSpecialDay({ kind: 'birthday', title: 'From the other phone', date: '2027-02-01' });
-    expect(await seedSpecialDays()).toBe(0);
-  });
+  it('a new install has none', async () => expect(await db.special_days.count()).toBe(0));
 
   it('adds a date day with a starting plan, and a yearly birthday by month and day', async () => {
     const date = await addSpecialDay({ kind: 'date_day', title: 'Date day with {partner}', date: '2026-12-27' });
@@ -96,8 +77,7 @@ describe('special days', () => {
   });
 
   it('a day ended by hand stays ended, until it is started again', async () => {
-    await seedSpecialDays();
-    const id = specialDayId('partner_birthday');
+    const { id } = await addSpecialDay({ kind: 'date_day', title: 'Day out', date: '2026-12-22' });
     await startLive(id);
     await endLive(id);
     expect((await db.special_days.get(id))!.started_at).toBeNull();

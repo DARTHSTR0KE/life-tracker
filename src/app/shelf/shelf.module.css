@@ -103,3 +103,8 @@
 .lasers img:first-child { position: absolute; inset: 0; width: 100%; height: 64px; }
 .lasers img:last-child { position: absolute; left: 50%; bottom: -14px; width: 52px; transform: translateX(-50%) rotate(8deg); animation: under 2.4s linear; }
 @keyframes under { from { left: -8%; } to { left: 108%; } }
+
+/* How it was, and what he plays for */
+.felt { margin: 4px 0 14px; }
+.lengths { margin-top: 14px; }
+.lengths small { margin-left: 3px; font-size: 14px; font-weight: 600; opacity: 0.75; }

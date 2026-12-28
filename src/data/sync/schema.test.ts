@@ -9,7 +9,7 @@ import { claimReward } from '../shopRepo';
 import { addNote, finishFocus, startFocus, completeTask, planTask } from '../tasksRepo';
 import { finishBook } from '../booksRepo';
 import { addPartnerNote } from '../partnerRepo';
-import { addSpecialDay, seedSpecialDays, startLive } from '../specialDaysRepo';
+import { addSpecialDay, startLive } from '../specialDaysRepo';
 import { addPlan } from '../plansRepo';
 import { findSecret } from '../secretsRepo';
 import { ids } from './ids';
@@ -60,7 +60,6 @@ describe('rows sent to Supabase match its tables', () => {
     await claimReward(ids.reward('Good food order'));
     await addNote('Call the plumber');
     await addPartnerNote('gifts', 'Polaroid camera');
-    await seedSpecialDays();
     await addSpecialDay({ kind: 'date_day', title: 'Date day', date: '2026-12-27' });
     await startLive((await addSpecialDay({ kind: 'movie_night', title: 'Movie', date: '2026-12-29', film: 'Film' })).id);
     await addPlan({ title: 'Goa trip', start_date: '2027-03-22', end_date: '2027-03-24', time: null, place: 'Goa' });

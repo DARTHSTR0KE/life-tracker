@@ -35,6 +35,9 @@ export function EveningScreen() {
                   <TextLink label={`${t.title}: do it now`} onClick={() => void act.start(t)}>
                     Do it now
                   </TextLink>
+                  <TextLink quiet label={`${t.title}: in 30 minutes`} onClick={() => void act.soon(t)}>
+                    In 30 minutes
+                  </TextLink>
                   <TextLink quiet label={`${t.title}: tomorrow`} onClick={() => void act.plan(t, addDays(today, 1), null)}>
                     Tomorrow
                   </TextLink>

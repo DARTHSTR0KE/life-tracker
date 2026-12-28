@@ -71,11 +71,13 @@ export function WeekScreen() {
               </li>
             ))}
           </ul>
-          <GoRow title="The last 12 weeks" to="/me/why" />
         </Card>
       )}
       <GoodDays />
       <TimeSpent />
+      <Card title="More">
+        <GoRow icon="stack" title="Why things slip" small="The last 12 weeks" to="/me/why" />
+      </Card>
     </ListPage>
   );
 }

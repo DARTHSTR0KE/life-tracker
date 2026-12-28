@@ -60,6 +60,8 @@ it('each open task: do it now, tomorrow, or another day; the ones from before ar
   );
   await screen.findByRole('heading', { name: 'Still open today' });
   expect(within(await screen.findByRole('region', { name: 'From before' })).getByText('Old')).toBeTruthy();
+  await click(await screen.findByRole('button', { name: 'Gym: in 30 minutes' }));
+  await waitFor(async () => expect(await get('Gym')).toMatchObject({ plan_day: '2026-12-22', plan_time: '22:00', status: 'open' }));
   await click(await screen.findByRole('button', { name: 'Reel: tomorrow' }));
   await waitFor(async () => expect(await get('Reel')).toMatchObject({ plan_day: '2026-12-23', status: 'open' }));
   // Asked once; one tap and it is gone.

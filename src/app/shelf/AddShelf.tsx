@@ -7,7 +7,7 @@ import { CardPage } from '../../components/Page';
 import { Ask, Chips } from '../../components/rows';
 import ui from '../../components/ui.module.css';
 import { addBook } from '../../data/booksRepo';
-import { addGame, setHltbHours } from '../../data/gamesRepo';
+import { addGame, setLengths } from '../../data/gamesRepo';
 import { canScan, scanIsbn } from '../../platform/barcode';
 import { lookupIsbn, searchBooks, type BookHit } from '../../platform/bookSearch';
 import { lookupHours, searchGames, type GameHit, type SearchProblem } from '../../platform/gameSearch';
@@ -141,7 +141,7 @@ export function AddShelf() {
     } else {
       const h = picked?.kind === 'game' ? picked.it : null;
       const g = await addGame({ title, igdb_id: h?.igdbId, cover_url: h?.coverUrl, est_hours: num(size), platform: h && any && !h.platforms.includes('PS5') ? h.platforms[0] : 'PS5' });
-      if (!num(size)) void lookupHours(title).then((hours) => (hours ? setHltbHours(g.id, hours) : undefined));
+      if (!num(size)) void lookupHours(title).then((l) => (l ? setLengths(g.id, l) : undefined));
       say(g.status === 'playing' ? `${title} is on the go` : `${title} is up next`);
     }
     navigate('/shelf', { replace: true });

@@ -12,6 +12,8 @@ import { finishTask, openAgain } from './moments';
 import { useWhenAsk } from './WhenSheet';
 import { askWhy, forgetWhy } from './WhySlipped';
 import { now } from '../data/base';
+import { dayKey, istClock } from '../rules/day';
+import { minToHm } from '../rules/route';
 
 /** What you can do to a task from anywhere, with its reward, Undo and friendly messages. */
 export function useTaskActions() {
@@ -35,6 +37,13 @@ export function useTaskActions() {
     };
     return {
       plan,
+      /** "In 30 minutes", in the evening: still tonight, also after midnight, so it never counts as moved. */
+      soon: (t: Pick<Task, 'id'>) =>
+        kindly(async () => {
+          const at = new Date(Math.ceil((now().getTime() + 30 * 60_000) / 300_000) * 300_000);
+          const c = istClock(at);
+          return planTask(t.id, dayKey(at), minToHm(c.hour * 60 + c.minute), false);
+        }),
       kindly,
       /** All of "From before" at once, with one Undo. */
       allFromBefore: async (to: 'today' | 'someday') => {

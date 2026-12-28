@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { db } from './db';
 import { ensureSeeded, pointsBalance, setClock, updateSettings } from './base';
-import { addGame, addPlayTime, deletePlayTime, editPlayTime, moveToUpNext, playingGames, finishGame, logPlay, removeGame, runningSession, setGameHours, setHltbHours, startPlaying, startSession, stopSession } from './gamesRepo';
+import { addGame, addPlayTime, deletePlayTime, editPlayTime, gameHours, moveToUpNext, playingGames, finishGame, logPlay, removeGame, runningSession, setAim, setGameHours, setLengths, startPlaying, startSession, stopSession } from './gamesRepo';
 import { checkAchievements, computeStats } from './achievementsRepo';
 import { getOrCreateDay } from './habitsRepo';
 import { dayKey } from '../rules/day';
@@ -176,8 +176,14 @@ describe('games', () => {
     const b = await addGame({ title: 'B' });
     expect((await finishGame(b.id)).pts).toBe(300);
     const c = await addGame({ title: 'C', est_hours: 10 });
-    await setHltbHours(c.id, 100);
+    await setLengths(c.id, { hltb_main_hours: 100, plus_hours: null, all_hours: null });
     expect((await finishGame(c.id)).pts).toBe(2500);
+    // Playing for everything makes it longer, not worth more.
+    const e = await addGame({ title: 'E' });
+    await setLengths(e.id, { hltb_main_hours: 10, plus_hours: 20, all_hours: 60 });
+    await setAim(e.id, 'all');
+    expect(gameHours((await db.games.get(e.id))!)).toBe(60);
+    expect((await finishGame(e.id)).pts).toBe(400);
   });
 
   it('finishing while the timer runs stops it first', async () => {

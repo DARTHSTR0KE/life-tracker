@@ -43,7 +43,7 @@ export function WhyPage() {
   const lines = changeLines(bars, tries);
   const trend = trendOf(bars);
   return (
-    <ListPage title="Why things slip" sub="The last 12 weeks" back="/me" picture="home" high cols="6fr 5fr 4fr">
+    <ListPage title="Why things slip" sub="The last 12 weeks" back="/me/time" picture="home" high cols="6fr 5fr 4fr">
       <Card title={TREND_WORDS[trend].replace('{day}', talkDayName(talkDay))} className={css.chart}>
         <Weeks bars={bars} lines={lines} />
       </Card>

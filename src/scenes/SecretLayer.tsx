@@ -5,7 +5,7 @@ import { cx } from '../components/kit';
 import type { Picture } from '../rules/scene';
 import { art, type Device } from './pictures';
 import css from './scene.module.css';
-import { spotOf } from './secretSpots';
+import { overlap, spotOf } from './secretSpots';
 
 const SIZE = { phone: { w: 390, h: 844 }, laptop: { w: 1440, h: 900 } } as const;
 const pc = (n: number, of: number) => `${(n / of) * 100}%`;
@@ -15,7 +15,7 @@ const REACH = 44;
 export interface SecretsOut {
   codes: ReadonlySet<string>;
   hat: number;
-  spot: number;
+  week: string;
   onFind: (code: string) => void;
 }
 
@@ -54,12 +54,13 @@ export function SecretLayer({ picture, device, out }: { picture: Picture; device
     return () => document.removeEventListener('click', tap);
   }, [onFind]);
   const { w, h } = SIZE[device];
+  const all = [...out.codes].flatMap((code) => ((s) => (s ? [{ code, s }] : []))(spotOf(code, picture, device, out.hat, out.week)));
+  // The find of the month waits where something else stands: next week it has another place.
+  const spots = all.filter((x) => !x.code.startsWith('find-') || !all.some((y) => y !== x && overlap(x.s, y.s)));
   return (
     <div className={cx(css.stage, css[device], css.over)} aria-hidden>
       <div className={cx(css.img, css.secrets)}>
-        {[...out.codes].map((code) => {
-          const s = spotOf(code, picture, device, out.hat, out.spot);
-          if (!s) return null;
+        {spots.map(({ code, s }) => {
           if (!s.img) return <i key={code} data-secret={code} style={{ left: pc(s.x - s.w / 2, w), top: pc(s.y - s.w / 2, h), width: pc(s.w, w), height: pc(s.w, h) }} />;
           return (
             <span key={code} data-secret={code} className={cx(css.secret, s.thread && css.hangs)} style={{ left: pc(s.x - s.w / 2, w), bottom: pc(h - s.y, h), width: pc(s.w, w), '--rope': code === 'upside_down' ? '34%' : '50%' } as CSSProperties}>

@@ -1,6 +1,6 @@
 import { grantOnce } from '../rules/ledger';
 import { RULES } from '../rules/config';
-import { addedSessionTimes, addPlayHours, gameFinishAward, hoursToBeat, isQuickPlay, removePlayHours, sessionMinutes } from '../rules/media';
+import { addedSessionTimes, addPlayHours, aimHours, type Aim, gameFinishAward, hoursToBeat, isQuickPlay, removePlayHours, sessionMinutes } from '../rules/media';
 import { checkAchievements } from './achievementsRepo';
 import { appendLedger, getSettings, newRow, now, today, touched, updateSettings } from './base';
 import { endClock, takeTurn } from './clocksRepo';
@@ -30,10 +30,10 @@ export async function playingGames(): Promise<Game[]> {
   return (await db.games.where('status').equals('playing').filter(live).toArray()).sort(byAdded);
 }
 
-/** Hours-to-beat for a game: HowLongToBeat main story, else the user's estimate (0 = unknown). */
-export function gameHours(g: Pick<Game, 'hltb_main_hours' | 'est_hours'>): number {
-  return hoursToBeat(g.hltb_main_hours, g.est_hours);
-}
+/** The hours of what he plays it for, else his own number (0: unknown). What is left and the finish date go by it. */
+export const gameHours = (g: Pick<Game, 'hltb_main_hours' | 'plus_hours' | 'all_hours' | 'est_hours' | 'aim'>): number => aimHours(g) ?? g.est_hours ?? 0;
+/** What finishing it is paid by: the story, whatever he plays it for (docs/RULES.md "Games"). */
+export const paidHours = (g: Pick<Game, 'hltb_main_hours' | 'est_hours'>): number => hoursToBeat(g.hltb_main_hours, g.est_hours);
 
 /** Add a game. It is Playing while fewer than 3 are, otherwise it joins Up next. */
 export async function addGame(input: NewGame): Promise<Game> {
@@ -89,9 +89,11 @@ export async function setGameHours(id: string, estimate: number | null): Promise
 }
 
 /** HowLongToBeat answered after the game was added. */
-export async function setHltbHours(id: string, main: number | null): Promise<void> {
-  await db.games.update(id, touched({ hltb_main_hours: hours(main) }));
+export async function setLengths(id: string, l: Pick<Game, 'plus_hours' | 'all_hours'> & { hltb_main_hours: number }): Promise<void> {
+  await db.games.update(id, touched({ hltb_main_hours: hours(l.hltb_main_hours), plus_hours: hours(l.plus_hours), all_hours: hours(l.all_hours) }));
 }
+/** What he plays it for. */
+export const setAim = async (id: string, aim: Aim): Promise<void> => void (await db.games.update(id, touched({ aim })));
 
 export async function removeGame(id: string): Promise<void> {
   await db.transaction('rw', db.games, db.game_sessions, async () => {
@@ -223,7 +225,7 @@ export async function finishGame(id: string): Promise<Outcome> {
     await db.games.update(id, touched({ status: 'finished' as const, finished_at: ts }));
     const day = await today();
     const existing = await db.ledger.where('kind').equals('game_finished').toArray();
-    const delta = await appendLedger([grantOnce(gameFinishAward(id, gameHours(g), day), existing, ts)]);
+    const delta = await appendLedger([grantOnce(gameFinishAward(id, paidHours(g), day), existing, ts)]);
     const ach = await checkAchievements();
     return { pts: delta.pts + ach.pts, unlocked: ach.unlocked };
   });

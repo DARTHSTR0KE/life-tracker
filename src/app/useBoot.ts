@@ -1,6 +1,5 @@
 import { useEffect } from 'react';
 import { startAtMidnight } from '../data/myDayRepo';
-import { seedSpecialDays } from '../data/specialDaysRepo';
 import { ensureSeeded } from '../data/base';
 import { guessChapters } from '../data/seriesRepo';
 import { settleDays } from '../data/habitsRepo';
@@ -42,7 +41,6 @@ export function useBoot(): void {
         await followSavedTheme();
         if (document.visibilityState === 'visible') await noteWorld(useThemeStore.getState().theme);
       }
-      await seedSpecialDays();
       await startAtMidnight();
       const out = await settleDays();
       await payBackDoubleXp();

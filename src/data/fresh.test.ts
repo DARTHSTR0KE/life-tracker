@@ -12,7 +12,7 @@ import { addPartnerNote } from './partnerRepo';
 import { addPlan } from './plansRepo';
 import { findSecret } from './secretsRepo';
 import { claimReward } from './shopRepo';
-import { addSpecialDay, seedSpecialDays } from './specialDaysRepo';
+import { addSpecialDay } from './specialDaysRepo';
 import { SyncEngine } from './sync/engine';
 import { FakeRemote } from './sync/fakeRemote';
 import type { FreshAlso } from './sync/fresh';
@@ -47,7 +47,7 @@ async function live() {
   at('2026-12-18T10:00');
   await ensureSeeded();
   await seedDemo();
-  await seedSpecialDays();
+  await addSpecialDay({ kind: 'birthday', title: "Asha's birthday", date: '2027-01-14' });
   await updateSettings({ theme: 'skyline', targets: { steps: 8000, pages: 12 } });
   for (const d of ['2026-12-18', '2026-12-19', '2026-12-20']) {
     at(`${d}T18:00`);
@@ -125,9 +125,6 @@ describe('what goes and what stays', () => {
     expect(await counts(db)).toEqual({ ...KEPT, rewards: 2 });
     await lap().syncNow();
     expect(await counts(laptop)).toEqual({ ...KEPT, rewards: 2 });
-    // Special days that came with the app don't come back either.
-    await seedSpecialDays();
-    expect(await db.special_days.count()).toBe(0);
   });
   it('what he wants before the year starts: hours and pages stay, the notes go, the special days stay', async () => {
     const before = await counts(db);

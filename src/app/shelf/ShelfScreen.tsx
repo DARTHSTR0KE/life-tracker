@@ -9,6 +9,7 @@ import { ForYesterday } from '../ForYesterday';
 import { ComicsCard } from './Comics';
 import { Cover } from './Cover';
 import { MoodForm } from './FindOne';
+import { HowItWas } from './HowItWas';
 import { itemLine, itemPath, itemProgress, readOut, useShelf, type Item, type Shelf } from './useShelf';
 import { comicPath, useComics } from './useComics';
 import css from './shelf.module.css';
@@ -63,6 +64,7 @@ export function ShelfScreen() {
         <Card title="For tonight">
           <MoodForm wide />
         </Card>
+        <HowItWas />
       </ListPage>
     );
   return (
@@ -94,6 +96,7 @@ export function ShelfScreen() {
           </TextLink>
         </div>
       </Card>
+      <HowItWas />
     </ListPage>
   );
 }

@@ -18,6 +18,7 @@ import { useFeedback } from '../feedback';
 import { ForYesterday } from '../ForYesterday';
 import tasks from '../tasks/tasks.module.css';
 import { Cover } from './Cover';
+import { Felt } from './HowItWas';
 import { useDraft } from './useDraft';
 import { itemLine, itemProgress, nextLine, readOut, useShelf, type Item, type Shelf } from './useShelf';
 import css from './shelf.module.css';
@@ -128,6 +129,7 @@ function TheBook({ s, x, book }: { s: Shelf; x: Item & { kind: 'book' }; book: B
         <div className={css.more}>
           {book.author && <Row title="By">{<span className={css.sub}>{book.author}</span>}</Row>}
           {reading && <Row title="Today">{<span className={css.sub}>{s.todayPages < s.target ? `${s.todayPages} of ${s.target} pages` : `${s.todayPages} pages`}</span>}</Row>}
+          {book.status !== 'reading' && <Felt x={x} />}
           <GoRow line title="Pages in the book" note={book.pages_total ? book.pages_total.toLocaleString('en-IN') : 'Not set'} onClick={() => setSetting(true)} />
           <GoRow
             line

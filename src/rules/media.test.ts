@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bookFinishAward, bookFinishDay, aimHours, gameFinishPoints, hoursToBeat, pagesGained, sessionMinutes, addPlayHours, lateSessionDay } from './media';
+import { gameFinishDay, bookFinishAward, bookFinishDay, aimHours, gameFinishPoints, hoursToBeat, pagesGained, sessionMinutes, addPlayHours, lateSessionDay } from './media';
 
 describe('books', () => {
   it('finishing a book gives +500 points', () => {
@@ -41,6 +41,18 @@ describe('what he plays for', () => {
     expect([aimHours(g), aimHours({ ...g, aim: 'plus' }), aimHours({ ...g, aim: 'all' })]).toEqual([22, 40, 95]);
     expect(aimHours({ ...g, all_hours: null, aim: 'all' })).toBe(40);
     expect(aimHours({ hltb_main_hours: null, plus_hours: null, all_hours: 9, aim: 'plus' })).toBeNull();
+  });
+});
+
+describe('when a game is through', () => {
+  const played = (day: string, minutes: number) => ({ started_at: `${day}T14:00:00Z`, minutes });
+  it('goes by the last two weeks', () => {
+    // Seven hours in two weeks: half an hour a day.
+    const two = [played('2026-12-20', 240), played('2026-12-25', 180), played('2026-12-01', 600)];
+    expect(gameFinishDay(10, two, '2026-12-28')).toBe('2027-01-17');
+    expect(gameFinishDay(0, two, '2026-12-28')).toBeNull();
+    expect(gameFinishDay(400, two, '2026-12-28')).toBeNull();
+    expect(gameFinishDay(10, [], '2026-12-28')).toBeNull();
   });
 });
 

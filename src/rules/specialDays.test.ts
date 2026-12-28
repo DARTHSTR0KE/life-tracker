@@ -1,44 +1,27 @@
 import { describe, expect, it } from 'vitest';
-import seed from '../../seed/special-days.json';
+import { MADE_UP_DAYS as rows } from './days.fixture';
 import {
   clearedTo,
-  
-  
   daysTogether,
   flagsFor,
   jobsDueOn,
   movieNightPause,
   nextCoupleDay,
-  seedRows,
   sortPlan,
   titleOn,
   upcoming, onceEach,
   type SpecialDayData,
 } from './specialDays';
 
-const rows: SpecialDayData[] = seedRows(seed as Parameters<typeof seedRows>[0]).map((r) => ({ ...r, id: r.seedKey }));
-
-describe('the seed', () => {
-  it('has Rohit’s 20 days with their reminders', () => {
-    expect(rows).toHaveLength(20);
-    const partner = rows.find((r) => r.id === 'partner_birthday')!;
-    expect(partner).toMatchObject({ kind: 'birthday', group: 'partner', month: 9, day: 30, repeat_yearly: true });
-    expect(partner.reminders).toEqual([
-      { daysBefore: 7, time: '09:00' },
-      { daysBefore: 1, time: '23:30' },
-      { daysBefore: 0, time: '08:00', note: undefined },
-    ]);
-  });
-
+describe('a year of them', () => {
   it('lists in date order from today, yearly ones repeating', () => {
-    const list = upcoming(rows, '2026-12-22', 'Coony');
-    expect(list).toHaveLength(20);
-    expect(list[0]).toMatchObject({ date: '2027-01-10', title: "Pritika's birthday", inDays: 19 });
-    expect(list.at(-1)).toMatchObject({ date: '2027-12-06', title: "Sattu's birthday" });
+    const list = upcoming(rows, '2026-12-22', 'Meera');
+    expect(list).toHaveLength(rows.length);
+    expect(list[0]).toMatchObject({ date: '2027-01-14', title: "Asha's birthday", inDays: 23 });
+    // The 4th has passed this year, so next year.
+    expect(list.at(-1)).toMatchObject({ date: '2027-12-04', title: "Tara's birthday" });
     const dates = list.map((u) => u.date);
     expect([...dates].sort()).toEqual(dates);
-    // Sudapi (1 Dec) has passed this year, so next year.
-    expect(list.find((u) => u.title === "Sudapi's birthday")?.date).toBe('2027-12-01');
   });
 
   it('fills the partner’s name and counts anniversary years', () => {
@@ -47,14 +30,14 @@ describe('the seed', () => {
     expect(list.find((u) => u.day.id === 'official')?.title).toBe('1 year since we made it official');
     expect(list.find((u) => u.day.id === 'met')?.title).toBe('2 years since we first met');
     // Before the first full year there is nothing to count.
-    expect(titleOn(rows.find((r) => r.id === 'official')!, '2026-05-17', 'C')).toBe('Anniversary: made it official');
+    expect(titleOn(rows.find((r) => r.id === 'official')!, '2026-03-05', 'C')).toBe('Anniversary: made it official');
   });
 });
 
 describe('days together', () => {
-  it('counts from 17 May 2026', () => {
-    expect(daysTogether(rows, '2026-12-27')).toBe(224);
-    expect(daysTogether(rows, '2026-12-26')).toBe(223);
+  it('counts from the day it was official', () => {
+    expect(daysTogether(rows, '2026-12-27')).toBe(297);
+    expect(daysTogether(rows, '2026-12-26')).toBe(296);
     expect(daysTogether(rows.filter((r) => r.id !== 'official'), '2026-12-27')).toBeNull();
   });
 });
@@ -65,8 +48,8 @@ describe('today’s flags', () => {
   it('date days, movie nights and birthdays', () => {
     expect(flagsFor([...rows, date], '2026-12-27')).toEqual({ dateDay: true, movieNight: false, partnerBirthday: false, friendBirthday: false });
     expect(flagsFor([...rows, movie], '2026-12-29').movieNight).toBe(true);
-    expect(flagsFor(rows, '2027-09-30').partnerBirthday).toBe(true);
-    expect(flagsFor(rows, '2027-09-19')).toMatchObject({ partnerBirthday: false, friendBirthday: true });
+    expect(flagsFor(rows, '2027-08-21').partnerBirthday).toBe(true);
+    expect(flagsFor(rows, '2027-10-02')).toMatchObject({ partnerBirthday: false, friendBirthday: true });
     expect(flagsFor([{ ...date, deleted_at: 'x' }], '2026-12-27').dateDay).toBe(false);
   });
 

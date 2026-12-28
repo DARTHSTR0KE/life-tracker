@@ -4,11 +4,13 @@ import { deletePlayTime, finishGame, gameHours, logPlay } from '../../data/games
 import type { Book, Game } from '../../data/db';
 import { useBooks, useGames, useHabitDay, useRunningSession, useSettings, useTodayKey, useTargets } from '../../data/hooks';
 import { NOTHING, type Outcome } from '../../data/outcome';
+import type { Mood, Pace } from '../../rules/liked';
 import { byAdded } from '../../rules/order';
 import { PAGES_AN_HOUR, type Pickable } from '../../rules/tonight';
 import { useFeedback } from '../feedback';
 import { useForYesterday } from '../ForYesterday';
 import { celebratePages } from '../moments';
+import { useJustFinished } from './HowItWas';
 
 export type Item = { kind: 'book'; it: Book } | { kind: 'game'; it: Game };
 export const hrs = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
@@ -76,10 +78,26 @@ export function useShelf() {
       const game = games.find((g) => g.id === id);
       return book ? { kind: 'book', it: book } : game ? { kind: 'game', it: game } : undefined;
     },
-    finish: async (x: Item) => report(await (x.kind === 'book' ? finishBook(x.it.id) : finishGame(x.it.id))),
+    finish: async (x: Item) => {
+      report(await (x.kind === 'book' ? finishBook(x.it.id) : finishGame(x.it.id)));
+      useJustFinished.getState().ask(x.it.id);
+    },
+    lastFelt: lastFelt(booksDone, gamesDone),
   };
 }
 export type Shelf = ReturnType<typeof useShelf>;
+
+/** The last one he finished and said something about. */
+function lastFelt(books: readonly Book[], games: readonly Game[]): { title: string; mood: Mood; pace: Pace | null } | null {
+  const it = [...books, ...games].filter((x) => x.mood).sort(last)[0];
+  return it ? { title: it.title, mood: it.mood!, pace: it.pace } : null;
+}
+/** What he said about it; a book nobody has said anything about is like the last one by the same writer. */
+export function feltOf(x: Item, booksDone: readonly Book[]): { felt: Mood | null; pace: Pace | null } {
+  const by = x.kind === 'book' && !x.it.mood && x.it.author ? booksDone.find((b) => b.mood && b.author === x.it.author) : undefined;
+  const it = by ?? x.it;
+  return { felt: it.mood, pace: it.pace };
+}
 
 export const itemProgress = (x: Item): number | undefined => {
   const [at, of] = x.kind === 'book' ? [x.it.current_page, x.it.pages_total ?? 0] : [x.it.hours_logged, gameHours(x.it)];

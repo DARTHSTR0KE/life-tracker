@@ -6,7 +6,7 @@ import { findSecret } from '../data/secretsRepo';
 import { ruleOf } from '../data/settings';
 import { dayFrom, dayKey, istClock, minuteOfDay } from '../rules/day';
 import { clearedBySix, todayTasks } from '../rules/route';
-import { briefcaseSpot, hatOfWeek, secretsOut } from '../rules/secrets';
+import { findOfDay, hatOfWeek, secretsOut } from '../rules/secrets';
 import { weekStart } from '../rules/time';
 import type { SecretsOut } from '../scenes/SecretLayer';
 import { useThemeStore } from '../theme/themeStore';
@@ -54,10 +54,10 @@ export function useSecretsOut(d: Day): SecretsOut | null {
       dateDay: !hidden && specialDays.some((s) => s.kind === 'date_day' && s.date === day),
       hardestFirst: done[0]?.quadrant === 1,
     });
-    return [...out, ...(paused ? ['thread_spider'] : [])].join(' ');
+    return [...out, findOfDay(day), ...(paused ? ['thread_spider'] : [])].join(' ');
   }, [tasks, day, theme, clockMin, streak, best, doneCount, specialDays, hidden, now, paused, week, rule]);
   // Same set, same object: nothing is drawn again when nothing changed.
-  return useMemo(() => (settings.secrets ? { codes: new Set(codes.split(' ').filter(Boolean)), hat: hatOfWeek(week), spot: briefcaseSpot(week), onFind: (code: string) => void tapSecret(code) } : null), [codes, week, settings.secrets]);
+  return useMemo(() => (settings.secrets ? { codes: new Set(codes.split(' ').filter(Boolean)), hat: hatOfWeek(week), week, onFind: (code: string) => void tapSecret(code) } : null), [codes, week, settings.secrets]);
 }
 
 /** True once nothing was touched for a while; stays so until you leave the screen. */

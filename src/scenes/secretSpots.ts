@@ -2,6 +2,7 @@
 // drawing already: there only the tap counts. The others are laid on where the picture has room.
 // In the drawing's own units: 390 wide on the phone, 1440 wide on the laptop.
 import type { Picture } from '../rules/scene';
+import { briefcasePlace, findPlace } from '../rules/secrets';
 import type { Device } from './pictures';
 
 export interface Spot {
@@ -82,7 +83,7 @@ const DRAWN: Record<Device, Partial<Record<string, Per<At>>>> = {
   },
 };
 
-/** The briefcase stands somewhere else each week. */
+/** The briefcase stands somewhere else each week, and so does the find of the month, in another one of these. */
 const CASE: Record<Device, Per<readonly At[]>> = {
   phone: {
     work: [[70, 257, 34], [354, 206, 26]],
@@ -129,17 +130,26 @@ const CASE: Record<Device, Per<readonly At[]>> = {
 const IMG: Record<string, string> = { painted_egg: 'tower', two_am_visitor: 'ufo', jet_ski_dog: 'jet', upside_down: 'hang', photo_of_the_day: 'polas', ledge_pizza: 'pizza', two_of_them: 'two', briefcase: 'case', getaway_car: 'coupe' };
 const THREAD = new Set(['thread_spider', 'upside_down']);
 
-/** Where a secret is in this picture, or null: it is not in this one. `hat` and `spot`: rules/secrets.ts. */
-export function spotOf(code: string, picture: Picture, device: Device, hat: number, spot: number): Spot | null {
+/** Do these two lie on each other? They stand on `y`; a drawn one has its middle there. */
+export function overlap(a: Spot, b: Spot): boolean {
+  const mid = (s: Spot) => (s.img ? s.y - s.w / 2 : s.y);
+  const reach = (a.w + b.w) * 0.42;
+  return Math.abs(a.x - b.x) < reach && Math.abs(mid(a) - mid(b)) < reach;
+}
+
+/** Where a secret is in this picture, or null: it is not in this one. `hat` and `week` (its Monday): rules/secrets.ts. */
+export function spotOf(code: string, picture: Picture, device: Device, hat: number, week: string): Spot | null {
   const drawn = DRAWN[device][code]?.[picture];
   if (drawn) return { x: drawn[0], y: drawn[1], w: drawn[2], img: null };
+  const places = CASE[device][picture] ?? [];
+  if (code.startsWith('find-')) {
+    const n = findPlace(week, places.length, picture);
+    return n === null ? null : { x: places[n][0], y: places[n][1], w: places[n][2], img: code };
+  }
   const img = code === 'alligator_hat' ? `gator-${hat}` : code === 'thread_spider' ? 'spider' : IMG[code];
   if (!img) return null;
   const place = (a: At): Spot => ({ x: a[0], y: a[1], w: a[2], img, ...(THREAD.has(code) && { thread: true }) });
-  if (code === 'briefcase') {
-    const all = CASE[device][picture];
-    return all ? place(all[spot % all.length]) : null;
-  }
+  if (code === 'briefcase') return places.length ? place(places[briefcasePlace(week, places.length, picture)]) : null;
   const laid = LAID[device][code]?.[picture];
   if (laid) return place(laid);
   const win = WINDOW[device][picture];
