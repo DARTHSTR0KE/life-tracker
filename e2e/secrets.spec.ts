@@ -50,7 +50,7 @@ const CASES: Case[] = [
     theme: 'firstlight', code: 'laser_hallway', at: '2026-12-22T10:00', hash: '#/shelf/add',
     find: async (page) => {
       await page.route('**/openlibrary.org/**', async (r) => { await new Promise((ok) => setTimeout(ok, 4000)); await r.fulfill({ json: { docs: [] } }).catch(() => undefined); });
-      await page.getByLabel('A game or a book').fill('salt');
+      await page.getByLabel('A game, a book or a comic').fill('salt');
       await page.getByRole('button', { name: 'Ro goes under the lasers' }).click();
     },
   },

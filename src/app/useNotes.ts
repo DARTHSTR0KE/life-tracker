@@ -4,7 +4,7 @@ import { linesFor } from '../content/messages';
 import { NO_BLAME, said } from '../content/mentor';
 import { db } from '../data/db';
 import { factOf } from '../data/factsRepo';
-import { useEveryDay, useHabitDay, useHiddenName, useLastNight, useSpecialDays, useTargets } from '../data/hooks';
+import { useEveryDay, useHabitDay, useHiddenName, useLastNight, useSeries, useSpecialDays, useTargets } from '../data/hooks';
 import { WALK } from '../data/noteActions';
 import { bedtimeAt, outingOf, ruleOf } from '../data/settings';
 import { addDays, dayKey, dayStart } from '../rules/day';
@@ -12,7 +12,8 @@ import { filmsAndAr } from '../rules/remote';
 import { habitCompletion, HABITS, PAGE_MIN, type HabitId, type HabitState, type HabitTargets } from '../rules/habits';
 import { dur, gapTask } from '../rules/mentor';
 import { mentorTask } from '../rules/mentorDay';
-import { closesAt, isWorkDay, sleepsFrom } from '../rules/myDay';
+import { comicNews, forAGap } from '../rules/comics';
+import { closesAt, isWorkDay, mins, sleepsFrom } from '../rules/myDay';
 import { withPictures } from '../rules/notePicture';
 import { morningNotes, NOTES, notesAhead, reminderNote, talkNote, watchAsks, type HabitLeft, type Note, type NotesInput, type WatchAsk, type WatchClock } from '../rules/notes';
 import { lightAt } from '../rules/sun';
@@ -61,6 +62,7 @@ export function useNotes(): () => { notes: NotePart; asks: WatchAsk[]; clock: Wa
   const nightTargets = useTargets(night ?? d.day);
   const specialDays = useSpecialDays();
   const everyDay = useEveryDay();
+  const series = useSeries();
   const hidden = useHiddenName();
   const { coming } = useUs();
   const talk = useTalk(d);
@@ -105,6 +107,12 @@ export function useNotes(): () => { notes: NotePart; asks: WatchAsk[]; clock: Wa
 
     const waiting = d.tasks.filter((t) => t.status === 'open' && !t.deleted_at && !t.plan_time && now - Date.parse(t.created_at) >= NOTES.gap.waited * DAY && (taskDay(t) ?? d.day) <= d.day).map((t) => mentorTask(t, { today: d.day, steps: d.steps, slips: m.slips, order: 0 }));
     const small = gapTask(NOTES.gap.small, waiting, m.past);
+    // New chapters: after work, and until he sleeps.
+    const news = comicNews(series, d.day).map((n) => {
+      const { start, end } = d.hours.work;
+      const work = settings.myDay && isWorkDay(n.day, d.hours) && mins(end) > mins(start) ? istAt(n.day, end) : 0;
+      return { ...n, at: Math.max(istAt(n.day, NOTES.chapters), work), until: sleepsFrom(n.day, d.hours) };
+    });
     const list: Note[] = asks.on
       ? notesAhead({
           now, day: d.day, rule, m: m.day, gaps: m.gaps.map(([from, to]) => ({ from, to })), quiet, from: asks.from, inMeetings: !asks.meetings,
@@ -113,13 +121,13 @@ export function useNotes(): () => { notes: NotePart; asks: WatchAsk[]; clock: Wa
             return { ...t, step: step ? { title: step.title, first: orderedSteps(d.steps, t.id)[0]?.id === step.id } : null };
           }),
           running: d.focus?.task_id ?? null,
-          plans: d.plans, events: d.calendar, active: a.active, ask, small: small ? { id: small.id, title: small.title, min: small.est } : null,
+          plans: d.plans, events: d.calendar, active: a.active, ask, small: small ? { id: small.id, title: small.title, min: small.est } : null, chapter: small ? null : forAGap(series, d.day), news,
           outings: coming.filter((o) => o.table === 'day' && o.leave && (o.time ?? o.stops[0]?.time)).map((o) => ({ id: o.id, title: o.title, day: o.date, at: istAt(o.date, (o.time ?? o.stops.find((s) => s.time)?.time)!), leave: istAt(o.date, o.leave!), travel: o.travel })),
           steps: { have: row?.steps ?? 0, goal: targets.steps }, walked: d.passed.has(WALK),
           closeAt: closesAt(d.evening, d.hours, settings.closeAt), habits: left,
           packMorning: pack, wake: (day) => istAt(day, d.hours.wake), remindPlans: settings.remind.plans,
         })
-      : notesAhead({ now, day: d.day, rule, m: { ...m.day, events: [] }, gaps: [], quiet, from: asks.from, inMeetings: true, tasks: [], running: null, plans: d.plans, outings: [], events: [], active: null, ask: null, small: null, steps: { have: 0, goal: 0 }, walked: true, closeAt: null, habits: [], packMorning: pack, wake: (day) => istAt(day, d.hours.wake), remindPlans: settings.remind.plans });
+      : notesAhead({ now, day: d.day, rule, m: { ...m.day, events: [] }, gaps: [], quiet, from: asks.from, inMeetings: true, tasks: [], running: null, plans: d.plans, outings: [], events: [], active: null, ask: null, small: null, news, steps: { have: 0, goal: 0 }, walked: true, closeAt: null, habits: [], packMorning: pack, wake: (day) => istAt(day, d.hours.wake), remindPlans: settings.remind.plans });
 
     // What he tries this week, in the morning; and the talk on Sunday.
     const { threeOut, own } = d.helps;
@@ -165,5 +173,5 @@ export function useNotes(): () => { notes: NotePart; asks: WatchAsk[]; clock: Wa
       }),
       clock: f && end > now ? { id: f.task_id ?? '', line: doing ? said(doing.title) : 'Your book', from: Date.parse(f.started_at), min: f.planned_min } : null,
     };
-  }, [m, d, a, settings, row, targets, night, nightRow, nightTargets, specialDays, everyDay, hidden, coming, theme, v, pack, gameRunning, talk]);
+  }, [m, d, a, series, settings, row, targets, night, nightRow, nightTargets, specialDays, everyDay, hidden, coming, theme, v, pack, gameRunning, talk]);
 }

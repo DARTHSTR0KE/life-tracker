@@ -86,10 +86,10 @@ const ids: Record<string, string[]> = {};
 async function pages(): Promise<string[]> {
   // What is about her first.
   const about = (r: { title?: string }) => (/anniversary|Zerlina|date day|movie/i.test(r.title ?? '') ? 0 : 1);
-  const of = async (t: 'tasks' | 'books' | 'games' | 'plans' | 'special_days') => (await db.table(t).toArray()).filter((r) => !r.deleted_at).sort((a, b) => about(a) - about(b) || String(a.title).localeCompare(String(b.title))).map((r) => r.id as string);
-  const [tasks, books, games, plans, days] = await Promise.all([of('tasks'), of('books'), of('games'), of('plans'), of('special_days')]);
+  const of = async (t: 'tasks' | 'books' | 'games' | 'series' | 'plans' | 'special_days') => (await db.table(t).toArray()).filter((r) => !r.deleted_at).sort((a, b) => about(a) - about(b) || String(a.title).localeCompare(String(b.title))).map((r) => r.id as string);
+  const [tasks, books, games, series, plans, days] = await Promise.all([of('tasks'), of('books'), of('games'), of('series'), of('plans'), of('special_days')]);
   Object.assign(ids, {
-    'focus/:taskId': tasks.slice(0, 2), 'focus/book/:id': books.slice(0, 1), 'tasks/:id': tasks.slice(0, 5), 'shelf/book/:id': books.slice(0, 1), 'shelf/game/:id': games.slice(0, 1),
+    'focus/:taskId': tasks.slice(0, 2), 'focus/book/:id': books.slice(0, 1), 'tasks/:id': tasks.slice(0, 5), 'shelf/book/:id': books.slice(0, 1), 'shelf/game/:id': games.slice(0, 1), 'shelf/comic/:id': series.slice(0, 1),
     'us/live/:id': [...plans, ...days], 'us/plan/:id': [...plans, ...days], 'us/plan/:id/edit': [...plans, ...days], 'us/plan/:id/bag': plans, 'us/days/:id': [...days, 'new'], 'us/days/:id/plan': days.slice(0, 2),
     'special/:id/plan': days.slice(0, 1), 'live/:id': days.slice(0, 1), 'saved/:id': days, 'year/:which': ['2026', 'example'], 'plan/:step': ['1', '2', '3'], 'why/:step?': ['', 'talk'],
     'me/settings/:page': [...MENU, ...BEHIND].map((p) => p.id),

@@ -94,3 +94,8 @@ it('the line until then, and the one on 1 January', () => {
   expect(yearLine(2027, null, 0)).toBe('Until then nothing counts for it. The first wrap opens on 31 December 2027.');
   expect(wishLine('more days out')).toBe('A new year. You wanted more days out');
 });
+
+it('chapters have a line of their own on the card with the books', () => {
+  expect(one({ books: { titles: ['X'], n: 1, pages: 300, hour: 23 }, chapters: 31 }, 'books')!.small).toBe('You read most between eleven and midnight.\nAnd 31 chapters.');
+  expect(one({ books: { titles: ['X'], n: 1, pages: 300, hour: null }, chapters: 1 }, 'books')!.small).toBe('And 1 chapter.');
+});

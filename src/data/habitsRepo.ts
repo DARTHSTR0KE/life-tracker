@@ -17,7 +17,7 @@ import { firstDay, knownFresh } from './sync/fresh';
 import { ids } from './sync/ids';
 import { NOTHING, type Outcome } from './outcome';
 
-const HABIT_TABLES = [db.habit_days, db.ledger, db.inventory, db.achievements, db.profiles, db.tasks, db.books, db.games, db.game_sessions, db.reading_logs, db.meta, db.day_facts];
+export const HABIT_TABLES = [db.habit_days, db.ledger, db.inventory, db.achievements, db.profiles, db.tasks, db.books, db.games, db.game_sessions, db.reading_logs, db.meta, db.day_facts];
 
 function emptyDay(day: string): HabitDay {
   return {

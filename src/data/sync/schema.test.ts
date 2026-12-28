@@ -15,6 +15,7 @@ import { findSecret } from '../secretsRepo';
 import { ids } from './ids';
 import { toRemote } from './engine';
 import { SYNCED_TABLES } from './tables';
+import { addSeries, readChapter } from '../seriesRepo';
 
 /**
  * Columns of the Supabase tables (supabase/migrations), as listed by information_schema.
@@ -39,6 +40,8 @@ const REMOTE_COLUMNS: Record<string, string> = {
   ledger: 'created_at,day,deleted_at,id,kind,note,pts_delta,ref_id,ref_type,server_at,ts,updated_at,user_id,xp_delta',
   profiles: 'created_at,deleted_at,id,server_at,settings,updated_at,user_id',
   reading_logs: 'book_id,created_at,day,deleted_at,id,pages,server_at,updated_at,user_id',
+  series: 'author,chapter,chapters_out,checked_at,cover_url,created_at,deleted_at,ended,finished_at,id,kind,link,out_day,server_at,source,source_id,source_out,status,tell,title,updated_at,user_id,weekday',
+  series_logs: 'chapters,created_at,day,deleted_at,id,pages,series_id,server_at,updated_at,user_id',
   redemptions: 'claimed_at,cost,created_at,deleted_at,id,reward_id,server_at,updated_at,user_id',
   rewards: 'active,cost,created_at,deleted_at,id,name,server_at,sort_order,updated_at,user_id',
   task_steps: 'created_at,deleted_at,done,est_min,id,server_at,sort_order,task_id,title,updated_at,user_id',
@@ -75,6 +78,8 @@ describe('rows sent to Supabase match its tables', () => {
     await planTask((await db.tasks.filter((t) => t.status === 'open' && t.quadrant === 1).first())!.id, '2026-12-19', null);
     await db.tries.add({ ...newRow(), idea: 'Two minutes', reason: 'no_start', own_words: null, started_on: '2026-12-17', ends_on: '2026-12-31', verdict: null, before: null, after: null });
 
+    await readChapter((await addSeries({ title: 'Kite School', kind: 'manga', chapter: 86.5, weekday: 7 })).id);
+
     const backup = await exportData();
     const user = '11111111-1111-4111-8111-111111111111';
     for (const name of SYNCED_TABLES) {
@@ -85,7 +90,7 @@ describe('rows sent to Supabase match its tables', () => {
         const remote = toRemote(name, r as never, user);
         for (const k of Object.keys(remote)) expect(allowed.has(k), `${name}.${k}`).toBe(true);
         expect(remote.id, `${name}.id`).toMatch(UUID);
-        for (const k of ['task_id', 'reward_id', 'book_id', 'game_id'])
+        for (const k of ['task_id', 'reward_id', 'book_id', 'game_id', 'series_id'])
           if (remote[k] != null) expect(remote[k], `${name}.${k}`).toMatch(UUID);
       }
     }

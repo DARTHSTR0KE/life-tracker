@@ -8,7 +8,7 @@ import { helpsOf, type Helps } from '../rules/tries';
 import { eventPlan, withoutPlans, withoutTasks, type CalEvent, type EventPlan } from '../rules/calendar';
 import { now } from './base';
 import type { CalendarState } from './calendarState';
-import { db, ME, type BrainDumpNote, type HabitDay, type Inventory, type PartnerNote, type Plan, type Reward, type SpecialDay, type Task, type Slip, type TaskStep, type Try } from './db';
+import { db, ME, type Series, type BrainDumpNote, type HabitDay, type Inventory, type PartnerNote, type Plan, type Reward, type SpecialDay, type Task, type Slip, type TaskStep, type Try } from './db';
 import { plainDays, plainPlan, plainTitle } from '../rules/onlyMine';
 import { partnerName } from '../rules/partner';
 import { useHidden } from './onlyMine';
@@ -158,6 +158,12 @@ export function useBooks() {
   return useKept('books', [], []);
 }
 
+/** Manga, manhwa and comics, all of them. */
+export function useSeries(): Series[] {
+  return useKept('series', [], NO_SERIES);
+}
+const NO_SERIES: Series[] = [];
+
 export function useCurrentBook() {
   return useKept('currentBook', [], undefined);
 }
@@ -225,8 +231,8 @@ export function usePartnerNotes(): PartnerNote[] {
 }
 const NO_ABOUT: PartnerNote[] = [];
 
-/** True once it is sure that this book or game is not there (an old link, or just taken away). */
-export function useGone(table: 'books' | 'games', id: string): boolean {
+/** True once it is sure that this book, game or series is not there (an old link, or just taken away). */
+export function useGone(table: 'books' | 'games' | 'series', id: string): boolean {
   return useLiveQuery(async () => !(await db[table].get(id)) || !!(await db[table].get(id))!.deleted_at, [table, id], false);
 }
 

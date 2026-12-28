@@ -6,10 +6,14 @@ import { CardPage } from '../../components/Page';
 import { Ask, Chips } from '../../components/rows';
 import { startReading } from '../../data/booksRepo';
 import { startPlaying } from '../../data/gamesRepo';
+import type { Series } from '../../data/db';
+import { hasNew, pageWords } from '../../rules/comics';
 import { RULES } from '../../rules/config';
-import { rankTonight, whyTonight, type FreeTime, type Mood, type Why } from '../../rules/tonight';
+import { rankTonight, whyTonight, type FreeTime, type Mood, type Pickable, type Why } from '../../rules/tonight';
 import tasks from '../tasks/tasks.module.css';
 import { About } from './BookPage';
+import { Cover } from './Cover';
+import { comicPath, comicPick, useComics } from './useComics';
 import { itemLine, itemPath, nextLine, pickable, useShelf, type Item } from './useShelf';
 import css from './shelf.module.css';
 
@@ -25,6 +29,8 @@ const WHY: Record<Why, string> = {
   short: 'A short one. You could be through soon.',
   long: 'A big one, for when you have the time.',
   waited: 'It has waited the longest.',
+  comic: 'One chapter, about five minutes.',
+  issue: 'One issue, about ten minutes.',
 };
 
 /** The two questions; on the laptop they stand in a card of Shelf. */
@@ -58,6 +64,7 @@ export function FindOne() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const s = useShelf();
+  const c = useComics();
   const [at, setAt] = useState(0);
   const back = () => navigate('/shelf');
   const mood = params.get('mood');
@@ -69,17 +76,41 @@ export function FindOne() {
     );
   const free: FreeTime = params.get('free') === '30' ? 30 : params.get('free') === 'evening' ? null : 60;
   const all = [...s.onTheGo, ...s.next];
-  const ranked = rankTonight(all.map((x) => ({ ...pickable(x), x })), free, mood);
+  const ranked = rankTonight<Pickable & { x?: Item; s?: Series }>([...all.map((x) => ({ ...pickable(x), x })), ...c.following.filter(hasNew).map((it) => ({ ...comicPick(it), s: it }))], free, mood);
   if (!ranked.length)
     return (
-      <CardPage picture="rest" back={back} say="The shelf is empty" sub="Put a book or a game on it, then I can find you one.">
+      <CardPage picture="rest" back={back} say="The shelf is empty" sub="Put something on it, then I can find you one.">
         <Btn block size="lg" className={tasks.save} to="/shelf/add">
           Add one
         </Btn>
       </CardPage>
     );
   const pick = ranked[at % ranked.length];
-  const x: Item = pick.x;
+  const others = (
+    <div className={tasks.links}>
+      {ranked.length > 1 && <TextLink onClick={() => setAt(at + 1)}>Another one</TextLink>}
+      <TextLink quiet onClick={() => (setAt(0), navigate('/shelf/find'))}>
+        Ask me again
+      </TextLink>
+    </div>
+  );
+  if (pick.s)
+    return (
+      <CardPage key={pick.id} picture="read" back={back} say={`How about ${pick.s.title}?`}>
+        <div className={css.about}>
+          <Cover item={pick.s} w={96} />
+          <div className={css.aboutText}>
+            <p className={css.where}>{pageWords(pick.s, c.day, true).line}</p>
+            <p className={css.say}>{WHY[whyTonight(pick)]}</p>
+          </div>
+        </div>
+        <Btn block size="lg" className={tasks.save} onClick={() => navigate(comicPath(pick.s!), { replace: true })}>
+          That one
+        </Btn>
+        {others}
+      </CardPage>
+    );
+  const x: Item = pick.x!;
   const going = x.it.status === 'reading' || x.it.status === 'playing';
   const full = x.kind === 'game' && !going && s.playing.length >= RULES.game.maxPlaying;
   const start = async () => {
@@ -95,12 +126,7 @@ export function FindOne() {
         {going ? 'That one' : 'Start it'}
       </Btn>
       {full && <p className={css.aside}>Three games are on the go. Put one back on the shelf first.</p>}
-      <div className={tasks.links}>
-        {ranked.length > 1 && <TextLink onClick={() => setAt(at + 1)}>Another one</TextLink>}
-        <TextLink quiet onClick={() => (setAt(0), navigate('/shelf/find'))}>
-          Ask me again
-        </TextLink>
-      </div>
+      {others}
     </CardPage>
   );
 }

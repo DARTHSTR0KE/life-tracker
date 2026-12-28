@@ -296,3 +296,17 @@ describe('when it opens', () => {
     expect([readWrapNote('nope'), readWrapNote(null), readWrapNote('3')]).toEqual([{}, {}, {}]);
   });
 });
+
+describe('chapters of manga and comics', () => {
+  const read = (day: string, pages: number, time = '21:10') => ({ book_id: null, day, pages, created_at: at(day, time) });
+  const chapter = (day: string, pages = 5) => ({ day, chapters: 1, pages });
+  it('have a number of their own, and are no pages of books', () => {
+    const y = look({ logs: [read('2027-03-01', 25), read('2027-03-02', 5, '08:10')], comics: [chapter('2027-03-01'), chapter('2027-03-02'), chapter('2026-12-31')] });
+    expect([y.chapters, y.books.pages, y.books.hour]).toEqual([2, 20, 21]);
+  });
+  it('someone who only reads comics has the year he had before: no books, no pages', () => {
+    const y = look({ logs: [read('2027-03-01', 15)], comics: [chapter('2027-03-01'), chapter('2027-03-01', 10)] });
+    expect([y.chapters, y.books]).toEqual([2, { titles: [], n: 0, pages: 0, hour: null }]);
+    expect(cardsOf(y)).not.toContain('books');
+  });
+});

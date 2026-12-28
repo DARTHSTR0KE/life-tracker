@@ -55,6 +55,19 @@ export const RULES = {
     addTimeMaxMin: 12 * 60,
   },
 
+  /** Manga, manhwa and comics (rules/comics.ts). */
+  comic: {
+    /** What one counts for in the reading habit. */
+    pages: { chapter: 5, issue: 10 },
+    /** Finished: for each one read here. */
+    finish: { each: 10, min: 50, max: 500 },
+    /** More than this many waiting: only the next one is named. */
+    few: 9,
+    /** New ones are asked for at most this often, and for so many at a time. */
+    askHours: 6,
+    askMax: 20,
+  },
+
   shop: { freeze: 300, repair: 800, doubleXp: 250, doubleXpMinutes: 60 },
   defaultRewards: [
     { name: 'Good food order', cost: 600 },

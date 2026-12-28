@@ -1,5 +1,6 @@
 // The yearly wrap in numbers (docs/FEATURE-YEARLY-WRAP.md § 2 to 4). Counting only: the same rows give
 // the same numbers on every device. The sentences are in src/content/year.ts.
+import { withoutComics } from './comics';
 import type { ThemeId } from '../theme/vocabulary';
 import { RULES } from './config';
 import { addDays, dayKey, dayStart, daysBetween, istClock } from './day';
@@ -49,6 +50,8 @@ export interface YearInput {
   ledger: readonly { kind: string; day: string; xp_delta: number }[];
   books: readonly (Gone & { id: string; title: string; status: string; finished_at: string | null })[];
   logs: readonly (Gone & { book_id: string | null; day: string; pages: number; created_at: string })[];
+  /** Chapters of manga and comics: not pages of books. */
+  comics?: readonly (Gone & { day: string; chapters: number; pages: number })[];
   games: readonly (Gone & { id: string; title: string; cover_url: string | null; status: string; finished_at: string | null })[];
   sessions: readonly (Gone & { game_id: string; started_at: string; minutes: number | null })[];
   slips: readonly (Gone & { day: string; reason: SlipReason | null })[];
@@ -98,6 +101,8 @@ export interface Year {
   play: { min: number; games: Played[]; month: number | null };
   /** The first one he finished first; while there is none, what he reads. */
   books: { titles: string[]; n: number; pages: number; hour: number | null };
+  /** Of manga and comics, on a line of their own. */
+  chapters: number;
   out: { days: number; kinds: DayTogether[]; movies: number; apart: number; together: number | null; moments: { n: number; list: { day: string; words: string }[] } };
   day: BigDay | null;
   doneDays: number;
@@ -119,7 +124,8 @@ export function yearOf(i: YearInput): Year {
   const of = (kind: FactKind) => facts.filter((f) => f.kind === kind);
   const habitDays = alive(i.habitDays).filter((h) => inYear(h.day));
   const books = alive(i.books).filter((b) => b.status === 'finished' && inYear(at(b.finished_at)));
-  const logs = alive(i.logs).filter((l) => l.pages > 0 && inYear(l.day));
+  const comics = alive(i.comics ?? []).filter((c) => inYear(c.day));
+  const logs = withoutComics(alive(i.logs).filter((l) => inYear(l.day)), comics).filter((l) => l.pages > 0);
   const tasks = alive(i.tasks).filter((t) => t.status === 'done' && inYear(at(t.completed_at)));
   const worlds = worldsOf(of('world'));
 
@@ -160,6 +166,7 @@ export function yearOf(i: YearInput): Year {
       pages: sum(logs.map((l) => l.pages)),
       hour: readingHour(logs),
     },
+    chapters: sum(comics.map((c) => c.chapters)),
     ...together(i, from, upTo, momentsOf(of('moment'), i.partner), new Set(of('heart').filter((f) => f.value === '1').map((f) => f.day)), tasks.map((t) => at(t.completed_at))),
     doneDays: habitDays.filter((h) => h.status === 'done' || h.status === 'full').length,
     ideas: new Set(alive(i.tries).filter((t) => inYear(t.started_on)).map((t) => (t.idea === 'own' ? `own:${(t.own_words ?? '').trim().toLowerCase()}` : t.idea))).size,

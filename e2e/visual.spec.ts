@@ -6,7 +6,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 //
 // SIDE=1 npm run test:visual   also puts each screen next to its approved page, in test-results/side.
 const THEMES = ['vice', 'skyline', 'firstlight'] as const;
-type Db = { tasks: { toArray: () => Promise<{ id: string; title: string }[]> }; plans: Db['tasks']; books: Db['tasks']; games: Db['tasks'] };
+type Db = { tasks: { toArray: () => Promise<{ id: string; title: string }[]> }; plans: Db['tasks']; books: Db['tasks']; games: Db['tasks']; series: Db['tasks'] };
 type Lt = { __lt: { seedDemo: (o?: { timer?: boolean }) => Promise<void>; seedPlans: (day: 'eve' | 'day') => Promise<unknown>; seedCalendar: () => Promise<void>; db: Db } };
 
 interface Shot {
@@ -40,6 +40,8 @@ const PHONE: readonly Shot[] = [
   { name: 'shelf', hash: '#/shelf', page: 40 },
   { name: 'book', hash: '#/shelf/book/books:The Long Tide', page: 41 },
   { name: 'game', hash: '#/shelf/game/games:Paper Moons', page: 42 },
+  { name: 'comic', hash: '#/shelf/comic/series:The Last Ferryman' },
+  { name: 'comics', hash: '#/shelf/all?kind=comics' },
   { name: 'add-shelf', hash: '#/shelf/add', page: 44 },
   { name: 'us', hash: '#/us', page: 45 },
   { name: 'coming-up', hash: '#/us/plans', page: 46, plans: 'eve' },
@@ -98,7 +100,7 @@ async function open(page: Page, theme: string, s: Pick<Shot, 'at' | 'timer' | 'p
 /** Goes to a page of the app that is open. */
 async function go(page: Page, hash: string) {
   const to = await page.evaluate(async (h) => {
-    const [, before, table, title] = /^(.*\/)(tasks|plans|books|games):(.+)$/.exec(h) ?? [];
+    const [, before, table, title] = /^(.*\/)(tasks|plans|books|games|series):(.+)$/.exec(h) ?? [];
     return title ? before + (await (window as unknown as Lt).__lt.db[table as keyof Db].toArray()).find((r) => r.title === title)!.id : h;
   }, hash);
   await page.evaluate((h) => void (location.hash = h), to);

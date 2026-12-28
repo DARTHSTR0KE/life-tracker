@@ -92,7 +92,7 @@ describe('start fresh, signed in', () => {
     expect(await db.tasks.count()).toBe(0);
     await add('New');
     await vi.waitFor(() => expect(remote.rows('tasks').map((t) => t.title)).toEqual(['New']), 4000);
-    expect(useSync.getState()).toMatchObject({ status: 'synced' });
+    await vi.waitFor(() => expect(useSync.getState()).toMatchObject({ status: 'synced' }), 4000);
     remote.online = false;
     await expect(startFresh([])).rejects.toThrow();
     expect(await db.tasks.count()).toBe(1);

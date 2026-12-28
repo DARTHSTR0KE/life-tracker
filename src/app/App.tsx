@@ -62,6 +62,7 @@ const AllShelf = screen(() => import('./shelf/AllShelf').then((m) => ({ default:
 const AddShelf = screen(() => import('./shelf/AddShelf').then((m) => ({ default: m.AddShelf })));
 const FindOne = screen(() => import('./shelf/FindOne').then((m) => ({ default: m.FindOne })));
 const BookPage = screen(() => import('./shelf/BookPage').then((m) => ({ default: m.BookPage })));
+const ComicPage = screen(() => import('./shelf/ComicPage').then((m) => ({ default: m.ComicPage })));
 const GamePage = screen(() => import('./shelf/GamePage').then((m) => ({ default: m.GamePage })));
 const TreatsScreen = screen(() => import('./me/TreatsScreen').then((m) => ({ default: m.TreatsScreen })));
 const AddTaskScreen = screen(() => import('./tasks/AddTaskScreen').then((m) => ({ default: m.AddTaskScreen })));
@@ -134,6 +135,7 @@ export function AppRoutes() {
             <Route path="shelf/add" element={<AddShelf />} />
             <Route path="shelf/find" element={<FindOne />} />
             <Route path="shelf/book/:id" element={<BookPage />} />
+            <Route path="shelf/comic/:id" element={<ComicPage />} />
             <Route path="shelf/game/:id" element={<GamePage />} />
             <Route path="us" element={<UsScreen />} />
             <Route path="us/plans" element={<ComingUp />} />

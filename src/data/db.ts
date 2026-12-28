@@ -5,6 +5,7 @@ import type { TaskList, TaskStatus } from '../rules/tasks';
 import type { LedgerEntry } from '../rules/types';
 import type { PartnerGroup } from '../rules/partner';
 import type { CalEvent } from '../rules/calendar';
+import type { SeriesKind, SeriesStatus } from '../rules/comics';
 import type { FactKind } from '../rules/dayFacts';
 import type { Enough, Wait } from '../rules/mentor';
 import type { GoingBy, PlanKind } from '../rules/planKinds';
@@ -207,6 +208,41 @@ export interface ReadingLog extends Row {
   pages: number;
 }
 
+/** A manga, manhwa or comic he follows (rules/comics.ts). Not a book: it goes on, and he follows many. */
+export interface Series extends Row {
+  title: string;
+  author: string | null;
+  kind: SeriesKind;
+  /** Where it was looked up ('mangaupdates', 'anilist', 'comicvine') and its number there; null: typed in. */
+  source: string | null;
+  source_id: string | null;
+  cover_url: string | null;
+  /** Read up to here. */
+  chapter: number;
+  /** The newest one out, as far as anybody knows; he can change it. */
+  chapters_out: number | null;
+  /** The newest one the look-up has named. */
+  source_out: number | null;
+  out_day: string | null;
+  /** 1 Monday to 7 Sunday; null: no fixed day. */
+  weekday: number | null;
+  ended: boolean;
+  status: SeriesStatus;
+  /** Where he reads it: his own address, https only. */
+  link: string | null;
+  tell: boolean;
+  checked_at: string | null;
+  finished_at: string | null;
+}
+
+/** Chapters read here: one row for each tap. */
+export interface SeriesLog extends Row {
+  series_id: string;
+  day: string;
+  chapters: number;
+  pages: number;
+}
+
 export interface Game extends Row {
   igdb_id: number | null;
   title: string;
@@ -327,6 +363,8 @@ export class LifeDb extends Dexie {
   focus_sessions!: EntityTable<FocusSession, 'id'>;
   books!: EntityTable<Book, 'id'>;
   reading_logs!: EntityTable<ReadingLog, 'id'>;
+  series!: EntityTable<Series, 'id'>;
+  series_logs!: EntityTable<SeriesLog, 'id'>;
   games!: EntityTable<Game, 'id'>;
   game_sessions!: EntityTable<GameSession, 'id'>;
   ledger!: EntityTable<LedgerRow, 'id'>;
@@ -477,6 +515,8 @@ export class LifeDb extends Dexie {
         markRemote(tx);
         for (const name of ['tasks', 'plans'] as const) await tx.table(name).toCollection().modify((r: Row) => fillNewFields(name, r));
       });
+    // v13 (Round 3): manga, manhwa and comics.
+    this.version(13).stores({ series: 'id, status, _dirty', series_logs: 'id, series_id, day, _dirty' });
     installTracking(this);
   }
 }

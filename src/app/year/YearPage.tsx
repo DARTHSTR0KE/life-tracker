@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Btn } from '../../components/kit';
 import { Card, ListPage } from '../../components/Page';
 import { Chips, GoRow } from '../../components/rows';
-import { yearLine, yearName } from '../../content/year';
+import { chapterCount, yearLine, yearName } from '../../content/year';
 import { exampleYear } from '../../content/yearExample';
 import { spelled } from '../../rules/words';
 import { useNow, useTodayKey } from '../../data/hooks';
@@ -39,6 +39,7 @@ export function YearPage() {
       {running && (
         <Card label={`Your year ${year}`} title={daysIn(year, today) ? 'It is being written' : 'It starts on 1 January'}>
           <p>{yearLine(year, y ?? null, daysIn(year, today))}</p>
+          {!!y?.chapters && <p>{chapterCount(y.chapters)} of manga and comics.</p>}
         </Card>
       )}
       {past.length > 0 && (

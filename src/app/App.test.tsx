@@ -87,7 +87,7 @@ describe('adding things', () => {
   it('adds a book by hand and shows it on the shelf', async () => {
     renderAt('/shelf');
     fireEvent.click(await screen.findByRole('link', { name: 'Add a game or a book' }));
-    fireEvent.change(await screen.findByLabelText('A game or a book'), { target: { value: 'Malgudi Days' } });
+    fireEvent.change(await screen.findByLabelText('A game, a book or a comic'), { target: { value: 'Malgudi Days' } });
     fireEvent.click(await screen.findByRole('radio', { name: 'A book' }));
     fireEvent.change(screen.getByLabelText('Pages'), { target: { value: '240' } });
     fireEvent.click(screen.getByRole('button', { name: 'Put it on the shelf' }));
@@ -97,10 +97,24 @@ describe('adding things', () => {
     expect(await screen.findByText('Page 5 of 240')).toBeTruthy();
   });
 
+  it('adds a comic by hand: which kind, where he is, its day; then +1 and Undo', async () => {
+    renderAt('/shelf/add');
+    fireEvent.change(await screen.findByLabelText('A game, a book or a comic'), { target: { value: 'Kite School' } });
+    fireEvent.click(await screen.findByRole('radio', { name: 'Manga or comic' }));
+    fireEvent.click(await screen.findByRole('radio', { name: 'Comic' }));
+    fireEvent.change(screen.getByLabelText('Where are you in it?'), { target: { value: '12' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Put it on the shelf' }));
+    expect(await screen.findByText('Issue 13 is next')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Issue 13 of Kite School read' }));
+    expect(await screen.findByText('Issue 14 is next')).toBeTruthy();
+    fireEvent.click(await screen.findByRole('button', { name: 'Undo' }));
+    expect(await screen.findByText('Issue 13 is next')).toBeTruthy();
+  });
+
   it('adds a game by hand with its hours, and one more hour with a tap', async () => {
     renderAt('/shelf');
     fireEvent.click(await screen.findByRole('link', { name: 'Add a game or a book' }));
-    fireEvent.change(await screen.findByLabelText('A game or a book'), { target: { value: 'Harbour Lights' } });
+    fireEvent.change(await screen.findByLabelText('A game, a book or a comic'), { target: { value: 'Harbour Lights' } });
     fireEvent.click(await screen.findByRole('radio', { name: 'A game' }));
     fireEvent.change(screen.getByLabelText('Hours it takes'), { target: { value: '25' } });
     fireEvent.click(screen.getByRole('button', { name: 'Put it on the shelf' }));

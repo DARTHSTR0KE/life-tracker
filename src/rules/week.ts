@@ -1,4 +1,5 @@
 // "Your week": where the last seven days went, and what got in the way.
+import { withoutComics } from './comics';
 import { addDays, dayKey, type DayRule } from './day';
 import { planSpan, type TimedPlan } from './planTime';
 import { SLIP_REASONS, type SlipReason } from './slips';
@@ -30,6 +31,8 @@ interface Input {
   sessions: readonly TimedSession[];
   games: readonly { started_at: string; ended_at: string | null; minutes: number | null }[];
   logs: readonly { day: string; pages: number }[];
+  /** Chapters of manga and comics: about a minute a page, and not pages of a book. */
+  comics?: readonly { day: string; pages: number }[];
   plans: readonly (TimedPlan & { who?: Who | null; quiet?: true })[];
   special: readonly (SpecialDayData & { who?: Who | null; quiet?: true })[];
 }
@@ -45,7 +48,11 @@ export function weekHours(i: Input): WeekDay[] {
     const d = g.minutes && on(dayKey(g.started_at, i.rule));
     if (d) d.play += g.minutes!;
   }
-  for (const l of i.logs) {
+  for (const c of i.comics ?? []) {
+    const d = on(c.day);
+    if (d) d.play += c.pages;
+  }
+  for (const l of withoutComics(i.logs, i.comics ?? [])) {
     const d = on(l.day);
     if (d) d.play += l.pages * PAGE_MIN;
   }

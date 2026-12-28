@@ -6,32 +6,39 @@ import { Card, ListPage } from '../../components/Page';
 import ui from '../../components/ui.module.css';
 import { useWide } from '../../theme/useWide';
 import { ForYesterday } from '../ForYesterday';
+import { ComicsCard } from './Comics';
 import { Cover } from './Cover';
 import { MoodForm } from './FindOne';
 import { itemLine, itemPath, itemProgress, readOut, useShelf, type Item, type Shelf } from './useShelf';
+import { comicPath, useComics } from './useComics';
 import css from './shelf.module.css';
 
 export function ShelfScreen() {
   const wide = useWide();
   const s = useShelf();
+  const c = useComics();
   const [params] = useSearchParams();
   // Links of older versions: one book or game, a tab, "Pick one".
   const linked = params.get('open');
   const item = linked ? s.find(linked) : undefined;
+  if (linked && c.find(linked)) return <Navigate to={comicPath({ id: linked })} replace />;
   if (item) return <Navigate to={itemPath(item)} replace />;
   if (params.has('pick')) return <Navigate to="/shelf/find" replace />;
   const tab = params.get('tab');
   if (tab === 'books' || tab === 'games') return <Navigate to={params.has('add') ? '/shelf/add' : `/shelf/all?kind=${tab}`} replace />;
 
+  // Without one, Shelf is as it was.
+  const comics = c.all.length > 0;
   const n = s.onTheGo.length;
   const waiting = s.next.length;
   const sub = [n ? `${n} on the go` : 'Nothing on the go', wide && waiting ? `${waiting} waiting` : ''].filter(Boolean).join(', ');
   if (wide)
     return (
-      <ListPage title="Shelf" sub={sub} picture="read" cols="660fr 318fr 318fr">
+      <ListPage title="Shelf" sub={sub} picture="read" cols={comics ? '398fr 378fr 192fr 304fr' : '660fr 318fr 318fr'}>
         <Card title="On the go" note={n ? <span className={css.count}>{n}</span> : undefined}>
-          <OnTheGo s={s} w={82} />
+          <OnTheGo s={s} w={comics ? 66 : 82} />
         </Card>
+        {comics && <ComicsCard c={c} wide />}
         <Card label="Up next">
           <div className={css.head}>
             <Link to="/shelf/all" className={css.headLink}>
@@ -41,13 +48,13 @@ export function ShelfScreen() {
               Add
             </TextLink>
           </div>
-          {waiting ? <Covers items={s.next.slice(0, 2)} w={112} /> : <p className={css.none}>Nothing waiting. Add one for later.</p>}
-          {waiting > 2 && (
+          {waiting ? <Covers items={s.next.slice(0, comics ? 1 : 2)} w={112} /> : <p className={css.none}>Nothing waiting. Add one for later.</p>}
+          {waiting > (comics ? 1 : 2) && (
             <TextLink className={css.rest} to="/shelf/all">
-              All {waiting} on the shelf
+              {comics ? `All ${waiting}` : `All ${waiting} on the shelf`}
             </TextLink>
           )}
-          {waiting <= 2 && s.booksDone.length + s.gamesDone.length > 0 && (
+          {waiting <= (comics ? 1 : 2) && s.booksDone.length + s.gamesDone.length > 0 && (
             <TextLink className={css.rest} to="/shelf/all">
               What you finished
             </TextLink>
@@ -64,6 +71,7 @@ export function ShelfScreen() {
         <OnTheGo s={s} w={66} />
         {s.reading.length > 0 && <ForYesterday className={css.yesterday} />}
       </Card>
+      {comics && <ComicsCard c={c} yesterday={!s.reading.length} />}
       <Card label="Up next">
         <Link to="/shelf/all" className={css.next}>
           <span className={ui.grow}>
@@ -76,7 +84,7 @@ export function ShelfScreen() {
           {!waiting && <Icon name="chev" size={17} />}
         </Link>
         <div className={css.under}>
-          {n + waiting > 0 && (
+          {n + waiting + c.fresh > 0 && (
             <TextLink icon="dice" to="/shelf/find">
               Find me one for tonight
             </TextLink>

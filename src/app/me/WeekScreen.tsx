@@ -5,6 +5,7 @@ import { cx, IconBtn } from '../../components/kit';
 import { Card, ListPage } from '../../components/Page';
 import { End, GoRow, Row } from '../../components/rows';
 import { Segmented } from '../../components/Segmented';
+import { chapterCount } from '../../content/year';
 import { db } from '../../data/db';
 import { useAllTaskTitles, useFocusSessions, useNow, usePlans, useSettings, useSpecialDays, useTodayKey } from '../../data/hooks';
 import { ruleOf } from '../../data/settings';
@@ -41,17 +42,20 @@ export function WeekScreen() {
     async () => ({
       games: (await db.game_sessions.toArray()).filter((g) => !g.deleted_at),
       logs: (await db.reading_logs.where('day').between(days[0], today, true, true).toArray()).filter((l) => !l.deleted_at),
+      comics: (await db.series_logs.where('day').between(days[0], today, true, true).toArray()).filter((l) => !l.deleted_at),
       slips: (await db.slips.where('day').between(days[0], today, true, true).toArray()).filter((s) => !s.deleted_at),
     }),
     [days[0], today],
   );
-  const week = weekHours({ today, now: now.getTime(), rule: ruleOf(settings), partner: partnerName(settings.partnerName), sessions, games: got?.games ?? [], logs: got?.logs ?? [], plans, special });
+  const week = weekHours({ today, now: now.getTime(), rule: ruleOf(settings), partner: partnerName(settings.partnerName), sessions, games: got?.games ?? [], logs: got?.logs ?? [], comics: got?.comics ?? [], plans, special });
+  const chapters = (got?.comics ?? []).reduce((n, c) => n + c.chapters, 0);
   const hidden = useHidden();
   const slips = slipCounts(got?.slips ?? [], days);
   return (
     <ListPage title="Your week" sub={weekWords(week, hidden ? 'out' : undefined)} back="/me" picture="home">
       <Card label="Where the days went">
         <Bars week={week} />
+        {chapters > 0 && <p className={css.chapters}>{chapterCount(chapters)} of manga and comics</p>}
       </Card>
       {slips.length > 0 && (
         <Card title="What got in the way">

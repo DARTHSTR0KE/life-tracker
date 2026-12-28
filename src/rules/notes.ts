@@ -2,6 +2,7 @@
 // be answered there. This says which ones are ahead; the phone rings at their time by itself
 // (android/…/Notes.kt), with what the widgets know by then: a tick there counts, and so do the steps.
 // Everything here is pure, and the same inputs always give the same keys, so nothing comes twice.
+import type { ComicNews } from './comics';
 import { cap1, said } from '../content/mentor';
 import { addDays, dayKey, dayStart, type DayRule } from './day';
 import type { HabitId } from './habits';
@@ -30,13 +31,15 @@ export const NOTES = {
   longest: 4 * 60,
   /** The phone asks only when nobody answered on the laptop or the watch for this long. */
   away: 10,
+  /** New chapters: in the evening, and not before work is over. */
+  chapters: '19:30',
   /** After he wakes: what he tries this week. */
   morning: 30,
   /** Days ahead for what has its own time. */
   ahead: 14,
 } as const;
 
-export type NoteKind = 'task' | 'ask' | 'held' | 'event' | 'gap' | 'steps' | 'leave' | 'pack' | 'eve' | 'habits' | 'day' | 'bedtime' | 'today' | 'talk';
+export type NoteKind = 'task' | 'ask' | 'held' | 'event' | 'gap' | 'steps' | 'leave' | 'pack' | 'eve' | 'habits' | 'day' | 'bedtime' | 'today' | 'talk' | 'chapters';
 /**
  * What a button does. With `route` the app opens there; else the answer waits for the app like a tick on
  * a widget (data/noteActions.ts), and the note is gone. `ok`: nothing more than that.
@@ -119,6 +122,10 @@ export interface NotesInput {
   ask: { why: NextAsk['why']; at: number; id: string | null; body: string } | null;
   /** Something small that has waited three days, and how long it takes. */
   small: { id: string; title: string; min: number } | null;
+  /** When no task fits: a series with something new, and what it says about it. */
+  chapter?: { id: string; line: string; min: number } | null;
+  /** New chapters he wants to hear about, one note a day (rules/comics.ts). */
+  news?: readonly (ComicNews & { at: number; until: number })[];
   steps: { have: number; goal: number };
   /** Already for a walk today, or "Skip". */
   walked: boolean;
@@ -263,6 +270,7 @@ export function notesAhead(i: NotesInput): Note[] {
   add(gapNote(i, ms));
   add(stepsNote(i, ms, free));
   add(habitsNote(i, free));
+  for (const n of i.news ?? []) add(newsNote(n));
   if (i.remindPlans) out.push(...planNotes(i, free));
   return out.sort((a, b) => a.at - b.at || a.key.localeCompare(b.key));
 }
@@ -315,17 +323,30 @@ function endedNote(e: NotesInput['events'][number], i: NotesInput, ms: (m: numbe
 }
 
 function gapNote(i: NotesInput, ms: (m: number) => number): Draft | null {
-  if (!i.small || i.m.off) return null;
+  const what = i.small ?? i.chapter;
+  if (!what || i.m.off) return null;
   const now = (i.now - ms(0)) / MIN;
-  const need = Math.max(NOTES.gap.min, i.small.min);
+  const need = Math.max(NOTES.gap.min, what.min);
   // One that follows something: his free morning is no gap.
   const g = i.gaps.find((x) => x.to - x.from >= need && x.to > now + need && x.to < i.m.end && i.m.events.some((e) => Math.abs(e.to - x.from) < 1));
   if (!g) return null;
+  if (!i.small)
+    return {
+      key: `gap:${i.day}`, kind: 'gap', at: ms(g.from + NOTES.gap.after), until: ms(g.to - what.min), target: null, route: `/shelf/comic/${what.id}`,
+      title: `Free until ${clock(ms(g.to))}`, body: i.chapter!.line,
+      buttons: [{ act: 'open', label: 'Read it', route: `/shelf/comic/${what.id}` }, { act: 'ok', label: 'Not now' }],
+    };
   return {
     key: `gap:${i.day}`, kind: 'gap', at: ms(g.from + NOTES.gap.after), until: ms(g.to - i.small.min), target: i.small.id, route: `/tasks/${i.small.id}`,
     title: `Free until ${clock(ms(g.to))}`, body: `${cap1(i.small.title.trim())} takes ${minutes(i.small.min)}.`,
     buttons: [{ act: 'open', label: 'Do it now', route: `/focus/${i.small.id}?go=1` }, { act: 'tomorrow', label: 'Tomorrow' }],
   };
+}
+
+/** "Chapter 214 is out", in the evening: one for all of them. */
+function newsNote(n: ComicNews & { at: number; until: number }): Draft {
+  const route = n.ids.length === 1 ? `/shelf/comic/${n.ids[0]}` : '/shelf/all?kind=comics';
+  return { key: `chapters:${n.day}`, kind: 'chapters', at: n.at, until: n.until, target: null, route, title: n.title, body: n.body, buttons: [{ act: 'open', label: 'Read it', route }, { act: 'ok', label: 'Later' }] };
 }
 
 function stepsNote(i: NotesInput, ms: (m: number) => number, free: (t: number) => number): Draft | null {

@@ -107,8 +107,8 @@ function Second({ onBack }: { onBack: () => void }) {
         <SwitchRow label="Settings and my hours" {...clear('settings')} />
         <SwitchRow label="Special days" {...clear('special')} />
         {!hidden && <SwitchRow label={`Notes about ${partnerName(st.partnerName)}`} {...clear('notes')} />}
-        <SwitchRow label="Books and games" hint={also.includes('shelf') ? undefined : 'They stay on the shelf'} {...clear('shelf')} />
-        {!also.includes('shelf') && <SwitchRow label="Keep my hours and pages" hint={also.includes('progress') ? 'The play log and the reading log still go' : 'Off: they start from the beginning'} {...clear('progress')} />}
+        <SwitchRow label="Books, games and comics" hint={also.includes('shelf') ? undefined : 'They stay on the shelf'} {...clear('shelf')} />
+        {!also.includes('shelf') && <SwitchRow label="Keep my hours and pages" hint={also.includes('progress') ? 'The play log and the reading log still go' : 'Off: they start again. Comics keep their chapter'} {...clear('progress')} />}
         <SwitchRow label="My own treats" {...clear('treats')} />
       </div>
       <p className={css.freshText}>Google Calendar is never touched. Plans that are already there stay there.</p>

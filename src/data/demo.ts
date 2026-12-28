@@ -9,9 +9,11 @@ import { addPartnerNote } from './partnerRepo';
 import { saveMyDay } from './myDayRepo';
 import { addPlan, addToBag, tickBag } from './plansRepo';
 import { findSecret } from './secretsRepo';
+import { addSeries } from './seriesRepo';
 import { addStop, addSpecialDay } from './specialDaysRepo';
 import { addNote, addTask, completeTask, startFocus, toggleStep } from './tasksRepo';
 import { addDays } from '../rules/day';
+import { weekdayNo } from '../rules/comics';
 import { PARTNER } from '../rules/planKinds';
 import { MY_DAY } from '../rules/myDay';
 import { useThemeStore } from '../theme/themeStore';
@@ -93,6 +95,14 @@ export async function seedDemo({ timer = false } = {}): Promise<void> {
     await db.games.update(g.id, { status: 'backlog' });
   }
   await addBook({ title: 'Salt & Smoke', pages_total: 350 });
+  // Made-up series: one with a new chapter, one with three, one up to date.
+  const back = (weekday: number) => addDays(day, -((weekdayNo(day) - weekday + 7) % 7));
+  const ferry = await addSeries({ title: 'The Last Ferryman', kind: 'manhwa', chapter: 213, out: 214, weekday: 2 });
+  await db.series.update(ferry.id, { out_day: back(2) });
+  const kites = await addSeries({ title: 'Kite School', kind: 'manga', chapter: 86, out: 89, weekday: 7 });
+  await db.series.update(kites.id, { out_day: back(7), link: 'https://example.org/kite-school' });
+  const monsoon = await addSeries({ title: 'Captain Monsoon', kind: 'comic', chapter: 12, out: 12, weekday: 3 });
+  await db.series.update(monsoon.id, { out_day: back(3) });
   await addSpecialDay({ kind: 'anniversary', title: 'Anniversary: made it official', date: '2026-05-17', repeat_yearly: true, since_year: 2026 });
   const date = await addSpecialDay({ kind: 'date_day', title: 'Day out', date: addDays(day, 4), time: '11:00', travel_min: 30, plan: [] });
   await addStop(date.id, { time: '11:00', title: 'Ferry', place: '', tickets: true });

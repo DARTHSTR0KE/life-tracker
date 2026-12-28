@@ -23,6 +23,7 @@ const reads = {
   rewards: async () => (await db.rewards.filter(alive).toArray()).sort((a, b) => a.cost - b.cost),
   achievements: () => db.achievements.toArray(),
   books: () => db.books.filter(alive).toArray(),
+  series: async () => added(await db.series.filter(alive).toArray()),
   currentBook: () => db.books.where('status').equals('reading').filter(alive).first(),
   games: () => db.games.filter(alive).toArray(),
   session: () => db.game_sessions.filter((s) => !s.deleted_at && !s.ended_at).first(),

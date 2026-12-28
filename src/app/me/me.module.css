@@ -34,6 +34,7 @@ button.treatName { cursor: pointer; }
 .together { background: #e0486b; }
 :global([data-theme='firstlight']) .play { background: #dba43c; }
 .legend { margin: 12px 0 8px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; font-size: 15px; font-weight: 600; }
+.chapters { margin: 0 0 8px; font-size: 15px; font-weight: 600; color: var(--soft); }
 .legend > span { display: flex; align-items: center; gap: 7px; }
 .legend i { width: 13px; height: 13px; border-radius: 4px; }
 .way { margin: 0; padding: 0 0 8px; list-style: none; }

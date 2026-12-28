@@ -170,7 +170,7 @@ function wordsFor(id: WrapCard, y: Year, cards: number, tap: string): Omit<CardW
     }
     case 'books': {
       const pages = `${num(y.books.pages)} ${y.books.pages === 1 ? 'page' : 'pages'}`;
-      const small = y.books.hour === null ? undefined : `You read most ${hourWords(y.books.hour)}.`;
+      const small = [y.books.hour === null ? '' : `You read most ${hourWords(y.books.hour)}.`, y.chapters ? `And ${chapterCount(y.chapters)}.` : ''].filter(Boolean).join('\n') || undefined;
       return y.books.n ? { n: y.books.n, say: `${y.books.n === 1 ? 'book' : 'books'}${y.books.pages ? `, and ${pages}` : ''}`, small } : { n: y.books.pages, say: 'pages', small };
     }
     case 'out': {
@@ -242,6 +242,8 @@ export function posterForAr(y: Year): PosterWords {
   return { picture: 'date', year: y.year, name: 'Our year', cells: cells.slice(0, 6) };
 }
 
+/** "31 chapters", on a line of its own: they are not pages of a book. */
+export const chapterCount = (n: number): string => count(n, 'chapter');
 /** "212 days in, 143 with something finished. Opens on 31 December." */
 export function yearLine(year: number, y: Year | null, daysIn: number): string {
   if (!daysIn || !y) return `Until then nothing counts for it. The first wrap opens on 31 December ${year}.`;

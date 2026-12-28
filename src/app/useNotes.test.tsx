@@ -6,6 +6,7 @@ import { db } from '../data/db';
 import { updateHabits } from '../data/habitsRepo';
 import { saveMyDay } from '../data/myDayRepo';
 import { seedCalendar } from '../data/demo';
+import { addSeries, setChapter, setOut, setTell } from '../data/seriesRepo';
 import { addTask, startFocus } from '../data/tasksRepo';
 import { applyWidgetActions } from '../data/widgetActions';
 import { MY_DAY } from '../rules/myDay';
@@ -65,4 +66,18 @@ it('the watch gets the clock that runs, and no questions when they are off', asy
   await waitFor(() => expect(r.current.clock).toMatchObject({ id: t.id, min: 25 }));
   await updateSettings({ asks: { ...(await getSettings()).asks, on: false } });
   await waitFor(() => expect(r.current.asks.some((x) => x.kind === 'ask')).toBe(false));
+});
+
+it('a new chapter is told after work, only when he asked for it, and with a picture', async () => {
+  const s = await addSeries({ title: 'The Last Ferryman', kind: 'manhwa', chapter: 213 });
+  await setOut(s.id, 214);
+  const r = notes();
+  await waitFor(() => expect(r.current.notes.list.length).toBeGreaterThan(0));
+  expect(r.current.notes.list.some((n) => n.kind === 'chapters')).toBe(false);
+  await setTell(s.id, true);
+  // He works until 23:00 on that day.
+  await waitFor(() => expect(r.current.notes.list.find((n) => n.kind === 'chapters')).toMatchObject({ title: 'Chapter 214 is out', at: ms(`${D}T23:00`), route: `/shelf/comic/${s.id}` }));
+  expect(r.current.notes.list.find((n) => n.kind === 'chapters')!.pic).toMatch(/^read/);
+  await setChapter(s.id, 214);
+  await waitFor(() => expect(r.current.notes.list.some((n) => n.kind === 'chapters')).toBe(false));
 });

@@ -23,7 +23,7 @@ export interface NoteAbout {
   /** Day or night, as the app shows it at that time. */
   light: (at: number) => Light;
 }
-type About = Pick<Note, 'kind' | 'key' | 'target' | 'at' | 'habits' | 'buttons'>;
+type About = Pick<Note, 'kind' | 'key' | 'target' | 'at' | 'habits' | 'buttons'> & { route?: string };
 
 /** Of a habit, for the one offered first. The same in Notes.kt. */
 export const habitPicture = (id: string | undefined): Picture => (id === 'read' ? 'read' : id === 'pushups' ? 'pushups' : id === 'walk' ? 'steps' : 'home');
@@ -44,6 +44,7 @@ export function pictureOfNote(n: About, i: NoteAbout): Picture {
     case 'ask':
     case 'held':
     case 'gap': {
+      if (n.kind === 'gap' && n.route?.startsWith('/shelf/')) return 'read';
       const t = i.tasks.find((x) => x.id === n.target);
       return t ? clockPicture(t.title) : 'mentor';
     }
@@ -51,6 +52,8 @@ export function pictureOfNote(n: About, i: NoteAbout): Picture {
     case 'leave':
     case 'eve':
       return plan(n.target) ?? outing();
+    case 'chapters':
+      return 'read';
     case 'pack':
       return 'pack';
     case 'steps':

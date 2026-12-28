@@ -4,7 +4,8 @@ import { create } from 'zustand';
 import { Icon, type IconName } from '../components/Icon';
 import { cx } from '../components/kit';
 import { useHidden } from '../data/onlyMine';
-import { useBooks, useGames, useNotes, usePlans, useSettings, useSpecialDays, useTasks, useTodayKey } from '../data/hooks';
+import { useBooks, useGames, useSeries, useNotes, usePlans, useSettings, useSpecialDays, useTasks, useTodayKey } from '../data/hooks';
+import { kindName } from '../rules/comics';
 import { findIn, findScore } from '../rules/find';
 import { parsePlan } from '../rules/planKinds';
 import { ruleOf } from '../data/settings';
@@ -49,7 +50,7 @@ const places = (partner: string, hidden: boolean): Hit[] =>
       ['clock', 'Plan the day', 'Three small steps', '/plan', 'morning'],
       ['moon', 'Wrap up the day', 'Goodnight', '/goodnight', 'evening sleep'],
       ['tasks', 'Tasks', '', '/tasks', ''],
-      ['shelf', 'Shelf', 'Books and games', '/shelf', 'reading playing'],
+      ['shelf', 'Shelf', 'Books and games', '/shelf', 'reading playing manga comics'],
       ['cal', 'Plans', 'What’s next', '/us', hidden ? '' : `us ${partner}`],
       ['cal', 'Everything ahead', 'The month, and all plans', '/us/plans', `coming up holiday travel trips calendar${hidden ? '' : ' date day movie night'}`],
       ['gift', 'Birthdays', 'Family and friends', '/us/days', 'special days'],
@@ -100,7 +101,7 @@ function Finder({ onClose }: { onClose: () => void }) {
   const today = useTodayKey();
   const settings = useSettings();
   const partner = partnerName(settings.partnerName);
-  const [tasks, notes, books, games, days, plans] = [useTasks(), useNotes(), useBooks(), useGames(), useSpecialDays(), usePlans()];
+  const [tasks, notes, books, games, series, days, plans] = [useTasks(), useNotes(), useBooks(), useGames(), useSeries(), useSpecialDays(), usePlans()];
   const hidden = useHidden();
   const a = useQuickAdd('today');
   const [at, setAt] = useState<number | null>(null);
@@ -116,6 +117,7 @@ function Finder({ onClose }: { onClose: () => void }) {
         ...notes.map((n): Hit => ({ id: n.id, icon: 'note', title: n.text, note: 'To sort', to: '/tasks' })),
         ...books.map((b): Hit => ({ id: b.id, icon: 'shelf', title: b.title, also: b.author ?? '', note: b.status === 'finished' ? 'Book, finished' : 'Book', to: `/shelf?open=${b.id}` })),
         ...games.map((g): Hit => ({ id: g.id, icon: 'pad', title: g.title, note: g.status === 'finished' ? 'Game, finished' : 'Game', to: `/shelf?open=${g.id}` })),
+        ...series.map((s): Hit => ({ id: s.id, icon: 'shelf', title: s.title, also: s.author ?? '', note: s.status === 'finished' ? `${kindName(s.kind)}, finished` : kindName(s.kind), to: `/shelf/comic/${s.id}` })),
         ...days.map((d): Hit => {
           const u = soon.get(d.id);
           const date = u?.date ?? d.date;
@@ -126,7 +128,7 @@ function Finder({ onClose }: { onClose: () => void }) {
       ],
       places: places(partner, hidden),
     };
-  }, [tasks, notes, books, games, days, plans, today, partner, hidden, v]);
+  }, [tasks, notes, books, games, series, days, plans, today, partner, hidden, v]);
 
   const hits = typed ? [...findIn(typed, all.things, MOST), ...findIn(typed, all.places, FIRST)].slice(0, MOST + 1) : all.places.slice(1, 3);
   // A clear match opens; anything else (a new name, or words with a day or a time) is added.

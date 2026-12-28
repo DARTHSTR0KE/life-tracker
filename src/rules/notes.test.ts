@@ -267,3 +267,33 @@ describe('the words the phone says by itself', () => {
     expect(readFileSync(PATH, 'utf8')).toBe(text);
   });
 });
+
+describe('new chapters', () => {
+  const one = { day: D, ids: ['f'], title: 'Chapter 214 is out', body: 'The Last Ferryman. About five minutes.', at: t('19:30'), until: t('02:00', '2026-12-18') };
+  it('one note in the evening, with the way to it', () => {
+    const [n, ...rest] = notes({ news: [one] });
+    expect(rest).toEqual([]);
+    expect([hm(n.at), n.title, n.body, n.route, n.counts, ...labels(n)]).toEqual(['19:30', 'Chapter 214 is out', 'The Last Ferryman. About five minutes.', '/shelf/comic/f', true, 'Read it', 'Later']);
+    expect(n.buttons[0].route).toBe('/shelf/comic/f');
+  });
+  it('several: the list, and one key for the day, so it rings once', () => {
+    const [n] = notes({ news: [{ ...one, ids: ['f', 'k'], title: 'Two new chapters' }] });
+    expect([n.route, n.key]).toEqual(['/shelf/all?kind=comics', `chapters:${D}`]);
+    expect(n.key).toBe(notes({ news: [one] })[0].key);
+  });
+  it('not in a film, not while he sleeps, not when the evening is over', () => {
+    expect(hm(notes({ news: [one], quiet: [{ from: t('19:00'), to: t('21:15') }] })[0].at)).toBe('21:15');
+    expect(notes({ news: [one], quiet: [{ from: t('19:00'), to: t('09:00', '2026-12-18') }] })).toEqual([]);
+    expect(notes({ now: t('03:00', '2026-12-18'), news: [one] })).toEqual([]);
+  });
+});
+
+describe('a gap without a small task', () => {
+  const m = { ...input().m, events: [{ title: 'Client call', from: min('15:30'), to: min('16:30') }] };
+  const chapter = { id: 'f', line: 'Chapter 214 of The Last Ferryman takes about five minutes.', min: 5 };
+  it('offers one chapter; a task goes first', () => {
+    const [n] = notes({ m, gaps: [{ from: min('16:30'), to: min('17:30') }], chapter });
+    expect([n.title, n.body, n.route, ...labels(n)]).toEqual(['Free until 17:30', chapter.line, '/shelf/comic/f', 'Read it', 'Not now']);
+    expect(notes({ m, gaps: [{ from: min('16:30'), to: min('17:30') }], chapter, small: { id: 's', title: 'Send the bill', min: 10 } })[0].target).toBe('s');
+  });
+});
