@@ -18,6 +18,7 @@ import type { LightMode } from './sun';
 import { BUSY, buildWatchPart, type Ended, type WatchPart } from './watch';
 import { watchNow } from './watchNow';
 import { nextPlanMoments, sceneMoments, type NextPlanMoment, type SceneAhead, type SceneMoment, type WidgetDay } from './widgetMoments';
+import { time12 } from './clock12';
 
 /**
  * The Android home-screen widgets (docs/DESIGN.md "Widgets") are drawn from one JSON snapshot
@@ -178,7 +179,7 @@ function tasksOf(i: WidgetInput, day: string): WidgetTasks {
       const len = t.estimate_min ?? minutesLeft(t, i.steps);
       const at = t.plan_day === day && t.plan_time ? start + (minuteOfDay(t.plan_time, from) - from) * 60_000 : null;
       const open = steps.find((s) => !s.done);
-      const line = at !== null ? `Next, at ${t.plan_time}` : open ? `Step ${done + 1} of ${steps.length}, ${open.title}` : steps.length ? 'All steps done' : len ? `Next, about ${spell(len)}` : 'Next';
+      const line = at !== null ? `Next, at ${time12(t.plan_time!)}` : open ? `Step ${done + 1} of ${steps.length}, ${open.title}` : steps.length ? 'All steps done' : len ? `Next, about ${spell(len)}` : 'Next';
       return { id: t.id, title: t.title, line, from: at, until: at !== null && len ? at + len * 60_000 : null };
     }),
     empty: today && i.allDone ? { title: `Free ${partOfDay(istClock(i.now).hour)}`, line: 'All done for today' } : { title: 'One small thing is enough', line: 'Nothing planned yet' },

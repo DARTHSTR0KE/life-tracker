@@ -26,20 +26,20 @@ const PICTURES = JSON.parse(readFileSync(join(ROOT, 'art/watch/now/now.json'), '
 /** name, picture and light (null: the phone has said nothing), day (1 is Sunday), time, words, plans, the small words after them */
 const MOMENTS = [
   // The approved page (design/round-3/pages/10-watch-faces.webp).
-  ['work', 'work-day', 3, '10:41', 'Lunch, 13:00', DAY],
+  ['work', 'work-day', 3, '10:41', 'Lunch, 1:00 pm', DAY],
   ['rest', 'rest-day', 3, '16:20', 'All done', upTo(16)],
-  ['eat', 'eat-day', 3, '13:10', 'Call, 16:00', upTo(13)],
-  ['steps', 'steps-day', 3, '17:35', 'Dinner, 20:00', upTo(16)],
-  ['steps-night', 'steps-night', 3, '19:12', 'Dinner, 20:00', upTo(16)],
+  ['eat', 'eat-day', 3, '13:10', 'Call, 4:00 pm', upTo(13)],
+  ['steps', 'steps-day', 3, '17:35', 'Dinner, 8:00 pm', upTo(16)],
+  ['steps-night', 'steps-night', 3, '19:12', 'Dinner, 8:00 pm', upTo(16)],
   ['game', 'game-night', 3, '23:05', 'All done', upTo(20)],
   // The rest: long words, a day for two, always night, and nothing known.
-  ['work-left', 'work-night', 3, '14:30', 'Call the bank…, 18:00', upTo(13), '12 left'],
+  ['work-left', 'work-night', 3, '14:30', 'Call the bank…, 6:00 pm', upTo(13), '12 left'],
   ['sleep', 'sleep-night', 3, '04:00', 'Good night', []],
-  ['date', 'date-day', 3, '12:40', 'Lunch, 13:00', upTo(11)],
+  ['date', 'date-day', 3, '12:40', 'Lunch, 1:00 pm', upTo(11)],
   ['film', 'movie-night', 3, '21:12', 'Together', upTo(20)],
   ['clock-day', null, 3, '12:40', '', []],
   ['clock-night', null, 1, '21:12', '', []],
-  ['wrist-down', 'work-day', 3, '10:41', 'Lunch, 13:00', DAY],
+  ['wrist-down', 'work-day', 3, '10:41', 'Lunch, 1:00 pm', DAY],
 ];
 
 /** The plans on the road, as the watch app draws them (android/wear DotsDrawing.kt). */
@@ -126,7 +126,7 @@ function draw({ xml, files, fonts, sources, down, dots, words, title, size }) {
       case 'DigitalClock': {
         const t = kids(el, 'TimeText')[0];
         const two = (x) => String(x).padStart(2, '0');
-        return boxed(el, line(kids(t, 'Font')[0], `${two(sources.HOUR_0_23)}:${two(sources.MINUTE)}`, n(t, 'width'), n(t, 'height')));
+        return boxed(el, line(kids(t, 'Font')[0], `${sources.HOUR_1_12}:${two(sources.MINUTE)}`, n(t, 'width'), n(t, 'height')));
       }
       case 'Condition': {
         const is = Object.fromEntries([...kids(el, 'Expressions')[0].children].map((e) => [e.getAttribute('name'), e.textContent]));
@@ -178,7 +178,7 @@ const jobs = Object.keys(LOOK).map(async (theme) => {
     const down = name === 'wrist-down';
     const two = (x) => String(x).padStart(2, '0');
     const night = now ? light === 'night' : h < 6 || h >= 18;
-    const sources = { 'COMPLICATION.RANGED_VALUE_VALUE': now ? 2 * PICTURES[scene].number + (night ? 1 : 0) : null, IS_24_HOUR_MODE: true, HOUR_0_23: h, HOUR_0_23_Z: two(h), HOUR_1_12_Z: two(h % 12 || 12), MINUTE: m, MINUTE_Z: two(m), DAY_OF_WEEK: weekday, DAY_OF_WEEK_S: ['', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][weekday], DAY: 22, DAY_OF_YEAR: 356, MONTH_S: 'Dec', STEP_COUNT: h < 9 ? 0 : h < 12 ? 4210 : h < 14 ? 5120 : h < 17 ? 7840 : h < 23 ? 8300 : 10320, BATTERY_PERCENT: 64 };
+    const sources = { 'COMPLICATION.RANGED_VALUE_VALUE': now ? 2 * PICTURES[scene].number + (night ? 1 : 0) : null, HOUR_0_23: h, HOUR_0_23_Z: two(h), HOUR_1_12: h % 12 || 12, MINUTE: m, MINUTE_Z: two(m), DAY_OF_WEEK: weekday, DAY_OF_WEEK_S: ['', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][weekday], DAY: 22, DAY_OF_YEAR: 356, MONTH_S: 'Dec', STEP_COUNT: h < 9 ? 0 : h < 12 ? 4210 : h < 14 ? 5120 : h < 17 ? 7840 : h < 23 ? 8300 : 10320, BATTERY_PERCENT: 64 };
     await page.evaluate(draw, { xml, files, fonts: BASELINES, sources, down, dots: dots(theme, plans, h >= 2 && h < 9 ? 26 : roadHour(h, m), down, night), words, title, size: SIZE });
     await page.evaluate(async () => {
       await document.fonts.ready;

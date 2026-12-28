@@ -11,6 +11,7 @@ import type { PlannedReminder } from './notify';
 import { kindOf } from './planKinds';
 import { planSpan, shortName, spellOut, type TimedPlan } from './planTime';
 import { count, inWords, spelled } from './words';
+import { at12, time12 } from './clock12';
 
 const MIN = 60_000;
 export const NOTES = {
@@ -224,7 +225,7 @@ export function morningNotes(i: MorningInput): Note[] {
     const own = i.own.map((o) => dot(cap1(o)));
     const three = d.tasks.slice(0, 3);
     if (i.threeOut && three.length)
-      out.push({ ...base, key: `today:${d.day}`, kind: 'today', title: three.length === 1 ? 'One thing today' : `${inWords(three.length)} things today`, body: [...three.map((t) => `${t.time ? `${t.time} ` : ''}${dot(t.title)}`), ...own].join('\n'), route: '/', buttons: [{ act: 'ok', label: 'Got it' }] });
+      out.push({ ...base, key: `today:${d.day}`, kind: 'today', title: three.length === 1 ? 'One thing today' : `${inWords(three.length)} things today`, body: [...three.map((t) => `${t.time ? `${time12(t.time)} ` : ''}${dot(t.title)}`), ...own].join('\n'), route: '/', buttons: [{ act: 'ok', label: 'Got it' }] });
     else if (i.threeOut && !d.off)
       out.push({ ...base, key: `today:${d.day}`, kind: 'today', title: 'Three things today?', body: ['Two minutes to pick them.', ...own].join('\n'), route: '/plan', buttons: [{ act: 'open', label: 'Plan the day', route: '/plan' }, { act: 'ok', label: 'Not now' }] });
     else if (own.length) out.push({ ...base, key: `own:${d.day}`, kind: 'today', title: 'You wanted to try this', body: own.join('\n'), route: '/', buttons: [{ act: 'ok', label: 'Got it' }] });
@@ -317,7 +318,7 @@ function endedNote(e: NotesInput['events'][number], i: NotesInput, ms: (m: numbe
   if (i.events.some((x) => x.id !== e.id && planSpan(x, i.rule).from <= ring && planSpan(x, i.rule).to > s.to)) return null;
   return {
     key: `event:${e.id}:${s.to}`, kind: 'event', at: ring, until: ring + 30 * MIN, target: e.id,
-    title: `Still on ${theEvent(e.title.trim())}?`, body: `It was meant to end at ${clock(s.to)}.`,
+    title: `Still on ${theEvent(e.title.trim())}?`, body: `It was meant to end at ${at12(s.to)}.`,
     buttons: [{ act: 'over', label: 'It’s over' }, { act: 'longer', label: '30 more minutes' }],
   };
 }
@@ -333,12 +334,12 @@ function gapNote(i: NotesInput, ms: (m: number) => number): Draft | null {
   if (!i.small)
     return {
       key: `gap:${i.day}`, kind: 'gap', at: ms(g.from + NOTES.gap.after), until: ms(g.to - what.min), target: null, route: `/shelf/comic/${what.id}`,
-      title: `Free until ${clock(ms(g.to))}`, body: i.chapter!.line,
+      title: `Free until ${at12(ms(g.to))}`, body: i.chapter!.line,
       buttons: [{ act: 'open', label: 'Read it', route: `/shelf/comic/${what.id}` }, { act: 'ok', label: 'Not now' }],
     };
   return {
     key: `gap:${i.day}`, kind: 'gap', at: ms(g.from + NOTES.gap.after), until: ms(g.to - i.small.min), target: i.small.id, route: `/tasks/${i.small.id}`,
-    title: `Free until ${clock(ms(g.to))}`, body: `${cap1(i.small.title.trim())} takes ${minutes(i.small.min)}.`,
+    title: `Free until ${at12(ms(g.to))}`, body: `${cap1(i.small.title.trim())} takes ${minutes(i.small.min)}.`,
     buttons: [{ act: 'open', label: 'Do it now', route: `/focus/${i.small.id}?go=1` }, { act: 'tomorrow', label: 'Tomorrow' }],
   };
 }
@@ -389,7 +390,7 @@ function planNotes(i: NotesInput, free: (t: number) => number): Note[] {
     if (when < n.until && n.until > i.now && when - i.now < NOTES.ahead * 24 * 60 * MIN) out.push({ ...n, counts: false, day: dayKey(when, 0), at: when });
   };
   const last = addDays(i.day, NOTES.ahead);
-  const away = (title: string, travel: number | null, start: number) => (travel ? `${title} is ${minutes(travel)} away.` : `${title} starts at ${clock(start)}.`);
+  const away = (title: string, travel: number | null, start: number) => (travel ? `${title} is ${minutes(travel)} away.` : `${title} starts at ${at12(start)}.`);
   for (const p of spellOut(i.plans, i.day, last) as NotesInput['plans'][number][]) {
     if (p.deleted_at || p.event) continue;
     const s = planSpan({ ...p, left_at: null }, i.rule);
@@ -408,17 +409,17 @@ function planNotes(i: NotesInput, free: (t: number) => number): Note[] {
     const open = (p.bag ?? []).filter((b) => !b.done).length;
     if (trip && (open > 0 || !p.bag?.length)) {
       const list = open ? `${inWords(open)} thing${open === 1 ? '' : 's'} on the list. ` : '';
-      const when = has ? `You leave at ${p.leave_at} on ${day}.` : `You go on ${day}.`;
+      const when = has ? `You leave at ${time12(p.leave_at!)} on ${day}.` : `You go on ${day}.`;
       const bag = `/us/plan/${p.id}/bag`;
       push({ key: `pack:${p.id}:${p.start_date}`, kind: 'pack', at: at(eve, NOTES.pack), until: at(eve, '23:00'), target: p.id, route: bag, title: `Pack for ${name} tonight?`, body: `${list}${when}`, buttons: [{ act: 'open', label: 'Tonight', route: bag }, { act: 'morning', label: 'Tomorrow' }] });
-      if (i.packMorning === p.id) push({ key: `pack2:${p.id}:${p.start_date}`, kind: 'pack', at: Math.min(i.wake(s.first) + NOTES.packAgain * MIN, s.leave - 90 * MIN), until: s.leave, target: p.id, route: bag, title: `Pack for ${name}`, body: `${list}${has ? `You leave at ${p.leave_at}.` : ''}`.trim(), buttons: [{ act: 'open', label: 'Open the list', route: bag }] }, true);
+      if (i.packMorning === p.id) push({ key: `pack2:${p.id}:${p.start_date}`, kind: 'pack', at: Math.min(i.wake(s.first) + NOTES.packAgain * MIN, s.leave - 90 * MIN), until: s.leave, target: p.id, route: bag, title: `Pack for ${name}`, body: `${list}${has ? `You leave at ${time12(p.leave_at!)}.` : ''}`.trim(), buttons: [{ act: 'open', label: 'Open the list', route: bag }] }, true);
     } else if (has && !p.repeat_weekly)
-      push({ key: `eve:${p.id}:${p.start_date}`, kind: 'eve', at: at(eve, NOTES.eve), until: at(eve, '22:30'), target: p.id, route: `/us/plan/${p.id}`, title: `${name} on ${day}`, body: `Leave the house at ${p.leave_at}.`, buttons: [{ act: 'ok', label: 'Got it' }] });
+      push({ key: `eve:${p.id}:${p.start_date}`, kind: 'eve', at: at(eve, NOTES.eve), until: at(eve, '22:30'), target: p.id, route: `/us/plan/${p.id}`, title: `${name} on ${day}`, body: `Leave the house at ${time12(p.leave_at!)}.`, buttons: [{ act: 'ok', label: 'Got it' }] });
   }
   for (const o of i.outings) {
     if (o.leave >= o.at || o.at <= i.now) continue;
     const eve = addDays(o.day, -1);
-    push({ key: `eve:${o.id}:${o.day}`, kind: 'eve', at: at(eve, NOTES.eve), until: at(eve, '22:30'), target: null, route: `/us/plan/${o.id}`, title: `${cap1(o.title)} on ${weekdayOf(o.day)}`, body: `Leave the house at ${clock(o.leave)}.`, buttons: [{ act: 'ok', label: 'Got it' }] });
+    push({ key: `eve:${o.id}:${o.day}`, kind: 'eve', at: at(eve, NOTES.eve), until: at(eve, '22:30'), target: null, route: `/us/plan/${o.id}`, title: `${cap1(o.title)} on ${weekdayOf(o.day)}`, body: `Leave the house at ${at12(o.leave)}.`, buttons: [{ act: 'ok', label: 'Got it' }] });
     push({ key: `leave:${o.id}:${o.day}:${clock(o.leave)}`, kind: 'leave', at: o.leave - NOTES.leave * MIN, until: o.at, target: null, route: `/us/live/${o.id}`, clock: o.leave, title: 'Leave in {left}', body: away(cap1(o.title), o.travel, o.at), to: { name: cap1(o.title), at: o.at }, buttons: [{ act: 'open', label: 'On my way', route: `/us/live/${o.id}?start=1` }] }, true);
   }
   return out;
@@ -464,9 +465,9 @@ export function watchAsks(i: WatchAsksInput): WatchAsk[] {
   const { ask, other } = i;
   if (i.on.ask && ask) out.push({ key: `${ask.why}:${ask.id ?? ''}:${Math.round(ask.at / MIN)}`, kind: ask.why === 'held' && ask.title ? 'held' : 'ask', at: ask.at, until: ask.at + (ask.why === 'held' ? 120 : 30) * MIN, line: ask.title ? said(ask.title) : '', target: ask.id ?? '' });
   if (i.on.leave)
-    for (const n of i.notes) if (n.kind === 'leave' && n.clock && n.to) out.push({ key: n.key, kind: 'leave', at: n.clock, until: Math.max(n.to.at, n.clock + 10 * MIN), line: `${n.to.name} at ${clock(n.to.at)}`, target: n.target ?? '', to: before(n.to.name) === n.to.name && RIDES.includes(n.to.name.toLowerCase()) ? `the ${n.to.name.toLowerCase()}` : before(n.to.name), start: n.to.at });
+    for (const n of i.notes) if (n.kind === 'leave' && n.clock && n.to) out.push({ key: n.key, kind: 'leave', at: n.clock, until: Math.max(n.to.at, n.clock + 10 * MIN), line: `${n.to.name} at ${at12(n.to.at)}`, target: n.target ?? '', to: before(n.to.name) === n.to.name && RIDES.includes(n.to.name.toLowerCase()) ? `the ${n.to.name.toLowerCase()}` : before(n.to.name), start: n.to.at });
   if (i.on.tasks) for (const n of i.notes) if (n.kind === 'task' && n.clock) out.push({ key: n.key, kind: 'task', at: n.at, until: n.until, line: n.title.replace(/( in \{left\}|, now)$/, ''), target: n.target ?? '', start: n.clock });
   if (i.on.clock && other) out.push({ key: `clock:${other.id}`, kind: 'clock', at: other.end, until: other.end + 10 * MIN, line: other.line, target: '' });
-  if (i.on.ask) for (const f of i.films ?? []) out.push({ key: `film:${f.id}:${f.at}`, kind: 'film', at: f.at, until: f.at + 15 * MIN, line: `${f.t}, ${clock(f.at)}`, target: f.id, start: f.at });
+  if (i.on.ask) for (const f of i.films ?? []) out.push({ key: `film:${f.id}:${f.at}`, kind: 'film', at: f.at, until: f.at + 15 * MIN, line: `${f.t}, ${at12(f.at)}`, target: f.id, start: f.at });
   return out.filter((a) => a.until > i.now).sort((a, b) => a.at - b.at).slice(0, 24);
 }

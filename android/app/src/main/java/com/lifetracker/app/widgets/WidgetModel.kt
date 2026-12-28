@@ -1,6 +1,7 @@
 package com.lifetracker.app.widgets
 
 import com.lifetracker.app.Timed
+import com.lifetracker.app.watch.Clock12
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.LocalDate
@@ -229,11 +230,12 @@ object WidgetModel {
         for (d in list(watch?.optJSONArray("days")) { it }) for (p in list(d.optJSONArray("plans")) { it }) if (p.optString("id") == id) later(p, "at")
         for (d in list(o.optJSONArray("days")) { it }) for (t in list(d.optJSONArray("tasks")) { it }) if (t.optString("id") == id) {
             later(t, "from", "until")
-            t.put("line", Regex("\\b(\\d\\d):(\\d\\d)$").replace(t.optString("line")) { m -> "%02d:%s".format((m.groupValues[1].toInt() + 1) % 24, m.groupValues[2]) })
+            t.put("line", Regex("\\d+:\\d\\d [ap]m$").replace(t.optString("line")) { Clock12.at(t.optLong("from"), INDIA) })
         }
         return o.toString()
     }
     private const val HOUR = 3_600_000L
+    private val INDIA = java.time.ZoneId.of("Asia/Kolkata")
     /** "task:<id>:2026-12-17:15:00:now", an hour later (taskNotes in src/rules/notes.ts). */
     private fun keyLater(key: String): String {
         val (head, day, time, end) = Regex("(.+):(\\d{4}-\\d\\d-\\d\\d):(\\d\\d:\\d\\d)(:now)?").matchEntire(key)?.destructured ?: return key

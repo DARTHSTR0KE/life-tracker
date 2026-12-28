@@ -100,7 +100,7 @@ const text = (name, at, font, size, colour, body, align = 'CENTER') => `
 const template = (format, ...values) => `<Template>${format}${values.map((v) => `<Parameter expression="${esc(v)}"/>`).join('')}</Template>`;
 const clock = (t, size, mid, colour) => `
     <DigitalClock ${box(mid, size)}>
-      <TimeText x="0" y="0" width="450" height="${Math.ceil(size * 1.6)}" align="CENTER" format="hh:mm" hourFormat="SYNC_TO_DEVICE">
+      <TimeText x="0" y="0" width="450" height="${Math.ceil(size * 1.6)}" align="CENTER" format="h:mm" hourFormat="12">
         <Font family="${t.font}" size="${n1(size)}" color="${colour}"/>
       </TimeText>
     </DigitalClock>`;
@@ -258,9 +258,8 @@ function words(theme, light) {
   const at = lines(t);
   const { words: colour } = LOOK[theme][light];
   const [size, mid] = at.time;
-  const time = (hour) => text('time', box(mid, size), t.font, size, colour, template('%s:%s', `[${hour}]`, '[MINUTE_Z]'));
   const date = text('date', box(at.date[1], at.date[0]), t.text, at.date[0], colour, template('%s %d %s', '[DAY_OF_WEEK_S]', '[DAY]', '[MONTH_S]'));
-  return `${ring(theme, light)}${date}${choose([['hours_24', '[IS_24_HOUR_MODE]', time('HOUR_0_23_Z')], ['hours_12', null, time('HOUR_1_12_Z')]])}${steps(t, colour)}`;
+  return `${ring(theme, light)}${date}${text('time', box(mid, size), t.font, size, colour, template('%s:%s', '[HOUR_1_12]', '[MINUTE_Z]'))}${steps(t, colour)}`;
 }
 
 function watchface(theme, moves) {

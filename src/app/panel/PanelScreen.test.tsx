@@ -164,7 +164,7 @@ it('what is held comes back at its time, with his line; two minutes is enough', 
   await holdTask(t.id, new Date('2026-12-22T17:10:00+05:30'), 'page 12');
   show();
   expect(await screen.findByText('I’m holding “Annual report”')).toBeTruthy();
-  expect(screen.getByText('17:10')).toBeTruthy();
+  expect(screen.getByText('5:10 pm')).toBeTruthy();
   cleanup();
   at('2026-12-22T17:11');
   show();

@@ -18,7 +18,7 @@ export interface CardInput {
   titleOf: (id: string) => string | null;
   /** The clock: how long it was set, how long he has been at it in one go when that is long, what this round is for. */
   clock: { id: string; planned: number; long: number | null; doing: string | null; enough: Enough | null; quick: boolean } | null;
-  /** What is held, the soonest first: "17:10" or "Tomorrow, 11:00". */
+  /** What is held, the soonest first: "5:10 pm" or "Tomorrow, 11:00 am". */
   held: { id: string; back: string; line: string | null; today: boolean } | null;
   /** The page of the mentor that is open in the big window. */
   page: { what: 'plan' } | { what: 'came'; id: string } | null;

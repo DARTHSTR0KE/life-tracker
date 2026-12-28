@@ -14,6 +14,7 @@ import { titleOn, type SpecialDayData } from './specialDays';
 import { lightAt, sunTimes, type Light, type LightMode } from './sun';
 import { soloOf } from './onlyMine';
 import type { Who } from './who';
+import { at12, time12 } from './clock12';
 
 /** How far ahead the changes are worked out. */
 export const AHEAD_DAYS = 30;
@@ -171,8 +172,6 @@ export function sceneMoments(i: SceneAhead): SceneMoment[] {
   );
 }
 
-const clock = (ms: number) => new Date(ms + 5.5 * HOUR).toISOString().slice(11, 16);
-
 interface WordsInput {
   t: number;
   day: string;
@@ -191,7 +190,7 @@ function wordsAt(i: WordsInput): { words: LiveWords; event?: Partial<EventPlan> 
   const leave = m && (m.phase === 'today' || m.phase === 'now') ? planSpan(m.plan, rule) : null;
   if (leave && leave.leave < leave.from && t >= leave.leave - LEAVE_SOON && t < leave.from) {
     const off = t >= leave.leave || !!(m!.plan as { left_at?: string | null }).left_at;
-    return { words: { title: m!.plan.title, line: off ? `At ${clock(leave.from)}` : `Leave at ${clock(leave.leave)}`, route: `us/plan/${m!.plan.id}` } };
+    return { words: { title: m!.plan.title, line: off ? `At ${at12(leave.from)}` : `Leave at ${at12(leave.leave)}`, route: `us/plan/${m!.plan.id}` } };
   }
   const live = liveDay(i.specialDays, t, rule, i.my);
   const from = dayFrom(day, rule);
@@ -202,7 +201,7 @@ function wordsAt(i: WordsInput): { words: LiveWords; event?: Partial<EventPlan> 
   });
   if (on) {
     const route = on.kind === 'date' || on.kind === 'movie' ? `us/live/${on.id}` : on.kind === 'plan' ? `us/plan/${on.id}` : 'today';
-    const words = { title: on.title, line: on.to === null || on.counts ? 'Now' : `Now, until ${clock(on.to)}`, ...(on.to !== null && on.counts ? { until: on.to } : {}), route };
+    const words = { title: on.title, line: on.to === null || on.counts ? 'Now' : `Now, until ${at12(on.to)}`, ...(on.to !== null && on.counts ? { until: on.to } : {}), route };
     return { words, event: on.kind === 'event' ? (i.calendar.find((p) => p.id === on.id) as Partial<EventPlan>) : undefined };
   }
   return m ? awayWords(m, plans, t, rule) : null;
@@ -216,7 +215,7 @@ function awayWords(m: PlanMoment<TimedPlan>, plans: readonly TimedPlan[], t: num
   const last = WEEKDAY.format(new Date(`${s.last}T12:00:00Z`));
   if (phase === 'away') return { words: { title: `In ${shortName(p)}`, line: s.last === dayKey(t, rule) ? 'Home today' : `Until ${last}`, route } };
   if (phase === 'now') return { words: { title: p.title, line: kindOf(p) === 'trip' && s.last > s.first ? `Back on ${last}` : 'Now', route } };
-  if (phase === 'today' && dayOff(plans, t, rule)?.id === p.id) return { words: { title: p.title, line: p.time && s.from > t ? `Today, ${p.time}` : 'Today', route } };
+  if (phase === 'today' && dayOff(plans, t, rule)?.id === p.id) return { words: { title: p.title, line: p.time && s.from > t ? `Today, ${time12(p.time)}` : 'Today', route } };
   return null;
 }
 
@@ -225,7 +224,7 @@ const SHORT = new Intl.DateTimeFormat('en-IN', { weekday: 'short', day: 'numeric
 /** "Today, 19:00", "Tomorrow", "Saturday", "Sat 17 Jan". */
 const whenLine = (date: string, inDays: number, time?: string | null) => {
   const at = new Date(`${date}T12:00:00Z`);
-  if (inDays === 0) return time ? `Today, ${time}` : 'Today';
+  if (inDays === 0) return time ? `Today, ${time12(time)}` : 'Today';
   return inDays === 1 ? 'Tomorrow' : inDays < 7 ? WEEKDAY.format(at) : SHORT.format(at).replace(',', '');
 };
 

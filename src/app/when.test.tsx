@@ -43,14 +43,14 @@ it('Add a task: today gets the first free time, and the arrows move it', async (
   const q = await addPage('Edit the film');
   await click(q.getByRole('radio', { name: '30 min' }));
   await click(await button('Find me a time'));
-  expect(await screen.findByRole('heading', { name: 'It fits at 13:30' })).toBeTruthy();
+  expect(await screen.findByRole('heading', { name: 'It fits at 1:30 pm' })).toBeTruthy();
   await screen.findByText('Something at two');
   const mine = screen.getByRole('slider');
   fireEvent.keyDown(mine, { key: 'ArrowDown' });
   fireEvent.keyDown(mine, { key: 'PageDown' });
-  expect(mine.getAttribute('aria-valuetext')).toBe('14:35');
+  expect(mine.getAttribute('aria-valuetext')).toBe('2:35 pm');
   expect(screen.getByRole('dialog').textContent).toContain('At the same time as Something at two');
-  await click(await button('Add at 14:35'));
+  await click(await button('Add at 2:35 pm'));
   await waitFor(async () => expect(await saved('Edit the film')).toMatchObject({ plan_day: '2026-12-22', plan_time: '14:35', due_date: null, estimate_min: 30, quadrant: 3 }));
 });
 
@@ -64,16 +64,16 @@ it('a time he types: read when he leaves the field; the row and the button follo
     await act(async () => void fireEvent.blur(field));
   };
   await type('2115');
-  expect(await button('Add at 21:15')).toBeTruthy();
-  expect(screen.getByRole('slider').getAttribute('aria-valuetext')).toBe('21:15');
+  expect(await button('Add at 9:15 pm')).toBeTruthy();
+  expect(screen.getByRole('slider').getAttribute('aria-valuetext')).toBe('9:15 pm');
   await type('soon');
-  expect(field.value).toBe('21:15');
+  expect(field.value).toBe('9:15 pm');
   await click(await button('Five minutes later'));
-  expect(await button('Add at 21:20')).toBeTruthy();
-  await type('9');
-  expect(await screen.findByRole('heading', { name: 'Tomorrow at 09:00' })).toBeTruthy();
+  expect(await button('Add at 9:20 pm')).toBeTruthy();
+  await type('9 am');
+  expect(await screen.findByRole('heading', { name: 'Tomorrow at 9:00 am' })).toBeTruthy();
   expect(screen.getByRole('dialog').textContent).toContain('That time has passed today.');
-  await click(await button('Add tomorrow at 09:00'));
+  await click(await button('Add tomorrow at 9:00 am'));
   await waitFor(async () => expect(await saved('Call the framer')).toMatchObject({ plan_day: '2026-12-23', plan_time: '09:00' }));
 });
 
@@ -146,7 +146,7 @@ it('tap the time on the route to change it; when it passes nothing looks late', 
   await add('Call Asha', { plan_day: '2026-12-22', plan_time: '16:00' });
   show(<TodayScreen />);
   await click(await screen.findByRole('button', { name: /^See the whole day/ }));
-  await click(await screen.findByRole('button', { name: 'Call Asha: 16:00, change the time' }));
+  await click(await screen.findByRole('button', { name: 'Call Asha: 4:00 pm, change the time' }));
   const q = within(await screen.findByRole('dialog', { name: 'When will you pick it up?' }));
   await click(q.getByRole('radio', { name: /Evening/ }));
   await click(q.getByRole('button', { name: 'Save' }));

@@ -14,11 +14,12 @@ import { manyDays } from '../../rules/planTime';
 import { CalendarName } from './CalendarName';
 import { dateRange, shortDate } from './planText';
 import css from './plans.module.css';
+import { span12, time12 } from '../../rules/clock12';
 
-/** "Wed 23 Dec, 15:00 to 16:00" */
+/** "Wed 23 Dec, 3:00 to 4:00 pm" */
 export const eventWhen = (p: EventPlan): string => {
   const days = manyDays(p) ? dateRange(p.start_date, p.end_date!) : shortDate(p.start_date);
-  return p.time ? `${days}, ${p.time}${p.end_time ? ` to ${p.end_time}` : ''}` : manyDays(p) ? days : `${days}, all day`;
+  return p.time ? `${days}, ${p.end_time ? span12(mins(p.time), mins(p.end_time)) : time12(p.time)}` : manyDays(p) ? days : `${days}, all day`;
 };
 
 /** An event from the calendar: when and where, a way to the calendar, and "Make it a task" or a plan. Never a tick. */

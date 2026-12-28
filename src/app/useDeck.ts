@@ -10,11 +10,11 @@ import { saveMyDay } from '../data/myDayRepo';
 import { DEFAULT_SETTINGS, ruleOf } from '../data/settings';
 import { taskPoints } from '../rules/tasks';
 import { deckOf, inOrder, nextRows, readRow, type DeckCard, type NextThing } from '../rules/deck';
-import { mins, MY_DAY, plainTime, until } from '../rules/myDay';
+import { mins, MY_DAY, until } from '../rules/myDay';
 import { planSpan, shortName } from '../rules/planTime';
-import { minToHm, minutesLeft } from '../rules/route';
+import { minutesLeft } from '../rules/route';
 import { titleOn } from '../rules/specialDays';
-import { dayKey, dayStart, istClock, minuteOfDay } from '../rules/day';
+import { dayKey, dayStart, minuteOfDay } from '../rules/day';
 import { turnNext } from '../scenes/ScenePlayer';
 import { useFeedback } from './feedback';
 import { useHabits } from './Habits';
@@ -23,14 +23,11 @@ import { talkWords, useTalk } from './why/useTalk';
 import { answerMorning, useMorning } from './useMorning';
 import { stopClock } from '../data/remoteActions';
 import type { Day } from './useDay';
+import { at12, time12 } from '../rules/clock12';
 
 const MIN = 60_000;
 /** A walk is offered when it closes the gap: 100 steps a minute, 5 to 40 minutes. */
 export const WALK = { min: 500, max: 4000 };
-const clock = (ms: number) => {
-  const c = istClock(ms);
-  return minToHm(c.hour * 60 + c.minute);
-};
 
 export function useDeck(d: Day) {
   const settings = useSettings();
@@ -66,7 +63,7 @@ export function useDeck(d: Day) {
     const ahead = d.helps.oneOnly ? next.filter((n) => n.kind !== 'task') : next;
     const cards = deckOf({
       now,
-      clock,
+      clock: at12,
       running: d.running && task ? { id: task.id, title: task.title, from: Date.parse(d.running.started_at), planned: d.running.planned_min } : null,
       on: d.doing,
       timer: d.clock,
@@ -86,7 +83,7 @@ export function useDeck(d: Day) {
       next: ahead,
       pack: d.card?.phase === 'eve' && atHome ? { id: d.card.plan.id, title: `Pack for ${shortName(d.card.plan)}`, done: d.card.plan.bag?.filter((b) => b.done).length ?? 0, of: d.card.plan.bag?.length ?? 0 } : null,
       // DEFAULT_SETTINGS itself: his settings are still being read.
-      askHours: settings.myDay === null && settings !== DEFAULT_SETTINGS ? `${plainTime(MY_DAY.wake)} to ${plainTime(MY_DAY.sleep)}` : null,
+      askHours: settings.myDay === null && settings !== DEFAULT_SETTINGS ? `${time12(MY_DAY.wake)} to ${time12(MY_DAY.sleep)}` : null,
       unplanned: d.unplanned,
       talk: talk?.on ? talkWords(talk) : null,
       walk: evening && !d.wrapUp && !d.passed.has('walk') && missing >= WALK.min && missing <= WALK.max ? missing : null,

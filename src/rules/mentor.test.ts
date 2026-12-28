@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { ASK, because, clockOfDay, dur, finishAs, gapTask, holdTimes, lead, MENTOR, nextAsk, pastOf, pick, quicks, real, room, settle, theEvent, toAsk, weigh, type MDay, type MTask, type Past } from './mentor';
+import { ASK, because, dur, finishAs, gapTask, holdTimes, lead, MENTOR, nextAsk, pastOf, pick, quicks, real, room, settle, theEvent, toAsk, weigh, type MDay, type MTask, type Past } from './mentor';
+import { say12 } from './clock12';
 
 const DAY: MDay = {
   start: 660,
@@ -27,7 +28,7 @@ describe('how long things really take', () => {
   it('comes from finished tasks with a guess and a time', () => {
     expect(pastOf([{ kind: 'work', est: 30, took: 60 }, { kind: 'work', est: 30, took: 30 }, { kind: 'work', est: null, took: 30 }, { kind: 'personal', est: 10, took: null }])).toEqual({ work: { x: 1.5, n: 2 } });
   });
-  it('says it plainly', () => expect([dur(45), dur(60), dur(410), dur(65), clockOfDay(1500)]).toEqual(['45\u00a0min', '1\u00a0h', '6\u00a0h\u00a050', '1\u00a0h\u00a005', '1:00']));
+  it('says it plainly', () => expect([dur(45), dur(60), dur(410), dur(65), say12(1500)]).toEqual(['45\u00a0min', '1\u00a0h', '6\u00a0h\u00a050', '1\u00a0h\u00a005', '1:00 am']));
 });
 
 describe('what a day can hold', () => {
@@ -93,7 +94,7 @@ describe('what comes first', () => {
 
 describe('when something comes back', () => {
   it('real moments of this day', () => {
-expect(holdTimes(727, DAY).map((h) => `${h.label} ${clockOfDay(h.at)}`)).toEqual(['In 30 minutes 12:40', 'After the client review 17:10', 'Before I stop 22:30', 'Tomorrow 11:00']);
+expect(holdTimes(727, DAY).map((h) => `${h.label} ${say12(h.at)}`)).toEqual(['In 30 minutes 12:40 pm', 'After the client review 5:10 pm', 'Before I stop 10:30 pm', 'Tomorrow 11:00 am']);
   });
   it('late in the evening only tomorrow is left', () => expect(holdTimes(1375, DAY).map((h) => h.key)).toEqual(['tomorrow']));
   it('speaks of an event as he would', () => expect(['Client review', 'Lunch', 'Anil 1:1', 'Dinner with Ar', 'NGO call'].map(theEvent)).toEqual(['the client review', 'the lunch', 'Anil 1:1', 'Dinner with Ar', 'the NGO call']));

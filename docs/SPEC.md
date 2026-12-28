@@ -71,7 +71,7 @@ Old addresses (`/books`, `/games`, `/shop`, `/achievements`, `/settings`, `/time
 
 ### Tasks
 Three lists: **Today**, **This week**, **Someday**. The four boxes stay in the data and the rules: Today is box 1 (starred) and box 3 ("Also today"), This week box 2, Someday box 4, then parked. There is no limit. Where all four are shown they are a graph [r3-03]: what matters is further up, what is soon further right, so This week and Matters today above, Someday and Also today below (`BOXES_AS_GRAPH` in `src/components/BoxPicker.tsx`). All, Work or Personal; search finds tasks and notes.
-- **Add a task:** type it, say roughly how long, today or not today. Then it shows the first gap that is long enough, marked in the day; hold and drag to move it, −5 and +5, or type the time [r3-04]: `9`, `930`, `9:30`, `21.15`. A time that has passed means tomorrow, and it says so. Plain text works: "gym at 7 tomorrow", "call mum friday 18:00", "~15 min". List, box, steps, repeat, "Has to be done by" and an exact day are under More. It writes `plan_day` and `plan_time`; "done by" is `due_date`.
+- **Add a task:** type it, say roughly how long, today or not today. Then it shows the first gap that is long enough, marked in the day; hold and drag to move it, −5 and +5, or type the time [r3-04]: `330`, `3:30 pm`, `3p`, `15:30`. Without am or pm it is the next one while he is up; what has passed means tomorrow, and it says so. Plain text works: "gym at 7 tomorrow", "call mum friday 6:00 pm", "~15 min". List, box, steps, repeat, "Has to be done by" and an exact day are under More. It writes `plan_day` and `plan_time`; "done by" is `due_date`.
 - **Sorting notes:** one at a time, Today, This week, Someday, Something about Ar, or thrown away.
 - **From before:** open tasks of earlier days, in their own group and in none of today's numbers. See `RULES.md`.
 - **One task:** its steps (add, edit, a rough time, move, tick for 5 points), Start, Move it, It's done; under More: do it now, edit, box, done by, park, delete, time spent. A tap on the tick of something done today opens it again.
@@ -103,9 +103,9 @@ Points to spend, good days this month, and the way to:
 
 ### Settings
 A front page and small pages: **How it looks**, **My day**, **Every day**, **Reminders and focus**, **Calendars**, **This phone** (or laptop), **Watch**, **Only my own things**, **Start fresh**. What the design does not show is under "More" on the page it belongs to. On the laptop the list stays on the left. "Add or find anything" finds every setting by its old and new name (`src/app/settings/pages.ts`).
-- **My day:** awake 9:00 to 2:00, work 11:00 to 23:00, on a bar to drag; lunch, weekends, "Plan at most" 70%, "Ask me to close the day" 23:15. Everything that depends on the hours follows it (`src/rules/myDay.ts`).
+- **My day:** awake 9:00 am to 2:00 am, work 11:00 am to 11:00 pm, on a bar to drag; lunch, weekends, "Plan at most" 70%, "Ask me to close the day" 11:15 pm. Everything that depends on the hours follows it (`src/rules/myDay.ts`).
 - **Every day:** the targets, a rest day, Start small again, sleep from the watch.
-- **Reminders and focus:** how often and where he is asked, never before 9:30, quiet in meetings, the clock's length, "Show the running clock", the talk on Sunday, still open today, bedtime, special days.
+- **Reminders and focus:** how often and where he is asked, never before 9:30 am, quiet in meetings, the clock's length, "Show the running clock", the talk on Sunday, still open today, bedtime, special days.
 - **This phone:** what Android allows it, also "Let it run in the background"; without that the laptop reaches it later.
 - **Only my own things** (Off, For 30 minutes, For 1 hour, Until tomorrow), for when he shows the app to someone. Quick way: hold Plans in the bar for a second. Below.
 - **Start fresh** clears everything he did, on all devices and online. One page says what goes and what stays, with a switch each to clear settings and hours, special days, notes about the partner, books and games, and his own treats too. **Keep my hours and pages** is on when the page opens: books and games that stay keep their page, hours and status; the play log and the reading log still go. A backup file is saved first; without it, or without a connection when signed in, nothing is cleared. Then he types FRESH. The way back is that file, with Import. Google Calendar is never touched.
@@ -119,17 +119,17 @@ It hides everything about the two of them, on this device only. It hides, it doe
 - Every screen reads its rows through the hooks in `src/data/hooks.ts`, which hand them out as anyone may see them. `src/app/onlyMine.test.tsx` opens every page, widget and watch screen with it on and looks for her: a new page has to be added there.
 
 ### Evening
-- **Still open today** (`/evening`, from the reminder at 21:30): each open task with "Do it now", "Tomorrow" and "Pick a day", the habits, and From before.
+- **Still open today** (`/evening`, from the reminder at 9:30 pm): each open task with "Do it now", "Tomorrow" and "Pick a day", the habits, and From before.
 - **Close the day** [71]: tick what got done; whatever is left gets a time; what is held is listed. Then one question for the biggest thing that slipped, then **Good night** with a heart for a day to remember. It changes no points.
 
 ### Why things slip
 - **The moment it happens** [146]: moving an open task to another day, or closing the day, asks once "What got in the way?" with six answers. Skip is the end of it, and there is never more than one question in an evening. A second time it also asks what would have made it easier. The answer changes something straight away, for example how long the app thinks that task takes.
-- **Sunday, five minutes** [147] to [151] (18:30, another day or never): if three things slipped, the mentor offers to look at why. The reasons as stones, what the things behind the biggest one have in common, one idea to try for a week, and a week later "Did it help?".
+- **Sunday, five minutes** [147] to [151] (6:30 pm, another day or never): if three things slipped, the mentor offers to look at why. The reasons as stones, what the things behind the biggest one have in common, one idea to try for a week, and a week later "Did it help?".
 - **18 ideas** (`src/rules/tries.ts`), each with what the app does by itself while it is on. Stopped, everything is as before.
 - **All of it in one place** [152]: twelve weeks as bars, what he tried and what came of it, and "Copy as text" (names of tasks only when he switches them on).
 
 ### The yearly wrap
-Seventeen pictures he taps through. It opens by itself once, from 18:00 on 31 December, and stays under You, Your year. It plays in the world he lived in most. What is not worth telling is left out. Two posters to keep: one with his numbers, one for Ar with only their days. **See an example** shows all of it with made-up numbers in any of the three worlds. Nothing from before 2027 is in it.
+Seventeen pictures he taps through. It opens by itself once, from 6:00 pm on 31 December, and stays under You, Your year. It plays in the world he lived in most. What is not worth telling is left out. Two posters to keep: one with his numbers, one for Ar with only their days. **See an example** shows all of it with made-up numbers in any of the three worlds. Nothing from before 2027 is in it.
 
 ### The little secrets
 Five in each world, fifteen in all, worked out from the date, the time and what he did (`src/rules/secrets.ts`). Found by tapping them in the picture on Today (the secret station and scan mode by holding the car or the scale of the task that is on, the lasers while the shelf looks something up); You counts them and gives a hint. They give no points and nothing ever needs them. Every one has a place in every picture of an ordinary day (`src/scenes/secretSpots.ts`).
@@ -154,18 +154,18 @@ Always on top. Open it is 390 px wide with the picture, what is on, its button, 
 - **While the app is closed** the phone hears what he does on the laptop within a minute or so, and widgets, reminders and watch follow (`DATA-MODEL.md`, "The phone hears the laptop"). What he answers there meanwhile is done by whichever app is open first, once.
 
 ## Watch
-The face **Round trip** on a Galaxy Watch (Wear OS 6) [r3-10]. The ring round the edge is the day from 9:00 to 2:00, his car (the spider, the red marker) is now, the dots are the timed plans, tasks and calendar events. **Inside it is the same picture as on the phone, in the same light**; after two days without the phone, a picture by the clock. It follows the world. Tapping the next plan opens it on the phone, tapping Ro opens the remote. With nothing timed any more it says how many are to do. With the wrist down: time, next plan and the watch's battery.
+The face **Round trip** on a Galaxy Watch (Wear OS 6) [r3-10]. The ring round the edge is the day from 9:00 am to 2:00 am, his car (the spider, the red marker) is now, the dots are the timed plans, tasks and calendar events. **Inside it is the same picture as on the phone, in the same light**; after two days without the phone, a picture by the clock. It follows the world. Tapping the next plan opens it on the phone, tapping Ro opens the remote. With nothing timed any more it says how many are to do. With the wrist down: time, next plan and the watch's battery.
 - **The remote** (`FEATURE-WATCH-INPUT.md`, `design/round-3/watch-remote/`): ten things in a ring, turned with the bezel, the one he most likely wants on top. Game, Read, Film, Keep this, Say it, My day, Five minutes, Walk, Push-ups, Good night. It works with the phone away; everything arrives later, once.
 - **It asks** [91] to [93]: "How's it going?" at the end of a clock, "Back into it" when something held is due, "Time to leave" before a plan somewhere else, and a task with a time, 10 minutes before and at the time [r3-09]. A buzz and two round buttons; the answer goes to the phone. Each has a switch in Settings, Watch.
 - Settings, Watch: which watch, which face, when plans were last sent, "Send to my watch", and **Buzz my watch now**: a test the whole way to the wrist, with one line for each step and what to do when one is missing. Not shown on the laptop. Putting it on: `WATCH-INSTALL.md`.
 
 ## Notifications [75]
-Each one names the thing, says why now, and can be answered there. Nothing useful to say: nothing is sent. `src/rules/notes.ts` plans them, rebuilt on open, resume and every change; the words are in `COPY.md`. At most six a day (his number; reminders of plans, special days and tasks with a time don't count), never before 9:30, in a meeting, while he sleeps, or while something for both of them is on.
+Each one names the thing, says why now, and can be answered there. Nothing useful to say: nothing is sent. `src/rules/notes.ts` plans them, rebuilt on open, resume and every change; the words are in `COPY.md`. At most six a day (his number; reminders of plans, special days and tasks with a time don't count), never before 9:30 am, in a meeting, while he sleeps, or while something for both of them is on.
 - **A task with a time rings 10 minutes before and at the time**; made less than 10 minutes before, only at the time. It is one notification. When the watch is near and shows it, the phone stays quiet.
 - A clock ended; something held is due; an event is over; a gap for something small; steps missing with time for a walk; leave in 15 minutes; pack tonight; the day before a plan; habits left. Also the talk on Sunday, birthdays, anniversaries, movie nights, and bedtime 30 minutes before he sleeps.
-- **New chapters:** one note for all of them, only for the series he switched it on for, at 19:30 or when work is over. A free half hour without a small task offers one chapter instead.
+- **New chapters:** one note for all of them, only for the series he switched it on for, at 7:30 pm or when work is over. A free half hour without a small task offers one chapter instead.
 - **Its picture:** each note has a small round picture of what it is about, by day or at night (`src/rules/notePicture.ts`, `art/round`). The habits note offers the shortest first, two at most and never more than 45 minutes; its button starts only those.
-- **Still open today** (21:30, `src/rules/evening.ts`): what is open is put into words when it fires, so what was ticked in a widget with the app closed is not in it. On the phone Android does that itself (`Evening.kt`, from the widgets' snapshot).
+- **Still open today** (9:30 pm, `src/rules/evening.ts`): what is open is put into words when it fires, so what was ticked in a widget with the app closed is not in it. On the phone Android does that itself (`Evening.kt`, from the widgets' snapshot).
 - Answered with the app closed, a tap on a button is kept and counted when the app next opens. On the laptop the pop-up asks, and "Still open today" is a Windows toast.
 
 ## Data sources

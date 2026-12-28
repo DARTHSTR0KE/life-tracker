@@ -3,12 +3,13 @@ import { useMemo } from 'react';
 import { useFocusSessions, useSlips } from '../../data/hooks';
 import { clockOf, ruleOf } from '../../data/settings';
 import { addDays, dayStart } from '../../rules/day';
-import { clockOfDay, holdTimes, isSmall, lead, room, type HoldTime, type MTask } from '../../rules/mentor';
+import { holdTimes, isSmall, lead, room, type HoldTime, type MTask } from '../../rules/mentor';
 import { isForToday, mentorDay, mentorTask, pastOfTasks } from '../../rules/mentorDay';
-import { isWorkDay, plainTime, shift } from '../../rules/myDay';
+import { isWorkDay, shift } from '../../rules/myDay';
 import { nextTime } from '../../rules/slips';
 import { useThemeStore } from '../../theme/themeStore';
 import { useDay } from '../useDay';
+import { say12, time12 } from '../../rules/clock12';
 
 export function useMentor() {
   const d = useDay();
@@ -58,7 +59,7 @@ export function useMentor() {
       gaps: share.gaps,
       /** What it holds for him, the soonest first. */
       held: d.tasks.filter((t) => t.status === 'open' && t.hold_at).sort((a, b) => a.hold_at!.localeCompare(b.hold_at!)),
-      holdTimes: holdTimes(now, day).map((h) => ({ ...h, moment: momentOf(h), clock: h.key === 'tomorrow' ? plainTime(startOf(next)) : clockOfDay(h.at) })),
+      holdTimes: holdTimes(now, day).map((h) => ({ ...h, moment: momentOf(h), clock: h.key === 'tomorrow' ? time12(startOf(next)) : say12(h.at) })),
       /** What the last slip of a task changes about its next start. */
       nextTime: (id: string) => nextTime(slips.filter((s) => s.task_id === id)),
       slips,

@@ -131,7 +131,7 @@ class RemoteActivity : ComponentActivity() {
         val run = Remote.with(this) { x -> x.tick(t); x.running?.let { c -> c to x.clock(c, t) } }
         if (run == null) return if (speaks) Unit else finish()
         val (c, long) = run
-        view.quiet(Remote.clock(this, t), c.t.ifEmpty { Flow.NAMES[c.k] }, long)
+        view.quiet(Remote.clock(t), c.t.ifEmpty { Flow.NAMES[c.k] }, long)
     }
 
     // ── The bezel ─────────────────────────────────────────────────────────────────────────────

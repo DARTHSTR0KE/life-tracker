@@ -10,7 +10,6 @@ import android.graphics.BitmapFactory
 import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.Vibrator
-import android.text.format.DateFormat
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.wear.ongoing.OngoingActivity
@@ -18,15 +17,13 @@ import androidx.wear.ongoing.Status
 import androidx.wear.tiles.TileService
 import com.google.android.gms.wearable.PutDataMapRequest
 import com.google.android.gms.wearable.Wearable
+import com.lifetracker.app.watch.Clock12
 import com.lifetracker.app.watch.NowFrom
 import com.lifetracker.app.watch.RemoteModel
 import com.lifetracker.app.watch.WatchAsk
 import com.lifetracker.app.watch.WatchModel
 import com.lifetracker.app.watch.WatchPart
 import org.json.JSONObject
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 
 /**
  * The remote and the watch around it (docs/FEATURE-WATCH-INPUT.md § 11): there is one Flow, whether its screen
@@ -45,14 +42,14 @@ object Remote {
 
     private fun prefs(c: Context) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     private fun id() = List(10) { "abcdefghijkmnpqrstuvwxyz23456789".random() }.joinToString("")
-    fun clock(c: Context, ms: Long): String = Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern(if (DateFormat.is24HourFormat(c)) "HH:mm" else "h:mm"))
+    fun clock(ms: Long): String = Clock12.at(ms)
 
     /** Do something with it, and keep what came of it. Null before the phone has ever sent his plans. */
     @Synchronized
     fun <T> with(c: Context, f: (Flow) -> T): T? {
         val app = c.applicationContext
         val now = System.currentTimeMillis()
-        val x = flow ?: Flow(Store.part(app) ?: return null, Mine.parse(prefs(app).getString("mine", null)), now, name = ::id, hm = { clock(app, it) }).also { flow = it }
+        val x = flow ?: Flow(Store.part(app) ?: return null, Mine.parse(prefs(app).getString("mine", null)), now, name = ::id, hm = ::clock).also { flow = it }
         val was = x.mine
         val out = f(x)
         if (x.mine != was) {

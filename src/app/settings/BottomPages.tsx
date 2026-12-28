@@ -13,6 +13,8 @@ import { useThemeStore } from '../../theme/themeStore';
 import { pageTo } from './pages';
 import { ButtonRow, Group, Say } from './parts';
 import css from './settings.module.css';
+import { dayKey } from '../../rules/day';
+import { at12 } from '../../rules/clock12';
 
 /** Saves everything as one file, and says how that went. */
 export function useSaveCopy() {
@@ -79,7 +81,7 @@ export function ProblemPage() {
     `Sync: ${status}${pending ? `, ${pending} waiting` : ''}${error ? `, ${error}` : ''}`,
     ...(isAndroid() ? [`Steps: ${steps.status ?? 'not read'}${steps.error ? `, ${steps.error}` : ''}`] : []),
     list.length ? 'Lately:' : 'No errors kept.',
-    ...list.map((p) => `${p.at.slice(0, 16).replace('T', ' ')} ${p.where}: ${p.text}`),
+    ...list.map((p) => `${dayKey(p.at, 0)} ${at12(p.at)}, ${p.where}: ${p.text}`),
   ]
     .join('\n')
     // An error can quote an e-mail address: it never leaves with a report.

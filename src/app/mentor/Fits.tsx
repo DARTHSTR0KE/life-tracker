@@ -6,9 +6,10 @@ import { cap1, said, SAY } from '../../content/mentor';
 import { useSeries, useTodayKey } from '../../data/hooks';
 import { closeAsk } from '../../data/mentorRepo';
 import { forAGap } from '../../rules/comics';
-import { because, clockOfDay, dur, gapTask, MENTOR, real, theEvent } from '../../rules/mentor';
+import { because, dur, gapTask, MENTOR, real, theEvent } from '../../rules/mentor';
 import { useRun } from './run';
 import { useMentor } from './useMentor';
+import { say12 } from '../../rules/clock12';
 
 export function FitsScreen() {
   const m = useMentor();
@@ -32,7 +33,7 @@ export function FitsScreen() {
       picture="chai"
       back={() => leave('/')}
       say={SAY.slip[m.world]}
-      sub={`It’s ${clockOfDay(m.now)}.${next ? ` ${cap1(theEvent(next.title))} is at ${clockOfDay(next.from)}.` : ''} The old plan is gone. One thing is enough.`}
+      sub={`It’s ${say12(m.now)}.${next ? ` ${cap1(theEvent(next.title))} is at ${say12(next.from)}.` : ''} The old plan is gone. One thing is enough.`}
     >
       <Options>
         {small && (

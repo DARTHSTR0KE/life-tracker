@@ -7,6 +7,7 @@ import { dueLabel } from './taskLabels';
 import { briefDay } from './useDay';
 import { useWhen } from './useWhen';
 import css from './when.module.css';
+import { time12 } from '../rules/clock12';
 
 /** `day` undefined: not answered yet; null: "Not sure yet". `time` null: any time that day. */
 export interface When {
@@ -47,10 +48,10 @@ export function WhenPicker({ value, onChange, minutes, taskId, unsure = true }: 
           {offered.map((c) => (
             <Choice key={c.label} on={time === c.time} onClick={() => onChange({ day, time: c.time })}>
               {c.label}
-              <span className={css.clock}>{c.time}</span>
+              <span className={css.clock}>{time12(c.time)}</span>
             </Choice>
           ))}
-          <Field type="time" label="Pick a time" value={own} show={own} onPick={(t) => onChange({ day, time: t })} />
+          <Field type="time" label="Pick a time" value={own} show={own && time12(own)} onPick={(t) => onChange({ day, time: t })} />
           {!(needsTime && day === w.today) && (
             <Choice on={!time} onClick={() => onChange({ day, time: null })}>
               Any time
@@ -101,7 +102,7 @@ export function WhenLine({ day, minutes, onDay, onTime, time = null }: { day: st
           ? offered.map((c) => (
               <button key={c.label} type="button" aria-pressed={time === c.time} className={cx(ui.chip, time === c.time && ui.chipOn)} onClick={() => onTime(time === c.time ? null : c.time)}>
                 {c.label}
-                <span className={css.clock}>{c.time}</span>
+                <span className={css.clock}>{time12(c.time)}</span>
               </button>
             ))
           : Array.from({ length: DAYS_AHEAD }, (_, i) => addDays(w.today, i + 1)).map((k) => (

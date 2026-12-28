@@ -2,9 +2,9 @@ import { updateSettings } from '../../data/base';
 import { useSettings } from '../../data/hooks';
 import { setQuietAsleep } from '../../data/myDayRepo';
 import { bedtimeAt, breakOf, clockOf, type AskSettings, type Settings } from '../../data/settings';
-import { plainTime } from '../../rules/myDay';
 import { DAYS } from '../../rules/slipWeeks';
 import { Group, More, NumberRow, Part, PickRow, SwitchRow, TimeRow } from './parts';
+import { time12 } from '../../rules/clock12';
 
 const TALK_DAYS = [...DAYS.map((label, i) => ({ value: String(i), label })), { value: 'null', label: 'Never' }];
 const minutes = (n: number) => `${n} min`;
@@ -29,11 +29,11 @@ export function RemindersPage() {
         <SwitchRow label="Show the running clock" hint="A quiet card on this phone, with the time left" on={st.remind.clock} onChange={(clock) => remind({ clock })} />
         <More>
           <NumberRow label="A pause after" hint="Water, and a stretch" value={breakOf(st)} step={5} min={10} max={600} text={minutes} onChange={(breakMin) => updateSettings({ breakMin })} />
-          <SwitchRow label="Quiet while I sleep" hint={st.quietAsleep ? `${plainTime(st.quietHours.start)} to ${plainTime(st.quietHours.end)}${st.myDay ? ', from My day' : ''}` : 'Off'} on={st.quietAsleep} onChange={(on) => void setQuietAsleep(on)} />
+          <SwitchRow label="Quiet while I sleep" hint={st.quietAsleep ? `${time12(st.quietHours.start)} to ${time12(st.quietHours.end)}${st.myDay ? ', from My day' : ''}` : 'Off'} on={st.quietAsleep} onChange={(on) => void setQuietAsleep(on)} />
           <PickRow label="Five minutes about the week" hint="What slipped, and one thing to try" value={String(st.talkDay)} options={TALK_DAYS} onChange={(d) => updateSettings({ talkDay: d === 'null' ? null : Number(d) })} />
           <SwitchRow label="Still open today" hint="In the evening, what is left of the day" on={st.remind.evening} onChange={(evening) => remind({ evening })} />
           {st.remind.evening && <TimeRow label="Tell me at" value={st.remind.eveningAt} onChange={(eveningAt) => remind({ eveningAt })} />}
-          <SwitchRow label="Bedtime" hint={plainTime(bedtimeAt(st))} on={st.remind.bedtime} onChange={(bedtime) => remind({ bedtime })} />
+          <SwitchRow label="Bedtime" hint={time12(bedtimeAt(st))} on={st.remind.bedtime} onChange={(bedtime) => remind({ bedtime })} />
           <SwitchRow label="Trips and plans" hint="The day before, and when to leave" on={st.remind.plans} onChange={(plans) => remind({ plans })} />
           <SwitchRow label="Birthdays and days out" hint="Films at home too" on={st.remind.special} onChange={(special) => remind({ special })} />
         </More>

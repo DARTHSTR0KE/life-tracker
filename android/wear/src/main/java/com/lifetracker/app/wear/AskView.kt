@@ -6,12 +6,9 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.drawable.Drawable
-import android.text.format.DateFormat
 import android.view.MotionEvent
 import android.view.View
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
+import com.lifetracker.app.watch.Clock12
 import kotlin.math.ceil
 import kotlin.math.hypot
 import kotlin.math.min
@@ -41,7 +38,6 @@ class AskView(context: Context, private val theme: String, private val tap: (Str
         null -> ""
     }
 
-    private fun clock(ms: Long): String = Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern(if (DateFormat.is24HourFormat(context)) "H:mm" else "h:mm"))
 
     override fun onDraw(canvas: Canvas) {
         val f = min(width, height) / 450f
@@ -52,7 +48,7 @@ class AskView(context: Context, private val theme: String, private val tap: (Str
         spots = emptyList()
         when (val s = screen) {
             is Asks.Screen.Way -> {
-                write(canvas, clock(System.currentTimeMillis()), 178f, 60f * look.scale, look.ink, head, 320f)
+                write(canvas, Clock12.at(System.currentTimeMillis()), 178f, 60f * look.scale, look.ink, head, 320f)
                 write(canvas, context.getString(R.string.on_way), 236f, 26f * wide, look.soft, text, 360f)
                 val min = ceil((s.ask.start - System.currentTimeMillis()) / 60_000.0).toInt().coerceAtLeast(1)
                 write(canvas, context.getString(R.string.min_to, min, s.ask.to), 272f, 26f * wide, look.soft, text, 370f)

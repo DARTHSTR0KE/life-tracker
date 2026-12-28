@@ -7,14 +7,15 @@ import { orderedSteps } from '../../rules/steps';
 import { beforeLabel, dueLabel } from '../taskLabels';
 import { useTaskActions } from '../useTaskActions';
 import css from './tasks.module.css';
+import { time12 } from '../../rules/clock12';
 
-/** The quiet line under a task: "18:00", "Before Sunday", "2 hr, in 4 steps", "Step 2 of 4". */
+/** The quiet line under a task: "6:00 pm", "Before Sunday", "2 hr, in 4 steps", "Step 2 of 4". */
 export function taskNote(t: Task, steps: readonly TaskStep[], today: string): string {
   const own = orderedSteps(steps, t.id);
   const done = own.filter((s) => s.done).length;
   const day = t.plan_day ?? t.due_date;
   const mins = lengthLabel(minutesLeft(t, steps));
-  const clock = t.plan_time && t.plan_day && t.plan_day >= today ? t.plan_time : '';
+  const clock = t.plan_time && t.plan_day && t.plan_day >= today ? time12(t.plan_time) : '';
   return [
     day && day !== today ? (day > today && !t.plan_day ? beforeLabel(day, today) : dueLabel(day, today)) : '',
     clock,

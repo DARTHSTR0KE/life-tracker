@@ -11,6 +11,7 @@ import { parseQuickAdd, type QuickAdd } from '../rules/quickAdd';
 import { taskView } from '../rules/route';
 import { lastList } from './tasks/lastList';
 import { dueLabel } from './taskLabels';
+import { time12 } from '../rules/clock12';
 
 /** `list`: the last one he picked, or by his work hours (the pop-up asks for nothing). */
 export function useAddLine(list: 'last' | 'hours' = 'last') {
@@ -42,7 +43,7 @@ export function useAddLine(list: 'last' | 'hours' = 'last') {
 }
 /** "Added to later today", "Added for tomorrow, 7:00 am". */
 export function addedTo(row: ReturnType<typeof addRow>, today: string): string {
-  if (row.plan_time) return `Added for ${row.plan_day === today ? 'today' : dueLabel(row.plan_day!, today).replace('Tomorrow', 'tomorrow')}, ${row.plan_time}`;
+  if (row.plan_time) return `Added for ${row.plan_day === today ? 'today' : dueLabel(row.plan_day!, today).replace('Tomorrow', 'tomorrow')}, ${time12(row.plan_time)}`;
   if (row.plan_day && row.plan_day > today) return `Added for ${dueLabel(row.plan_day, today).replace('Tomorrow', 'tomorrow')}`;
   const view = taskView({ quadrant: row.quadrant, status: 'open', due_date: row.due_date, plan_day: row.plan_day }, today);
   return `Added to ${view === 'today' ? 'later today' : view === 'week' ? 'this week' : 'Someday'}`;

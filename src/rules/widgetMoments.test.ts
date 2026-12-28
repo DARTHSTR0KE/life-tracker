@@ -20,7 +20,7 @@ describe('the next plan on its widget', () => {
     const list = run([mk({ date: '2026-12-23', time: '17:00' })]);
     expect(at(list, '2026-12-18T11:00')).toEqual({ from: now, art: 'date-day', title: 'Day out', line: 'Wednesday', route: 'us/plan/x' });
     expect(at(list, '2026-12-22T00:00').line).toBe('Tomorrow');
-    expect(at(list, '2026-12-23T00:00').line).toBe('Today, 17:00');
+    expect(at(list, '2026-12-23T00:00').line).toBe('Today, 5:00 pm');
     // The day after: nothing old, back to the days together.
     expect(at(list, '2026-12-24T01:00')).toMatchObject({ title: '{days}', line: 'Together', route: 'us' });
     expect(run([mk({ date: '2027-01-17' })])[0]).toMatchObject({ line: 'Sun 17 Jan', art: 'date-night' });
@@ -48,11 +48,11 @@ describe('the next plan on its widget', () => {
     const t = ist('2027-02-03T12:00');
     const l = run([], [plan({}), film], t);
     expect(l[0]).toMatchObject({ art: 'flight_2-day', title: 'Goa', line: 'Friday', route: 'us/plan/goa' });
-    expect(at(l, '2027-02-05T10:00').line).toBe('Today, 14:35');
+    expect(at(l, '2027-02-05T10:00').line).toBe('Today, 2:35 pm');
     expect(at(l, '2027-02-06T10:00').line).toBe('Until Monday');
     const both = run([mk({ date: '2027-02-04' })], [film], t);
     expect(at(both, '2027-02-04T12:00').title).toBe('Day out');
-    expect(at(both, '2027-02-05T12:00')).toMatchObject({ title: 'Avatar', art: 'cinema_1-night', line: 'Today, 21:30' });
+    expect(at(both, '2027-02-05T12:00')).toMatchObject({ title: 'Avatar', art: 'cinema_1-night', line: 'Today, 9:30 pm' });
   });
 });
 
@@ -66,7 +66,7 @@ describe('what Ro does on the Now widget', () => {
     const see = (hm: string, day = '2026-12-21') => at(l, `${day}T${hm}`).art;
     expect(l[0]).toEqual({ from: now, art: 'work-day' });
     expect([see('04:00'), see('09:30'), see('11:30'), see('13:10'), see('13:50'), see('18:30'), see('20:30'), see('23:30'), see('02:30', '2026-12-22')]).toEqual(['sleep-night', 'coffee-day', 'work-day', 'eat-day', 'work-day', 'work-night', 'steps-night', 'home-night', 'sleep-night'].map((want, i) => (i === 6 || i === 7 ? see(['20:30', '23:30'][i - 6]) : want)));
-    expect(at(l, '2026-12-21T13:10').live).toEqual({ title: 'Lunch', line: 'Now, until 13:45', route: 'today' });
+    expect(at(l, '2026-12-21T13:10').live).toEqual({ title: 'Lunch', line: 'Now, until 1:45 pm', route: 'today' });
     expect(see('04:00', '2027-01-10')).toBe('sleep-night');
     expect(startOf('2026-12-19', 180)).toBe(ist('2026-12-19T03:00'));
   });
@@ -90,9 +90,9 @@ describe('what Ro does on the Now widget', () => {
   it('before he leaves, on the way, and on a trip', () => {
     const l = run({ now: ist('2027-02-03T12:00'), plans: [plan({})] });
     expect(at(l, '2027-02-04T19:00').art).toBe('pack-night');
-    expect(at(l, '2027-02-05T10:00').live).toEqual({ title: 'Goa', line: 'Today, 14:35', route: 'us/plan/goa' });
-    expect(at(l, '2027-02-05T10:45').live!.line).toBe('Leave at 11:30');
-    expect(at(l, '2027-02-05T12:00')).toMatchObject({ art: 'flight_2-day', live: { line: 'At 14:35' } });
+    expect(at(l, '2027-02-05T10:00').live).toEqual({ title: 'Goa', line: 'Today, 2:35 pm', route: 'us/plan/goa' });
+    expect(at(l, '2027-02-05T10:45').live!.line).toBe('Leave at 11:30 am');
+    expect(at(l, '2027-02-05T12:00')).toMatchObject({ art: 'flight_2-day', live: { line: 'At 2:35 pm' } });
     expect(at(l, '2027-02-06T12:00')).toMatchObject({ art: 'date-day', live: { title: 'In Goa', line: 'Until Monday' } });
     expect(at(l, '2027-02-08T12:00').live!.line).toBe('Home today');
     expect(at(l, '2027-02-09T12:00')).toEqual({ from: expect.any(Number), art: 'work-day' });

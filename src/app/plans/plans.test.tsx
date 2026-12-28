@@ -176,7 +176,7 @@ describe('Today', () => {
     const waits = screen.getByText('The rest can wait');
     expect(waits.compareDocumentPosition(screen.getByText('Call the bank')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Start: Call the bank' })).toBeNull();
-    await tap(/^Flight to Goa.*Leave the house at 23:58/);
+    await tap(/^Flight to Goa.*Leave the house at 11:58 pm/);
     await tap('On my way');
     await waitFor(async () => expect((await db.plans.get(p.id))!.left_at).toBeTruthy());
   });
@@ -203,8 +203,8 @@ describe('Coming up', () => {
     await screen.findByText('3 plans');
     const list = within(screen.getByRole('region', { name: 'What’s next' }));
     expect(list.getAllByRole('listitem').map((li) => within(li).getByRole('button').getAttribute('aria-label'))).toEqual([
-      expect.stringMatching(/^Movie, .*, 21:30, both of you$/),
-      expect.stringMatching(/^Train to Pune, .*, 07:10$/),
+      expect.stringMatching(/^Movie, .*, 9:30 pm, both of you$/),
+      expect.stringMatching(/^Train to Pune, .*, 7:10 am$/),
       expect.stringMatching(/^Goa, /),
     ]);
     await act(async () => void fireEvent.click(list.getByRole('button', { name: /^Movie/ })));
@@ -217,7 +217,7 @@ describe('Coming up', () => {
     open(`/us/plans?day=${day}`);
     const add = await screen.findByRole('link', { name: 'Add a plan' });
     expect(add.getAttribute('href')).toBe(`/us/plans/new?day=${day}`);
-    expect(await screen.findByRole('button', { name: /^Dinner, .*20:00/ })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: /^Dinner, .*8:00 pm/ })).toBeTruthy();
   });
 });
 

@@ -1,17 +1,21 @@
-// A time he types: "9", "930", "9:30" or "21.15" (docs/FEATURE-ROUND-3.md § 4).
+// A time he types: "9", "930", "9:30 pm", "3p" or "21.15" (docs/FEATURE-ROUND-4.md, "Twelve hours everywhere").
 import { addDays, dayStart } from './day';
 import { hmToMin, minToHm } from './route';
+import { read12 } from './clock12';
 
-/** HH:MM, or null when it can't be read. */
-export function readTime(text: string): string | null {
-  const t = text.trim();
-  const m = /^(\d{1,2})(?:\s*[:.,h ]\s*(\d{2}))?$/.exec(t) ?? /^(\d{1,2})(\d{2})$/.exec(t);
-  if (!m) return null;
-  const [h, min] = [Number(m[1]), Number(m[2] ?? 0)];
-  return h < 24 && min < 60 ? minToHm(h * 60 + min) : null;
+/** Now, when he sleeps (over 1440 after midnight) and when he is up, in minutes of the day. */
+export interface Up {
+  now: number;
+  to: number;
+  wake: number;
 }
-/** Nothing more can follow: it counts at once. "9" may still become "930". */
-export const isWhole = (text: string): boolean => /^\d{1,2}[:.]\d{2}$|^\d{4}$/.test(text.trim());
+/** HH:MM, or null when it can't be read: the next one that comes while he is up, else the first after he wakes. */
+export function readTime(text: string, up: Up): string | null {
+  const min = read12(text, up.now, up.to) ?? read12(text, up.wake, up.wake + 1440);
+  return min === null ? null : minToHm(min % 1440);
+}
+/** Nothing more can follow: it counts at once. "9" may still become "930", "9:30" may still become "9:30 am". */
+export const isWhole = (text: string): boolean => /\d\s*[ap]\.?m\.?$/i.test(text.trim());
 
 /** The next quarter of an hour that is at least half an hour away; late in the evening that is tomorrow. */
 export function ownStart(day: string, clockMin: number): { day: string; time: string } {

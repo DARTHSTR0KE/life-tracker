@@ -6,7 +6,6 @@ import type { WatchSettings } from '../../data/settings';
 import { isAndroid } from '../../platform/native';
 import { useStepsCheck } from '../../platform/stepsCheck';
 import { sendToWatch, watchStatus, type WatchStatus } from '../../platform/watch';
-import { istTime } from '../../rules/calendar';
 import { dayKey } from '../../rules/day';
 import { useThemeStore } from '../../theme/themeStore';
 import { THEMES, vocabulary, type ThemeId } from '../../theme/vocabulary';
@@ -15,6 +14,7 @@ import { BuzzTest } from './BuzzTest';
 import { Group, More, PickRow, Say, SwitchRow, ValueRow } from './parts';
 import { agoWords } from './StepsCard';
 import css from './settings.module.css';
+import { at12 } from '../../rules/clock12';
 
 const KIND: Record<string, string> = { '': '', special: ', a day for two' };
 /** "vicespecial" → "Vice Nights, a day for two". */
@@ -119,7 +119,7 @@ function WatchMore({ st, check }: { st: WatchStatus; check: () => void }) {
         }
         value={null}
       />
-      <ValueRow label="Plans last sent" value={sentDay ? `${sentDay === dayKey(now, 0) ? 'Today' : shortDate(sentDay)}, ${istTime(st.sentAt)}` : 'Not yet'} />
+      <ValueRow label="Plans last sent" value={sentDay ? `${sentDay === dayKey(now, 0) ? 'Today' : shortDate(sentDay)}, ${at12(st.sentAt)}` : 'Not yet'} />
       {st.old && <Say quiet>There is a newer watch app. Put it on from the laptop, like the first time. Everything else works as it is.</Say>}
       <Btn block ghost className={css.yes} onClick={() => void send()} disabled={busy}>
         {busy ? 'Sending…' : 'Send to my watch'}

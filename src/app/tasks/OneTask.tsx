@@ -29,15 +29,16 @@ import { WhenSheet } from '../WhenSheet';
 import { taskPicture } from './taskPicture';
 import { useOneTask } from './useOneTask';
 import css from './tasks.module.css';
+import { time12 } from '../../rules/clock12';
 
-/** "Saturday 26, 2 hr in 4 steps", "Today, 16:40, 10 min" */
+/** "Saturday 26, 2 hr in 4 steps", "Today, 4:40 pm, 10 min" */
 export function aboutTask(t: Task, steps: readonly TaskStep[], today: string): string {
   const old = isLeftover(t, today);
   const day = old ? dueLabel(leftoverSince(t, today), today) : t.plan_day ? (t.plan_day === today ? 'Today' : shortDay(t.plan_day)) : t.due_date ? beforeLabel(t.due_date, today) : t.quadrant === 4 ? 'Someday' : t.quadrant === 2 ? 'This week' : 'Today';
   const mins = lengthLabel(minutesLeft(t, steps));
   const own = steps.filter((s) => s.task_id === t.id).length;
   const long = own ? (mins ? `${mins} in ${count(own, 'step')}` : count(own, 'step')) : mins;
-  return [t.status === 'done' ? 'Done' : t.status === 'parked' ? 'Put away for now' : day, !old && t.status === 'open' && t.plan_day ? t.plan_time : null, long].filter(Boolean).join(', ');
+  return [t.status === 'done' ? 'Done' : t.status === 'parked' ? 'Put away for now' : day, !old && t.status === 'open' && t.plan_day && t.plan_time ? time12(t.plan_time) : null, long].filter(Boolean).join(', ');
 }
 
 /** The page on the phone. On the laptop the list stays, with the task in a sheet over it. */

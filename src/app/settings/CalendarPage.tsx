@@ -7,7 +7,7 @@ import { useCalendars, useEventPlans, useNow, useSettings, useTodayKey } from '.
 import { askCalendar, calendarAccess, type CalendarAccess } from '../../platform/calendar';
 import { isAndroid } from '../../platform/native';
 import { openAppSettings } from '../../platform/phone';
-import { isShown, istTime, looksWork, planCalendar, type CalendarInfo } from '../../rules/calendar';
+import { isShown, looksWork, planCalendar, type CalendarInfo } from '../../rules/calendar';
 import { addDays, dayKey } from '../../rules/day';
 import { CalendarName } from '../plans/CalendarName';
 import { EventSheet } from '../plans/EventSheet';
@@ -15,6 +15,7 @@ import { shortDate } from '../plans/planText';
 import { CALENDAR_ASK } from '../plans/useCalendarChoice';
 import { ButtonRow, Group, More, Part, Say, SwitchRow } from './parts';
 import css from './settings.module.css';
+import { at12, time12 } from '../../rules/clock12';
 
 /** What Android allows, asked again whenever the app comes back. Null: not known yet. */
 export function useCalendarAccess() {
@@ -56,7 +57,7 @@ function WorkEvents() {
     <Part title="From your work calendar">
       <Say quiet>Keep any of these as a task, with time to do it.</Say>
       {soon.map((e) => (
-        <ButtonRow key={e.id} label={e.title} hint={`${dayOf(e.start_date)}${e.time ? `, ${e.time}` : ''}`} action="Add" say={`Add ${e.title}`} onClick={() => setOpen(e.id)} />
+        <ButtonRow key={e.id} label={e.title} hint={`${dayOf(e.start_date)}${e.time ? `, ${time12(e.time)}` : ''}`} action="Add" say={`Add ${e.title}`} onClick={() => setOpen(e.id)} />
       ))}
       {open && <EventSheet id={open} task onClose={() => setOpen(null)} />}
     </Part>
@@ -113,7 +114,7 @@ export function CalendarPage() {
         {list.length === 0 && <Say quiet>No calendars on this phone yet. Sign in to Google in Android’s settings and they show up here.</Say>}
         {!phone && (
           <Say quiet>
-            They come from your phone. It last sent them {sent === dayKey(now, 0) ? 'today' : `on ${shortDate(sent)}`} at {istTime(Date.parse(state.at))}, and sends again when you open the app there.
+            They come from your phone. It last sent them {sent === dayKey(now, 0) ? 'today' : `on ${shortDate(sent)}`} at {at12(state.at)}, and sends again when you open the app there.
           </Say>
         )}
         <More>

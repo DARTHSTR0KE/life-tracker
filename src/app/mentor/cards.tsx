@@ -54,7 +54,7 @@ export function CameUp({ m, task, quiet, onHeld, back }: { m: Mentor; task: Task
             ))}
             <Field type="date" label="Pick a day" min={m.d.day} value={other} show={other ? briefDay(other) : null} onPick={(day) => at(day, own.time)} />
           </div>
-          <TimeField value={own.time} onTime={(time) => at(own.day, time)} className={css.ownTime} />
+          <TimeField up={own.day === m.d.day ? m.d.up : { ...m.d.up, now: m.d.up.wake, to: m.d.up.wake + 1440 }} value={own.time} onTime={(time) => at(own.day, time)} className={css.ownTime} />
         </div>
       )}
       {!quiet && (

@@ -20,6 +20,7 @@ import { briefDay, fullDay } from '../useDay';
 import { Month, type Dot } from './Month';
 import { useUs } from './useUs';
 import css from '../plans/plan.module.css';
+import { time12 } from '../../rules/clock12';
 
 interface Line {
   id: string;
@@ -122,10 +123,10 @@ function Lines({ lines, today, noDay }: { lines: Line[]; today: string; noDay?: 
     <ul className={css.list}>
       {lines.map((l) => (
         <li key={`${l.id}:${l.day}`}>
-          <button type="button" className={css.come} onClick={l.open} aria-label={`${l.title}, ${fullDay(l.day)}${l.time ? `, ${l.time}` : ''}${l.both ? ', both of you' : ''}${l.cal ? ', from your calendar' : ''}`}>
+          <button type="button" className={css.come} onClick={l.open} aria-label={`${l.title}, ${fullDay(l.day)}${l.time ? `, ${time12(l.time)}` : ''}${l.both ? ', both of you' : ''}${l.cal ? ', from your calendar' : ''}`}>
             {!noDay && <span className={css.date}>{short(l.day, today)}</span>}
             <span className={css.words}>{l.title}</span>
-            <span className={css.at}>{l.time ?? 'all day'}</span>
+            <span className={css.at}>{l.time ? time12(l.time) : 'all day'}</span>
             {l.both && (
               <span className={css.heart}>
                 <Icon name="us" size={18} filled />

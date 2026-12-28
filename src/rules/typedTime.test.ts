@@ -1,13 +1,20 @@
 import { expect, it } from 'vitest';
 import { dayFor, isWhole, momentAt, ownStart, readTime } from './typedTime';
 
+// 11:20 in the morning; he sleeps at 2 and is up at 9.
+const up = { now: 680, to: 1560, wake: 540 };
 it('reads what a person types, and nothing else', () => {
-  expect(['9', '930', '9:30', '21.15', '0', '2359', ' 7:05 ', '09', '1105'].map(readTime)).toEqual(['09:00', '09:30', '09:30', '21:15', '00:00', '23:59', '07:05', '09:00', '11:05']);
-  expect(['', 'nine', '24', '960', '9:3', '12345', '9:60', '-5', '9:30 pm'].map(readTime)).toEqual(Array(9).fill(null));
+  const r = (t: string) => readTime(t, up);
+  expect(['330', '3:30', '3.30pm', '3p', '15:30', '21.15', '1230', '11:30'].map(r)).toEqual(['15:30', '15:30', '15:30', '15:00', '15:30', '21:15', '12:30', '11:30']);
+  expect(['', 'nine', '24', '960', '9:3', '12345', '9:60', '-5', '13 pm'].map(r)).toEqual(Array(9).fill(null));
 });
-it('a whole time counts at once; "9" and "930" may still go on', () => {
-  expect(['9:30', '21.15', '1130'].every(isWhole)).toBe(true);
-  expect(['9', '93', '930', '9:3'].some(isWhole)).toBe(false);
+it('what has passed is the next time he is up', () => {
+  expect(['9', '10:30 am', '1am'].map((t) => readTime(t, up))).toEqual(['21:00', '10:30', '01:00']);
+  expect(readTime('8 am', up)).toBe('08:00');
+});
+it('with am or pm it counts at once; the rest may still go on', () => {
+  expect(['9:30 pm', '3p.m.', '1130am'].every(isWhole)).toBe(true);
+  expect(['9', '930', '9:30', '3p'].some(isWhole)).toBe(false);
 });
 it('his own time starts at the next quarter that is half an hour away', () => {
   const at = (min: number) => ownStart('2026-12-22', min);

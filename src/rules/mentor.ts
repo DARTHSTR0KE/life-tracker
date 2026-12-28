@@ -79,11 +79,6 @@ const ends = (e: MEvent) => e.to + (e.after ?? MENTOR.breathe);
 
 /** "45 min", "6 h 50" */
 export const dur = (m: number): string => (m < 60 ? `${m}\u00a0min` : `${Math.floor(m / 60)}\u00a0h${m % 60 ? `\u00a0${String(m % 60).padStart(2, '0')}` : ''}`);
-/** Minutes of the day as a clock time: 1500 is "1:00". */
-export const clockOfDay = (m: number): string => {
-  const x = ((m % 1440) + 1440) % 1440;
-  return `${Math.floor(x / 60)}:${String(x % 60).padStart(2, '0')}`;
-};
 
 /** How long finished things of a list really took against the guess. */
 export function pastOf(done: readonly { kind: string; est: number | null; took: number | null }[]): Past {

@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { at12 } from './clock12';
 import { deckOf, inOrder, inWords, nextRows, partOfDay, readRow, spell, type DeckInput, type NextThing } from './deck';
 
 const at = (hm: string) => Date.parse(`2026-12-24T${hm}:00+05:30`);
-const clock = (ms: number) => new Date(ms + 5.5 * 3600_000).toISOString().slice(11, 16);
+const clock = at12;
 const base = (now: string, more: Partial<DeckInput> = {}): DeckInput => ({
   now: at(now), clock, running: null, on: [], leave: null, dateDay: null, task: null, next: [], unplanned: false, walk: null, read: null, late: false, allDone: false, doneToday: 0, hour: Number(now.slice(0, 2)), ...more,
 });
@@ -18,7 +19,7 @@ describe('the card on top', () => {
     expect(top('12:40', { running: { id: 'a', title: 'x', from: at('11:30'), planned: 60 } })).toMatchObject({ sub: 'Now', f: 1 });
   });
   it('a meal goes on until, a call has minutes left', () => {
-    expect(top('13:10', { on: [{ id: 'l', kind: 'lunch', title: 'Lunch', from: at('13:00'), to: at('14:00') }] }).sub).toBe('Now, until 14:00');
+    expect(top('13:10', { on: [{ id: 'l', kind: 'lunch', title: 'Lunch', from: at('13:00'), to: at('14:00') }] }).sub).toBe('Now, until 2:00 pm');
     expect(top('14:12', { on: [{ id: 'c', kind: 'event', title: 'Client call', from: at('14:00'), to: at('14:45'), counts: true }] }).sub).toBe('Now, 33 min left');
     expect(top('17:46', { on: [{ id: 'g', kind: 'plan', title: 'Gym', from: at('17:26'), to: at('18:56'), counts: true }] }).sub).toBe('Now, 1 hr 10 left');
   });
@@ -26,8 +27,8 @@ describe('the card on top', () => {
     const timer = (o: object) => ({ k: 'game' as const, run: 'r', id: 'g', t: 'Harbour Lights', from: at('21:10'), min: null, ...o });
     const task = { id: 'a', title: 'x', at: null, min: 10 };
     expect(top('21:35', { timer: timer({}), task })).toEqual({ id: 'r', kind: 'clock', sub: 'Playing, 25 min', title: 'Harbour Lights', f: null, act: 'stop' });
-    expect(top('21:10', { timer: timer({ limit: at('21:45') }) }).sub).toBe('Playing, just now, till 21:45');
-    expect(top('21:35', { timer: timer({ limit: at('22:00') }) })).toMatchObject({ sub: 'Playing, 25 min, till 22:00', f: 0.5 });
+    expect(top('21:10', { timer: timer({ limit: at('21:45') }) }).sub).toBe('Playing, just now, till 9:45 pm');
+    expect(top('21:35', { timer: timer({ limit: at('22:00') }) })).toMatchObject({ sub: 'Playing, 25 min, till 10:00 pm', f: 0.5 });
     expect(top('22:15', { timer: timer({ k: 'read', t: 'The Blue Door' }) })).toMatchObject({ sub: 'Reading, 1 hr 5', title: 'The Blue Door' });
     expect(top('21:20', { timer: timer({ k: 'walk', t: '' }) })).toMatchObject({ sub: '10 min', title: 'Out for a walk' });
     expect(top('22:10', { timer: timer({ k: 'film', t: 'Movie night', min: 120 }) })).toMatchObject({ sub: 'Nothing buzzes till you stop', f: 0.5 });
@@ -45,7 +46,7 @@ describe('the card on top', () => {
     expect(top('11:52', { task: { id: 'a', title: 'x', at: at('11:30'), min: 60 } })).toMatchObject({ sub: 'Now, 38 min left', act: 'done' });
     expect(top('11:52', { task: { id: 'a', title: 'x', at: at('10:30'), min: 60 } })).toMatchObject({ sub: 'Now', f: null, act: 'done' });
     expect(top('11:52', { task: { id: 'a', title: 'x', at: null, min: 45 } })).toMatchObject({ sub: 'Next, about 45 min', act: 'start' });
-    expect(top('11:52', { task: { id: 'a', title: 'x', at: at('18:00'), min: null } })).toMatchObject({ sub: 'Next, at 18:00', act: 'start' });
+    expect(top('11:52', { task: { id: 'a', title: 'x', at: at('18:00'), min: null } })).toMatchObject({ sub: 'Next, at 6:00 pm', act: 'start' });
   });
   it('shows the step he is on, and Done when all are ticked', () => {
     expect(top('11:52', { task: { id: 'a', title: 'x', at: null, min: 45, steps: { done: 1, of: 4, next: 'Add the captions' } } })).toMatchObject({ sub: 'Step 2 of 4, Add the captions', f: 0.25, act: 'start' });
@@ -54,7 +55,7 @@ describe('the card on top', () => {
   it('is the way out when he has to leave within the hour', () => {
     const leave = { id: 'p', title: 'Dinner', at: at('19:40') };
     const task = { id: 'a', title: 'x', at: null, min: 10 };
-    expect(top('18:41', { leave, task })).toMatchObject({ id: 'p', sub: 'Leave at 19:40', act: 'leave' });
+    expect(top('18:41', { leave, task })).toMatchObject({ id: 'p', sub: 'Leave at 7:40 pm', act: 'leave' });
     expect(top('18:39', { leave, task }).id).toBe('a');
   });
   it('the talk about the week comes after what is on, and before the next task', () => {
@@ -121,8 +122,8 @@ describe('what comes after it', () => {
     expect(nextRows([readRow(0, 10)], 'read').map((r) => r.title)).toEqual(['Close the day']);
   });
   it('is two lines, and closing the day is the last', () => {
-    expect(nextRows(next, 'a')).toEqual([{ id: 'l', time: '13:00', title: 'Lunch' }, { id: 'c', time: '14:00', title: 'Client call' }]);
-    expect(nextRows(next, 'c').map((r) => r.time)).toEqual(['13:00', 'Then']);
+    expect(nextRows(next, 'a')).toEqual([{ id: 'l', time: '1:00 pm', title: 'Lunch' }, { id: 'c', time: '2:00 pm', title: 'Client call' }]);
+    expect(nextRows(next, 'c').map((r) => r.time)).toEqual(['1:00 pm', 'Then']);
     expect(nextRows([], 'a')).toEqual([{ id: 'close', time: 'Last', title: 'Close the day' }]);
     expect(nextRows([], 'close')).toEqual([]);
   });

@@ -1,40 +1,29 @@
 // "Only my own things" (docs/FEATURE-ROUND-3.md § 9): every page, the pop-up, the widgets and the watch,
 // with days and plans for two saved, and not one word, picture or heart about the two of them.
-import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, renderHook, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { readFileSync } from 'node:fs';
 import { exampleYear } from '../content/yearExample';
 import { ICONS } from '../components/icons.gen';
-import { ensureSeeded, getSettings, updateSettings } from '../data/base';
+import { ensureSeeded, getSettings } from '../data/base';
 import { db } from '../data/db';
-import { seedDemo, seedPlans } from '../data/demo';
 import { hideFor, HiddenAs, isHidden, useOnlyMine, watchOnlyMine } from '../data/onlyMine';
-import { addPartnerNote } from '../data/partnerRepo';
-import { addPlan, addToBag } from '../data/plansRepo';
-import { addSpecialDay, startLive } from '../data/specialDaysRepo';
+import { startLive } from '../data/specialDaysRepo';
 import { useSync } from '../data/sync/syncStore';
-import { addNote, addTask } from '../data/tasksRepo';
 import { soloOf } from '../rules/onlyMine';
 import { PICTURES as EVERY } from '../rules/scene';
 import { pictureNumber } from '../rules/watchPictures';
 import type { WidgetSnapshot } from '../rules/widgets';
 import { useThemeStore } from '../theme/themeStore';
 import { THEMES } from '../theme/vocabulary';
-import { AppRoutes } from './App';
-import { BackdropLayer } from '../scenes/BackdropLayer';
-import { FIND, MENU, BEHIND } from './settings/pages';
+import { asLaptop, at, DAY, fill, HER, openPage, pages, settle } from './everyPage.fixture';
+import { FIND } from './settings/pages';
 import { switchOnlyMine } from './onlyMine';
 import { useSnapshot } from './useSnapshot';
 import { useWidgets } from './useWidgets';
 
 const saved = vi.hoisted(() => ({ last: null as unknown }));
 vi.mock('../platform/widgets', async (real) => ({ ...(await real<object>()), saveWidgetSnapshot: async (s: unknown) => void (saved.last = s) }));
-
-// Made up, and nowhere else in the app.
-const HER = 'Zerlina';
-const DAY = '2026-12-22';
-const at = (hm: string, day = DAY) => vi.setSystemTime(new Date(`${day}T${hm}:00+05:30`));
 
 const HEART = ICONS.us.flatMap((d) => d.split('|')).map((d) => d.replace(/^~/, ''));
 const WORDS: [string, RegExp][] = [
@@ -57,63 +46,9 @@ function seen(): string[] {
 const none = (wrong: readonly string[]) => {
   if (wrong.length) throw new Error(`About the two of them:\n${wrong.join('\n')}`);
 };
-/** Until nothing changes any more, also on a busy computer. */
-const settle = async () => {
-  let before = '';
-  for (let i = 0, same = 0; i < 40 && same < 4; i++) {
-    await act(async () => new Promise((r) => setTimeout(r, 12)));
-    const now = `${document.body.querySelectorAll('*').length} ${document.body.textContent}`;
-    same = now === before ? same + 1 : 0;
-    before = now;
-  }
-};
 async function open(path: string): Promise<string[]> {
-  render(
-    <MemoryRouter initialEntries={[path]}>
-      <BackdropLayer />
-      <AppRoutes />
-    </MemoryRouter>,
-  );
-  await waitFor(() => expect(document.body.textContent!.length + document.body.querySelectorAll('button,a').length).toBeGreaterThan(3)).catch(() => undefined);
-  await settle();
-  const out = seen();
-  return out;
-}
-
-/** The pages as App.tsx has them, so that a new one can't be forgotten here. */
-const ROUTES = [...readFileSync('src/app/App.tsx', 'utf8').matchAll(/<Route path="([^"*]+)"/g)].map((m) => m[1]);
-const ids: Record<string, string[]> = {};
-async function pages(): Promise<string[]> {
-  // What is about her first.
-  const about = (r: { title?: string }) => (/anniversary|Zerlina|date day|movie/i.test(r.title ?? '') ? 0 : 1);
-  const of = async (t: 'tasks' | 'books' | 'games' | 'series' | 'plans' | 'special_days') => (await db.table(t).toArray()).filter((r) => !r.deleted_at).sort((a, b) => about(a) - about(b) || String(a.title).localeCompare(String(b.title))).map((r) => r.id as string);
-  const [tasks, books, games, series, plans, days] = await Promise.all([of('tasks'), of('books'), of('games'), of('series'), of('plans'), of('special_days')]);
-  Object.assign(ids, {
-    'focus/:taskId': tasks.slice(0, 2), 'focus/book/:id': books.slice(0, 1), 'tasks/:id': tasks.slice(0, 5), 'shelf/book/:id': books.slice(0, 1), 'shelf/game/:id': games.slice(0, 1), 'shelf/comic/:id': series.slice(0, 1),
-    'us/live/:id': [...plans, ...days], 'us/plan/:id': [...plans, ...days], 'us/plan/:id/edit': [...plans, ...days], 'us/plan/:id/bag': plans, 'us/days/:id': [...days, 'new'], 'us/days/:id/plan': days.slice(0, 2),
-    'special/:id/plan': days.slice(0, 1), 'live/:id': days.slice(0, 1), 'saved/:id': days, 'year/:which': ['2026', 'example'], 'plan/:step': ['1', '2', '3'], 'why/:step?': ['', 'talk'],
-    'me/settings/:page': [...MENU, ...BEHIND].map((p) => p.id),
-  });
-  return ['/', ...ROUTES.flatMap((r) => (r.includes(':') ? (ids[r] ?? [`no example for ${r}`]).map((id) => `/${r.replace(/:\w+\??/, id)}`) : [`/${r}`]))];
-}
-
-async function fill(): Promise<void> {
-  await seedDemo();
-  await seedPlans('day');
-  await updateSettings({ partnerName: HER });
-  await addTask({ title: `Buy ${HER} a scarf`, list: 'personal', due_date: null, estimate_min: 20, quadrant: 1, steps: [`Ask ${HER}’s sister`, 'Pay'], plan_day: DAY, plan_time: '18:00' });
-  await addTask({ title: 'Book a table for our anniversary', list: 'personal', due_date: DAY, estimate_min: 10, quadrant: 2, steps: [] });
-  await addNote(`Ask ${HER} about Sunday`);
-  await addNote('Movie night with Ar on Friday?');
-  const dinner = await addPlan({ title: `Dinner with ${HER}`, start_date: DAY, time: '20:30', kind: 'dinner', place: `${HER}’s favourite`, with_name: HER, bag: [] });
-  await addToBag(dinner.id, `Present for ${HER}`);
-  await addPlan({ title: 'Lunch with Ar', start_date: '2026-12-26', time: '13:00', kind: 'dinner', with_name: 'Ar' });
-  await addSpecialDay({ kind: 'date_day', title: 'Date day', date: DAY, time: '19:00', plan: [{ id: 'a', time: '19:00', title: `Meet ${HER}`, place: `${HER}’s place`, tickets: null }] });
-  await addSpecialDay({ kind: 'movie_night', title: 'Movie night with {partner}', date: DAY, time: '21:30', film: 'The Long Tide' });
-  await addSpecialDay({ kind: 'birthday', group: 'partner', title: `${HER}’s birthday`, date: '1998-12-23', repeat_yearly: true });
-  await addSpecialDay({ kind: 'birthday', group: 'friend', title: 'Kabir’s birthday', date: '1996-12-24', repeat_yearly: true });
-  await addSpecialDay({ kind: 'anniversary', title: 'One year since we made it official', date: '2026-01-03', repeat_yearly: true, since_year: 2026 });
-  await addPartnerNote('likes', `${HER} likes kites`);
+  await openPage(path);
+  return seen();
 }
 
 describe('with "Only my own things" on', () => {
@@ -152,8 +87,7 @@ describe('with "Only my own things" on', () => {
 
   for (const wide of [false, true])
     it(`no page on the ${wide ? 'laptop' : 'phone'}`, async () => {
-      const media = window.matchMedia;
-      if (wide) window.matchMedia = ((q: string) => ({ media: q, matches: /min-width/.test(q), addEventListener() {}, removeEventListener() {} })) as never;
+      const back = wide ? asLaptop() : () => undefined;
       await act(async () => void (await hideFor('tomorrow')));
       const wrong: string[] = [];
       for (const p of list) {
@@ -161,7 +95,7 @@ describe('with "Only my own things" on', () => {
         if (out.length) wrong.push(`${p}  ${out.join('  |  ')}`);
         cleanup();
       }
-      window.matchMedia = media;
+      back();
       none(wrong);
     }, 120_000);
 
@@ -203,8 +137,7 @@ describe('with "Only my own things" on', () => {
 
   it('the search doesn’t find it, by no word', async () => {
     await act(async () => void (await hideFor('hour')));
-    const media = window.matchMedia;
-    window.matchMedia = ((q: string) => ({ media: q, matches: /min-width/.test(q), addEventListener() {}, removeEventListener() {} })) as never;
+    const back = asLaptop();
     const wrong: string[] = [];
     await open('/');
     await act(async () => void fireEvent.keyDown(window, { key: 'k', ctrlKey: true }));
@@ -219,7 +152,7 @@ describe('with "Only my own things" on', () => {
       if (out.length) wrong.push(`${q}: ${out.join(' | ')}`);
       if (q === 'only my') expect(hits.join()).toContain('Only my own things');
     }
-    window.matchMedia = media;
+    back();
     none(wrong);
     expect(FIND.some((f) => f.two)).toBe(true);
   }, 30_000);

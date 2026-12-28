@@ -18,6 +18,7 @@ import { worldArt } from '../../scenes/pictures';
 import { useThemeStore } from '../../theme/themeStore';
 import { briefDay, type Day } from '../useDay';
 import css from './dayLine.module.css';
+import { hour12, time12 } from '../../rules/clock12';
 
 /** Room at both ends of the line, in px. */
 const EDGE = 26;
@@ -81,7 +82,7 @@ function blocksOf(d: Day, openTask: (id: string) => void, openStop: (s: RouteSto
       const min = s.late ? 1440 + hmToMin(s.time!) : at(s.time!);
       const len = lengthOf(s);
       const on = !running && !s.late && d.dayMin >= min && d.dayMin < min + len;
-      return { id: s.id, min, len, title: s.title, look: on ? 'now' : s.cal ? 'event' : 'open', say: [s.time, s.late ? briefDay(addDays(d.day, 1)) : '', s.note].filter(Boolean).join(', '), open: () => (s.task ? openTask(s.task.id) : openStop(s)) };
+      return { id: s.id, min, len, title: s.title, look: on ? 'now' : s.cal ? 'event' : 'open', say: [time12(s.time!), s.late ? briefDay(addDays(d.day, 1)) : '', s.note].filter(Boolean).join(', '), open: () => (s.task ? openTask(s.task.id) : openStop(s)) };
     }),
   ].sort((a, b) => a.min - b.min);
 }
@@ -99,7 +100,7 @@ export function DayLine({ d, onOpenTask, onOpenStop, onWhole }: { d: Day; onOpen
   const [from, to] = dayRange(d);
   const hour = (w - 2 * EDGE) / (to - from);
   const xOf = (min: number) => EDGE + Math.max(0, Math.min(to - from, min / 60 - from)) * hour;
-  const every = hour < 36 ? 2 : 1;
+  const every = hour < 54 ? 2 : 1;
   const hours = Array.from({ length: Math.floor((to - from) / every) + 1 }, (_, i) => from + i * every);
   const all = blocksOf(d, onOpenTask, onOpenStop).map((b) => ({ ...b, x: Math.round(xOf(b.min)), w: Math.max(18, Math.round((b.len / 60) * hour) - 5) }));
   const byId = new Map(all.map((b) => [b.id, b]));
@@ -112,7 +113,7 @@ export function DayLine({ d, onOpenTask, onOpenStop, onWhole }: { d: Day; onOpen
       <div ref={box} className={cx(ui.glass, css.line)} style={{ height: 124 + ROW * lines - (lines ? 14 : 0) }}>
         {hours.map((h) => (
           <span key={h} className={css.hour} style={{ left: EDGE + (h - from) * hour }} aria-hidden>
-            {h % 24}
+            {hour12(h * 60)}
           </span>
         ))}
         <ul aria-label="The day">

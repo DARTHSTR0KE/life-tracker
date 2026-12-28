@@ -3,6 +3,7 @@
 
 import { minuteOfDay } from './day';
 import type { RemoteClock } from './remote';
+import { time12 } from './clock12';
 
 export type DeckKind = 'task' | 'plan' | 'event' | 'date' | 'movie' | 'lunch' | 'walk' | 'read' | 'morning' | 'free' | 'empty' | 'close' | 'hours' | 'talk' | 'clock' | 'forgot' | 'slip';
 export type DeckAct = 'done' | 'start' | 'leave' | 'live' | 'pages' | 'plan' | 'ideas' | 'add' | 'close' | 'yes' | 'talk' | 'stop' | 'say';
@@ -171,7 +172,7 @@ function tops(i: DeckInput): DeckCard[] {
 /** The card on top and at most two behind it. */
 export function deckOf(i: DeckInput): DeckCard[] {
   const first = tops(i);
-  const more = i.next.filter((n) => !first.some((c) => c.id === n.id)).map((n): DeckCard => ({ id: n.id, kind: n.kind, title: n.title, sub: n.time ? `Next, at ${n.time}` : 'Next', f: null, act: n.kind === 'task' ? 'start' : 'done' }));
+  const more = i.next.filter((n) => !first.some((c) => c.id === n.id)).map((n): DeckCard => ({ id: n.id, kind: n.kind, title: n.title, sub: n.time ? `Next, at ${time12(n.time)}` : 'Next', f: null, act: n.kind === 'task' ? 'start' : 'done' }));
   return [...first, ...more].slice(0, 3);
 }
 
@@ -185,6 +186,6 @@ export const readRow = (done: number, of: number) => ({ id: 'read', time: null, 
 
 /** The two lines under it: what comes next, and closing the day as the last thing. */
 export function nextRows(next: readonly Pick<NextThing, 'id' | 'time' | 'title'>[], top: string, n = 2): { id: string; time: string; title: string }[] {
-  const rows = next.filter((x) => x.id !== top).slice(0, n).map((x) => ({ id: x.id, time: x.time ?? 'Then', title: x.title }));
+  const rows = next.filter((x) => x.id !== top).slice(0, n).map((x) => ({ id: x.id, time: x.time ? time12(x.time) : 'Then', title: x.title }));
   return rows.length < n && top !== 'close' ? [...rows, { id: 'close', time: 'Last', title: 'Close the day' }] : rows;
 }

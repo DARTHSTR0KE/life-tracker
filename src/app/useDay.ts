@@ -134,10 +134,13 @@ export function useDay() {
     return end > minuteOfDay(clockMin, from) ? minToHm(end) : null;
   }, [route.now, running, steps, day, clockMin, from]);
 
+  const [sleep, wake] = [hmToMin(hours.sleep), hmToMin(hours.wake)];
   return {
     day,
     now,
     clockMin,
+    /** What a typed time can mean: from now until he sleeps, else from when he wakes. */
+    up: { now: clockMin, to: sleep > clockMin ? sleep : sleep + 1440, wake },
     /** Yesterday, between midnight and his sleep time, else null. */
     night,
     /** The day his evening belongs to: yesterday until he sleeps. */

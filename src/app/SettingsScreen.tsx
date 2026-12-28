@@ -15,7 +15,6 @@ import { requestHealthAccess } from '../platform/health';
 import { isAndroid } from '../platform/native';
 import { requestNotificationPermission } from '../platform/notifications';
 import { isShown } from '../rules/calendar';
-import { plainTime } from '../rules/myDay';
 import { HABITS } from '../rules/habits';
 import { inWords } from '../rules/words';
 import { usePicture } from '../scenes/backdrop';
@@ -41,6 +40,7 @@ import { useOnlyMine } from '../data/onlyMine';
 import { now } from '../data/base';
 import { untilWords, type OnlyMine } from '../rules/onlyMine';
 import css from './settings/settings.module.css';
+import { time12 } from '../rules/clock12';
 
 const PAGES: Record<PageId, () => ReactNode> = { account: AccountPage, look: LookPage, day: MyDayPage, habits: HabitsPage, reminders: RemindersPage, calendar: CalendarPage, device: DevicePage, watch: WatchPage, backup: BackupPage, problem: ProblemPage, about: AboutPage, fresh: FreshPage };
 const isPage = (id: string | undefined): id is PageId => !!id && Object.hasOwn(PAGES, id);
@@ -58,7 +58,7 @@ function useValues(): Partial<Record<PageId, string>> {
   const { st: watch } = useWatchStatus();
   return {
     look: vocabulary[theme].themeName,
-    day: st.myDay ? `${plainTime(st.myDay.wake)} to ${plainTime(st.myDay.sleep)}` : 'Not said yet',
+    day: st.myDay ? `${time12(st.myDay.wake)} to ${time12(st.myDay.sleep)}` : 'Not said yet',
     habits: `${HABITS.length} habits`,
     reminders: st.asks.on ? `${inWords(st.asks.max)} a day` : 'Off',
     calendar: calendars === undefined ? '' : calendars ? `${calendars} on` : 'None on',

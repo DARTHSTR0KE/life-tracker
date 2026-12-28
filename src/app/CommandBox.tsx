@@ -136,7 +136,7 @@ function Finder({ onClose }: { onClose: () => void }) {
   // A setting's old name counts too ("quiet hours"), once it is more than one word.
   const oldName = typed.includes(' ') && !!hits[0]?.also?.toLowerCase().includes(typed.toLowerCase());
   const sure = typed.length > 1 && plain && !!hits[0] && ((findScore(typed, hits[0].title) ?? 9) < 2 || oldName);
-  // "flight to Goa 5 Feb 14:35" is a plan first; "gym at 7" a task first, with the plan below it.
+  // "flight to Goa 5 Feb 2:35 pm" is a plan first; "gym at 7" a task first, with the plan below it.
   const plan = typed ? parsePlan(typed, new Date(), partner, ruleOf(settings)) : null;
   const news: ('plan' | 'task')[] = !typed ? [] : !plan ? ['task'] : plan.sure ? ['plan', 'task'] : ['task', 'plan'];
   const adds = news.length;

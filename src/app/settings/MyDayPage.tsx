@@ -6,9 +6,10 @@ import { useSettings } from '../../data/hooks';
 import { saveMyDay } from '../../data/myDayRepo';
 import { DEFAULT_SETTINGS } from '../../data/settings';
 import { BAR_STEP, barAt, handleTime, moveHandle, type BarHandle } from '../../rules/dayBar';
-import { fitDay, MY_DAY, plainTime, WEEKEND_LABEL, workDaysText, type MyDay, type Weekend } from '../../rules/myDay';
+import { fitDay, MY_DAY, WEEKEND_LABEL, workDaysText, type MyDay, type Weekend } from '../../rules/myDay';
 import { Group, More, NumberRow, PickRow, SwitchRow, TimeRow, TimeValue } from './parts';
 import css from './settings.module.css';
+import { time12 } from '../../rules/clock12';
 
 const DAY = 1440;
 const pct = (m: number) => `${(m / DAY) * 100}%`;
@@ -37,7 +38,7 @@ export function DayBar({ my, ends, labels, onChange, strong }: { my: MyDay; ends
           aria-valuemin={0}
           aria-valuemax={DAY - BAR_STEP}
           aria-valuenow={barAt(handleTime(shown, h))}
-          aria-valuetext={plainTime(handleTime(shown, h))}
+          aria-valuetext={time12(handleTime(shown, h))}
           onPointerDown={(e) => {
             e.currentTarget.setPointerCapture(e.pointerId);
             setDraft(my);
@@ -62,7 +63,7 @@ export function DayBar({ my, ends, labels, onChange, strong }: { my: MyDay; ends
       ))}
       {draft && (
         <span className={css.dragging} aria-hidden>
-          {ends.map((h) => plainTime(handleTime(draft, h))).join(' to ')}
+          {ends.map((h) => time12(handleTime(draft, h))).join(' to ')}
         </span>
       )}
     </div>

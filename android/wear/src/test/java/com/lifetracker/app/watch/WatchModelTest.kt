@@ -130,11 +130,11 @@ class WatchModelTest {
 
     @Test fun `the title gives way, never the time`() {
         val fits = { s: String -> s.length <= 16 }
-        assertEquals("Lunch, 13:00", WatchModel.fit("Lunch", "13:00", fits))
-        assertEquals("Call the…, 16:00", WatchModel.fit("Call the bank", "16:00", fits))
+        assertEquals("Lunch, 1:00 pm", WatchModel.fit("Lunch", "1:00 pm", fits))
+        assertEquals("Call t…, 4:00 pm", WatchModel.fit("Call the bank", "4:00 pm", fits))
         assertEquals("All done", WatchModel.fit("All done", null, fits))
-        assertFalse(WatchModel.fit("Party 🎉🎉🎉🎉🎉", "20:00", fits).contains("\uD83C…"))
-        assertEquals("13:00", WatchModel.fit("Lunch", "13:00") { it == "13:00" })
+        assertFalse(WatchModel.fit("Party 🎉🎉🎉🎉🎉", "8:00 pm", fits).contains("\uD83C…"))
+        assertEquals("1:00 pm", WatchModel.fit("Lunch", "1:00 pm") { it == "1:00 pm" })
     }
 
     @Test fun `the picture and the light are the phone's, and after its list the sun's`() {
@@ -270,5 +270,12 @@ class WatchModelTest {
         assertEquals("good:r" to 5L, WatchModel.parseAnswer("""{"target":"good:r","ts":5}"""))
         assertNull(WatchModel.parseAnswer("{}"))
         assertNull(WatchModel.parseAnswer("nonsense"))
+    }
+
+    /** The same as src/rules/clock12.test.ts. */
+    @Test fun twelveHours() {
+        assertEquals(listOf("12:00 am", "12:00 pm", "3:30 pm", "12:30 am", "9:05 am"), listOf(0, 720, 930, 1470, 545).map(Clock12::say))
+        assertEquals(listOf("3:30 to 4:15 pm", "11:30 am to 12:15 pm"), listOf(Clock12.span(930, 975), Clock12.span(690, 735)))
+        assertEquals("3:30 pm", Clock12.at(at("2026-12-22T15:30"), java.time.ZoneId.of("Asia/Kolkata")))
     }
 }

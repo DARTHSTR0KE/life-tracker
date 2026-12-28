@@ -23,6 +23,8 @@ import mentor from '../mentor/mentor.module.css';
 import { SwitchRow } from '../settings/parts';
 import { Dot } from './WhyScreen';
 import css from './why.module.css';
+import { hmToMin } from '../../rules/route';
+import { span12, time12 } from '../../rules/clock12';
 
 /** The bars: so high at most, and one slip at most this much. */
 const HIGH = 132;
@@ -155,10 +157,10 @@ function Tried({ tries, lines }: { tries: Try[]; lines: { id: string }[] }) {
     x.idea === 'own'
       ? 'I say it to you in the morning.'
       : x.idea === 'own_hour'
-        ? `${x.own_words} to ${addHour(x.own_words ?? '16:00')} is yours. Nothing is planned or asked in it.`
+        ? `${hourSpan(x.own_words ?? '16:00')} is yours. Nothing is planned or asked in it.`
         : x.idea === 'treat'
           ? `${treats.find((r) => r.id === x.own_words)?.name ?? 'Your treat'}, at its normal price, after something big.`
-          : `${(ideaOf(x.idea)?.does ?? '').replace('{start}', hoursOf(settings).work.start).replace('{asks}', String(settings.asks.max + TRY.asks))}.`;
+          : `${(ideaOf(x.idea)?.does ?? '').replace('{start}', time12(hoursOf(settings).work.start)).replace('{asks}', String(settings.asks.max + TRY.asks))}.`;
   const day = talkDayName(settings.talkDay);
   return (
     <Card title="What you tried">
@@ -210,7 +212,7 @@ function Tried({ tries, lines }: { tries: Try[]; lines: { id: string }[] }) {
     </Card>
   );
 }
-const addHour = (hm: string) => `${String((Number(hm.slice(0, 2)) + 1) % 24).padStart(2, '0')}${hm.slice(2)}`;
+const hourSpan = (hm: string) => span12(hmToMin(hm), hmToMin(hm) + 60);
 
 /** Twelve weeks in plain sentences, for a conversation. The names of tasks only when he says so. */
 function TakeIt({ bars, tries, wide }: { bars: WeekBar[]; tries: Try[]; wide: boolean }) {

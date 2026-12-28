@@ -33,8 +33,6 @@ export const shift = (time: string, by: number): string => {
   const m = until(0, mins(time) + by);
   return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 };
-/** "9:00", "23:00": how times read in My day. */
-export const plainTime = (time: string): string => time.replace(/^0(?=\d)/, '');
 
 const clockMin = (ts: Date | number) => {
   const c = istClock(ts);

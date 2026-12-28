@@ -30,6 +30,7 @@ import { Reminders } from './Reminders';
 import { Stops } from './Stops';
 import { useCalendarChoice } from './useCalendarChoice';
 import css from './plan.module.css';
+import { time12 } from '../../rules/clock12';
 
 export const WHAT_ICON: Record<What, IconName> = { cinema: 'film', movie_night: 'popcorn', dinner: 'food', day_out: 'today', trip: 'plane', show: 'music', wedding: 'rings', comic_con: 'mask', friends: 'friends', gym: 'gym', other: 'more' };
 
@@ -208,7 +209,7 @@ function How({ f, set, old, start, today, clock, back, onSaved, onDeleted }: { f
             </button>
           ))}
           <Field type="date" label="Pick a day" value={other} show={other ? briefDay(other) : null} min={old ? undefined : today} onPick={pickDay} />
-          <Field type="time" label={f.what === 'trip' ? 'When you set off' : 'Pick a time'} value={f.time} show={f.time} onPick={(time) => set({ time })} />
+          <Field type="time" label={f.what === 'trip' ? 'When you set off' : 'Pick a time'} value={f.time} show={f.time && time12(f.time)} onPick={(time) => set({ time })} />
         </div>
         {more && (
           <div className={css.extra}>
@@ -245,7 +246,7 @@ function How({ f, set, old, start, today, clock, back, onSaved, onDeleted }: { f
                 <Ask>{trip ? 'Back' : 'Until'}</Ask>
                 <div className={cx(ui.chips, css.chips)}>
                   {lasts && <Field type="date" label="The same day" value={f.endDay} show={f.endDay ? briefDay(f.endDay) : null} min={addDays(f.day, 1)} onPick={(endDay) => set({ endDay })} />}
-                  {(f.time || f.endDay) && <Field type="time" label={usual ? `About ${usual}` : 'What time?'} value={f.endTime} show={f.endTime} onPick={(endTime) => set({ endTime })} />}
+                  {(f.time || f.endDay) && <Field type="time" label={usual ? `About ${time12(usual)}` : 'What time?'} value={f.endTime} show={f.endTime && time12(f.endTime)} onPick={(endTime) => set({ endTime })} />}
                   {(f.endDay || f.endTime) && (
                     <button type="button" className={ui.chip} onClick={() => set({ endDay: null, endTime: null })}>
                       Clear
@@ -257,11 +258,11 @@ function How({ f, set, old, start, today, clock, back, onSaved, onDeleted }: { f
             <div className={css.gap} />
             {trip ? (
               <Row title="Leave the house" small="I tell you half an hour before">
-                <Field type="time" label="Set a time" value={f.leave} show={f.leave} onPick={(leave) => set({ leave, travel: null })} />
+                <Field type="time" label="Set a time" value={f.leave} show={f.leave && time12(f.leave)} onPick={(leave) => set({ leave, travel: null })} />
               </Row>
             ) : (
               !(f.what === 'movie_night') && (
-                <Row title="How long to get there?" small={f.travel && begins ? `Leave the house at ${leaveFor(begins, f.travel)}` : f.leave ? `Leave the house at ${f.leave}` : undefined}>
+                <Row title="How long to get there?" small={f.travel && begins ? `Leave the house at ${time12(leaveFor(begins, f.travel))}` : f.leave ? `Leave the house at ${time12(f.leave)}` : undefined}>
                   <Stepper label="Minutes to get there" value={f.travel ? `${f.travel} min` : 'Not set'} less={f.travel ? () => set({ travel: f.travel! - TRAVEL_STEP || null }) : null} more={() => set({ travel: Math.min(300, (f.travel ?? 10) + TRAVEL_STEP), leave: null })} />
                 </Row>
               )

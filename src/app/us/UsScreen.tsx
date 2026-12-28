@@ -19,6 +19,7 @@ import { Month } from './Month';
 import { ideasFrom } from './NotesPage';
 import { useUs, type Us } from './useUs';
 import css from '../plans/plan.module.css';
+import { time12 } from '../../rules/clock12';
 
 export function UsScreen() {
   const us = useUs();
@@ -74,7 +75,7 @@ function Next({ us, wide }: { us: Us; wide?: boolean }) {
   const live = us.live?.id === o.id;
   const time = startOf(o);
   const n = daysBetween(us.today, o.date);
-  const when = live ? 'On right now' : n <= 0 ? `Today${time ? ` at ${time}` : ''}` : `Next, ${n === 1 ? 'tomorrow' : shortDay(o.date)}${time ? ` at ${time}` : ''}`;
+  const when = live ? 'On right now' : n <= 0 ? `Today${time ? ` at ${time12(time)}` : ''}` : `Next, ${n === 1 ? 'tomorrow' : shortDay(o.date)}${time ? ` at ${time12(time)}` : ''}`;
   const about = [o.film, o.place, o.what === 'movie_night' && o.apart && 'Each at home'].filter(Boolean).join(', ');
   const stops = o.stops.map((s, i) => (i ? small(s.title) : s.title));
   const day = o.what === 'day_out' || o.what === 'trip';
@@ -89,7 +90,7 @@ function Next({ us, wide }: { us: Us; wide?: boolean }) {
         <ul className={css.wideStops}>
           {o.stops.slice(0, 3).map((s) => (
             <li key={s.id}>
-              <span>{s.time}</span>
+              <span>{s.time && time12(s.time)}</span>
               <span className={ui.cut}>{s.title}</span>
             </li>
           ))}

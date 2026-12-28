@@ -95,7 +95,7 @@ class NotesTest {
 
     @Test fun `an hour later moves both rings, and the watch`() {
         val watch = """"watch":{"asks":[{"key":"task:t1:2026-12-17:15:00","kind":"task","at":1000,"until":2000,"start":2000,"target":"t1"},{"key":"round:t1:9","kind":"ask","at":5,"until":6,"target":"t1"}],"days":[{"plans":[{"id":"t1","at":2000},{"id":"x","at":7}]}]}"""
-        val before = snapshot(*task().toTypedArray()).replace("\"days\":[]", "\"days\":[{\"day\":\"2026-12-17\",\"tasks\":[{\"id\":\"t1\",\"line\":\"Next, at 15:00\",\"from\":2000,\"until\":null}]}],$watch")
+        val before = snapshot(*task().toTypedArray()).replace("\"days\":[]", "\"days\":[{\"day\":\"2026-12-17\",\"tasks\":[{\"id\":\"t1\",\"line\":\"Next, at 3:00 pm\",\"from\":1797499800000,\"until\":null}]}],$watch")
         val after = JSONObject(WidgetModel.moveHour(before, "t1"))
         val list = Notes.list(after.toString())
         assertEquals(listOf(170 * MIN, 180 * MIN), list.map { it.at })
@@ -107,7 +107,7 @@ class NotesTest {
         assertEquals("task:t1:2026-12-17:16:00", asks.getJSONObject(0).getString("key"))
         assertEquals(3_602_000L, after.getJSONObject("watch").getJSONArray("days").getJSONObject(0).getJSONArray("plans").getJSONObject(0).getLong("at"))
         val row = after.getJSONArray("days").getJSONObject(0).getJSONArray("tasks").getJSONObject(0)
-        assertEquals("Next, at 16:00", row.getString("line"))
+        assertEquals("Next, at 4:00 pm", row.getString("line"))
         assertEquals("task:t1:2026-12-18:00:30:now", Notes.list(WidgetModel.moveHour(snapshot(note("task:t1:2026-12-17:23:30:now", MIN, ""","target":"t1"""")), "t1")).single().key)
         // Another task stays where it is.
         assertEquals(before.length, WidgetModel.moveHour(before, "other").length)
@@ -182,7 +182,7 @@ class NotesTest {
     @Test fun `closed it shows whole sentences, as many as fit`() {
         assertEquals("First step: find the letter.", Notes.first("First step: find the letter. 15 minutes."))
         assertEquals("Read. Twenty minutes.", Notes.first("Read. Twenty minutes. The rest can wait until tomorrow."))
-        assertEquals("11:00 Annual report.", Notes.first("11:00 Annual report.\nCall the bank."))
+        assertEquals("11:00 am Annual report.", Notes.first("11:00 am Annual report.\nCall the bank."))
         assertEquals("You were at: the second slide, the one with the table.", Notes.first("You were at: the second slide, the one with the table."))
         assertEquals("A 15 minute walk does it.", Notes.first("A 15 minute walk does it, with time to spare before dinner."))
     }

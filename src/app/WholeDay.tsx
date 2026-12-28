@@ -21,6 +21,7 @@ import { briefDay, fullDay, type Day } from './useDay';
 import { useUs } from './us/useUs';
 import { useWhenAsk } from './WhenSheet';
 import css from './today.module.css';
+import { time12 } from '../rules/clock12';
 
 type Sheets = ReturnType<typeof useTodaySheets>;
 
@@ -81,14 +82,14 @@ function PlanRow({ d, sheets }: { d: Day; sheets: Sheets }) {
   const { plan, phase } = d.card!;
   const bag = plan.bag ?? [];
   const pack = bag.length > 0 && bag.some((b) => !b.done) ? `Pack: ${bag.filter((b) => b.done).length} of ${bag.length}` : null;
-  const leave = plan.leave_at && !plan.left_at ? `Leave the house at ${plan.leave_at}` : null;
+  const leave = plan.leave_at && !plan.left_at ? `Leave the house at ${time12(plan.leave_at)}` : null;
   return (
     <button type="button" className={css.stop} onClick={() => sheets.openPlan(plan)}>
       <span className={css.words}>
         {plan.title}
         <span className={css.note}>{[leave, pack].filter(Boolean).join(', ') || (phase === 'eve' ? 'Everything is packed' : 'Today')}</span>
       </span>
-      <span className={css.end}>{phase === 'eve' ? 'tomorrow' : plan.time}</span>
+      <span className={css.end}>{phase === 'eve' ? 'tomorrow' : plan.time && time12(plan.time)}</span>
     </button>
   );
 }
@@ -111,11 +112,11 @@ function Stop({ s, sheets, now }: { s: RouteStop<Task>; sheets: Sheets; now?: bo
     <div className={css.line}>
       {s.time &&
         (t ? (
-          <button type="button" className={css.time} onClick={() => change(t.id)} aria-label={`${s.title}: ${s.time}, change the time`}>
-            {s.time}
+          <button type="button" className={css.time} onClick={() => change(t.id)} aria-label={`${s.title}: ${time12(s.time)}, change the time`}>
+            {time12(s.time)}
           </button>
         ) : (
-          <span className={css.time}>{s.time}</span>
+          <span className={css.time}>{time12(s.time)}</span>
         ))}
       {row}
       {t && <Tick done={false} label={t.title} onChange={() => void act.done(t)} />}

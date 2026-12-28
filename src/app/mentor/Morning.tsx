@@ -28,6 +28,7 @@ import { About, Dots, Line, nextGuess } from './parts';
 import { useRun } from './run';
 import { useTell } from './tell';
 import { useMentor, type Mentor } from './useMentor';
+import { hour12 } from '../../rules/clock12';
 
 const STEPS = ['look', 'put', 'quick', 'ask', 'one', 'enough'] as const;
 type Step = (typeof STEPS)[number];
@@ -99,11 +100,11 @@ function Strip({ m }: { m: Mentor }) {
   const { start, end, events } = m.day;
   const x = (at: number) => `${(Math.min(1, Math.max(0, (at - start) / (end - start))) * 100).toFixed(2)}%`;
   const w = (a: number, b: number) => `${((Math.min(end, b) - Math.max(start, a)) / (end - start)) * 100}%`;
-  const hour = (at: number) => `${Math.round(at / 60) % 24}`;
+  const hour = (at: number) => hour12(Math.round(at / 60) * 60);
   const marks = Array.from({ length: 5 }, (_, i) => hour(start + ((end - start) * i) / 4));
   return (
     <>
-      <div className={css.strip} role="img" aria-label={`Free time between ${hour(start)} and ${hour(end)} o’clock`}>
+      <div className={css.strip} role="img" aria-label={`Free time between ${hour(start)} and ${hour(end)}`}>
         {m.gaps.map(([a, b]) => (
           <i key={a} className={css.free} style={{ left: x(a), width: w(a, b) }} />
         ))}

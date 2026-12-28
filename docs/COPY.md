@@ -10,10 +10,12 @@ Written with Rohit on 27 December 2026. It covers every word he reads. Indian En
 
 Five rules for the app's words:
 1. Say the thing first. "Edit the event reel is done", not "Operation closed".
-2. A button starts with what it does, and names it: "Add at 11:00", "Hold it for me", "Start, 10 min".
+2. A button starts with what it does, and names it: "Add at 11:00 am", "Hold it for me", "Start, 10 min".
 3. One action has one name everywhere. It is always "Something came up", "I'm stuck", "Start", "Done", "Undo".
 4. An empty place says what belongs there and gives one way to start.
 5. If the line underneath says nothing new, leave it out.
+
+Times are said in twelve hours, in small letters with a space: "3:30 pm", "11 am" over a line of hours, "1:00 to 1:30 pm", "11:30 am to 12:15 pm" (`src/rules/clock12.ts`; on the watch `Clock12.kt`). `src/app/clock12.test.tsx` looks for any other.
 
 ## 2. The three voices
 
@@ -71,7 +73,7 @@ The second line stays as it is today: it says what the app will do about it.
 | the same, second line | +140 CR. 28 m on this. Next up: … | {mentor's line} +140 CR |
 | the same | "Next up: Pack for Alibaug" while the card above says "Next: Reply to Pritika" | leave it out: the card already says what is next, and the two disagreed |
 | A habit done | Push-ups done. 2 of 4 today | Push-ups, done. / 2 of 4 today. {mentor's line} |
-| Add a task, the fit | Put it there | **Add at 11:00** (follows the time) |
+| Add a task, the fit | Put it there | **Add at 11:00 am** (follows the time) |
 | the same, text | Drag it if you like. | Drag it, or type a time. |
 | the same | Not today | Pick another day |
 | "Today is full" | There is no gap left for 30 minutes | No free 30 minutes left today. When then? |
@@ -96,13 +98,13 @@ The app says them, not the mentor: the lock screen has room for facts only.
 | Task, 10 minutes before | Call the bank in 10 minutes | First step: find the letter. 15 minutes. | Start now, Move 1 hour |
 | Task, at the time | Call the bank, now | the same | Start now, Move 1 hour |
 | Held | Back to the annual report? | You were at: the numbers on page 3 | Get back in, Later |
-| Call that ran over | Still on the client call? | It was meant to end at 15:00. | It's over, 30 more minutes |
-| A free half hour | Free until 16:00 | Water the plants takes 5 minutes. | Do it now, Tomorrow |
+| Call that ran over | Still on the client call? | It was meant to end at 3:00 pm. | It's over, 30 more minutes |
+| A free half hour | Free until 4:00 pm | Water the plants takes 5 minutes. | Do it now, Tomorrow |
 | Steps | 1,400 steps to go | A 15 minute walk does it, with time to spare before dinner. | I'm walking |
 | Leave | Leave in 15 minutes | Dinner is 25 minutes away. | On my way |
 | Two habits left | Two habits left | Push-ups and reading. Twelve minutes for both. | Start both, Skip today |
 | New chapters, in the evening | Chapter 214 is out | The Last Ferryman. About five minutes. | Read it, Later |
-| A free half hour, no small task | Free until 16:00 | Chapter 214 of The Last Ferryman takes about five minutes. | Read it, Not now |
+| A free half hour, no small task | Free until 4:00 pm | Chapter 214 of The Last Ferryman takes about five minutes. | Read it, Not now |
 | While "Only my own things" is on | Something you saved is tomorrow | Open the app to see it. | Open |
 
 ## 5. When a new sentence is needed

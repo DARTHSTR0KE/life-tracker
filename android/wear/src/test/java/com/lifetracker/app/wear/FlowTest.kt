@@ -32,7 +32,7 @@ class FlowTest {
     private fun part(r: RemotePart = remote, asks: List<WatchAsk> = emptyList()) = WatchPart("vice", emptyList(), emptyList(), WatchModel.ROAD, emptyList(), com.lifetracker.app.watch.Say("", "", "", ""), "", asks, round = 20, remote = r)
 
     private var n = 0
-    private fun flow(at: Long, p: WatchPart = part(), m: Mine = Mine()) = Flow(p, m, at, zone, { "n${n++}" }, { t -> Instant.ofEpochMilli(t).atZone(zone).let { "%02d:%02d".format(it.hour, it.minute) } }, { "00000000-0000-4000-8000-%012d".format(n++) })
+    private fun flow(at: Long, p: WatchPart = part(), m: Mine = Mine()) = Flow(p, m, at, zone, { "n${n++}" }, { t -> Clock12.at(t, zone) }, { "00000000-0000-4000-8000-%012d".format(n++) })
     private fun Flow.to(k: String, t: Long) { while (RemoteModel.RING[ui.v] != k) turn(1, t) }
     private fun Flow.go(k: String, t: Long) { to(k, t); tap("go", t) }
     private fun Flow.item(id: String, t: Long) { while (items(t)[ui.v].let { it.task?.id ?: it.event?.id } != id) if (!turn(1, t)) { while (turn(-1, t)) Unit } }
@@ -48,10 +48,10 @@ class FlowTest {
             tap("go", t)
             assertEquals("Harbour Lights", small())
             turn(1, t + 2 * min) // the first quarter that is ten minutes away: 22:00
-            assertEquals("Stops you at 22:00", small())
+            assertEquals("Stops you at 10:00 pm", small())
             tick(t + 2 * min + 3_000)
             tick(ms("22:00"))
-            assertEquals("22:00" to "You wanted to stop here", sheet(ms("22:00")).lines.filterIsInstance<Big>().first().text to small())
+            assertEquals("10:00 pm" to "You wanted to stop here", sheet(ms("22:00")).lines.filterIsInstance<Big>().first().text to small())
             tap("more", ms("22:00"))
             tap("stop", ms("22:13"))
             assertEquals("38 min" to "Harbour Lights", big() to small())
@@ -68,9 +68,9 @@ class FlowTest {
             tick(ms("23:15") + 11_000)
             assertTrue(over)
         } } },
-        "film" to { ms("19:02").let { t -> flow(t, part(asks = listOf(WatchAsk("film:FILM:1", "film", ms("19:00"), ms("19:15"), "Cinema, 19:00", "FILM", "", ms("19:00"))))).apply {
+        "film" to { ms("19:02").let { t -> flow(t, part(asks = listOf(WatchAsk("film:FILM:1", "film", ms("19:00"), ms("19:15"), "Cinema, 7:00 pm", "FILM", "", ms("19:00"))))).apply {
             assertEquals(Scr.ASK, ui.scr)
-            assertEquals("Film starting?" to "Cinema, 19:00", big() to small())
+            assertEquals("Film starting?" to "Cinema, 7:00 pm", big() to small())
             tap("yes", t)
             assertEquals("Quiet till you stop", small())
             tap("stop", ms("21:16"))
@@ -82,7 +82,7 @@ class FlowTest {
         "keep" to { ms("17:45").let { t -> flow(t).apply {
             assertEquals("keep", RemoteModel.RING[ui.v])
             tap("go", t)
-            assertEquals("Kept" to "17:45, with Ar", big() to small())
+            assertEquals("Kept" to "5:45 pm, with Ar", big() to small())
             tap("words", t + 2_000)
             hear("The dog stole Ar’s ice cream", t + 9_000)
             tap("ok", t + 11_000); leave()
@@ -101,9 +101,9 @@ class FlowTest {
             tap("go", t)
             assertEquals("Annual report", big()) // the one chosen for now
             item("CUT", t)
-            assertEquals("Send the cut list" to "Calendar, 17:00", big() to small())
+            assertEquals("Send the cut list" to "Calendar, 5:00 pm", big() to small())
             tap("plus", t)
-            assertEquals(listOf("Now", "Today, 15:15", "Today, 16:30", "Tomorrow, 11:00"), ui.slots.map { it.big })
+            assertEquals(listOf("Now", "Today, 3:15 pm", "Today, 4:30 pm", "Tomorrow, 11:00 am"), ui.slots.map { it.big })
             assertEquals("Send the cut list | 20 min, before the call", small())
             turn(1, t); tap("whenok", t); tap("ok", t + 1_000); leave()
             open(t + 60_000); go("day", t + 60_000); item("PRINTER", t + 60_000)
@@ -241,7 +241,7 @@ class FlowTest {
     @Test fun `forgot to stop, each in its own time`() {
         fun after(k: String, from: String, to: Long): Flow { val t = ms(from); return flow(t).apply { if (k == "film") { to("film", t); tap("go", t) } else go(k, t); tick(to - 1_000); assertEquals("$k too early", Scr.RUN, ui.scr); tick(to) } }
         val g = after("game", "21:35", ms("00:35", 23))
-        assertEquals("Still playing?" to "Since 21:35", g.big() to g.small())
+        assertEquals("Still playing?" to "Since 9:35 pm", g.big() to g.small())
         assertEquals("Still reading?", after("read", "21:35", ms("23:35")).big())
         assertEquals("Still walking?", after("walk", "17:00", ms("19:00")).big())
         assertEquals("Still watching?", after("film", "19:05", ms("19:00") + (134 + 30) * min).big())
@@ -252,14 +252,14 @@ class FlowTest {
         // No: from when he last moved his wrist, in steps of five minutes.
         g.mark { it.copy(moved = ms("23:17")) }
         g.tap("notstill", ms("01:36", 23))
-        assertEquals("23:15" to "I stopped at | 1 h 40 min", g.big() to g.small())
+        assertEquals("11:15 pm" to "I stopped at | 1 h 40 min", g.big() to g.small())
         g.turn(-1, ms("01:36", 23)); g.turn(1, ms("01:36", 23)); g.turn(1, ms("01:36", 23))
         g.tap("endedok", ms("01:36", 23)); g.leave()
         assertEquals(ms("23:20"), g.said().last().getLong("to"))
         assertFalse(g.said().last().has("forgot"))
         // Without a wrist it is his usual length.
         val u = after("game", "21:35", ms("00:35", 23)).apply { tap("notstill", ms("00:35", 23)) }
-        assertEquals("22:30", u.big())
+        assertEquals("10:30 pm", u.big())
     }
 
     @Test fun `no answer by the time he sleeps ends it at its usual length`() {
@@ -362,7 +362,7 @@ class FlowTest {
         val t = ms("16:00")
         val round = WatchAsk("round:REPORT:1", "ask", ms("16:20"), ms("16:50"), "“Annual report”", "REPORT", "", 0)
         val rings = WatchAsk("task:PRINTER", "task", ms("16:10"), ms("16:30"), "Reply to the printer", "PRINTER", "", ms("16:20"))
-        val leave = WatchAsk("leave:1", "leave", ms("16:15"), ms("16:40"), "Ferry at 16:40", "", "the ferry", ms("16:40"))
+        val leave = WatchAsk("leave:1", "leave", ms("16:15"), ms("16:40"), "Ferry at 4:40 pm", "", "the ferry", ms("16:40"))
         val p = part(asks = listOf(rings, leave, round))
         assertEquals(listOf("task", "leave", "ask"), Remote.asks(p, Mine(), t).map { it.kind })
         // His own round, before the phone has heard of it.
@@ -385,7 +385,7 @@ class FlowTest {
         h.tap("backok", t + min)
         assertEquals(Scr.RUN, h.apply { open(t + 2 * min) }.ui.scr)
         // A film that asked is asked once.
-        val asks = part(asks = listOf(WatchAsk("film:FILM:1", "film", ms("19:00"), ms("19:15"), "Cinema, 19:00", "FILM", "", ms("19:00"))))
+        val asks = part(asks = listOf(WatchAsk("film:FILM:1", "film", ms("19:00"), ms("19:15"), "Cinema, 7:00 pm", "FILM", "", ms("19:00"))))
         val no = flow(ms("19:01"), asks).apply { tap("no", ms("19:01")) }
         assertTrue(no.over)
         assertEquals(Scr.MENU, no.apply { open(ms("19:02")) }.ui.scr)
@@ -427,12 +427,12 @@ class FlowTest {
         assertEquals(listOf("Now"), f.slots(call, ms("14:20")).map { it.big })
         assertEquals("10 min, before the call", f.slots(call, ms("14:20"))[0].sub)
         // In the middle of something "Now" isn't offered.
-        assertEquals("Today, 15:15", f.slots(cut, ms("14:40"))[0].big)
-        assertEquals("You’re free till 16:00", f.slots(cut, ms("14:40"))[0].sub)
+        assertEquals("Today, 3:15 pm", f.slots(cut, ms("14:40"))[0].big)
+        assertEquals("You’re free till 4:00 pm", f.slots(cut, ms("14:40"))[0].sub)
         assertEquals("The morning is open", f.slots(cut, ms("14:40")).last().sub)
         assertTrue(f.slots(cut, ms("14:40")).size <= 4)
         // Real moments only.
-        assertEquals(listOf("in 5 min", "in 15 min", "in 30 min", "in 1 hour", "before I stop", "tomorrow, 10:00"), f.whens(ms("14:20")).map { it.say })
+        assertEquals(listOf("in 5 min", "in 15 min", "in 30 min", "in 1 hour", "before I stop", "tomorrow, 10:00 am"), f.whens(ms("14:20")).map { it.say })
         assertEquals("after lunch", f.whens(ms("12:20"))[4].say)
     }
 }

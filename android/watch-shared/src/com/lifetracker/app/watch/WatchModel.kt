@@ -220,7 +220,7 @@ object WatchModel {
     fun testedText(key: String, t: Tested): String = "$TESTED$key ${if (t.may) 1 else 0}${if (t.full) 1 else 0}${if (t.quiet) 1 else 0}"
     fun parseTested(target: String): Pair<String, Tested>? = target.takeIf { it.startsWith(TESTED) }?.removePrefix(TESTED)?.split(' ')?.takeIf { it.size == 2 && it[1].length == 3 }?.let { (key, s) -> key to Tested(s[0] == '1', s[1] == '1', s[2] == '1') }
 
-    /** "Lunch, 13:00". The title gives way, never the time. `fits`: is this short enough? */
+    /** "Lunch, 1:00 pm". The title gives way, never the time. `fits`: is this short enough? */
     fun fit(title: String, time: String?, fits: (String) -> Boolean): String {
         fun all(t: String) = if (time == null) t else "$t, $time"
         val whole = title.trim().replace(Regex("\\s+"), " ")

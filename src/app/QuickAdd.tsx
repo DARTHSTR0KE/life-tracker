@@ -17,6 +17,7 @@ import { beforeLabel, dueLabel } from './taskLabels';
 import { WhenLine } from './WhenPicker';
 import css from './quickAdd.module.css';
 import { ruleOf } from '../data/settings';
+import { time12 } from '../rules/clock12';
 
 /** Typing a task in one line: what was understood, what you changed, and saving it. */
 export function useQuickAdd(tab: TaskView) {
@@ -90,7 +91,7 @@ export function QuickAddChips({ a, onMore, onPlan }: { a: QuickAddState; onMore?
   const { q } = a;
   const parts = [
     q.day && { k: 'day' as const, label: q.by && q.day > a.today ? beforeLabel(q.day, a.today) : dueLabel(q.day, a.today) },
-    q.time && { k: 'time' as const, label: q.time },
+    q.time && { k: 'time' as const, label: time12(q.time) },
     q.minutes && { k: 'minutes' as const, label: `${q.minutes} min` },
   ].filter((x) => !!x);
   return (

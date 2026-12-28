@@ -18,7 +18,6 @@ import { noteWhy } from '../data/slipsRepo';
 import { completeTask } from '../data/tasksRepo';
 import { addDays, dayKey, istClock } from '../rules/day';
 import { habitsDoneCount } from '../rules/habits';
-import { plainTime } from '../rules/myDay';
 import { todayTasks } from '../rules/route';
 import { count } from '../rules/words';
 import { worldArt } from '../scenes/pictures';
@@ -32,6 +31,7 @@ import { whenBack } from './taskLabels';
 import { shortDay } from './useDay';
 import { WhenSheet } from './WhenSheet';
 import css from './mentor/mentor.module.css';
+import { say12, time12 } from '../rules/clock12';
 
 interface Closed {
   done: number;
@@ -138,7 +138,7 @@ export function GoodnightScreen() {
   const sheet = other && <WhenSheet task={other} onClose={() => setOther(null)} />;
   if (wide)
     return (
-      <ListPage title="Close the day" sub={`${clock.hour}:${String(clock.minute).padStart(2, '0')}`} picture="chai" cols="minmax(0, 1fr) minmax(0, 1fr)">
+      <ListPage title="Close the day" sub={say12(clock.hour * 60 + clock.minute)} picture="chai" cols="minmax(0, 1fr) minmax(0, 1fr)">
         <Card label="The mentor" className={css.closeCard}>
           <div className={css.close}>
             <img src={worldArt('mentor', m.world, '-calm')} alt="" />
@@ -193,7 +193,7 @@ function Last({ m, closed, lesson, onNight, onBack }: { m: Mentor; closed: Close
   const first = moved[0];
   const where = (x: Moved) => {
     const day = x.day === addDays(eve, 1) ? 'tomorrow' : shortDay(x.day);
-    return `${said(x.title)}: ${day}${x.time ? `, ${plainTime(x.time)}` : ''}.`;
+    return `${said(x.title)}: ${day}${x.time ? `, ${time12(x.time)}` : ''}.`;
   };
   return (
     <CardPage picture="chai" say={lesson?.say ?? asHeading(done, habits)} sub={lesson?.sub ?? dayWords(done, row?.steps ?? 0, row?.pages_read ?? 0)} back={onBack}>

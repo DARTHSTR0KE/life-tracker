@@ -126,7 +126,7 @@ describe('Settings', () => {
     const all = await see({ watch: 'Galaxy Watch6', face: 'skylinespecial', sentAt: Date.parse('2026-12-22T14:05:00+05:30') });
     expect(all.button).toBe(true);
     expect(all.text).toContain('Skyline, a day for two');
-    expect(all.text).toMatch(/, 14:05/);
+    expect(all.text).toMatch(/, 2:05 pm/);
     expect((await see({ watch: 'Galaxy Watch6', face: 'vice', active: false })).text).toContain('hold your watch face and choose Round trip');
   });
 

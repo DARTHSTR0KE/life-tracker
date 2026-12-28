@@ -7,7 +7,6 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Paint
 import android.graphics.drawable.Icon
-import android.text.format.DateFormat
 import androidx.wear.watchface.complications.data.ComplicationData
 import androidx.wear.watchface.complications.data.ComplicationType
 import androidx.wear.watchface.complications.data.LongTextComplicationData
@@ -23,6 +22,7 @@ import androidx.wear.watchface.complications.datasource.ComplicationRequest
 import androidx.wear.watchface.complications.datasource.SuspendingTimelineComplicationDataSourceService
 import androidx.wear.watchface.complications.datasource.TimeInterval
 import androidx.wear.watchface.complications.datasource.TimelineEntry
+import com.lifetracker.app.watch.Clock12
 import com.lifetracker.app.watch.Dot
 import com.lifetracker.app.watch.DotLook
 import com.lifetracker.app.watch.NextLine
@@ -31,7 +31,6 @@ import com.lifetracker.app.watch.WatchPart
 import java.io.ByteArrayOutputStream
 import java.time.Instant
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 
 /**
  * What the face gets from this app. Each answer has everything that changes by itself until the end
@@ -61,23 +60,21 @@ abstract class PlansSource : SuspendingTimelineComplicationDataSourceService() {
     }
 }
 
-/** "Lunch, 13:00", as long as there is room for it. */
+/** "Lunch, 1:00 pm", as long as there is room for it. */
 private fun Context.words(part: WatchPart, next: NextLine, up: Boolean): String {
     val (font, scale) = LETTERS.getValue(part.theme)
     // As the face draws it (scripts/watch-faces.mjs): "4 left" goes after the plan.
     val paint = Paint().apply { typeface = resources.getFont(font); textSize = (if (up) 20.5f else 24f) * scale }
     val room = 290f - if (up && next.left != null) paint.measureText(", ${next.left}") else 0f
-    return WatchModel.fit(next.title, next.at?.let { clock(this, it) }) { paint.measureText(it) <= room }
+    return WatchModel.fit(next.title, next.at?.let { Clock12.at(it) }) { paint.measureText(it) <= room }
 }
 /** The letters of each world, and how much larger they are drawn. */
 private val LETTERS = mapOf("vice" to (R.font.text_vice to 1f), "skyline" to (R.font.text_skyline to 1.05f), "firstlight" to (R.font.text_firstlight to 1.05f))
-private fun clock(c: Context, ms: Long): String =
-    DateTimeFormatter.ofPattern(if (DateFormat.is24HourFormat(c)) "HH:mm" else "h:mm a").format(Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()))
 private fun plain(s: String) = PlainComplicationText.Builder(s).build()
 
 /** What Ro does and in which light, as on the phone: the number of the picture (WatchModel.NowFrom). Its words are the next plan, because only here does the face know the colour for them. */
 class PictureSource : PlansSource() {
-    override fun getPreviewData(type: ComplicationType) = build(30f, "Lunch, 13:00", "4 left")
+    override fun getPreviewData(type: ComplicationType) = build(30f, "Lunch, 1:00 pm", "4 left")
 
     override fun blank(type: ComplicationType, part: WatchPart) = build(0f, " ", null)
 
@@ -96,7 +93,7 @@ class PictureSource : PlansSource() {
 
 /** The next plan: with the wrist up a place to tap (long text), with the wrist down only to read (short text). */
 class NextPlanSource : PlansSource() {
-    override fun getPreviewData(type: ComplicationType) = build(type, "Lunch, 13:00", null, "4 left")
+    override fun getPreviewData(type: ComplicationType) = build(type, "Lunch, 1:00 pm", null, "4 left")
 
     override fun blank(type: ComplicationType, part: WatchPart) = build(type, " ", null)
 

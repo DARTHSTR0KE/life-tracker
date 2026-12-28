@@ -13,6 +13,7 @@ import { TickRow, Ticks } from './mentor/parts';
 import { useTaskActions } from './useTaskActions';
 import { WhenSheet } from './WhenSheet';
 import css from './evening.module.css';
+import { time12 } from '../rules/clock12';
 
 export function EveningScreen() {
   const act = useTaskActions();
@@ -29,7 +30,7 @@ export function EveningScreen() {
           <Ticks>
             {open.map((t) => (
               <div key={t.id} className={css.one}>
-                <TickRow on={false} title={t.title} small={[t.plan_time, lengthLabel(minutesLeft(t, steps))].filter(Boolean).join(', ')} onClick={() => void act.done(t)} />
+                <TickRow on={false} title={t.title} small={[t.plan_time && time12(t.plan_time), lengthLabel(minutesLeft(t, steps))].filter(Boolean).join(', ')} onClick={() => void act.done(t)} />
                 <div className={css.acts}>
                   <TextLink label={`${t.title}: do it now`} onClick={() => void act.start(t)}>
                     Do it now

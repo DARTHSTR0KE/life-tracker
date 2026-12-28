@@ -27,6 +27,7 @@ import { TimeValue } from '../settings/parts';
 import mentor from '../mentor/mentor.module.css';
 import { WhyCards } from '../WhySlipped';
 import css from './why.module.css';
+import { time12 } from '../../rules/clock12';
 
 type Step = 'look' | 'stones' | 'common' | 'try';
 const isReason = (x: string | null | undefined): x is SlipReason => SLIP_REASONS.some((r) => r.code === x);
@@ -268,7 +269,7 @@ function OneToTry({ c, of }: { c: Ctx; of: SlipReason }) {
         </form>
       </CardPage>
     );
-  const does = (i: Idea) => i.does.replace('{start}', hoursOf(settings).work.start).replace('{asks}', String(settings.asks.max + TRY.asks));
+  const does = (i: Idea) => i.does.replace('{start}', hoursOf(settings).work.start && time12(hoursOf(settings).work.start)).replace('{asks}', String(settings.asks.max + TRY.asks));
   const chosen = three.find((i) => i.code === idea) ?? null;
   const ready = !!chosen && (chosen.needs !== 'treat' || !!treat);
   return (

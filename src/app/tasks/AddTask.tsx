@@ -37,6 +37,7 @@ import { WhenPicker, type When } from '../WhenPicker';
 import { lastList, rememberList } from './lastList';
 import { ListPicker } from './OneTask';
 import css from './tasks.module.css';
+import { time12 } from '../../rules/clock12';
 
 type Span = 'today' | 'week' | 'someday';
 const BUTTON: Record<Span, string> = { today: 'Find me a time', week: 'Put it in this week', someday: 'Keep it for someday' };
@@ -102,7 +103,7 @@ export function AddTask({ start = {}, onClose }: { start?: AddStart; onClose: (a
   const wanted = wantedOf(helps, { minutes: length, steps: steps.length, day: when?.day ?? null, time: when?.time ?? null }, today);
   const parts = [
     got.day && { k: 'day', label: by && got.day > today ? beforeLabel(got.day, today) : dueLabel(got.day, today) },
-    got.time && { k: 'time', label: got.time },
+    got.time && { k: 'time', label: time12(got.time) },
     got.minutes && !minutes && { k: 'minutes', label: `${got.minutes} min` },
   ].filter((x) => !!x);
 
@@ -261,20 +262,20 @@ function Fit({ title, minutes, onPut, onOther, back }: { title: string; minutes:
     },
   };
   return (
-    <CardPage picture={isCallTask(title) ? 'call' : 'plan'} back={back} say={!isToday ? `Tomorrow at ${time}` : moved ? time : `It fits at ${time}`} sub={`${isToday ? '' : 'That time has passed today. '}${fitLine(stops, mine)} Drag it, or type a time.`} label={`${title}: when today?`}>
+    <CardPage picture={isCallTask(title) ? 'call' : 'plan'} back={back} say={!isToday ? `Tomorrow at ${time12(time)}` : moved ? time12(time) : `It fits at ${time12(time)}`} sub={`${isToday ? '' : 'That time has passed today. '}${fitLine(stops, mine)} Drag it, or type a time.`} label={`${title}: when today?`}>
       <ul className={css.day}>
         {fitRows(stops, mine).map((s) =>
           s.id === mine.id ? (
             <li key={s.id}>
-              <div {...drag} className={cx(css.hour, css.mine, holding && css.holding)} role="slider" tabIndex={0} aria-label={`${title}, drag to move it`} aria-valuetext={time} aria-valuenow={Number(time.replace(':', ''))} aria-valuemin={0} aria-valuemax={2355}>
-                <span>{s.time}</span>
+              <div {...drag} className={cx(css.hour, css.mine, holding && css.holding)} role="slider" tabIndex={0} aria-label={`${title}, drag to move it`} aria-valuetext={time12(time)} aria-valuenow={Number(time.replace(':', ''))} aria-valuemin={0} aria-valuemax={2355}>
+                <span>{time12(s.time)}</span>
                 <b className={ui.cut}>{s.title}</b>
                 <small>{lengthLabel(s.minutes)}</small>
               </div>
             </li>
           ) : (
             <li key={s.id} className={css.hour}>
-              <span>{s.time}</span>
+              <span>{time12(s.time)}</span>
               <b className={ui.cut}>{s.title}</b>
               <small>{lengthLabel(s.minutes)}</small>
             </li>
@@ -285,13 +286,13 @@ function Fit({ title, minutes, onPut, onOther, back }: { title: string; minutes:
         <button type="button" className={ui.chip} aria-label="Five minutes earlier" onClick={() => move(time, -5)}>
           −5
         </button>
-        <TimeField value={time} onTime={(t) => setMoved({ day: dayFor(t, d.day, d.clockMin), time: t })} />
+        <TimeField up={d.up} value={time} onTime={(t) => setMoved({ day: dayFor(t, d.day, d.clockMin), time: t })} />
         <button type="button" className={ui.chip} aria-label="Five minutes later" onClick={() => move(time, 5)}>
           +5
         </button>
       </div>
       <Btn block size="lg" className={css.save} onClick={() => onPut(at)}>
-        {isToday ? `Add at ${time}` : `Add tomorrow at ${time}`}
+        {isToday ? `Add at ${time12(time)}` : `Add tomorrow at ${time12(time)}`}
       </Btn>
       <div className={css.links}>
         <TextLink onClick={onOther}>Pick another day</TextLink>
@@ -300,11 +301,11 @@ function Fit({ title, minutes, onPut, onOther, back }: { title: string; minutes:
   );
 }
 
-/** "Add on Thursday at 11:00", "Add tomorrow", "Add on 12 January". */
+/** "Add on Thursday at 11:00 am", "Add tomorrow", "Add on 12 January". */
 function addOn({ day, time }: When, today: string): string {
   if (!day) return 'Add it';
   const n = daysBetween(today, day);
-  return `Add ${n <= 0 ? 'today' : n === 1 ? 'tomorrow' : `on ${n < 7 ? weekdayOf(day) : dayMonth(day)}`}${time ? ` at ${time}` : ''}`;
+  return `Add ${n <= 0 ? 'today' : n === 1 ? 'tomorrow' : `on ${n < 7 ? weekdayOf(day) : dayMonth(day)}`}${time ? ` at ${time12(time)}` : ''}`;
 }
 
 function NotToday({ title, today, back, onPick }: { title: string; today: string; back: () => void; onPick: (w: When, s: Span) => void }) {

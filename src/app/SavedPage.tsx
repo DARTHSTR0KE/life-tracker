@@ -16,6 +16,7 @@ import { titleOn } from '../rules/specialDays';
 import { isOuting } from './plans/outings';
 import { fullDay } from './useDay';
 import css from './plans/plan.module.css';
+import { time12 } from '../rules/clock12';
 
 export function SavedPage() {
   const { id = '' } = useParams();
@@ -36,7 +37,7 @@ export function SavedPage() {
     <CardPage picture="mentor" back={close} say={shown ? titleOn(d, date, partner) : `Something you saved is ${when}`} sub={shown ? undefined : 'You asked me to keep it to myself for now.'}>
       {shown && (
         <div className={css.facts}>
-          <Row title={fullDay(date)} small={[d.time, d.film].filter(Boolean).join(', ') || undefined} />
+          <Row title={fullDay(date)} small={[d.time && time12(d.time), d.film].filter(Boolean).join(', ') || undefined} />
         </div>
       )}
       <Btn block size="lg" className={css.save} onClick={shown ? close : () => setShown(true)}>

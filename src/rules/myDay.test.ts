@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { asleepAt, bedtimeOf, between, fitDay, dayPart, lineHours, MY_DAY, plainTime, shift, wakingDay, workDaysText, wrapUpNow, type MyDay } from './myDay';
+import { asleepAt, bedtimeOf, between, fitDay, dayPart, lineHours, MY_DAY, shift, wakingDay, workDaysText, wrapUpNow, type MyDay } from './myDay';
 
 const at = (s: string) => Date.parse(`${s}:00+05:30`);
 // 21 Dec 2026 is a Monday; 26 and 27 are the weekend.
@@ -19,8 +19,6 @@ describe('clock windows', () => {
     expect(shift('02:00', -30)).toBe('01:30');
     expect(shift('00:15', -30)).toBe('23:45');
     expect(bedtimeOf(MY_DAY)).toBe('01:30');
-    expect(plainTime('09:05')).toBe('9:05');
-    expect(plainTime('00:30')).toBe('0:30');
   });
 });
 

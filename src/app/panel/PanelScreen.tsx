@@ -17,6 +17,7 @@ import { ACT_LABEL } from '../../rules/deck';
 import { useLight } from '../../theme/light';
 import { money, useThemeStore, useVocab } from '../../theme/themeStore';
 import { useFeedback } from '../feedback';
+import { dayKey } from '../../rules/day';
 import { whenBack } from '../taskLabels';
 import { useDeck } from '../useDeck';
 import { usePictureNow } from '../usePictureNow';
@@ -114,7 +115,7 @@ export function PanelScreen() {
     stands: mayAsk ? stands : null,
     titleOf: (id) => d.tasks.find((x) => x.id === id)?.title ?? null,
     clock: focus && task ? { id: task.id, planned: focus.planned_min, long, doing: doingOf(focus.id), enough: task.enough ?? null, quick: focus.planned_min <= MENTOR.quick } : null,
-    held: held ? { id: held.id, back: whenBack(held.hold_at!, d.day), line: held.hold_line, today: Date.parse(held.hold_at!) - t < 24 * 60 * 60_000 && whenBack(held.hold_at!, d.day).length <= 5 } : null,
+    held: held ? { id: held.id, back: whenBack(held.hold_at!, d.day), line: held.hold_line, today: dayKey(held.hold_at!) === d.day } : null,
     page,
     closed: d.settings.goodnightDay === d.evening && !focus ? `Tomorrow, ${m.holdTimes.at(-1)!.clock}` : null,
     busy: !!d.running || (card.id !== held?.id && ['done', 'leave', 'live', 'stop'].includes(card.act ?? '')),

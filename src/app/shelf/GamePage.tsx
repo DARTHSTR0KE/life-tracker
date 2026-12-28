@@ -15,7 +15,6 @@ import { bedtimeAt } from '../../data/settings';
 import { RULES } from '../../rules/config';
 import { istClock } from '../../rules/day';
 import { gameFinishPoints, playProgress } from '../../rules/media';
-import { plainTime } from '../../rules/myDay';
 import { PLAY_STEPS, playOver } from '../../rules/tonight';
 import { AddTimeSheet, sessionDay } from '../AddTimeSheet';
 import { useFeedback } from '../feedback';
@@ -23,6 +22,7 @@ import tasks from '../tasks/tasks.module.css';
 import { About, longDate } from './BookPage';
 import { hrs, itemLine, nextLine, useShelf, type Item, type Shelf } from './useShelf';
 import css from './shelf.module.css';
+import { time12 } from '../../rules/clock12';
 
 /** "45 min", "1 h", "1 h 30". */
 export const playLength = (min: number): string => (min < 60 ? `${min} min` : `${Math.floor(min / 60)} h${min % 60 ? ` ${min % 60}` : ''}`);
@@ -144,7 +144,7 @@ function More({ s, x, game, open, onRemoved, back }: { s: Shelf; x: Item; game: 
           ))}
         </>
       )}
-      {going && <p className={css.aside}>Bedtime is at {plainTime(bedtimeAt(settings))}.</p>}
+      {going && <p className={css.aside}>Bedtime is at {time12(bedtimeAt(settings))}.</p>}
       {hours && <NumberSheet open title="How many hours does it take?" initial={Math.round(toBeat)} onClose={() => setHours(false)} onSave={(n) => void setGameHours(game.id, n || null)} />}
       {time && <AddTimeSheet open gameId={game.id} title={game.title} editing={time.editing} onClose={() => setTime(null)} />}
     </div>

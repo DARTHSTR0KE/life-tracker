@@ -229,7 +229,7 @@ function DayForm({ day }: { day?: SpecialDay }) {
             )}
             <Ask>Reminders</Ask>
             <Reminders value={reminders ?? usual} onChange={setReminders} />
-            {(reminders ?? usual).some((r) => r.time >= '22:30' || r.time < '07:30') && <p className={css.quietLine}>While you sleep nothing rings, except a birthday’s 23:30 the evening before, so you can wish at midnight.</p>}
+            {(reminders ?? usual).some((r) => r.time >= '22:30' || r.time < '07:30') && <p className={css.quietLine}>While you sleep nothing rings, except a birthday’s 11:30 pm the evening before, so you can wish at midnight.</p>}
           </div>
         )}
         <Btn type="submit" block size="lg" className={css.save} disabled={!valid}>

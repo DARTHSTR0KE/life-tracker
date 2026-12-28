@@ -109,11 +109,11 @@ it('something came up: a time of his own, from the next quarter that is half an 
   open(`/focus/${t.id}?v=came`);
   await tap('My own time', 'radio');
   const field = (await screen.findByRole('textbox', { name: 'The time' })) as HTMLInputElement;
-  expect(field.value).toBe('16:45');
+  expect(field.value).toBe('4:45 pm');
   expect(screen.getByRole('radio', { name: 'Today' }).getAttribute('aria-checked')).toBe('true');
   // It has passed today: tomorrow, and the page says so.
   fireEvent.focus(field);
-  fireEvent.change(field, { target: { value: '9.30' } });
+  fireEvent.change(field, { target: { value: '9.30am' } });
   fireEvent.blur(field);
   expect(screen.getByRole('radio', { name: 'Tomorrow' }).getAttribute('aria-checked')).toBe('true');
   fireEvent.change(screen.getByLabelText('Pick a day'), { target: { value: '2026-12-28' } });
@@ -129,10 +129,10 @@ it('the clock ends: how is it going; something came up, and it comes back at its
   await screen.findByText('How’s it going, Ro?');
   await waitFor(async () => expect(await factOf('2026-12-22', 'asks')).toMatch(/^1 .* open round/));
   await tap('Something came up');
-  await tap('In 30 minutes, 11:55', 'radio');
+  await tap('In 30 minutes, 11:55 am', 'radio');
   fireEvent.change(screen.getByLabelText('Where are you right now?'), { target: { value: 'page 12' } });
   await tap('Hold it for me');
-  await screen.findByText('Got it. 11:55.');
+  await screen.findByText('Got it. 11:55 am.');
   expect(await get('Annual report')).toMatchObject({ plan_time: '11:55', hold_line: 'page 12' });
   expect(await clock()).toBeUndefined();
   await waitFor(async () => expect(await factOf('2026-12-22', 'asks')).toMatch(/closed/));
@@ -159,7 +159,7 @@ it('done: a last look when someone waits, then one next thing', async () => {
   await screen.findByText('Cut list');
   expect((await get('Annual report')).status).toBe('done');
   await tap('Ten minutes off');
-  await screen.findByText(/I’ll ask again at 11:10/);
+  await screen.findByText(/I’ll ask again at 11:10 am/);
   expect(await factOf('2026-12-22', 'rest')).toBe('2026-12-22T05:40:00.000Z');
 });
 
@@ -206,7 +206,7 @@ it('the day went another way: one small thing, twenty minutes, or nothing', asyn
   await add('Invoice', { estimate_min: 10 });
   at('2026-12-22T14:40');
   open('/fits');
-  await screen.findByText(/It’s 14:40. The old plan is gone./);
+  await screen.findByText(/It’s 2:40 pm. The old plan is gone./);
   expect(await screen.findByRole('button', { name: /minutes on “Annual report”/ })).toBeTruthy();
   await tap(/“Invoice”/);
   await waitFor(async () => expect((await clock())!.planned_min).toBe(10));

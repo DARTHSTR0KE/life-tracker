@@ -30,7 +30,7 @@
 .stop { width: 100%; min-height: 47px; padding: 4px 0; display: flex; align-items: center; gap: 10px; border: none; background: none; color: var(--ink); font-size: 17.5px; font-weight: 600; line-height: 1.22; text-align: left; }
 button.stop { cursor: pointer; }
 button.stop:active { opacity: 0.6; }
-.time { flex: none; min-width: 52px; color: var(--soft); font-variant-numeric: tabular-nums; }
+.time { flex: none; min-width: 74px; white-space: nowrap; color: var(--soft); font-variant-numeric: tabular-nums; }
 .words { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .end { flex: none; max-width: 45%; font-size: 15px; color: var(--soft); text-align: right; }
 .leave { width: 100%; margin-top: 12px; padding: 0; display: flex; align-items: center; gap: 16px; border: none; background: none; color: var(--ink); text-align: left; cursor: pointer; }
@@ -76,7 +76,7 @@ button.stop:active { opacity: 0.6; }
 .wideNext { height: 100%; display: flex; flex-direction: column; }
 .wideStops { margin: 10px 0 0; padding: 0; list-style: none; }
 .wideStops > li { min-height: 34px; display: flex; align-items: center; gap: 16px; font-size: 16.5px; font-weight: 600; }
-.wideStops > li > span:first-child { min-width: 48px; color: var(--acc); font-variant-numeric: tabular-nums; }
+.wideStops > li > span:first-child { min-width: 72px; white-space: nowrap; color: var(--acc); font-variant-numeric: tabular-nums; }
 .wideNext .buttons { margin-top: auto; padding-top: 12px; }
 .wideHead { min-height: 34px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .wideHead h2 { font-size: 21px; }
